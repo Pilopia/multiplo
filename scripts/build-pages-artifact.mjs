@@ -48,10 +48,6 @@ for (const relative of allowedDirectories) {
   copyAllowedDirectory(relative);
 }
 
-fs.writeFileSync(path.join(output, 'CNAME'), 'multiplo.silverman.pro\n');
-if (fs.readFileSync(path.join(output, 'CNAME'), 'utf8') !== 'multiplo.silverman.pro\n') {
-  throw new Error('El CNAME de Pages no coincide con el dominio público esperado');
-}
 
 const manifest = JSON.parse(fs.readFileSync(path.join(output, 'manifest.webmanifest'), 'utf8'));
 for (const icon of manifest.icons || []) {
@@ -90,7 +86,7 @@ for (const sourceFile of sourceFiles) {
 }
 
 const entries = fs.readdirSync(output).sort();
-const expected = [...allowedDirectories, ...allowedFiles, 'CNAME'].sort();
+const expected = [...allowedDirectories, ...allowedFiles].sort();
 if (entries.length !== expected.length || entries.some((entry, index) => entry !== expected[index])) {
   throw new Error(`El artefacto Pages excede la allowlist: ${entries.join(', ')}`);
 }
