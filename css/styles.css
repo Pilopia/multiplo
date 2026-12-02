@@ -395,6 +395,14 @@ html, body {
   box-shadow: 0 6px 0 #248A3D, 0 10px 16px var(--color-shadow-strong);
 }
 
+.btn-start-invitation.btn-primary {
+  background-color: #1F7835;
+}
+
+.btn-start-invitation.btn-primary:hover, .btn-start-invitation.btn-primary:focus-visible {
+  background-color: #19652C;
+}
+
 .btn-primary:hover, .btn-primary:focus-visible {
   background-color: #2FB350;
   outline: 3px solid var(--color-primary-blue);

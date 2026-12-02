@@ -17,3 +17,10 @@ El HTML inicial SHALL incluir nombre, resumen, navegación semántica y enlace a
 #### Scenario: Juego sin runtime
 - **WHEN** el documento se lee sin ejecutar scripts
 - **THEN** el nombre Múltiplo, una descripción y enlace a `https://pilopia.com/juegos/multiplo/` están presentes.
+
+### Requirement: La acción principal conserva contraste accesible
+El CTA de inicio SHALL mantener una relación de contraste mínima de 3:1 para su texto grande y en negrita, sin alterar la paleta global.
+
+#### Scenario: Contraste del CTA
+- **WHEN** Lighthouse analiza la vista inicial móvil
+- **THEN** el texto de «¡Jugar!» cumple el contraste de texto grande WCAG.
