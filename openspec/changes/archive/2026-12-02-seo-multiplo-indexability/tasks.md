@@ -5,9 +5,9 @@
 - [x] 1.3 Asegurar nombre, resumen y enlace semánticos sin JS sin interferir con el juego.
 - [x] 1.4 Añadir prueba de metadata y contenido sobre `dist/pages/index.html`.
 - [x] 1.5 Ejecutar build y pruebas pertinentes e integrar el check en PR sin desplegar.
-- [ ] 1.6 Corregir el contraste del CTA de inicio y verificar que cumple el umbral de texto grande en Lighthouse móvil.
+- [x] 1.6 Corregir el contraste del CTA de inicio y verificar que cumple el umbral de texto grande en Lighthouse móvil.
 
 ## 2. Producción
 
-- [ ] 2.1 Verificar la página publicada y recursos internos tras despliegue.
-- [ ] 2.2 Registrar evidencia en PR/documentación del portal.
+- [x] 2.1 Verificar la página publicada y recursos internos tras despliegue.
+- [x] 2.2 Registrar evidencia en PR/documentación del portal.
