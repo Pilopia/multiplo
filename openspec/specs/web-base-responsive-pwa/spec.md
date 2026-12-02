@@ -121,15 +121,15 @@ The base experience SHALL reference the versioned mascot, reward-star and palett
 
 ### Requirement: Mostrar la atribución aprobada en el footer existente
 
-El pie de página existente de Múltiplo SHALL conservar su contenido informativo y SHALL mostrar como contenido semántico del mismo footer las frases exactas `Desarrollado por Beastie Studio` y `Juegos hechos con cariño`. La marca SHALL aparecer únicamente como `Beastie Studio`; la atribución SHALL tener jerarquía secundaria, contraste legible y ningún movimiento, control o enlace externo. El lema institucional de referencia `Descubrir. Pensar. Compartir.` SHALL conservarse cuando forme parte del contenido de identidad aprobado, sin sustituir las dos frases de atribución ni exigir que aparezca también en la pantalla del juego.
+El pie de página existente de Múltiplo SHALL conservar su contenido informativo y SHALL mostrar como contenido semántico del mismo footer las frases exactas `Desarrollado por Pilopia` y `Juegos hechos con cariño`. La marca SHALL aparecer únicamente como `Pilopia`; la atribución SHALL tener jerarquía secundaria, contraste legible y ningún movimiento, control o enlace externo. El lema institucional de referencia `Descubrir. Pensar. Compartir.` SHALL conservarse cuando forme parte del contenido de identidad aprobado, sin sustituir las dos frases de atribución ni exigir que aparezca también en la pantalla del juego.
 
 #### Scenario: Mostrar las frases exactas en cualquier vista
 - **GIVEN** cualquier vista de Múltiplo muestra el footer existente con clase `app-footer`
 - **WHEN** el pie de página queda visible
-- **THEN** el contenido semántico del footer incluye exactamente `Desarrollado por Beastie Studio` y `Juegos hechos con cariño`, con la marca escrita en singular
+- **THEN** el contenido semántico del footer incluye exactamente `Desarrollado por Pilopia` y `Juegos hechos con cariño`, con la marca escrita en singular
 
 #### Scenario: Conservar el contenido informativo y el lema de identidad
-- **GIVEN** el footer contiene información sobre el carácter educativo, privacidad o seguridad de Múltiplo y la identidad documentada conserva el lema `Descubrir. Pensar. Compartir.`
+- **GIVEN** el footer contiene información sobre el carácter educativo o privacidad de Múltiplo y la identidad documentada conserva el lema `Descubrir. Pensar. Compartir.`
 - **WHEN** se incorpora la atribución
 - **THEN** no se elimina ni se cambia innecesariamente el texto informativo existente, el lema no se sustituye por la firma emocional y no es obligatorio repetir el lema en la pantalla del juego
 
@@ -156,7 +156,7 @@ El pie de página existente de Múltiplo SHALL conservar su contenido informativ
 #### Scenario: Rechazar variantes y metadatos de marca no aprobados
 - **GIVEN** se inspecciona el texto renderizado de Múltiplo
 - **WHEN** se revisa la atribución
-- **THEN** no aparece `Beastie Studios`, ninguna variante no aprobada, enlace externo, dominio inventado, red social, copyright automático ni marca registrada `®`/`™`
+- **THEN** no aparece la marca anterior ni sus variantes, enlace externo, dominio inventado, red social, copyright automático ni marca registrada `®`/`™`
 
 #### Scenario: Conservar el funcionamiento general
 - **GIVEN** el jugador recorre inicio, aprende, juego y fin
