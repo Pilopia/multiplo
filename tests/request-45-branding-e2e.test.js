@@ -62,8 +62,8 @@ test('Request #45 E2E: atribución visible, accesible y sin overflow en viewport
       };
     });
 
-    assert.deepEqual(footer.phrases, ['Desarrollado por Beastie Studio', 'Juegos hechos con cariño']);
-    assert.match(footer.text, /Múltiplo — Juego educativo sin publicidad, sin cuentas y seguro para niños\./);
+    assert.deepEqual(footer.phrases, ['Desarrollado por Pilopia', 'Juegos hechos con cariño']);
+    assert.match(footer.text, /Múltiplo — Juego educativo sin publicidad ni cuentas; conserva el progreso en este dispositivo\./);
     assert.doesNotMatch(footer.text, /Beastie Studios|[®™]/i);
     assert.equal(footer.overflow, false, `${viewport.name} no debe tener overflow horizontal`);
     assert.equal(footer.controls, 0, `${viewport.name} no debe convertir la atribución en controles`);
