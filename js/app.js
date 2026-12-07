@@ -46,6 +46,7 @@ import {
 
 import { createLearningHistoryStore, calculateLearningMetrics, getDailyLearningDeltas } from './learning-history.js';
 import { createMetricsOutbox } from './metrics-outbox.js';
+import { createMetricsSession } from './metrics-session.js';
 import { createAuthApi, normalizeProfiles, recoveryPasswordIsValid } from './auth-api.js';
 import { createContextController, createContextStorage } from './auth-context.js';
 import { createAuthSession } from './auth-session.js';
@@ -66,8 +67,13 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
   let progressionLoadResult = loadProgressionState(contextStorage);
   let progressionState = progressionLoadResult.state;
   let learningHistory = createLearningHistoryStore({ storage: contextStorage });
-  const METRICS_TRANSMISSION_ENABLED = ['multiplo.silverman.pro', '127.0.0.1', 'localhost'].includes(location.hostname);
-  const metricsOutbox = createMetricsOutbox({ enabled: METRICS_TRANSMISSION_ENABLED });
+  const METRICS_TRANSMISSION_ENABLED = window.__MULTIPLO_METRICS_ENABLED__ === true;
+  const metricsSession = createMetricsSession({ fetchImpl: globalThis.fetch?.bind(globalThis) });
+  const metricsOutbox = createMetricsOutbox({
+    enabled: METRICS_TRANSMISSION_ENABLED,
+    endpoint: window.__MULTIPLO_METRICS_ENDPOINT__ || 'https://api.pilopia.com/api/v1/analytics/multiplo/deltas',
+    session: metricsSession
+  });
   const metricsReady = metricsOutbox.initialize(METRICS_TRANSMISSION_ENABLED
     ? getDailyLearningDeltas(learningHistory.getState())
     : null).catch(() => false);

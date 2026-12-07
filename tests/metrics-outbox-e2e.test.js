@@ -57,7 +57,7 @@ test('V3-03 E2E: la outbox coordina cierres entre pestañas y conserva el mismo 
     localStorage.removeItem('multiplo_learning_history_v1');
     const baseline = createEmptyLearningHistory();
     let clock = Date.now();
-    const outboxA = createMetricsOutbox({ enabled: true, fetchImpl: window.fetch.bind(window), now: () => new Date(clock) });
+    const outboxA = createMetricsOutbox({ enabled: true, endpoint: '/api/metrics', fetchImpl: window.fetch.bind(window), now: () => new Date(clock) });
     await outboxA.initialize(baseline);
 
     const history = createLearningHistoryStore({ nowUtc: () => new Date(clock), monotonicNow: () => clock });
@@ -73,7 +73,7 @@ test('V3-03 E2E: la outbox coordina cierres entre pestañas y conserva el mismo 
   });
   const peerReady = await second.evaluate(async ({ eventId, state }) => {
     const { createMetricsOutbox } = await import('/js/metrics-outbox.js');
-    const outbox = createMetricsOutbox({ enabled: true, fetchImpl: window.fetch.bind(window), now: () => new Date(window.__peerClock) });
+    const outbox = createMetricsOutbox({ enabled: true, endpoint: '/api/metrics', fetchImpl: window.fetch.bind(window), now: () => new Date(window.__peerClock) });
     window.__peerClock = Date.now() + 10000;
     window.__peerOutbox = outbox;
     await outbox.initialize([]);
@@ -147,7 +147,7 @@ test('V3-03 E2E: un lote pendiente sobrevive a una recarga y conserva su batchId
     const state = createEmptyLearningHistory();
     const date = new Date(now).toISOString().slice(0, 10);
     state.daily[date] = { totals: {}, tables: { 2: { actual: { roundsStarted: 1 }, repaso: {} } }, pairs: {} };
-    const outbox = createMetricsOutbox({ enabled: true, fetchImpl: window.fetch.bind(window), now: () => new Date(now) });
+    const outbox = createMetricsOutbox({ enabled: true, endpoint: '/api/metrics', fetchImpl: window.fetch.bind(window), now: () => new Date(now) });
     await outbox.initialize(baseline);
     await outbox.capture('stable-round-id', state);
     const database = await new Promise((resolve, reject) => {
@@ -164,7 +164,7 @@ test('V3-03 E2E: un lote pendiente sobrevive a una recarga y conserva su batchId
   await page.reload();
   const remaining = await page.evaluate(async () => {
     const { createMetricsOutbox } = await import('/js/metrics-outbox.js');
-    const outbox = createMetricsOutbox({ enabled: true, fetchImpl: window.fetch.bind(window), now: () => new Date(Date.now() + 5001) });
+    const outbox = createMetricsOutbox({ enabled: true, endpoint: '/api/metrics', fetchImpl: window.fetch.bind(window), now: () => new Date(Date.now() + 5001) });
     await outbox.initialize([]);
     const database = await new Promise((resolve, reject) => {
       const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);

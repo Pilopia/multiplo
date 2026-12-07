@@ -105,6 +105,10 @@ Si no, registrarla como posible evolución en [ROADMAP.md](ROADMAP.md) sin compr
 
 La identidad es voluntaria: invitado conserva el juego local, el adulto puede continuar con Google y elegir explícitamente un perfil autorizado, y el acceso infantil/recovery usa los contratos del issue con secretos efímeros. Esta entrega no activa tratamiento real de datos infantiles ni añade panel familiar.
 
+## Request #5 — separación de métricas técnicas
+
+Las métricas anónimas de Múltiplo son agregados técnicos mínimos para una eventual operación autorizada. No son telemetría infantil identificable, no contienen nombres, edades, perfiles, sesión, dispositivo, IP ni usuarios únicos, y permanecen apagadas por defecto. La implementación local se verifica con datos sintéticos y mocks; no constituye activación productiva, corte operativo ni aprobación jurídica.
+
 ## 9. Gobierno del alcance
 - **Intención y comportamiento:** documentos en `docs/`.
 - **Decisiones duraderas:** [DECISIONS.md](DECISIONS.md).

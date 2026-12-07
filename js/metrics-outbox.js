@@ -1,10 +1,13 @@
 import { getDailyLearningDeltas } from './learning-history.js';
+import { ANONYMOUS_METRICS_ENDPOINT, createAnonymousMetricsBatch, serializeAnonymousMetricsBatch } from './anonymous-metrics.js';
 
 export const METRICS_OUTBOX_DATABASE = 'multiplo_metrics_outbox_v1';
 export const METRICS_OUTBOX_STORE = 'queue';
 export const METRICS_OUTBOX_LIMIT = 100;
 export const METRICS_OUTBOX_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 export const METRICS_OUTBOX_ATTEMPT_LIMIT = 3;
+export const METRICS_BACKOFF_MS = [5_000, 30_000];
+export { ANONYMOUS_METRICS_ENDPOINT };
 
 const STORE_KEY = 'state';
 const COUNTERS = [
@@ -29,7 +32,7 @@ function rowsByKey(rows) {
   return new Map((Array.isArray(rows) ? rows : []).map((row) => [`${row.dateUtc}:${row.table}`, row]));
 }
 
-function deltaRows(previousRows, currentRows) {
+export function deriveMetricRows(previousRows, currentRows) {
   const previous = rowsByKey(previousRows);
   const current = rowsByKey(currentRows);
   const keys = new Set([...previous.keys(), ...current.keys()]);
@@ -64,6 +67,7 @@ function deltaRows(previousRows, currentRows) {
   }
   return result;
 }
+const deltaRows = deriveMetricRows;
 
 function openDatabase(indexedDBImpl) {
   if (!indexedDBImpl) return Promise.reject(new Error('IndexedDB no disponible'));
@@ -120,9 +124,10 @@ export function createMetricsOutbox({
   enabled = false,
   indexedDB: indexedDBImpl = globalThis.indexedDB,
   fetchImpl = globalThis.fetch?.bind(globalThis),
-  endpoint = '/api/metrics',
+  endpoint = ANONYMOUS_METRICS_ENDPOINT,
   now = () => new Date(),
-  uuid = newUuid
+  uuid = newUuid,
+  session = null
 } = {}) {
   async function mutate(operation) {
     const database = await openDatabase(indexedDBImpl);
@@ -152,10 +157,13 @@ export function createMetricsOutbox({
       const deltas = deltaRows(current.cursor, currentRows);
       for (const row of deltas) {
         current.pending.push({
-          payload: { schemaVersion: 1, batchId: uuid(), ...row },
+          payload: createAnonymousMetricsBatch(row, { batchId: uuid(), now }),
           createdAt: now().valueOf(),
           attempts: 0,
-          lastAttemptAt: null
+          lastAttemptAt: null,
+          status: 'pending',
+          origin: endpoint,
+          destination: endpoint
         });
       }
       while (current.pending.length > METRICS_OUTBOX_LIMIT) current.pending.shift();
@@ -176,26 +184,32 @@ export function createMetricsOutbox({
       const current = pruneState(state, now());
       const timestamp = now().valueOf();
       const index = current.pending.findIndex((batch) => {
-        if (batch.attempts >= METRICS_OUTBOX_ATTEMPT_LIMIT) return false;
-        const delay = batch.attempts === 0 ? 0 : BACKOFF_MS[Math.min(batch.attempts - 1, BACKOFF_MS.length - 1)];
+        if (batch.attempts >= METRICS_OUTBOX_ATTEMPT_LIMIT || batch.status === 'terminal' || batch.status === 'paused') return false;
+        const delay = batch.attempts === 0 ? 0 : METRICS_BACKOFF_MS[Math.min(batch.attempts - 1, METRICS_BACKOFF_MS.length - 1)];
         return batch.lastAttemptAt === null || timestamp - batch.lastAttemptAt >= delay;
       });
       if (index < 0) return current;
       const batch = current.pending[index];
       batch.attempts += 1;
       batch.lastAttemptAt = timestamp;
+      batch.status = 'claimed';
       selected = JSON.parse(JSON.stringify(batch));
       return current;
     });
     return selected;
   }
 
-  async function settle(batchId, accepted) {
+  async function settle(batchId, outcome) {
     await mutate((state) => {
       if (!state) return null;
       const current = pruneState(state, now());
-      current.pending = current.pending.filter((batch) => batch.payload.batchId !== batchId
-        || (!accepted && batch.attempts < METRICS_OUTBOX_ATTEMPT_LIMIT));
+      const batch = current.pending.find((item) => item.payload.batchId === batchId);
+      if (!batch) return current;
+      if (outcome === 'accepted') current.pending = current.pending.filter((item) => item.payload.batchId !== batchId);
+      else {
+        batch.status = ['terminal', 'paused'].includes(outcome) ? outcome : (batch.attempts >= METRICS_OUTBOX_ATTEMPT_LIMIT ? 'terminal' : 'pending');
+        if (outcome === 'paused') current.paused = true;
+      }
       return current;
     });
   }
@@ -205,20 +219,19 @@ export function createMetricsOutbox({
     let batch;
     try { batch = await takeNextAttempt(); } catch { return false; }
     if (!batch) return false;
-    let accepted = false;
+    let outcome = 'recoverable';
     try {
-      const response = await fetchImpl(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(batch.payload)
-      });
-      if (response.status === 202) {
-        const body = await response.json();
-        accepted = body?.accepted === true && typeof body?.duplicate === 'boolean';
-      }
-    } catch { /* The next ordinary app event can retry the same batch. */ }
-    try { await settle(batch.payload.batchId, accepted); } catch { return false; }
-    return accepted;
+      const response = session
+        ? await session.send(batch.payload, { endpoint: batch.destination || endpoint })
+        : await fetchImpl(batch.destination || endpoint, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: serializeAnonymousMetricsBatch(batch.payload, { now }) });
+      let body = {};
+      try { body = await response.json(); } catch { /* body vacío */ }
+      if (response.status === 202 && body?.accepted === true && typeof body?.duplicate === 'boolean') outcome = 'accepted';
+      else if ([403, 423].includes(response.status)) outcome = 'paused';
+      else if (response.status === 409 || (response.status >= 400 && response.status < 500 && response.status !== 429)) outcome = 'terminal';
+    } catch { /* El siguiente evento ordinario conserva el lote. */ }
+    try { await settle(batch.payload.batchId, outcome); } catch { return false; }
+    return outcome === 'accepted';
   }
 
   async function clear() {

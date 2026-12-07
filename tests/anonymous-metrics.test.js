@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ANONYMOUS_METRICS_ENDPOINT,
+  createAnonymousMetricsBatch,
+  serializeAnonymousMetricsBatch,
+  validateAnonymousMetricsBatch
+} from '../js/anonymous-metrics.js';
+import { createMetricsSession } from '../js/metrics-session.js';
+
+const now = () => new Date('2026-12-07T12:00:00.000Z');
+const row = (overrides = {}) => ({
+  date: '2026-12-07', table: 2, roundsStarted: 1, roundsCompleted: 1, roundsAbandoned: 0,
+  questionsAnswered: 4, firstAttemptCorrect: 3, questionsWithHints: 1, additionalAttempts: 2,
+  practiceSeconds: 18, operations: [{ b: 3, questionsAnswered: 4, firstAttemptCorrect: 3 }], ...overrides
+});
+
+test('DTO anónimo usa claves cerradas, UUIDv4, UTC y conserva agregados dirigidos', () => {
+  const batch = createAnonymousMetricsBatch(row(), { batchId: '11111111-1111-4111-8111-111111111111', now });
+  assert.deepEqual(Object.keys(batch).sort(), ['additionalAttempts', 'batchId', 'date', 'firstAttemptCorrect', 'operations', 'practiceSeconds', 'questionsAnswered', 'questionsWithHints', 'roundsAbandoned', 'roundsCompleted', 'roundsStarted', 'schemaVersion', 'table']);
+  assert.equal(batch.operations[0].b, 3);
+  assert.equal(JSON.parse(serializeAnonymousMetricsBatch(batch, { now })).batchId, batch.batchId);
+  assert.ok(new TextEncoder().encode(serializeAnonymousMetricsBatch(batch, { now })).length <= 4096);
+  assert.equal(ANONYMOUS_METRICS_ENDPOINT, 'https://api.pilopia.com/api/v1/analytics/multiplo/deltas');
+});
+
+test('DTO rechaza extra, UUID inválido, fecha futura, duplicados y sumas incoherentes antes de red', () => {
+  for (const invalid of [
+    { ...row(), batchId: 'not-uuid' },
+    { ...row(), date: '2026-12-08' },
+    { ...row(), operations: [{ b: 3, questionsAnswered: 2, firstAttemptCorrect: 1 }, { b: 3, questionsAnswered: 1, firstAttemptCorrect: 1 }] },
+    { ...row(), questionsAnswered: 2 },
+    { ...row(), extra: true }
+  ]) assert.throws(() => validateAnonymousMetricsBatch({ schemaVersion: 1, batchId: '11111111-1111-4111-8111-111111111111', ...invalid }, { now }));
+});
+
+test('sesión anónima usa bearer solo en memoria, omit cookies y no altera transporte de cuenta', async () => {
+  const calls = [];
+  const session = createMetricsSession({ fetchImpl: async (url, options) => {
+    calls.push({ url, options });
+    return { ok: true, status: 200, json: async () => ({ accessToken: 'ephemeral-token' }) };
+  }, guestEndpoint: 'http://127.0.0.1:9999/mock-guest' });
+  assert.equal(await session.getBearer(), 'ephemeral-token');
+  assert.equal(await session.getBearer(), 'ephemeral-token');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.credentials, 'omit');
+  assert.equal(session.token, 'ephemeral-token');
+  session.clear();
+  assert.equal(session.token, null);
+});
