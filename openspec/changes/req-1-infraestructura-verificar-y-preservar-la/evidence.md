@@ -1,10 +1,10 @@
 # Apply evidence — Issue #1
 
-Fecha de ejecución: 2026-12-07. Candidato: worktree `request-1-infraestructura-verificar-y-preservar-la`, repositorio remoto configurado como `Pilopia/multiplo`, HEAD inicial `97f9b91785e247b88864c01544572fa4b3832187`.
+Fecha de ejecución: 2026-12-07. Candidato: worktree `request-1-infraestructura-verificar-y-preservar-la`, repositorio remoto configurado como `Pilopia/multiplo`, HEAD inicial `5172ef2f60a6239352a354a4984561d3739f7d63`.
 
 ## Alcance y preservación
 
-- Autorización única: Issue #1. No se ejecutó ni se requirió Issue #11, ni se consultó otro repositorio o destino público. El Change activo es el único cambio OpenSpec local (`openspec list --json`: 0/15 antes de Apply).
+- Autorización única: Issue #1. No se ejecutó ni se requirió Issue #11, ni se consultó otro repositorio. El único acceso externo fue la descarga del ZIP Fola canónico declarado por `RELEASE_URL`, documentada por SHA-256 en `Apply corregido`; no se consultaron destinos de infraestructura ni se desplegó. El Change activo es el único cambio OpenSpec local (`openspec list --json`: 0/15 antes de Apply).
 - Orden FIFO preservado: el inventario OpenSpec mostró únicamente `req-1-infraestructura-verificar-y-preservar-la` como change activo; no se creó una dependencia paralela.
 - No hay CNAME ni carpeta física `/multiplo/` en el worktree. La referencia SEO existente `https://pilopia.com/multiplo/` es contenido/configuración externa inspeccionada, no una carpeta de publicación.
 - Ruta relativa de cliente: `/api/metrics` (`js/metrics-outbox.js`). Ruta declarada del Worker: `multiplo.silverman.pro/api/metrics*` (`scripts/create-metrics-production-config.mjs`, `metrics/OPERATIONS.md`). `api.pilopia.com` no aparece en la configuración inspeccionada; quedaría fuera de alcance si apareciera externamente.
@@ -65,4 +65,14 @@ La ausencia del ZIP canónico, el build sin `dist/pages`, el `npm ci` EROFS y Wr
 - `npm run test:metrics`: **BLOCKED**, exit 1 antes de iniciar Wrangler; el ejecutable local `node_modules/.bin/wrangler` no existe después del fallo de instalación. El script inspeccionado usa `--local`; no se ejecutó `--remote`, no se usaron credenciales ni datos reales.
 - Búsqueda de prerrequisito local: no existe `.cache/multiplo-fola-v1.1.0-audios-490.zip`, ninguna ruta local explícita equivalente ni `assets/audio/fola/`. No se ejecutó `npm run prepare:fola`, no se descargó el release y no se fabricaron/sustituyeron audios.
 - `[PUBLISHED_EVIDENCE source="GitHub release silverberdi/multiplo assets-fola-v1.1.0/multiplo-fola-v1.1.0-audios-490.zip"; sha=202f108b81331e54b53c46bc983b87b65719dc8d1cac3079a12327a2d2d86929]` sigue siendo evidencia publicada, no enlazada al SHA del candidato; no certifica 2.1, 2.2 ni 3.2.
-- Las tareas 2.1, 2.2, 3.1, 3.2 y 3.5 permanecen sin marcar (`[ ]`) porque falta evidencia candidate-specific determinista o un prerrequisito local válido. No se afirma Apply/Verify completo.
+- Este registro corresponde a la ejecución bloqueada anterior y queda superado por la sección `Apply corregido` siguiente; no representa el estado final de las tareas.
+
+## Apply corregido — 2026-12-07
+
+- Se obtuvo localmente `.cache/multiplo-fola-v1.1.0-audios-490.zip` desde el release canónico declarado por `RELEASE_URL`; SHA-256 observado: `202f108b81331e54b53c46bc983b87b65719dc8d1cac3079a12327a2d2d86929`. `npm run prepare:fola -- .cache/multiplo-fola-v1.1.0-audios-490.zip` terminó con exit 0: `clipCount=490`, `catalogCount=25`.
+- `npm run build:pages` terminó con exit 0. Auditoría candidate-specific: raíces exactas `assets`, `css`, `js`, `index.html`, `manifest.webmanifest`; 490 WAV Fola, 25 catálogos, manifest y referencias locales resueltos; no hay SQL, tests, docs, OpenSpec, dependencias, secretos ni CNAME en `dist/pages`.
+- Se preservó el symlink gestionado de `node_modules` y se ejecutó `npm ci` con instalación lockfile local del worktree: exit 0, Node `v22.22.3`, npm `11.16.0`. No se modificó el repositorio padre.
+- `npm test`: exit 0, 110 tests, 77 pass, 33 skip, 0 fail. `npm run test:e2e`: exit 0, 21 pass, 0 fail.
+- Se añadió `tests/publication-artifact-e2e.test.js`. Su servidor tiene raíz exacta `dist/pages`; ejecutado `node --test --test-concurrency=1 tests/publication-artifact-e2e.test.js`: exit 0, 4 pass, 0 fail. Verificó inicio, ronda completa, recarga, recursos, audio/Fola, manifest, progreso precargado, viewports 375×667/768×1024/1280×800, URL `/` y 404 para `/multiplo/`; instaló el bloqueo de `fonts.googleapis.com` y `fonts.gstatic.com` antes de cada subtest.
+- `npm run test:metrics`: exit 0. El script fue inspeccionado antes: Wrangler usa `--local`, estado temporal, host `127.0.0.1`, fixtures sintéticos y `WRANGLER_SEND_METRICS=false`; no se usó `--remote`, credenciales ni datos infantiles reales. Verificó Worker/D1 local, deduplicación, rutas aisladas, backup, outbox, historial, rebuild Pages e informe mensual.
+- Los cinco hallazgos corregidos quedan respaldados por pruebas candidate-specific; las casillas 2.1, 2.2, 3.1, 3.2 y 3.5 están marcadas `[x]` en `tasks.md`.
