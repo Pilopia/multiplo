@@ -20,9 +20,11 @@ export function createAuthSession({ api, storage = globalThis.sessionStorage, co
     clearMarker();
     if (!code || !state) return { ok: false, reason: 'callback-invalido' };
     const result = await api.callbackGoogle(code, state);
-    if (!result?.accessToken || !isCanonicalProfileId(result.profileId)) { clearMemory(); return { ok: false, reason: 'respuesta-invalida' }; }
-    memory = { accessToken: result.accessToken, csrfToken: result.csrfToken || null, identity: result.identity || null, profileId: result.profileId, expiresAt: Date.now() + Number(result.expiresIn || 0) * 1000 };
-    context.change({ kind: 'profile', profileId: result.profileId }); writeMarker('sesion-activa'); onChange({ status: 'active', profileId: result.profileId });
+    if (!result?.accessToken) { clearMemory(); return { ok: false, reason: 'respuesta-invalida' }; }
+    // Google autentica al adulto; ningún perfil infantil se selecciona en el callback.
+    // La selección explícita ocurre después de consultar /profiles.
+    memory = { accessToken: result.accessToken, csrfToken: result.csrfToken || null, identity: result.identity || null, profileId: null, expiresAt: Date.now() + Number(result.expiresIn || 0) * 1000 };
+    context.guest(); writeMarker('sesion-activa'); onChange({ status: 'active', profileId: null });
     return { ok: true, ...result };
   }
   async function childLogin(username, password) { const result = await api.childLogin(username, password); if (!isCanonicalProfileId(result?.profileId)) throw new Error('Respuesta infantil sin profileId válido.'); memory = { ...memory, ...result, identity: result.identity || null }; context.change({ kind: 'profile', profileId: result.profileId }); writeMarker('sesion-activa'); onChange({ status: 'active', profileId: result.profileId }); return result; }

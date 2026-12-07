@@ -101,7 +101,13 @@
               <label for="recovery-password">Nueva contraseña</label><input id="recovery-password" type="password" minlength="8" maxlength="64" required>
               <button class="btn btn-primary" type="submit">Recuperar acceso</button>
             </form>
-            <a id="families-link" href="https://pilopia.com/familias/" hidden>Más información para familias</a>
+            <div id="adult-profiles" hidden>
+              <h3 class="section-subtitle">Elige un perfil</h3>
+              <p id="profiles-status" class="instruction-text" role="status" aria-live="polite"></p>
+              <div id="profiles-list" class="actions-group" role="listbox" aria-label="Perfiles autorizados"></div>
+              <button id="btn-load-profiles" class="btn btn-secondary" type="button">Cargar perfiles autorizados</button>
+            </div>
+            <a id="families-link" href="https://pilopia.com/familias/">Más información para familias</a>
           </section>
 
           <div id="levels-section" class="levels-section" aria-labelledby="heading-levels" hidden>

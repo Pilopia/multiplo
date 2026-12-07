@@ -128,6 +128,10 @@ Las escrituras locales deben fallar de modo no catastrófico: si el navegador bl
 | Pruebas | Validar reglas y flujo E2E en tres factores de forma | Herramienta ligera de pruebas |
 | Hosting | Estático independiente existente con HTTPS | Preservar proveedor, pipeline y resolución de URL |
 
+## Request #3 — frontera de identidad
+
+La frontera de identidad permanece en `auth-api.js`, `auth-session.js`, `auth-context.js` y la superficie de Inicio: transporte inyectable, cookies mediante `credentials: include`, bearer/CSRF solo en memoria, perfiles UUID aislados y degradación a invitado. No añade backend propio, sincronización ni cambios de publicación.
+
 ## 9. Calidad y entrega
 Todo cambio implementado debe:
 - demostrar que el flujo completo puede ejecutarse, no solo renderizar un componente;

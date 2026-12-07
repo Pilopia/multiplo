@@ -46,9 +46,10 @@ import {
 
 import { createLearningHistoryStore, calculateLearningMetrics, getDailyLearningDeltas } from './learning-history.js';
 import { createMetricsOutbox } from './metrics-outbox.js';
-import { createAuthApi, recoveryPasswordIsValid } from './auth-api.js';
+import { createAuthApi, normalizeProfiles, recoveryPasswordIsValid } from './auth-api.js';
 import { createContextController } from './auth-context.js';
 import { createAuthSession } from './auth-session.js';
+import { identityErrorMessage } from './auth-feedback.js';
 
 (function () {
   'use strict';
@@ -1055,18 +1056,64 @@ import { createAuthSession } from './auth-session.js';
     const node = document.getElementById('identity-status');
     if (node) node.textContent = message;
   }
+  function setProfilesStatus(message) {
+    const node = document.getElementById('profiles-status');
+    if (node) node.textContent = message;
+  }
+  function renderProfiles(payload) {
+    const panel = document.getElementById('adult-profiles');
+    const list = document.getElementById('profiles-list');
+    if (!panel || !list) return;
+    const profiles = normalizeProfiles(payload);
+    panel.hidden = false;
+    list.replaceChildren();
+    if (!profiles.length) {
+      setProfilesStatus('No hay perfiles autorizados todavía. Puedes jugar gratis o consultar a tu familia.');
+      return;
+    }
+    setProfilesStatus('Elige un solo perfil para continuar.');
+    profiles.forEach((profile) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn btn-secondary profile-choice';
+      button.dataset.profileId = profile.id;
+      button.setAttribute('role', 'option');
+      button.textContent = profile.identifier;
+      button.addEventListener('click', () => {
+        try {
+          authSession.selectProfile(profile.id);
+          list.querySelectorAll('button').forEach((item) => item.setAttribute('aria-selected', String(item === button)));
+          setProfilesStatus(`Perfil seleccionado: ${profile.identifier}.`);
+        } catch (error) {
+          setProfilesStatus(identityErrorMessage(error));
+        }
+      });
+      list.append(button);
+    });
+  }
+  async function loadAdultProfiles() {
+    try {
+      const payload = await authSession.listProfiles();
+      renderProfiles(payload);
+    } catch (error) {
+      setProfilesStatus(identityErrorMessage(error));
+      if ([401, 403].includes(Number(error?.status))) authSession.clearMemory();
+    }
+  }
   function initIdentitySurface() {
     const surface = document.getElementById('identity-surface');
     const save = document.getElementById('btn-save-progress');
     if (!surface || !save) return;
     save.addEventListener('click', () => { surface.hidden = false; save.hidden = true; document.getElementById('btn-google-login')?.focus(); });
     document.getElementById('btn-google-login')?.addEventListener('click', async () => {
-      try { const result = await authSession.startGoogle(); if (result.ok && window.__MULTIPLO_NAVIGATE_AUTH__) window.__MULTIPLO_NAVIGATE_AUTH__(result.authorizationUrl); else if (!result.ok) setIdentityStatus('No se pudo iniciar el acceso. Puedes jugar gratis o reintentar.'); } catch (_error) { setIdentityStatus('El acceso no está disponible. Puedes jugar gratis sin perder tu progreso.'); }
+      try { const result = await authSession.startGoogle(); if (result.ok && window.__MULTIPLO_NAVIGATE_AUTH__) window.__MULTIPLO_NAVIGATE_AUTH__(result.authorizationUrl); else if (!result.ok) setIdentityStatus(identityErrorMessage({ status: 0 })); } catch (error) { setIdentityStatus(identityErrorMessage(error)); }
     });
+    document.getElementById('btn-load-profiles')?.addEventListener('click', loadAdultProfiles);
     document.getElementById('btn-child-login')?.addEventListener('click', () => { document.getElementById('child-login-form').hidden = false; document.getElementById('child-recovery-form').hidden = true; });
     document.getElementById('btn-child-recovery')?.addEventListener('click', () => { document.getElementById('child-recovery-form').hidden = false; document.getElementById('child-login-form').hidden = true; });
-    document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus('Acceso infantil listo.'); } catch (_error) { setIdentityStatus('No se pudo iniciar sesión. Puedes jugar gratis.'); } });
-    document.getElementById('child-recovery-form')?.addEventListener('submit', async (event) => { event.preventDefault(); const token = document.getElementById('recovery-token').value; const password = document.getElementById('recovery-password').value; if (!recoveryPasswordIsValid(password)) { setIdentityStatus('La contraseña debe tener entre 8 y 64 caracteres.'); return; } try { await authApi.recoverChild(token, password); event.target.reset(); setIdentityStatus('Recuperación lista. Ahora puedes iniciar sesión infantil.'); } catch (error) { setIdentityStatus(error.status === 429 ? 'Espera un momento antes de intentar de nuevo.' : 'No se pudo recuperar el acceso.'); } });
+    document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus('Acceso infantil listo.'); } catch (error) { if ([401, 403].includes(Number(error?.status))) authSession.clearMemory(); setIdentityStatus(identityErrorMessage(error)); } });
+    document.getElementById('child-recovery-form')?.addEventListener('submit', async (event) => { event.preventDefault(); const token = document.getElementById('recovery-token').value; const password = document.getElementById('recovery-password').value; if (!recoveryPasswordIsValid(password)) { setIdentityStatus('La contraseña debe tener entre 8 y 64 caracteres.'); return; } try { await authApi.recoverChild(token, password); event.target.reset(); setIdentityStatus('Recuperación lista. Ahora puedes iniciar sesión infantil.'); } catch (error) { setIdentityStatus(identityErrorMessage(error)); } });
+    void authSession.callbackFromLocation().then((result) => { if (result?.ok) { surface.hidden = false; save.hidden = true; document.getElementById('adult-profiles').hidden = false; void loadAdultProfiles(); } }).catch((error) => setIdentityStatus(identityErrorMessage(error)));
   }
 
   // Ejecutar cuando el DOM esté listo

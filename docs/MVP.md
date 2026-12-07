@@ -59,4 +59,8 @@ El contrato v1.0 limitaba el MVP a tablas 2–5, factores 1–5 y un umbral úni
 ## Exclusiones
 Clasificaciones, monedas, mundos adicionales, backend propio, IA, aplicaciones nativas y paneles administrativos. Cuentas opcionales, sincronización, Mundo 1 y minijuegos se autorizan únicamente en sus incrementos.
 
+## Request #3 — identidad opcional
+
+El juego invitado sigue siendo la entrada predeterminada y conserva su progreso local. La superficie opcional permite Google para adultos, credencial infantil y recuperación con token entregado fuera de Múltiplo; el adulto debe elegir explícitamente un único perfil autorizado. La identidad no habilita tratamiento real de datos infantiles ni crea un panel familiar dentro del juego.
+
 **Validación con el niño:** poder iniciar y terminar una ronda con mínima asistencia, asociar grupos con la multiplicación y mostrar disposición a repetir.

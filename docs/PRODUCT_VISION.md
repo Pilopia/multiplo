@@ -99,6 +99,10 @@ Si no, registrarla como posible evolución en [ROADMAP.md](ROADMAP.md) sin compr
 | Dispositivo o navegador | Voz o instalación falla | Texto siempre disponible; PWA solo cuando soporte exista |
 | Datos de menores | Tentación de recopilar interacciones | Aplicar identidad opcional autorizada, minimizar datos y separar métricas anónimas; no activar tratamiento infantil real sin autorización |
 
+## Request #3 — identidad opcional
+
+La identidad es voluntaria: invitado conserva el juego local, el adulto puede continuar con Google y elegir explícitamente un perfil autorizado, y el acceso infantil/recovery usa los contratos del issue con secretos efímeros. Esta entrega no activa tratamiento real de datos infantiles ni añade panel familiar.
+
 ## 9. Gobierno del alcance
 - **Intención y comportamiento:** documentos en `docs/`.
 - **Decisiones duraderas:** [DECISIONS.md](DECISIONS.md).

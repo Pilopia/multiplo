@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createAuthApi, isTrustedAuthorizationUrl, normalizeProfiles, recoveryPasswordIsValid } from '../js/auth-api.js';
 import { AUTH_MARKER_KEY, createContextController, profileKeys } from '../js/auth-context.js';
 import { createAuthSession } from '../js/auth-session.js';
+import { identityErrorMessage } from '../js/auth-feedback.js';
 
 const id = '123e4567-e89b-12d3-a456-426614174000';
 function memoryStorage() { const data = new Map(); return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k), keys: () => [...data.keys()] }; }
@@ -31,6 +32,7 @@ test('session callback exige marcador, limpia URL y no guarda secretos', async (
   sessionStorage.setItem(AUTH_MARKER_KEY, 'flujo-iniciado');
   const result = await session.callbackFromLocation({ href: 'https://pilopia.com/multiplo/?code=secret&state=secret', pathname: '/multiplo/' }, history);
   assert.equal(result.ok, true); assert.equal(calls.length, 1); assert.equal(sessionStorage.getItem('accessToken'), null); assert.equal(sessionStorage.getItem(AUTH_MARKER_KEY), 'sesion-activa');
+  assert.equal(session.context.get().profileId, null, 'OAuth adulto no selecciona un perfil infantil automáticamente');
 });
 
 test('refresh se coordina, recovery acepta 204 y perfiles ignora campos extra', async () => {
@@ -38,4 +40,12 @@ test('refresh se coordina, recovery acepta 204 y perfiles ignora campos extra', 
   const api = { csrf: async () => ({ csrfToken: 'csrf' }), refresh: async () => { refreshCalls += 1; await new Promise((r) => setTimeout(r, 5)); return { accessToken: 'token', profileId: id }; }, isTrustedAuthorizationUrl: () => true };
   const session = createAuthSession({ api, storage: sessionStorage }); const [a, b] = await Promise.all([session.refresh(), session.refresh()]); assert.equal(refreshCalls, 1); assert.equal(a.profileId, id); assert.equal(b.profileId, id);
   assert.equal(recoveryPasswordIsValid('12345678'), true); assert.equal(recoveryPasswordIsValid('        '), true); assert.equal(recoveryPasswordIsValid('short'), false); assert.equal(isTrustedAuthorizationUrl('http://accounts.google.com/x'), false); assert.equal(normalizeProfiles({ profiles: [{ id, identifier: 'Luna', createdAt: '2026-01-01', email: 'ignored' }] })[0].email, undefined);
+});
+
+test('los errores de identidad tienen mensajes observables y no sugieren reintentos agresivos', () => {
+  assert.match(identityErrorMessage({ status: 423 }), /indisponible/);
+  assert.match(identityErrorMessage({ status: 401 }), /sesión/);
+  assert.match(identityErrorMessage({ status: 403 }), /autorizado/);
+  assert.match(identityErrorMessage({ status: 429 }), /Espera/);
+  assert.match(identityErrorMessage(new TypeError('Failed to fetch')), /conexión/);
 });

@@ -54,6 +54,15 @@ Evidencia de Apply: `npm run test:unit` (35 aprobadas), `npm run test:e2e` (los 
 | Contextos de perfil UUID aislados y conservación de claves invitadas | `js/auth-context.js`, `js/progression.js`, `js/learning-history.js` | `tests/auth-unit.test.js`, regresión existente |
 | Entrada opcional en Inicio, juego gratis, login infantil y recovery 204 | `index.html`, `js/app.js`, `css/styles.css` | fixtures sintéticos y navegador local |
 
+### Corrección y evidencia del candidato activo
+
+| Escenario Request #3 | Implementación | Prueba local |
+|---|---|---|
+| Adulto ve perfiles estrictamente normalizados, elige uno y no se selecciona otro; lista vacía conserva invitado y muestra familias | `normalizeProfiles()` y `renderProfiles()` en `js/auth-api.js`/`js/app.js`; `#families-link` en `index.html` | `tests/auth-unit.test.js`, `tests/e2e-browser.test.js` |
+| 401, 403, 423, 429 y red tienen mensajes observables; 401/403 limpian contexto y 423/red/429 no reintentan agresivamente | `js/auth-feedback.js`, handlers de `js/app.js` | `tests/auth-unit.test.js`, E2E local |
+
+La evidencia es específica del worktree activo y se actualizará con los códigos de salida finales en el artefacto OpenSpec; no certifica Verify, revisión independiente, PR ni despliegue.
+
 La evidencia de esta sección es Apply del candidato activo; no certifica Verify, revisión independiente, PR ni despliegue.
 
 ## Request #33 — celebraciones breves y variadas

@@ -259,4 +259,20 @@ test('E2E Real Browser: Recorrido completo, responsive, accesibilidad y degradac
     assert.equal(animation, 'none', 'La invitación de Jugar no debe animarse con movimiento reducido');
     await page.close();
   });
+
+  await t.test('7. Superficie de identidad muestra familias y conserva el juego invitado', async () => {
+    const page = await browser.newPage();
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.click('#btn-save-progress');
+    assert.equal(await page.$eval('#identity-surface', (el) => !el.hidden), true);
+    const familiesLink = await page.$eval('#families-link', (el) => ({ href: el.href, hidden: el.hidden }));
+    assert.equal(familiesLink.href, 'https://pilopia.com/familias/');
+    assert.equal(familiesLink.hidden, false);
+    assert.deepEqual(await page.$$eval('#identity-options button', (buttons) => buttons.map((button) => button.textContent.trim())), [
+      'Continuar con Google (adulto)', 'Iniciar sesión infantil', 'Recuperar acceso infantil'
+    ]);
+    await page.click('#btn-start-game');
+    assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'inicio');
+    await page.close();
+  });
 });
