@@ -21,11 +21,13 @@ function emptyCounter() {
 }
 
 function counterValue(row, name) {
-  return Number(row?.counters?.actual?.[name]) || 0;
+  return (Number(row?.counters?.actual?.[name]) || 0)
+    + (Number(row?.counters?.repaso?.[name]) || 0);
 }
 
 function pairValue(pair, name) {
-  return Number(pair?.actual?.[name]) || 0;
+  return (Number(pair?.actual?.[name]) || 0)
+    + (Number(pair?.repaso?.[name]) || 0);
 }
 
 function rowsByKey(rows) {

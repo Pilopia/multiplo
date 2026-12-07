@@ -88,7 +88,7 @@ test('sesión anónima valida y serializa antes de cualquier llamada de red', as
   assert.equal(calls[1][1].body, serializeAnonymousMetricsBatch(valid));
 });
 
-test('derivación de métricas excluye repaso de contadores y operaciones actuales', () => {
+test('derivación de métricas conserva repaso en su tabla y operación dirigida', () => {
   const previousRows = [{
     dateUtc: '2026-12-07', table: 2,
     counters: { actual: {}, repaso: {} },
@@ -96,12 +96,12 @@ test('derivación de métricas excluye repaso de contadores y operaciones actual
   }];
   const currentRows = [{
     dateUtc: '2026-12-07', table: 2,
-    counters: { actual: { roundsStarted: 1, questionsAnswered: 1 }, repaso: { roundsStarted: 9, questionsAnswered: 9 } },
+    counters: { actual: { roundsStarted: 1, questionsAnswered: 1 }, repaso: { questionsAnswered: 9 } },
     pairs: { '2:3': { actual: { questionsAnswered: 1 }, repaso: { questionsAnswered: 9 } } }
   }];
 
   const [delta] = deriveMetricRows(previousRows, currentRows);
   assert.equal(delta.roundsStarted, 1);
-  assert.equal(delta.questionsAnswered, 1);
-  assert.deepEqual(delta.operations, [{ b: 3, questionsAnswered: 1, firstAttemptCorrect: 0 }]);
+  assert.equal(delta.questionsAnswered, 10);
+  assert.deepEqual(delta.operations, [{ b: 3, questionsAnswered: 10, firstAttemptCorrect: 0 }]);
 });

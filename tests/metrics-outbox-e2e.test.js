@@ -207,7 +207,7 @@ test('V3-03 E2E: outbox apagada conserva lotes existentes para rollback', async 
   await page.close();
 });
 
-test('V3-03 E2E: repaso no cambia la tabla atribuida al lote', async (t) => {
+test('V3-03 E2E: repaso conserva la tabla y el par dirigidos del lote', async (t) => {
   const server = serve();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
@@ -227,7 +227,7 @@ test('V3-03 E2E: repaso no cambia la tabla atribuida al lote', async (t) => {
       return value;
     };
     await outbox.initialize(state({}, {}));
-    await outbox.capture('actual-only', state({ roundsStarted: 1, questionsAnswered: 1 }, { roundsStarted: 9, questionsAnswered: 9 }));
+    await outbox.capture('actual-and-review', state({ roundsStarted: 1, questionsAnswered: 1 }, { questionsAnswered: 9 }));
     const database = await new Promise((resolve, reject) => {
       const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);
       request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
@@ -240,8 +240,8 @@ test('V3-03 E2E: repaso no cambia la tabla atribuida al lote', async (t) => {
     return stored.pending[0]?.payload || null;
   });
   assert.equal(payload.roundsStarted, 1);
-  assert.equal(payload.questionsAnswered, 1);
-  assert.deepEqual(payload.operations, [{ b: 3, questionsAnswered: 1, firstAttemptCorrect: 0 }]);
+  assert.equal(payload.questionsAnswered, 10);
+  assert.deepEqual(payload.operations, [{ b: 3, questionsAnswered: 10, firstAttemptCorrect: 0 }]);
   await page.close();
 });
 
