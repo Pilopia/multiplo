@@ -94,17 +94,7 @@ test('V3-01 E2E: una sesión con dos rondas conserva intentos/hints y el juego n
   assert.ok(result.historyRaw);
   assert.ok(result.progression, 'la progresión del juego sigue su flujo existente');
   assert.equal(JSON.parse(result.progression).highestUnlockedLevel, 2);
-  assert.ok(metricPayloads.length > 0, 'la app intenta enviar sus agregados autorizados');
-  for (const payload of metricPayloads) {
-    assert.equal(payload.schemaVersion, 1);
-    assert.match(payload.batchId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
-    assert.equal(typeof payload.questionsAnswered, 'number');
-    assert.equal(typeof payload.firstAttemptCorrect, 'number');
-    assert.equal(typeof payload.table, 'number');
-    assert.ok(Array.isArray(payload.operations));
-    assert.equal('sessionId' in payload, false);
-    assert.equal('questionId' in payload, false);
-  }
+  assert.equal(metricPayloads.length, 0, 'la transmisión de métricas permanece deshabilitada por defecto');
   await page.close();
 });
 

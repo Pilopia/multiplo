@@ -118,6 +118,16 @@ La evidencia candidata se obtuvo con `npm run test`, `npm run test:unit` y `npm 
 | Dominio, migración y tolerancia local | `js/progression.js` | `tests/v12-change.test.js` |
 | Voz Fola/fallback y recursos existentes | `js/star-guide.js`, `js/fola-catalog.js` | suites Fola existentes y E2E |
 
+## Request #5 — métricas anónimas (Apply)
+
+| Requisito | Implementación | Escenarios/pruebas |
+|---|---|---|
+| RF-05 / RNF-06 DTO cerrado, UTC, dedupe y aislamiento | `js/anonymous-metrics.js`, `js/metrics-session.js`, `js/metrics-outbox.js` | `tests/anonymous-metrics.test.js`, `tests/metrics-outbox-e2e.test.js` |
+| RF-05 / RNF-06 historial y progreso separados, offline y no bloqueo | `js/learning-history.js`, `js/app.js` | `tests/learning-history.test.js`, `tests/learning-history-e2e.test.js` |
+| RF-05 operación local con destino configurable, sin legado activo | `js/metrics-outbox.js`, documentación MVP/visión | `npm run test:metrics`, `npm run build:pages`, `openspec validate` |
+
+La evidencia de esta sección es específica del worktree del Change y no certifica Verify, revisión independiente, publicación ni despliegue.
+
 ## 1. Convenciones
 - **OBJ:** objetivo de producto o aprendizaje.
 - **RF:** requisito funcional.

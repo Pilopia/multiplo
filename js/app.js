@@ -44,8 +44,9 @@ import {
   createInitialProgressionState
 } from './progression.js';
 
-import { createLearningHistoryStore, calculateLearningMetrics, getDailyLearningDeltas } from './learning-history.js';
+import { createLearningHistoryStore, calculateLearningMetrics } from './learning-history.js';
 import { createMetricsOutbox } from './metrics-outbox.js';
+import { createMetricsSession } from './metrics-session.js';
 import { createAuthApi, normalizeProfiles, recoveryPasswordIsValid } from './auth-api.js';
 import { createContextController, createContextStorage } from './auth-context.js';
 import { createAuthSession } from './auth-session.js';
@@ -66,10 +67,19 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
   let progressionLoadResult = loadProgressionState(contextStorage);
   let progressionState = progressionLoadResult.state;
   let learningHistory = createLearningHistoryStore({ storage: contextStorage });
-  const METRICS_TRANSMISSION_ENABLED = ['multiplo.silverman.pro', '127.0.0.1', 'localhost'].includes(location.hostname);
-  const metricsOutbox = createMetricsOutbox({ enabled: METRICS_TRANSMISSION_ENABLED });
-  const metricsReady = metricsOutbox.initialize(METRICS_TRANSMISSION_ENABLED
-    ? getDailyLearningDeltas(learningHistory.getState())
+  const METRICS_TRANSMISSION_ENABLED = window.__MULTIPLO_METRICS_ENABLED__ === true;
+  const metricsSession = createMetricsSession({
+    fetchImpl: globalThis.fetch?.bind(globalThis),
+    guestEndpoint: window.__MULTIPLO_METRICS_GUEST_ENDPOINT__ || 'https://api.pilopia.com/api/v1/auth/guest'
+  });
+  const metricsOutbox = createMetricsOutbox({
+    enabled: METRICS_TRANSMISSION_ENABLED,
+    endpoint: window.__MULTIPLO_METRICS_ENDPOINT__ || 'https://api.pilopia.com/api/v1/analytics/multiplo/deltas',
+    session: metricsSession,
+    contextKey: () => authContext.get().profileId ? `profile:${authContext.get().profileId}` : 'guest'
+  });
+  let metricsReady = metricsOutbox.initialize(METRICS_TRANSMISSION_ENABLED
+    ? learningHistory.getState()
     : null).catch(() => false);
   const authApi = createAuthApi({ baseUrl: window.__MULTIPLO_API_BASE_URL || 'https://api.pilopia.com' });
   // #4 permanece apagado hasta una acción adulta explícita y no emite tráfico en la carga.
@@ -87,6 +97,9 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
   }
   const authSession = createAuthSession({ api: authApi, context: authContext, onChange: (change) => {
     reloadContextStorage();
+    metricsReady = metricsOutbox.initialize(METRICS_TRANSMISSION_ENABLED
+      ? learningHistory.getState()
+      : null).catch(() => false);
     updateIdentityUi(change);
   } });
 
