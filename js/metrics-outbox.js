@@ -105,6 +105,15 @@ function writeState(database, update) {
   });
 }
 
+function readState(database) {
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(METRICS_OUTBOX_STORE, 'readonly');
+    const request = transaction.objectStore(METRICS_OUTBOX_STORE).get(STORE_KEY);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error || new Error('No se pudo leer la cola'));
+  });
+}
+
 function newUuid() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
@@ -152,6 +161,7 @@ export function createMetricsOutbox({
     await mutate((state) => {
       const current = state || { version: 1, cursor: currentRows, pending: [], completedEvents: [] };
       pruneState(current, now());
+      if (current.paused) return current;
       if (current.completedEvents.includes(eventId)) return current;
 
       const deltas = deltaRows(current.cursor, currentRows);
@@ -182,9 +192,10 @@ export function createMetricsOutbox({
     await mutate((state) => {
       if (!state) return null;
       const current = pruneState(state, now());
+      if (current.paused) return current;
       const timestamp = now().valueOf();
       const index = current.pending.findIndex((batch) => {
-        if (batch.attempts >= METRICS_OUTBOX_ATTEMPT_LIMIT || batch.status === 'terminal' || batch.status === 'paused') return false;
+        if (batch.attempts >= METRICS_OUTBOX_ATTEMPT_LIMIT || ['terminal', 'paused', 'quarantined'].includes(batch.status)) return false;
         const delay = batch.attempts === 0 ? 0 : METRICS_BACKOFF_MS[Math.min(batch.attempts - 1, METRICS_BACKOFF_MS.length - 1)];
         return batch.lastAttemptAt === null || timestamp - batch.lastAttemptAt >= delay;
       });
@@ -207,7 +218,7 @@ export function createMetricsOutbox({
       if (!batch) return current;
       if (outcome === 'accepted') current.pending = current.pending.filter((item) => item.payload.batchId !== batchId);
       else {
-        batch.status = ['terminal', 'paused'].includes(outcome) ? outcome : (batch.attempts >= METRICS_OUTBOX_ATTEMPT_LIMIT ? 'terminal' : 'pending');
+        batch.status = ['terminal', 'paused', 'quarantined'].includes(outcome) ? outcome : (batch.attempts >= METRICS_OUTBOX_ATTEMPT_LIMIT ? 'terminal' : 'pending');
         if (outcome === 'paused') current.paused = true;
       }
       return current;
@@ -216,18 +227,32 @@ export function createMetricsOutbox({
 
   async function drain() {
     if (!enabled || typeof fetchImpl !== 'function') return false;
+    try {
+      const database = await openDatabase(indexedDBImpl);
+      try {
+        const state = await readState(database);
+        if (state?.paused) return false;
+      } finally { database.close(); }
+    } catch { return false; }
     let batch;
     try { batch = await takeNextAttempt(); } catch { return false; }
     if (!batch) return false;
+    if (!batch.destination) {
+      try { await settle(batch.payload.batchId, 'quarantined'); } catch { return false; }
+      return false;
+    }
     let outcome = 'recoverable';
     try {
       const response = session
-        ? await session.send(batch.payload, { endpoint: batch.destination || endpoint })
-        : await fetchImpl(batch.destination || endpoint, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: serializeAnonymousMetricsBatch(batch.payload, { now }) });
+        ? await session.send(batch.payload, { endpoint: batch.destination })
+        : await fetchImpl(batch.destination, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: serializeAnonymousMetricsBatch(batch.payload, { now }) });
       let body = {};
       try { body = await response.json(); } catch { /* body vacío */ }
       if (response.status === 202 && body?.accepted === true && typeof body?.duplicate === 'boolean') outcome = 'accepted';
       else if ([403, 423].includes(response.status)) outcome = 'paused';
+      else if (response.status === 401) {
+        session?.clear();
+      }
       else if (response.status === 409 || (response.status >= 400 && response.status < 500 && response.status !== 429)) outcome = 'terminal';
     } catch { /* El siguiente evento ordinario conserva el lote. */ }
     try { await settle(batch.payload.batchId, outcome); } catch { return false; }

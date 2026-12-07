@@ -248,3 +248,143 @@ test('V3-03 E2E: la cola aplica topes de 100 lotes, 7 días y 3 intentos', async
   assert.equal(result.afterExpiry, 0, 'un lote con más de siete días se descarta sin envío');
   await page.close();
 });
+
+test('V3-03 regresión: 403 pausa de forma fail-closed la captura y el drenaje', async (t) => {
+  const server = serve();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => server.close(resolve)); });
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/metrics-test`);
+  const result = await page.evaluate(async () => {
+    const [{ createMetricsOutbox }, { createEmptyLearningHistory }] = await Promise.all([
+      import('/js/metrics-outbox.js'), import('/js/learning-history.js')
+    ]);
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.deleteDatabase('multiplo_metrics_outbox_v1');
+      request.onsuccess = resolve; request.onerror = () => reject(request.error);
+    });
+    const baseline = createEmptyLearningHistory();
+    const state = createEmptyLearningHistory();
+    const date = new Date().toISOString().slice(0, 10);
+    state.daily[date] = { totals: {}, tables: { 2: { actual: { roundsStarted: 1 }, repaso: {} } }, pairs: {} };
+    let requests = 0;
+    const outbox = createMetricsOutbox({ enabled: true, endpoint: '/api/metrics', fetchImpl: async () => {
+      requests += 1;
+      return { status: 403, json: async () => ({}) };
+    } });
+    await outbox.initialize(baseline);
+    const firstCapture = await outbox.capture('pause-1', state);
+    const secondCapture = await outbox.capture('pause-2', { ...state, daily: { ...state.daily, [date]: { ...state.daily[date], tables: { 2: { actual: { roundsStarted: 2 }, repaso: {} } } } } });
+    await outbox.drain();
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    const stored = await new Promise((resolve, reject) => {
+      const request = database.transaction('queue').objectStore('queue').get('state');
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    database.close();
+    return { firstCapture, secondCapture, requests, paused: stored.paused, pending: stored.pending.length };
+  });
+  assert.equal(result.firstCapture, true);
+  assert.equal(result.secondCapture, false, 'no se crea un lote después de pausar');
+  assert.equal(result.requests, 1, 'la pausa bloquea también el drenaje explícito');
+  assert.equal(result.paused, true);
+  assert.equal(result.pending, 1);
+  await page.close();
+});
+
+test('V3-03 regresión: lote sin destino queda en cuarentena y nunca usa el endpoint actual', async (t) => {
+  const server = serve();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => server.close(resolve)); });
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/metrics-test`);
+  const result = await page.evaluate(async () => {
+    const { createMetricsOutbox } = await import('/js/metrics-outbox.js');
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.deleteDatabase('multiplo_metrics_outbox_v1');
+      request.onsuccess = resolve; request.onerror = () => reject(request.error);
+    });
+    const batch = { schemaVersion: 1, batchId: '11111111-1111-4111-8111-111111111111', date: new Date().toISOString().slice(0, 10), table: 2, roundsStarted: 1, roundsCompleted: 0, roundsAbandoned: 0, questionsAnswered: 0, firstAttemptCorrect: 0, questionsWithHints: 0, additionalAttempts: 0, practiceSeconds: 0, operations: [] };
+    const schemaOwner = createMetricsOutbox({ enabled: true, fetchImpl: async () => ({ status: 202, json: async () => ({ accepted: true, duplicate: false }) }) });
+    await schemaOwner.initialize([]);
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction('queue', 'readwrite');
+      transaction.objectStore('queue').put({ key: 'state', version: 1, cursor: [], pending: [{ payload: batch, createdAt: Date.now(), attempts: 0, lastAttemptAt: null, status: 'pending', origin: '/legacy' }], completedEvents: [] });
+      transaction.oncomplete = resolve; transaction.onerror = () => reject(transaction.error);
+    });
+    database.close();
+    let requests = 0;
+    const outbox = createMetricsOutbox({ enabled: true, endpoint: '/new-destination', fetchImpl: async () => { requests += 1; return { status: 202, json: async () => ({ accepted: true, duplicate: false }) }; } });
+    await outbox.drain();
+    const readDatabase = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    const stored = await new Promise((resolve, reject) => {
+      const request = readDatabase.transaction('queue').objectStore('queue').get('state');
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    readDatabase.close();
+    return { requests, status: stored.pending[0].status };
+  });
+  assert.equal(result.requests, 0);
+  assert.equal(result.status, 'quarantined');
+  await page.close();
+});
+
+test('V3-03 regresión: 401 limpia el bearer y conserva el lote para renovar credencial', async (t) => {
+  const server = serve();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => server.close(resolve)); });
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/metrics-test`);
+  const result = await page.evaluate(async () => {
+    const [{ createMetricsOutbox }, { createEmptyLearningHistory }] = await Promise.all([
+      import('/js/metrics-outbox.js'), import('/js/learning-history.js')
+    ]);
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.deleteDatabase('multiplo_metrics_outbox_v1');
+      request.onsuccess = resolve; request.onerror = () => reject(request.error);
+    });
+    const baseline = createEmptyLearningHistory();
+    const state = createEmptyLearningHistory();
+    const date = new Date().toISOString().slice(0, 10);
+    state.daily[date] = { totals: {}, tables: { 2: { actual: { roundsStarted: 1 }, repaso: {} } }, pairs: {} };
+    let sends = 0;
+    let clears = 0;
+    const session = {
+      send: async () => (++sends === 1 ? { status: 401, json: async () => ({}) } : { status: 202, json: async () => ({ accepted: true, duplicate: false }) }),
+      clear: () => { clears += 1; }
+    };
+    let clock = Date.now();
+    const outbox = createMetricsOutbox({ enabled: true, endpoint: '/api/metrics', fetchImpl: async () => ({ status: 202, json: async () => ({ accepted: true, duplicate: false }) }), session, now: () => new Date(clock) });
+    await outbox.initialize(baseline);
+    await outbox.capture('renew-bearer', state);
+    clock += 5001;
+    await outbox.drain();
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    const stored = await new Promise((resolve, reject) => {
+      const request = database.transaction('queue').objectStore('queue').get('state');
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    database.close();
+    return { sends, clears, pending: stored.pending.length };
+  });
+  assert.equal(result.sends, 2);
+  assert.equal(result.clears, 1);
+  assert.equal(result.pending, 0);
+  await page.close();
+});
