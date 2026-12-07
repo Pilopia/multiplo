@@ -4,6 +4,7 @@ import { createAuthApi, isTrustedAuthorizationUrl, normalizeProfiles, recoveryPa
 import { AUTH_MARKER_KEY, createContextController, createContextStorage, profileKeys } from '../js/auth-context.js';
 import { createAuthSession } from '../js/auth-session.js';
 import { identityErrorMessage, recoveryErrorMessage } from '../js/auth-feedback.js';
+import { navigateToAuthorization } from '../js/auth-navigation.js';
 import { loadProgressionState, saveProgressionState } from '../js/progression.js';
 import { createLearningHistoryStore } from '../js/learning-history.js';
 
@@ -16,6 +17,19 @@ test('auth API compone contrato, credenciales, bearer y CSRF con transporte inye
   await api.startGoogle(); await api.profiles('access'); await api.refresh('csrf');
   assert.equal(calls[0].options.credentials, 'include'); assert.deepEqual(JSON.parse(calls[0].options.body), { redirectUri: 'https://pilopia.com/multiplo/' });
   assert.equal(calls[1].options.headers.Authorization, 'Bearer access'); assert.equal(calls[2].options.headers['X-CSRF-Token'], 'csrf');
+});
+
+test('OAuth navega en producción y conserva el hook inyectable de pruebas', () => {
+  const productionCalls = [];
+  navigateToAuthorization({ location: { assign: (url) => productionCalls.push(url) } }, 'https://accounts.google.com/o/oauth2');
+  assert.deepEqual(productionCalls, ['https://accounts.google.com/o/oauth2']);
+
+  const testCalls = [];
+  navigateToAuthorization({
+    location: { assign: () => assert.fail('el hook debe sustituir la navegación en pruebas') },
+    __MULTIPLO_NAVIGATE_AUTH__: (url) => testCalls.push(url)
+  }, 'https://accounts.google.com/o/oauth2');
+  assert.deepEqual(testCalls, ['https://accounts.google.com/o/oauth2']);
 });
 
 test('contextos validan UUID y mantienen namespaces separados', () => {

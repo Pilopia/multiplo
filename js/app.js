@@ -50,6 +50,7 @@ import { createAuthApi, normalizeProfiles, recoveryPasswordIsValid } from './aut
 import { createContextController, createContextStorage } from './auth-context.js';
 import { createAuthSession } from './auth-session.js';
 import { identityErrorMessage, recoveryErrorMessage } from './auth-feedback.js';
+import { navigateToAuthorization } from './auth-navigation.js';
 
 (function () {
   'use strict';
@@ -1138,7 +1139,7 @@ import { identityErrorMessage, recoveryErrorMessage } from './auth-feedback.js';
     if (!surface || !save) return;
     save.addEventListener('click', () => { surface.hidden = false; save.hidden = true; document.getElementById('btn-google-login')?.focus(); });
     document.getElementById('btn-google-login')?.addEventListener('click', async () => {
-      try { const result = await authSession.startGoogle(); if (result.ok && window.__MULTIPLO_NAVIGATE_AUTH__) window.__MULTIPLO_NAVIGATE_AUTH__(result.authorizationUrl); else if (!result.ok) setIdentityStatus(identityErrorMessage({ status: 0 })); } catch (error) { setIdentityStatus(identityErrorMessage(error)); }
+      try { const result = await authSession.startGoogle(); if (result.ok) navigateToAuthorization(window, result.authorizationUrl); else setIdentityStatus(identityErrorMessage({ status: 0 })); } catch (error) { setIdentityStatus(identityErrorMessage(error)); }
     });
     document.getElementById('btn-logout')?.addEventListener('click', async () => {
       const result = await authSession.logout();

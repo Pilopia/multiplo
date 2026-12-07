@@ -276,7 +276,50 @@ test('E2E Real Browser: Recorrido completo, responsive, accesibilidad y degradac
     await page.close();
   });
 
-  await t.test('8. Recupera la sesión al recargar y expone logout aunque revoke falle', async () => {
+  await t.test('8. OAuth adulto entrega la URL de autorización tras un start válido', async () => {
+    const page = await browser.newPage();
+    await page.setRequestInterception(true);
+    const authorizationUrl = 'https://accounts.google.com/o/oauth2/auth?client_id=local-test';
+    await page.evaluateOnNewDocument((url) => {
+      window.__MULTIPLO_NAVIGATE_AUTH__ = (authorizationUrl) => { window.__oauthAuthorizationUrl = authorizationUrl; };
+    }, authorizationUrl);
+    page.on('request', async (request) => {
+      const url = new URL(request.url());
+      if (url.origin === 'https://api.pilopia.com' && request.method() === 'OPTIONS') {
+        await request.respond({
+          status: 204,
+          headers: {
+            'Access-Control-Allow-Origin': new URL(baseUrl).origin,
+            'Access-Control-Allow-Credentials': 'true',
+            'Access-Control-Allow-Headers': 'content-type',
+            'Access-Control-Allow-Methods': 'POST, OPTIONS'
+          }
+        });
+        return;
+      }
+      if (url.origin === 'https://api.pilopia.com' && url.pathname === '/api/v1/auth/google/start') {
+        await request.respond({
+          status: 200,
+          headers: {
+            'Access-Control-Allow-Origin': new URL(baseUrl).origin,
+            'Access-Control-Allow-Credentials': 'true'
+          },
+          contentType: 'application/json',
+          body: JSON.stringify({ state: 'server-state', issuer: 'https://accounts.google.com', authorizationUrl })
+        });
+        return;
+      }
+      await request.continue();
+    });
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.click('#btn-save-progress');
+    await page.click('#btn-google-login');
+    await page.waitForFunction(() => window.__oauthAuthorizationUrl === 'https://accounts.google.com/o/oauth2/auth?client_id=local-test');
+    assert.equal(await page.evaluate(() => window.__oauthAuthorizationUrl), authorizationUrl);
+    await page.close();
+  });
+
+  await t.test('9. Recupera la sesión al recargar y expone logout aunque revoke falle', async () => {
     const page = await browser.newPage();
     const corsHeaders = {
       'Access-Control-Allow-Origin': new URL(baseUrl).origin,
