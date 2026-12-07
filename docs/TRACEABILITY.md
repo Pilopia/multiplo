@@ -195,3 +195,15 @@ Para cada propuesta OpenSpec:
 | Informe mensual | `metrics/queries/monthly.sql`, `scripts/generate-monthly-report.mjs` | fixture sintético, periodo vacío, CSV/Markdown y fuentes/delimitaciones explícitas |
 
 La preparación de pipelines y tooling no equivale a despliegue productivo, autorización de privacidad ni transmisión real.
+
+## Request #4 — progreso voluntario
+
+| Requisito/scenario | Implementación | Prueba local |
+|---|---|---|
+| Cliente, UUID, versiones, estados y privacidad | `js/progress-sync.js` | `tests/progress-sync.test.js` |
+| Namespaces, outbox, migración e idempotencia | `createProgressOutbox`, `migrateHistoryToEvents` | aislamiento, JSON corrupto y agregados |
+| Importación parcial y límites | `validateImport`, `importEvents` | lote de 100, bytes y `consent:true` |
+| Fallos, conflicto y respuestas atrasadas | `createProgressController` | transporte mock y cambio A/B |
+| Checkpoint contractual | `createCheckpointStore`, cliente API | contexto y preservación local |
+| UI adulta sin bloquear invitado | `index.html`, `js/app.js` | `tests/progress-sync-e2e.test.js` |
+| Brecha GET histórico | No se descarga ni reconstruye historial; solo resumen y pendientes | limitación registrada |

@@ -51,6 +51,7 @@ import { createContextController, createContextStorage } from './auth-context.js
 import { createAuthSession } from './auth-session.js';
 import { identityErrorMessage, recoveryErrorMessage } from './auth-feedback.js';
 import { navigateToAuthorization } from './auth-navigation.js';
+import { createProgressApi, createProgressController } from './progress-sync.js';
 
 (function () {
   'use strict';
@@ -71,6 +72,13 @@ import { navigateToAuthorization } from './auth-navigation.js';
     ? getDailyLearningDeltas(learningHistory.getState())
     : null).catch(() => false);
   const authApi = createAuthApi({ baseUrl: window.__MULTIPLO_API_BASE_URL || 'https://api.pilopia.com' });
+  // #4 permanece apagado hasta una acción adulta explícita y no emite tráfico en la carga.
+  const progressApi = createProgressApi({
+    baseUrl: window.__MULTIPLO_API_BASE_URL || 'https://api.pilopia.com',
+    transport: window.__MULTIPLO_PROGRESS_TRANSPORT__ || globalThis.fetch?.bind(globalThis),
+    accessToken: null
+  });
+  const progressSync = createProgressController({ api: progressApi, context: authContext, storage: globalThis.localStorage, enabled: false });
   function reloadContextStorage() {
     progressionLoadResult = loadProgressionState(contextStorage);
     progressionState = progressionLoadResult.state;
@@ -1149,6 +1157,14 @@ import { navigateToAuthorization } from './auth-navigation.js';
       surface.hidden = true;
     });
     document.getElementById('btn-load-profiles')?.addEventListener('click', loadAdultProfiles);
+    document.getElementById('btn-enable-progress-sync')?.addEventListener('click', () => {
+      progressSync.setEnabled(true);
+      document.getElementById('progress-sync-status').textContent = 'Sincronización elegida. Requiere confirmar cada envío.';
+      document.getElementById('btn-import-progress').hidden = false;
+    });
+    document.getElementById('btn-import-progress')?.addEventListener('click', () => {
+      document.getElementById('progress-sync-status').textContent = 'La importación está preparada para una confirmación adulta explícita.';
+    });
     document.getElementById('btn-child-login')?.addEventListener('click', () => { document.getElementById('child-login-form').hidden = false; document.getElementById('child-recovery-form').hidden = true; });
     document.getElementById('btn-child-recovery')?.addEventListener('click', () => { document.getElementById('child-recovery-form').hidden = false; document.getElementById('child-login-form').hidden = true; });
     document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus('Acceso infantil listo.'); } catch (error) { if ([401, 403].includes(Number(error?.status))) authSession.clearMemory(); setIdentityStatus(identityErrorMessage(error)); } });
@@ -1235,7 +1251,9 @@ import { navigateToAuthorization } from './auth-navigation.js';
       },
       authApi,
       authSession,
-      authContext
+      authContext,
+      progressApi,
+      progressSync
     };
   }
 })();

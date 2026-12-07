@@ -13,6 +13,9 @@ La línea base implementada y el alcance aprobado para los próximos incrementos
 ## Contrato de evolución funcional aprobado
 #3: acceso opcional, perfiles aislados, recuperación infantil, cierre y recarga de sesión; juego invitado disponible sin API. #4: importación local voluntaria, persistencia local, colas idempotentes, reconciliación de resumen versionado y recuperación de checkpoint; no inventar descarga de eventos ni idempotencia de creación de sesiones. #5: agregar métricas anónimas con identificador de lote estable, destino único y activación separada. #10–19: Mundo 1, práctica opcional, ayudas progresivas, refuerzo, semillas, checkpoints, retos y adaptación conforme a cada issue; actividades adicionales no sustituyen la ronda evaluable ni alteran estrellas/desbloqueo. #20: footer institucional fuera de la partida. Los requisitos de cada issue son incrementos aprobados, no exclusiones del contrato futuro.
 
+### Detalle técnico del #4
+La sincronización es siempre opt-in: el namespace invitado permanece local y cada perfil UUID tiene claves separadas. El cliente usa `https://api.pilopia.com` solo mediante transporte inyectable, valida privacidad/límites antes de encolar y conserva el origen ante fallos o importaciones parciales. QA usa únicamente fixtures sintéticos y mocks locales.
+
 ## Registro de línea base e historial
 
 Las secciones siguientes conservan contexto y evidencia anterior. Sus restricciones de alcance, numeración y decisiones pendientes se interpretan como históricas cuando estén expresamente sustituidas por el marco vigente; no son gates adicionales. Las invariantes no sustituidas siguen vigentes.
