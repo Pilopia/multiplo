@@ -1,4 +1,38 @@
 # Múltiplo — Trazabilidad de objetivos a requisitos, issues y activos
+
+## Marco normativo vigente — Pilopia (2026-12-07)
+
+La línea base implementada y el alcance aprobado para los próximos incrementos son conceptos distintos. Los issues de la organización [Pilopia/multiplo](https://github.com/Pilopia/multiplo/issues) son la fuente ejecutable; #1 y #2 están cerrados, #3 es el siguiente incremento, seguido por #4, #5, #10, #12–#20. #11 permanece disabled y no constituye dependencia. Las decisiones de esta sección y D-PIL-01 a D-PIL-07 de DECISIONS.md sustituyen las prohibiciones históricas incompatibles, exclusivamente para el issue autorizado. No requieren otra decisión humana por el mero hecho de ampliar el MVP. Las specs canónicas OpenSpec describen lo implementado; sus deltas se incorporan mediante cada Change, no anticipadamente.
+
+- Múltiplo es un frontend autónomo en Pilopia/multiplo, con artefacto y publicación independientes. URL pública https://pilopia.com/multiplo/ resuelta por infraestructura existente; no presupone carpeta física, base path ni cambio de Pages, DNS, proxy o workflows. API común objetivo https://api.pilopia.com; un endpoint legado encontrado en el código es línea base, no nuevo destino autorizado ni requisito de migración fuera de #5. No intervenir en sitios históricos de silverman.pro.
+- Juego invitado gratuito, local, sin cuenta obligatoria. #3 autoriza identidad Google de adulto, acceso infantil y selección de perfiles autorizados; #4 sincronización voluntaria del progreso y envío de evidencia autorizada; #5 métricas agregadas anónimas separadas, con corte controlado y sin doble contabilización. No crear backend propio ni panel familiar/escolar en Múltiplo.
+- Desarrollo y QA autorizados con datos sintéticos y mocks locales. La activación de tratamiento real de datos infantiles requiere resolución jurídica y autorización operativa posterior; no es condición de Explore/Propose/Apply/Verify. No activar envíos reales nuevos por estos Changes. No navegar a sitios públicos ni realizar llamadas remotas en pruebas de Múltiplo; cualquier verificación independiente de la API pública requiere autorización y queda fuera de estos issues.
+- Cuarta iteración aprobada: #10 Mundo 1 y niveles/objetivos extensibles, #12 agrupaciones, #13 minijuegos, #14 pistas, #15 retroalimentación, #16 generación determinista, #17 sesiones recuperables, #18 retos opcionales, #19 adaptación determinista, #20 footer. Se implementa incrementalmente, no todo en #3. Mantener cuatro preguntas evaluables y una demostración, tabla 1 >=3/4, tablas 2–10 dos de últimas tres rondas calificadas y siete factores b distintos inicialmente correctos, repaso excluido, estrellas 0–4, desbloqueos no regresivos y sin tabla 11. Sin castigos ni IA en runtime.
+- Los documentos y referencias de silverberdi/multiplo, Request #20/#21/#29/#32/#33/#42–#46 y restricciones originales del MVP son antecedentes de la línea base, no issues numerados del backlog actual. Las evidencias históricas no acreditan los incrementos pendientes. Conservarlas sin convertirlas en nuevos gates.
+
+## Matriz vigente de incrementos (prevista, no evidencia de entrega)
+| RF/RNF | Issue Pilopia | Decisión | Verificación prevista |
+|---|---|---|---|
+| PIL-RNF-01 publicación independiente | #1/#2 cerrados; regresión en todos | D-PIL-01 | Build y recursos locales, sin cambios de infraestructura |
+| PIL-RF-03 identidad opcional | #3 | D-PIL-02 | P-Q03: invitado, adulto, infantil, recuperación, logout, refresh, aislamiento |
+| PIL-RF-04 progreso voluntario | #4 | D-PIL-03 | P-Q04: importación, duplicados, 409, 403/423, checkpoint |
+| PIL-RF-05 métricas anónimas | #5 | D-PIL-04 | P-Q05: DTO, dedupe, cookies, corte, offline |
+| PIL-RF-10 mundo y niveles | #10 | D-PIL-05 | P-Q10: catálogo, migración, invariantes |
+| PIL-RF-12 agrupaciones | #12 | D-PIL-05 | P-Q12: grupos iguales, toque/teclado |
+| PIL-RF-13 minijuegos | #13 | D-PIL-05 | P-Q13: solución única y práctica separada |
+| PIL-RF-14 pistas | #14 | D-PIL-05 | P-Q14: estados 0–3, primer intento |
+| PIL-RF-15 feedback | #15 | D-PIL-05 | P-Q15: refuerzo sin puntaje extra |
+| PIL-RF-16 semillas | #16 | D-PIL-05 | P-Q16: reproducibilidad y cobertura |
+| PIL-RF-17 sesiones | #17 | D-PIL-05 | P-Q17: checkpoint, recarga, no duplicación |
+| PIL-RF-18 retos | #18 | D-PIL-05 | P-Q18: voluntarios, no desbloqueo |
+| PIL-RF-19 adaptación | #19 | D-PIL-05 | P-Q19: determinismo, evidencia insuficiente |
+| PIL-RF-20 identidad corporativa | #20 | D-PIL-07 | P-Q20: logo, enlaces y responsive |
+| PIL-RNF-06 privacidad y QA | Todos | D-PIL-06 | Datos sintéticos, mocks, evidencia local, sin activación real |
+Los RF/RNF y Q históricos se conservan como regresiones cuando sean compatibles con el incremento. Las excepciones explícitas anteriores sustituyen los enunciados históricos absolutos. Actualizar evidencia y specs únicamente al ejecutar cada Change; no exigir modificar pruebas de issues futuros.
+
+## Registro de línea base e historial
+
+Las secciones siguientes conservan contexto y evidencia anterior. Sus restricciones de alcance, numeración y decisiones pendientes se interpretan como históricas cuando estén expresamente sustituidas por el marco vigente; no son gates adicionales. Las invariantes no sustituidas siguen vigentes.
 **Estado:** matriz actualizada con trazabilidad técnica de v1.2; no sustituye la evidencia de Verify.
 
 ## V3-01 (#42) — historial educativo local sin telemetría
@@ -99,10 +133,10 @@ La evidencia candidata se obtuvo con `npm run test`, `npm run test:unit` y `npm 
 |---|---|---|---|
 | RNF-01 | Web responsive: celular, tablet y PC, toque/clic | #1, #7 | Q-10 |
 | RNF-02 | Voz degradable a texto; audio no bloqueante | #2, #7 | Q-09 |
-| RNF-03 | Privacidad: sin cuentas, identificadores persistentes ni transmisión de historial; V3-01 solo guarda eventos educativos localmente | #1–#7, #42 | Q-12–Q-19 |
-| RNF-04 | Stack estático ligero, sin backend ni IA | #1–#7 | Inspección de dependencias |
+| RNF-03 | Privacidad de línea base V3-01; evolución D-PIL-02/03/04 con autorización separada y aislamiento | #1–#7, #42 | Q-12–Q-19 |
+| RNF-04 | Stack estático ligero, sin backend propio ni IA; API común autorizada | #1–#7 | Inspección de dependencias |
 | RNF-05 | Reglas matemáticas correctas | #3, #4, #5, #7 | Q-02–Q-07 |
-| RNF-06 | Persistencia local sin sincronización; historial V3-01 separado de `multiplo_progression_v1` | #5, #7, #42 | Q-08, Q-13–Q-19 |
+| RNF-06 | Persistencia local e historial separado de `multiplo_progression_v1`; sincronización voluntaria #4 | #5, #7, #42 | Q-08, Q-13–Q-19 |
 | RNF-07 | Controles grandes, texto breve, feedback no dependiente solo de color | #1, #2, #7 | Q-01, Q-10 |
 
 La implementación de Request #20 añade la preparación reproducible de Fola v1.1.0, sin versionar sus WAV; la evidencia publicada del ZIP se conserva en las tareas OpenSpec y no se considera por sí sola evidencia de candidate SHA.
