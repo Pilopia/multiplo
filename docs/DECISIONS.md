@@ -1,5 +1,31 @@
 # Múltiplo — Registro de decisiones de producto y arquitectura
 
+## Marco normativo vigente — Pilopia (2026-12-07)
+
+La línea base implementada y el alcance aprobado para los próximos incrementos son conceptos distintos. Los issues de la organización [Pilopia/multiplo](https://github.com/Pilopia/multiplo/issues) son la fuente ejecutable; #1 y #2 están cerrados, #3 es el siguiente incremento, seguido por #4, #5, #10, #12–#20. #11 permanece disabled y no constituye dependencia. Las decisiones de esta sección y D-PIL-01 a D-PIL-07 de DECISIONS.md sustituyen las prohibiciones históricas incompatibles, exclusivamente para el issue autorizado. No requieren otra decisión humana por el mero hecho de ampliar el MVP. Las specs canónicas OpenSpec describen lo implementado; sus deltas se incorporan mediante cada Change, no anticipadamente.
+
+- Múltiplo es un frontend autónomo en Pilopia/multiplo, con artefacto y publicación independientes. URL pública https://pilopia.com/multiplo/ resuelta por infraestructura existente; no presupone carpeta física, base path ni cambio de Pages, DNS, proxy o workflows. API común objetivo https://api.pilopia.com; un endpoint legado encontrado en el código es línea base, no nuevo destino autorizado ni requisito de migración fuera de #5. No intervenir en sitios históricos de silverman.pro.
+- Juego invitado gratuito, local, sin cuenta obligatoria. #3 autoriza identidad Google de adulto, acceso infantil y selección de perfiles autorizados; #4 sincronización voluntaria del progreso y envío de evidencia autorizada; #5 métricas agregadas anónimas separadas, con corte controlado y sin doble contabilización. No crear backend propio ni panel familiar/escolar en Múltiplo.
+- Desarrollo y QA autorizados con datos sintéticos y mocks locales. La activación de tratamiento real de datos infantiles requiere resolución jurídica y autorización operativa posterior; no es condición de Explore/Propose/Apply/Verify. No activar envíos reales nuevos por estos Changes. No navegar a sitios públicos ni realizar llamadas remotas en pruebas de Múltiplo; cualquier verificación independiente de la API pública requiere autorización y queda fuera de estos issues.
+- Cuarta iteración aprobada: #10 Mundo 1 y niveles/objetivos extensibles, #12 agrupaciones, #13 minijuegos, #14 pistas, #15 retroalimentación, #16 generación determinista, #17 sesiones recuperables, #18 retos opcionales, #19 adaptación determinista, #20 footer. Se implementa incrementalmente, no todo en #3. Mantener cuatro preguntas evaluables y una demostración, tabla 1 >=3/4, tablas 2–10 dos de últimas tres rondas calificadas y siete factores b distintos inicialmente correctos, repaso excluido, estrellas 0–4, desbloqueos no regresivos y sin tabla 11. Sin castigos ni IA en runtime.
+- Los documentos y referencias de silverberdi/multiplo, Request #20/#21/#29/#32/#33/#42–#46 y restricciones originales del MVP son antecedentes de la línea base, no issues numerados del backlog actual. Las evidencias históricas no acreditan los incrementos pendientes. Conservarlas sin convertirlas en nuevos gates.
+
+## Decisiones vigentes de evolución (aprobadas; no requieren reautorización para desarrollo)
+| ID | Decisión | Sustituye / delimita | Issue |
+|---|---|---|---|
+| D-PIL-01 | Frontend independiente en organización Pilopia; URL pública resuelta externamente; preservar publicación | D-023 pendiente; no migrar rutas, DNS o Pages | #1/#2 cerrados; todos |
+| D-PIL-02 | Identidad opcional mediante API común, Google adulto y credencial infantil; invitado libre | D-012/D-017/D-020 solo en alcance autorizado | #3 |
+| D-PIL-03 | Sincronización voluntaria, namespaces separados, no perder datos; limitaciones reales de API | D-012 y exclusión histórica de sincronización | #4 |
+| D-PIL-04 | Métricas agregadas anónimas separadas, migración lógica solo #5, corte real separado | V3 legado y D-017/D-020; no retirar infraestructura | #5 |
+| D-PIL-05 | Mundo 1 extensible y prácticas opcionales; pistas, refuerzo, semilla, reanudación, retos y adaptación local | D-003/D-008/D-009/D-025 solo en incrementos autorizados; invariantes clásicos intactos | #10,#12–19 |
+| D-PIL-06 | QA sintético local; jurídico y activación productiva separados; no tratar datos infantiles reales | Condiciones históricas de observación presencial como gate técnico; prohibición de red pública en pruebas de estos issues | Todos |
+| D-PIL-07 | Footer institucional con identidad Pilopia, crédito y enlaces aprobados, sin CTA durante partida | Atribución histórica Request #45 únicamente al ejecutar #20 | #20 |
+D-015 queda actualizado a locuciones Fola pregrabadas y fallback textual, sin nuevos proveedores. D-022 no habilita publicidad/pagos; el juego es gratuito y el apoyo institucional autorizado no constituye pago del juego. #11 permanece deshabilitado.
+
+## Registro de línea base e historial
+
+Las secciones siguientes conservan contexto y evidencia anterior. Sus restricciones de alcance, numeración y decisiones pendientes se interpretan como históricas cuando estén expresamente sustituidas por el marco vigente; no son gates adicionales. Las invariantes no sustituidas siguen vigentes.
+
 ## D-21 — Catálogo y dominio v1.2
 
 Request #21 sustituye los límites históricos 2–5 por tablas dirigidas 1–10, sin modificar el principio de no castigo. Se conserva `multiplo_progression_v1` como clave de migración idempotente hacia el estado v1.2, junto con sonido y fallos válidos. No se añaden TTS, backend, cuentas, analítica ni assets.
@@ -20,7 +46,7 @@ Request #21 sustituye los límites históricos 2–5 por tablas dirigidas 1–10
 | D-009 | Tres modalidades de ejercicio | **Aprobada** | Variedad suficiente sin minijuegos adicionales |
 | D-010 | Tres opciones por pregunta; pistas y reintentos ilimitados | **Aprobada** | Aprendizaje sin castigos |
 | D-011 | Tabla 1 con `>=3/4`; tablas 2–10 con dos de tres rondas y siete factores | **Aprobada por Request #21** | Regla de juego, no certificación pedagógica |
-| D-012 | Guardar progreso local sin cuentas ni backend | **Aprobada** | Velocidad, privacidad y baja infraestructura |
+| D-012 | Progreso local como línea base; evolución D-PIL-02/03 | **Actualizada** | Velocidad, privacidad y baja infraestructura |
 | D-013 | Diseño infantil, alegre, limpio y de botones grandes | **Aprobada** | Claridad y facilidad de uso en todas las pantallas |
 | D-014 | HTML/CSS/JS, hosting estático y PWA | **Aprobada como solución para MVP** | Una sola aplicación, sencilla y sin tiendas nativas |
 | D-015 | Voz del navegador y fallback escrito | **Diseño de apoyo** | Evita servicios externos y tolera diferencias entre plataformas |
@@ -31,14 +57,14 @@ Request #21 sustituye los límites históricos 2–5 por tablas dirigidas 1–10
 | D-020 | Sin identidad infantil ni métricas de jugador individual | **Aprobada con excepción agregada V3-03** | No recoger identidad ni presentar eventos como usuarios únicos o evidencia de aprendizaje. La transmisión autorizada contiene solo agregados diarios y no identifica persona, dispositivo o sesión; Cloudflare procesa metadatos de red descritos en `metrics/OPERATIONS.md` |
 | D-021 | No exigir offline total ni notificaciones push | **Diseño de apoyo** | PWA no equivale a requisitos de caché avanzada o mensajería |
 | D-022 | Modelo de negocio/comercialización | **Pendiente** | No asumir monetización, lanzamiento público ni SaaS |
-| D-023 | Proveedor de hosting y URL final | **Pendiente** | Elegir al desplegar; mantener plataforma estática |
+| D-023 | Publicación independiente y URL pública Pilopia | **Sustituida por D-PIL-01** | Preservar configuración existente |
 | D-024 | Framework de pruebas y empaquetado interno | **Pendiente para implementador** | La forma no debe introducir complejidad desproporcionada |
-| D-025 | Ampliaciones posteriores a tablas 1–10 | **Pendiente de evidencia** | No ampliar catálogo ni mecánicas sin nuevo Change |
+| D-025 | Evolución Mundo 1 y prácticas | **Sustituida parcialmente por D-PIL-05** | Solo issues autorizados; mundos adicionales no aprobados |
 
 ## Detalle de decisiones con riesgo de reinterpretación
 
 ### D-003 / D-008: modo mixto no significa varios juegos
-La ronda aprobada contiene **un único recorrido**: ejemplo de grupos → dos ejercicios con objetos → un ejercicio de multiplicación → uno de selección de operación → resultado. No construir mundos ni selector de modos.
+La ronda aprobada contiene **un único recorrido**: ejemplo de grupos → dos ejercicios con objetos → un ejercicio de multiplicación → uno de selección de operación → resultado. La ronda clásica se conserva; #10 autoriza catálogo Mundo 1 y #12–19 prácticas opcionales.
 
 ### D-007 / D-011 / D-019: tabla no es dominio escolar
 La tabla 1 usa `>=3/4`; las tablas 2–10 requieren dominio acumulado. Una corrección posterior no suma ese acierto. Aun si no obtiene el umbral, puede completar la ronda y repetir.
@@ -52,7 +78,7 @@ Se utiliza una web adaptable y la opción de agregar a la pantalla de inicio cua
 El requisito firme es **voz + texto**. La síntesis nativa es la decisión de diseño más económica. Si falla en un navegador, conservar texto y permitir jugar; no asumir que una voz descargada ni una API externa estén autorizadas.
 
 ### D-012 / D-020: privacidad y progreso
-Progreso solo en el navegador actual. No enviar datos del niño a servidores, sincronización ni analítica. Si se borran los datos del sitio, no hay restauración de progreso como parte del MVP.
+Línea base histórica: progreso local. Evolución vigente: identidad, sincronización voluntaria y métricas agregadas por D-PIL-02/03/04; no activar datos infantiles reales. Si se borran los datos del sitio, no hay restauración de progreso como parte del MVP.
 
 **V3-01 (#42):** conserva en el mismo navegador historial educativo y agregados/deltas locales, sin identificadores persistentes ni transmisión; detalle de 90 días y límites definidos por su Change.
 

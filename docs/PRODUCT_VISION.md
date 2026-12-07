@@ -1,4 +1,21 @@
 # Múltiplo — Intención de negocio y visión de producto
+
+## Marco normativo vigente — Pilopia (2026-12-07)
+
+La línea base implementada y el alcance aprobado para los próximos incrementos son conceptos distintos. Los issues de la organización [Pilopia/multiplo](https://github.com/Pilopia/multiplo/issues) son la fuente ejecutable; #1 y #2 están cerrados, #3 es el siguiente incremento, seguido por #4, #5, #10, #12–#20. #11 permanece disabled y no constituye dependencia. Las decisiones de esta sección y D-PIL-01 a D-PIL-07 de DECISIONS.md sustituyen las prohibiciones históricas incompatibles, exclusivamente para el issue autorizado. No requieren otra decisión humana por el mero hecho de ampliar el MVP. Las specs canónicas OpenSpec describen lo implementado; sus deltas se incorporan mediante cada Change, no anticipadamente.
+
+- Múltiplo es un frontend autónomo en Pilopia/multiplo, con artefacto y publicación independientes. URL pública https://pilopia.com/multiplo/ resuelta por infraestructura existente; no presupone carpeta física, base path ni cambio de Pages, DNS, proxy o workflows. API común objetivo https://api.pilopia.com; un endpoint legado encontrado en el código es línea base, no nuevo destino autorizado ni requisito de migración fuera de #5. No intervenir en sitios históricos de silverman.pro.
+- Juego invitado gratuito, local, sin cuenta obligatoria. #3 autoriza identidad Google de adulto, acceso infantil y selección de perfiles autorizados; #4 sincronización voluntaria del progreso y envío de evidencia autorizada; #5 métricas agregadas anónimas separadas, con corte controlado y sin doble contabilización. No crear backend propio ni panel familiar/escolar en Múltiplo.
+- Desarrollo y QA autorizados con datos sintéticos y mocks locales. La activación de tratamiento real de datos infantiles requiere resolución jurídica y autorización operativa posterior; no es condición de Explore/Propose/Apply/Verify. No activar envíos reales nuevos por estos Changes. No navegar a sitios públicos ni realizar llamadas remotas en pruebas de Múltiplo; cualquier verificación independiente de la API pública requiere autorización y queda fuera de estos issues.
+- Cuarta iteración aprobada: #10 Mundo 1 y niveles/objetivos extensibles, #12 agrupaciones, #13 minijuegos, #14 pistas, #15 retroalimentación, #16 generación determinista, #17 sesiones recuperables, #18 retos opcionales, #19 adaptación determinista, #20 footer. Se implementa incrementalmente, no todo en #3. Mantener cuatro preguntas evaluables y una demostración, tabla 1 >=3/4, tablas 2–10 dos de últimas tres rondas calificadas y siete factores b distintos inicialmente correctos, repaso excluido, estrellas 0–4, desbloqueos no regresivos y sin tabla 11. Sin castigos ni IA en runtime.
+- Los documentos y referencias de silverberdi/multiplo, Request #20/#21/#29/#32/#33/#42–#46 y restricciones originales del MVP son antecedentes de la línea base, no issues numerados del backlog actual. Las evidencias históricas no acreditan los incrementos pendientes. Conservarlas sin convertirlas en nuevos gates.
+
+## Visión de producto aprobada
+Múltiplo integra el catálogo gratuito de Pilopia para niños. Comprender multiplicación sigue siendo la meta, con práctica voluntaria, ayuda adaptada, reintentos y recompensas sin presión. Adultos pueden iniciar sesión y seleccionar perfiles autorizados; niños pueden usar credenciales propias autorizadas o jugar como invitados. La continuidad entre dispositivos es voluntaria y se limita a capacidades del contrato de API; no se promete restaurar todo el historial remoto. Los datos pedagógicos identificables se separan de métricas globales anónimas. La finalidad escolar colaborativa queda reservada a #11 deshabilitado. No se aprueba publicidad, monetización dentro del juego, ranking, chat ni interacción abierta con desconocidos. El apoyo institucional del #20 se dirige a adultos y no interrumpe el juego.
+
+## Registro de línea base e historial
+
+Las secciones siguientes conservan contexto y evidencia anterior. Sus restricciones de alcance, numeración y decisiones pendientes se interpretan como históricas cuando estén expresamente sustituidas por el marco vigente; no son gates adicionales. Las invariantes no sustituidas siguen vigentes.
 **Versión:** MVP v1.2 · **Estado:** intención y alcance aprobados para el primer producto; los resultados de aprendizaje aún no han sido validados con el niño.
 
 ## 1. ¿Por qué existe?
@@ -51,7 +68,7 @@ H4. Pistas sin penalización permiten continuar tras equivocarse sin frustració
 **Importante:** una única sesión no demuestra dominio de las tablas ni eficacia educativa. Los hallazgos sirven para decidir si iterar el juego, no para afirmar resultados académicos.
 
 ## 5. Producto mínimo acordado
-Tablas 1–10 en secuencia, con factores 1–10. Cada ronda tiene una demostración guiada, cuatro preguntas y un repaso intercalado cuando corresponde. La tabla 1 usa `>=3/4`; las tablas posteriores se desbloquean por dominio acumulado. La estrella presenta instrucciones con voz y texto, ofrece ayuda y celebra; el progreso se almacena localmente. No hay cuentas, backend, IA, anuncios ni pagos.
+Tablas 1–10 en secuencia, con factores 1–10. Cada ronda tiene una demostración guiada, cuatro preguntas y un repaso intercalado cuando corresponde. La tabla 1 usa `>=3/4`; las tablas posteriores se desbloquean por dominio acumulado. La estrella presenta instrucciones con voz y texto, ofrece ayuda y celebra; el progreso se almacena localmente. La línea base inicial no incluía cuentas; la evolución autoriza identidad opcional y API común. No hay backend propio, IA, anuncios ni pagos en el juego.
 
 Fuente de comportamiento detallado: [Contrato del MVP](MVP.md). La experiencia exacta está en [USER_EXPERIENCE.md](USER_EXPERIENCE.md) y la pedagogía en [LEARNING_MODEL.md](LEARNING_MODEL.md).
 
@@ -59,8 +76,8 @@ Fuente de comportamiento detallado: [Contrato del MVP](MVP.md). La experiencia e
 **No confundir**:
 - «Aprende jugando» no significa llenar el MVP de minijuegos.
 - «Instalable» significa PWA donde esté disponible, no apps nativas.
-- «Se guarda el avance» no significa sincronización entre dispositivos.
-- «Voz» significa síntesis nativa con texto de respaldo, no audio de estudio ni clonación de voz.
+- El progreso local permanece; #4 añade sincronización voluntaria dentro del contrato disponible.
+- «Voz» significa locuciones Fola pregrabadas con texto de respaldo; no exige servicios de voz externos.
 - «Personalización» no es necesaria para que la primera experiencia sea valiosa.
 
 ## 7. Criterio para añadir funcionalidad
@@ -80,12 +97,12 @@ Si no, registrarla como posible evolución en [ROADMAP.md](ROADMAP.md) sin compr
 | Exceso de estímulos | Atiende más a efectos que a los grupos | Reducir animaciones y sonidos |
 | Pocas operaciones repetidas | Se aburre antes de terminar | Variar preguntas y reforzar errores sin crear modos extra |
 | Dispositivo o navegador | Voz o instalación falla | Texto siempre disponible; PWA solo cuando soporte exista |
-| Datos de menores | Tentación de recopilar interacciones | No introducir cuentas, telemetría, identificadores ni datos personales |
+| Datos de menores | Tentación de recopilar interacciones | Aplicar identidad opcional autorizada, minimizar datos y separar métricas anónimas; no activar tratamiento infantil real sin autorización |
 
 ## 9. Gobierno del alcance
 - **Intención y comportamiento:** documentos en `docs/`.
 - **Decisiones duraderas:** [DECISIONS.md](DECISIONS.md).
-- **Entrega ejecutable:** issues [#1–#7](https://github.com/silverberdi/multiplo/issues), gestionados mediante OpenSpec antes de implementar.
+- **Entrega ejecutable:** issues vigentes de [Pilopia/multiplo](https://github.com/Pilopia/multiplo/issues), gestionados mediante OpenSpec.
 - **Validación con usuario:** [QUALITY_AND_VALIDATION.md](QUALITY_AND_VALIDATION.md).
 
 Cualquier discrepancia entre una implementación propuesta y esta intención se resuelve documentando la decisión de producto; no por suposición del agente.

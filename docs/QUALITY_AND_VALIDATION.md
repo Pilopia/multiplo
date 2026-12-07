@@ -1,4 +1,28 @@
 # Múltiplo — Calidad, aceptación y validación con usuario
+
+## Marco normativo vigente — Pilopia (2026-12-07)
+
+La línea base implementada y el alcance aprobado para los próximos incrementos son conceptos distintos. Los issues de la organización [Pilopia/multiplo](https://github.com/Pilopia/multiplo/issues) son la fuente ejecutable; #1 y #2 están cerrados, #3 es el siguiente incremento, seguido por #4, #5, #10, #12–#20. #11 permanece disabled y no constituye dependencia. Las decisiones de esta sección y D-PIL-01 a D-PIL-07 de DECISIONS.md sustituyen las prohibiciones históricas incompatibles, exclusivamente para el issue autorizado. No requieren otra decisión humana por el mero hecho de ampliar el MVP. Las specs canónicas OpenSpec describen lo implementado; sus deltas se incorporan mediante cada Change, no anticipadamente.
+
+- Múltiplo es un frontend autónomo en Pilopia/multiplo, con artefacto y publicación independientes. URL pública https://pilopia.com/multiplo/ resuelta por infraestructura existente; no presupone carpeta física, base path ni cambio de Pages, DNS, proxy o workflows. API común objetivo https://api.pilopia.com; un endpoint legado encontrado en el código es línea base, no nuevo destino autorizado ni requisito de migración fuera de #5. No intervenir en sitios históricos de silverman.pro.
+- Juego invitado gratuito, local, sin cuenta obligatoria. #3 autoriza identidad Google de adulto, acceso infantil y selección de perfiles autorizados; #4 sincronización voluntaria del progreso y envío de evidencia autorizada; #5 métricas agregadas anónimas separadas, con corte controlado y sin doble contabilización. No crear backend propio ni panel familiar/escolar en Múltiplo.
+- Desarrollo y QA autorizados con datos sintéticos y mocks locales. La activación de tratamiento real de datos infantiles requiere resolución jurídica y autorización operativa posterior; no es condición de Explore/Propose/Apply/Verify. No activar envíos reales nuevos por estos Changes. No navegar a sitios públicos ni realizar llamadas remotas en pruebas de Múltiplo; cualquier verificación independiente de la API pública requiere autorización y queda fuera de estos issues.
+- Cuarta iteración aprobada: #10 Mundo 1 y niveles/objetivos extensibles, #12 agrupaciones, #13 minijuegos, #14 pistas, #15 retroalimentación, #16 generación determinista, #17 sesiones recuperables, #18 retos opcionales, #19 adaptación determinista, #20 footer. Se implementa incrementalmente, no todo en #3. Mantener cuatro preguntas evaluables y una demostración, tabla 1 >=3/4, tablas 2–10 dos de últimas tres rondas calificadas y siete factores b distintos inicialmente correctos, repaso excluido, estrellas 0–4, desbloqueos no regresivos y sin tabla 11. Sin castigos ni IA en runtime.
+- Los documentos y referencias de silverberdi/multiplo, Request #20/#21/#29/#32/#33/#42–#46 y restricciones originales del MVP son antecedentes de la línea base, no issues numerados del backlog actual. Las evidencias históricas no acreditan los incrementos pendientes. Conservarlas sin convertirlas en nuevos gates.
+
+## Criterios vigentes de QA y cierre
+- Ejecutar localmente npm ci (si lockfile), npm run prepare:fola, npm run build:pages, npm test y npm run test:e2e; para #5, npm run test:metrics local tras verificar ausencia de tráfico remoto. Reutilizar scripts y navegadores disponibles; no sustituir pruebas obligatorias por skips ni afirmar PASS sin ejecución.
+- Fola: ZIP canónico fijado por RELEASE_URL en scripts/validate-fola-assets.mjs o caché local; checksum e inventario de 490 clips. Descargar solo ese artefacto si falta, antes de QA; no navegar a webs públicas. Mocks/interceptación de toda red externa durante E2E; probar URLs públicas como valores sin abrirlas. No cambiar configuración de publicación.
+- P-Q03: Given invitado, When juega, Then no requiere auth. Probar Google callback/error/estado/repetición, perfiles vacíos/múltiples, credencial infantil, recuperación 204, CSRF/refresh/revoke, 401/403/423/429, aislamiento y respuestas tardías.
+- P-Q04: importación repetida/parcial, eventos idempotentes, 409 preserva ambas versiones, 403/423 suspende, red perdida conserva cola y checkpoint sin POST duplicado.
+- P-Q05: 202 duplicate, 409 terminal, DTO/límites/UTC, cuenta activa sin cookies sobrescritas, corte sin doble envío y flag apagado.
+- P-Q10–P-Q19: catálogo y migración; agrupaciones exactas; solución única; ayudas progresivas; refuerzo no evaluable; semilla reproducible; recarga y cierre idempotente; reto opcional; adaptación sin inferir dominio. Mantener pruebas clásicas y cuatro preguntas evaluables.
+- P-Q20: SVG local, enlaces exactos, contraste/foco, 360×800, 768×1024, 1280×800, footer ausente durante partida.
+- Registrar comandos, códigos de salida, casos aprobados/fallidos/omitidos y evidencia de UI local; PR y validación OpenSpec. La observación con niños, autorización jurídica y producción no son requisitos de cierre técnico. Q-12 y Q-19 históricos se aplican a invitado/ámbito local sin autorización; no prohíben mocks de identidad/sincronización ni métricas aprobadas. Q-16 histórico de interrupción se sustituye en #17 por recuperación de checkpoint; no anticipar ese cambio en #3.
+
+## Registro de línea base e historial
+
+Las secciones siguientes conservan contexto y evidencia anterior. Sus restricciones de alcance, numeración y decisiones pendientes se interpretan como históricas cuando estén expresamente sustituidas por el marco vigente; no son gates adicionales. Las invariantes no sustituidas siguen vigentes.
 **Alcance:** MVP v1.2. El objetivo es probar un juego completo y comprensible para un niño de 6 años, no una infraestructura compleja.
 
 ## Registro técnico v1.2 — Request #21
@@ -11,8 +35,8 @@ Las pruebas deterministas cubren 100 parejas, orientación 2×3/3×2, rondas act
 - **Accesibilidad funcional**: voz y texto, botones grandes, pantallas adaptadas y feedback que no depende solo de colores.
 - **Ausencia de castigos**: errores no bloquean el progreso ni eliminan oportunidades de practicar.
 - **Fiabilidad**: puntaje de primer intento, desbloqueo y datos locales consistentes.
-- **Privacidad**: sin cuentas, nombres de menores, anuncios, identificadores persistentes ni transmisión de actividad.
-- **V3-01 (#42)**: el historial educativo es local, acotado, separado del progreso y nunca transmite eventos.
+- **Privacidad**: invitado sin cuenta obligatoria; identidad opcional y sincronización autorizadas con datos sintéticos; sin anuncios ni transmisión real de datos infantiles antes de autorización.
+- **V3-01 histórico (#42)**: historial local, acotado y separado; #4 autoriza sincronización voluntaria con mocks y posterior activación.
 - **Sencillez técnica**: sin dependencias ni servicios que no aporten valor directo.
 
 ## 2. Escenarios transversales de aceptación
@@ -36,7 +60,7 @@ Las pruebas deterministas cubren 100 parejas, orientación 2×3/3×2, rondas act
 **When** el jugador pide pista y luego acierta
 **Then** la ronda continúa sin castigo, pero esa pregunta no cuenta como acierto de primer intento.
 
-### Q-05 — Puntaje y desbloqueo
+### Q-05 — Puntaje y desbloqueo (umbral 3/4 solo tabla 1)
 **Given** cuatro preguntas evaluables
 **When** tres son correctas al primer intento
 **Then** se muestran tres estrellas y se desbloquea el nivel siguiente, si existe.
@@ -71,7 +95,7 @@ Las pruebas deterministas cubren 100 parejas, orientación 2×3/3×2, rondas act
 **When** el usuario agrega Múltiplo como aplicación
 **Then** el acceso instalado abre el juego; donde no hay soporte, funciona en el navegador web.
 
-### Q-12 — Sin recolección infantil
+### Q-12 — Sin recolección infantil en juego invitado / sin autorización
 **Given** cualquier ronda normal
 **When** el usuario juega, acierta, se equivoca y reabre
 **Then** no se solicita ni transmite nombre, ubicación, escuela, foto, identificador, credenciales ni perfil.
