@@ -26,7 +26,7 @@ Fecha de ejecución: 2026-12-07. Candidato: worktree `request-1-infraestructura-
 | Comando | Resultado |
 |---|---|
 | `npm ci` | **FAIL/ENV** exit 226: `EROFS` al operar sobre `node_modules/.bin`, un symlink gestionado a dependencias compartidas. |
-| `npm test` | PASS exit 0: 110 tests, 77 passed, 33 skipped, 0 failed. Incluye fixtures negativos Fola, fallback audio/storage, progresión, historial y outbox mockeada. |
+| `npm test` | PASS exit 0: 114 tests, 81 passed, 33 skipped, 0 failed. Incluye fixtures negativos Fola, fallback audio/storage, progresión, historial y outbox mockeada. |
 | `npm run test:e2e` | PASS exit 0: 21 passed, 0 failed; Chromium local, fallback de voz, responsive, recarga, progreso y métricas fallidas no bloqueantes cubiertos por las suites existentes. |
 | `npm run build:pages` | **BLOCKED** exit 1: falta `assets/audio/fola/manifest.json`; no se creó `dist/pages`. |
 | `npm run test:metrics` | **BLOCKED** exit 1 antes de Wrangler: `node_modules/.bin/wrangler` ausente después del fallo EROFS de `npm ci`. No hubo tráfico remoto. |
@@ -72,7 +72,7 @@ La ausencia del ZIP canónico, el build sin `dist/pages`, el `npm ci` EROFS y Wr
 - Se obtuvo localmente `.cache/multiplo-fola-v1.1.0-audios-490.zip` desde el release canónico declarado por `RELEASE_URL`; SHA-256 observado: `202f108b81331e54b53c46bc983b87b65719dc8d1cac3079a12327a2d2d86929`. `npm run prepare:fola -- .cache/multiplo-fola-v1.1.0-audios-490.zip` terminó con exit 0: `clipCount=490`, `catalogCount=25`.
 - `npm run build:pages` terminó con exit 0. Auditoría candidate-specific: raíces exactas `assets`, `css`, `js`, `index.html`, `manifest.webmanifest`; 490 WAV Fola, 25 catálogos, manifest y referencias locales resueltos; no hay SQL, tests, docs, OpenSpec, dependencias, secretos ni CNAME en `dist/pages`.
 - Se preservó el symlink gestionado de `node_modules` y se ejecutó `npm ci` con instalación lockfile local del worktree: exit 0, Node `v22.22.3`, npm `11.16.0`. No se modificó el repositorio padre.
-- `npm test`: exit 0, 110 tests, 77 pass, 33 skip, 0 fail. `npm run test:e2e`: exit 0, 21 pass, 0 fail.
+- `npm test`: exit 0, 114 tests, 81 pass, 33 skip, 0 fail. `npm run test:e2e`: exit 0, 21 pass, 0 fail.
 - Se añadió `tests/publication-artifact-e2e.test.js`. Su servidor tiene raíz exacta `dist/pages`; ejecutado `node --test --test-concurrency=1 tests/publication-artifact-e2e.test.js`: exit 0, 4 pass, 0 fail. Verificó inicio, ronda completa, recarga, recursos, audio/Fola, manifest, progreso precargado, viewports 375×667/768×1024/1280×800, URL `/` y 404 para `/multiplo/`; instaló el bloqueo de `fonts.googleapis.com` y `fonts.gstatic.com` antes de cada subtest.
 - `npm run test:metrics`: exit 0. El script fue inspeccionado antes: Wrangler usa `--local`, estado temporal, host `127.0.0.1`, fixtures sintéticos y `WRANGLER_SEND_METRICS=false`; no se usó `--remote`, credenciales ni datos infantiles reales. Verificó Worker/D1 local, deduplicación, rutas aisladas, backup, outbox, historial, rebuild Pages e informe mensual.
 - Los cinco hallazgos corregidos quedan respaldados por pruebas candidate-specific; las casillas 2.1, 2.2, 3.1, 3.2 y 3.5 están marcadas `[x]` en `tasks.md`.
