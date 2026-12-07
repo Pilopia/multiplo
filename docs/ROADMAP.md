@@ -61,6 +61,10 @@ No hay fechas ni estimaciones comprometidas. La secuencia expresa **dependencias
 
 La numeración de esta sección es histórica; el backlog vigente requiere un Change por issue. Los cambios deben seguir el contrato de GitHub y no implementarse fuera del proceso establecido.
 
+## Request #3 — salida documental
+
+La salida de identidad opcional exige pruebas locales con mocks para invitado, Google adulto, perfiles múltiples/vacíos, credencial infantil, recovery, errores 401/403/423/429 y red; la activación productiva de datos infantiles queda fuera del Change.
+
 ## 3. Definition of Ready para implementar un issue
 - Enlace claro a la intención de producto, contratos y decisión aplicable.
 - Alcance explícito, dependencias visibles y recursos disponibles.

@@ -27,6 +27,7 @@ context: |
   Prácticas, pistas progresivas, refuerzo, reanudación y adaptación solo según issue.
   No declarar funcionalidad implementada por existir documentación; sync/archive según OpenSpec.
   Gherkin Given / When / Then en español; un Change por issue, pruebas reales y PR.
+  Request #3 implementa identidad opcional sin quitar invitado, sin tratamiento real de datos infantiles y con selección adulta explícita de perfiles autorizados.
 
 rules:
   proposal:

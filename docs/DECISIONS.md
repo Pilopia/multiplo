@@ -22,6 +22,10 @@ La línea base implementada y el alcance aprobado para los próximos incrementos
 | D-PIL-07 | Footer institucional con identidad Pilopia, crédito y enlaces aprobados, sin CTA durante partida | Atribución histórica Request #45 únicamente al ejecutar #20 | #20 |
 D-015 queda actualizado a locuciones Fola pregrabadas y fallback textual, sin nuevos proveedores. D-022 no habilita publicidad/pagos; el juego es gratuito y el apoyo institucional autorizado no constituye pago del juego. #11 permanece deshabilitado.
 
+## Request #3 — aplicación de D-PIL-02 y D-PIL-06
+
+Este Change aplica identidad opcional sin convertirla en requisito del juego: la UI ofrece invitado, Google adulto, credencial infantil y recovery; el adulto selecciona un perfil autorizado y el QA usa solo fixtures sintéticos/locales. No se habilitan datos infantiles reales ni llamadas públicas.
+
 ## Registro de línea base e historial
 
 Las secciones siguientes conservan contexto y evidencia anterior. Sus restricciones de alcance, numeración y decisiones pendientes se interpretan como históricas cuando estén expresamente sustituidas por el marco vigente; no son gates adicionales. Las invariantes no sustituidas siguen vigentes.

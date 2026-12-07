@@ -46,6 +46,11 @@ import {
 
 import { createLearningHistoryStore, calculateLearningMetrics, getDailyLearningDeltas } from './learning-history.js';
 import { createMetricsOutbox } from './metrics-outbox.js';
+import { createAuthApi, normalizeProfiles, recoveryPasswordIsValid } from './auth-api.js';
+import { createContextController, createContextStorage } from './auth-context.js';
+import { createAuthSession } from './auth-session.js';
+import { identityErrorMessage, recoveryErrorMessage } from './auth-feedback.js';
+import { navigateToAuthorization } from './auth-navigation.js';
 
 (function () {
   'use strict';
@@ -55,14 +60,27 @@ import { createMetricsOutbox } from './metrics-outbox.js';
   let currentView = 'inicio';
 
   // Estado persistido y en memoria de la progresión de niveles
-  let progressionLoadResult = loadProgressionState();
+  const authContext = createContextController();
+  const contextStorage = createContextStorage(globalThis.localStorage, authContext);
+  let progressionLoadResult = loadProgressionState(contextStorage);
   let progressionState = progressionLoadResult.state;
-  const learningHistory = createLearningHistoryStore();
+  let learningHistory = createLearningHistoryStore({ storage: contextStorage });
   const METRICS_TRANSMISSION_ENABLED = ['multiplo.silverman.pro', '127.0.0.1', 'localhost'].includes(location.hostname);
   const metricsOutbox = createMetricsOutbox({ enabled: METRICS_TRANSMISSION_ENABLED });
   const metricsReady = metricsOutbox.initialize(METRICS_TRANSMISSION_ENABLED
     ? getDailyLearningDeltas(learningHistory.getState())
     : null).catch(() => false);
+  const authApi = createAuthApi({ baseUrl: window.__MULTIPLO_API_BASE_URL || 'https://api.pilopia.com' });
+  function reloadContextStorage() {
+    progressionLoadResult = loadProgressionState(contextStorage);
+    progressionState = progressionLoadResult.state;
+    learningHistory = createLearningHistoryStore({ storage: contextStorage });
+    updateLevelsView();
+  }
+  const authSession = createAuthSession({ api: authApi, context: authContext, onChange: (change) => {
+    reloadContextStorage();
+    updateIdentityUi(change);
+  } });
 
   function captureMetrics(eventId) {
     if (!METRICS_TRANSMISSION_ENABLED || !eventId) return;
@@ -108,6 +126,7 @@ import { createMetricsOutbox } from './metrics-outbox.js';
     roundOptions.pendingFactors ??= getTableDomainSummary(validatedLevel, tableEvidence).pendingFactors;
     roundOptions.coveredFactors ??= tableEvidence.coveredFactors || [];
     roundOptions.failedHistory ??= tableEvidence.failedOperations || [];
+    roundOptions.storage = contextStorage;
 
     const qRound = createQuestionRound(validatedLevel, roundOptions);
 
@@ -287,7 +306,7 @@ import { createMetricsOutbox } from './metrics-outbox.js';
         const progressionResult = closeRoundProgression(
           progressionState,
           currentRound,
-          undefined
+          contextStorage
         );
         const completed = learningHistory.completeRound(
           currentRound.questionRound.summary,
@@ -832,7 +851,7 @@ import { createMetricsOutbox } from './metrics-outbox.js';
   function toggleSound() {
     const isEnabled = guide.toggleSound();
     progressionState.soundEnabled = isEnabled;
-    const saveRes = saveProgressionState(progressionState);
+    const saveRes = saveProgressionState(progressionState, contextStorage);
     if (!saveRes.success && saveRes.warning) {
       progressionLoadResult.warning = saveRes.warning;
       updateLevelsView();
@@ -876,6 +895,7 @@ import { createMetricsOutbox } from './metrics-outbox.js';
 
     // Actualizar visualmente la disponibilidad de los niveles
     updateLevelsView();
+    initIdentitySurface();
 
     // 1. Navegación desde Inicio
     const btnStart = document.getElementById('btn-start-game');
@@ -1044,6 +1064,106 @@ import { createMetricsOutbox } from './metrics-outbox.js';
     navigateTo('inicio');
   }
 
+  function setIdentityStatus(message) {
+    const node = document.getElementById('identity-status');
+    if (node) node.textContent = message;
+  }
+  function setProfilesStatus(message) {
+    const node = document.getElementById('profiles-status');
+    if (node) node.textContent = message;
+  }
+  function updateIdentityUi(change = {}) {
+    const surface = document.getElementById('identity-surface');
+    const save = document.getElementById('btn-save-progress');
+    const logout = document.getElementById('btn-logout');
+    const active = authSession.getMarker() === 'sesion-activa';
+    if (logout) logout.hidden = !active;
+    if (active && surface && save) {
+      surface.hidden = false;
+      save.hidden = true;
+    }
+    if (change.status === 'guest' && logout) logout.hidden = true;
+  }
+  function showRestoredIdentity() {
+    const surface = document.getElementById('identity-surface');
+    const save = document.getElementById('btn-save-progress');
+    if (!surface || !save) return;
+    surface.hidden = false;
+    save.hidden = true;
+    document.getElementById('adult-profiles').hidden = false;
+    updateIdentityUi({ status: 'active' });
+  }
+  function renderProfiles(payload) {
+    const panel = document.getElementById('adult-profiles');
+    const list = document.getElementById('profiles-list');
+    if (!panel || !list) return;
+    const profiles = normalizeProfiles(payload);
+    panel.hidden = false;
+    list.replaceChildren();
+    if (!profiles.length) {
+      setProfilesStatus('No hay perfiles autorizados todavía. Puedes jugar gratis o consultar a tu familia.');
+      return;
+    }
+    setProfilesStatus('Elige un solo perfil para continuar.');
+    profiles.forEach((profile) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn btn-secondary profile-choice';
+      button.dataset.profileId = profile.id;
+      button.setAttribute('role', 'option');
+      button.textContent = profile.identifier;
+      button.addEventListener('click', () => {
+        try {
+          authSession.selectProfile(profile.id);
+          list.querySelectorAll('button').forEach((item) => item.setAttribute('aria-selected', String(item === button)));
+          setProfilesStatus(`Perfil seleccionado: ${profile.identifier}.`);
+        } catch (error) {
+          setProfilesStatus(identityErrorMessage(error));
+        }
+      });
+      list.append(button);
+    });
+  }
+  async function loadAdultProfiles() {
+    try {
+      const payload = await authSession.listProfiles();
+      renderProfiles(payload);
+    } catch (error) {
+      setProfilesStatus(identityErrorMessage(error));
+      if ([401, 403].includes(Number(error?.status))) authSession.clearMemory();
+    }
+  }
+  function initIdentitySurface() {
+    const surface = document.getElementById('identity-surface');
+    const save = document.getElementById('btn-save-progress');
+    if (!surface || !save) return;
+    save.addEventListener('click', () => { surface.hidden = false; save.hidden = true; document.getElementById('btn-google-login')?.focus(); });
+    document.getElementById('btn-google-login')?.addEventListener('click', async () => {
+      try { const result = await authSession.startGoogle(); if (result.ok) navigateToAuthorization(window, result.authorizationUrl); else setIdentityStatus(identityErrorMessage({ status: 0 })); } catch (error) { setIdentityStatus(identityErrorMessage(error)); }
+    });
+    document.getElementById('btn-logout')?.addEventListener('click', async () => {
+      const result = await authSession.logout();
+      updateIdentityUi({ status: 'guest' });
+      setIdentityStatus(result.confirmed ? 'Sesión cerrada.' : 'Sesión cerrada en este dispositivo. No se pudo confirmar el cierre remoto.');
+      save.hidden = false;
+      surface.hidden = true;
+    });
+    document.getElementById('btn-load-profiles')?.addEventListener('click', loadAdultProfiles);
+    document.getElementById('btn-child-login')?.addEventListener('click', () => { document.getElementById('child-login-form').hidden = false; document.getElementById('child-recovery-form').hidden = true; });
+    document.getElementById('btn-child-recovery')?.addEventListener('click', () => { document.getElementById('child-recovery-form').hidden = false; document.getElementById('child-login-form').hidden = true; });
+    document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus('Acceso infantil listo.'); } catch (error) { if ([401, 403].includes(Number(error?.status))) authSession.clearMemory(); setIdentityStatus(identityErrorMessage(error)); } });
+    document.getElementById('child-recovery-form')?.addEventListener('submit', async (event) => { event.preventDefault(); const token = document.getElementById('recovery-token').value; const password = document.getElementById('recovery-password').value; if (!recoveryPasswordIsValid(password)) { setIdentityStatus('Corrige la contraseña: debe tener entre 8 y 64 caracteres.'); return; } try { await authApi.recoverChild(token, password); event.target.reset(); setIdentityStatus('Recuperación lista. Ahora puedes iniciar sesión infantil.'); } catch (error) { setIdentityStatus(recoveryErrorMessage(error)); } });
+    void authSession.callbackFromLocation().then((result) => { if (result?.ok) { showRestoredIdentity(); void loadAdultProfiles(); } }).catch((error) => setIdentityStatus(identityErrorMessage(error)));
+    void authSession.restore().then((result) => {
+      if (result?.restored) {
+        showRestoredIdentity();
+        void loadAdultProfiles();
+      } else if (result?.reason === 'unavailable' || result?.reason === 'rate-limited') {
+        setIdentityStatus(identityErrorMessage({ status: result.reason === 'rate-limited' ? 429 : 0 }));
+      }
+    }).catch((error) => setIdentityStatus(identityErrorMessage(error)));
+  }
+
   // Ejecutar cuando el DOM esté listo
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initApp);
@@ -1080,15 +1200,15 @@ import { createMetricsOutbox } from './metrics-outbox.js';
       getLearningMetrics: (range) => calculateLearningMetrics(learningHistory.getState(), range),
       setHighestUnlockedLevel: (lvl) => {
         progressionState.highestUnlockedLevel = normalizeHighestUnlockedLevel(lvl);
-        saveProgressionState(progressionState);
+        saveProgressionState(progressionState, contextStorage);
         updateLevelsView();
       },
       resetProgression: () => {
         progressionState = createInitialProgressionState();
-        saveProgressionState(progressionState);
+        saveProgressionState(progressionState, contextStorage);
         updateLevelsView();
       },
-      closeRoundProgression: (round) => closeRoundProgression(progressionState, round),
+      closeRoundProgression: (round) => closeRoundProgression(progressionState, round, contextStorage),
       LEVELS_CATALOG,
       isLevelUnlocked: (lvl) => isLevelUnlocked(lvl, progressionState.highestUnlockedLevel),
       setForcedRoundOptions: (opts) => {
@@ -1112,7 +1232,10 @@ import { createMetricsOutbox } from './metrics-outbox.js';
       },
       clearForcedAprendeFactors: () => {
         forcedAprendeFactors = null;
-      }
+      },
+      authApi,
+      authSession,
+      authContext
     };
   }
 })();

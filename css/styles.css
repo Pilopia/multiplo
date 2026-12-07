@@ -451,6 +451,11 @@ html, body {
   align-items: center;
 }
 
+.identity-surface { margin-top: 1rem; padding: 1rem; border: 2px solid var(--color-primary, #2D6CDF); border-radius: 1rem; }
+.identity-surface form { display: grid; gap: .5rem; margin-top: 1rem; text-align: left; }
+.identity-surface input { min-height: 2.75rem; border: 2px solid #9aa8bd; border-radius: .6rem; padding: .5rem; font: inherit; }
+.identity-surface a { display: inline-block; margin-top: 1rem; }
+
 /* 7. Niveles en Inicio */
 .levels-section {
   margin-top: var(--space-xl);

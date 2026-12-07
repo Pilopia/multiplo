@@ -510,6 +510,7 @@ export function createQuestionRound(level = 1, options = {}) {
     level: lvl,
     a,
     bList: selectedPairs.map((pair) => pair.b),
+    storage: options.storage || null,
     coveredFactors: Array.isArray(options.coveredFactors) ? [...options.coveredFactors] : [],
     pendingFactors: Array.isArray(options.pendingFactors) ? [...options.pendingFactors] : [],
     questions,
@@ -571,9 +572,9 @@ export function evaluateAnswer(round, selectedOption) {
 
     // Actualizar historial local
     if (!isCorrect) {
-      recordFailedOperation(question.a, question.b);
+      recordFailedOperation(question.a, question.b, round.storage);
     } else {
-      clearFailedOperation(question.a, question.b);
+    clearFailedOperation(question.a, question.b, round.storage);
     }
   }
 

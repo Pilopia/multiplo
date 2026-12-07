@@ -40,3 +40,7 @@ Las secciones siguientes conservan contexto y evidencia anterior. Sus restriccio
 - Probar Worker/D1 solo localmente con Wrangler `--local` y datos sintéticos; no añadir credenciales ni usar `--remote` en validaciones de PR.
 
 La tarea autorizada actual es la única fuente de alcance de implementación; sigue el workflow nativo OpenSpec instalado.
+
+## Evidencia específica de Request #3
+
+La UI de identidad debe conservar el juego invitado, mostrar el enlace exacto de familias, exigir selección explícita de un perfil adulto y exponer estados 401/403/423/429/red sin reintentos agresivos. Las validaciones son locales y sintéticas; no se activa tratamiento real ni se hacen llamadas públicas.
