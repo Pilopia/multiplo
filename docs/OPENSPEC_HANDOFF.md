@@ -1,4 +1,13 @@
 # Múltiplo — Transferencia de contexto para OpenSpec
+
+## Contexto normativo vigente — Pilopia (2026-12-07)
+Las decisiones D-PIL-01–07 de DECISIONS.md y la secuencia vigente de ROADMAP.md autorizan los incrementos del backlog Pilopia/multiplo. #1 y #2 cerrados, #3 identidad opcional, #4 progreso voluntario, #5 métricas anónimas, #10 Mundo 1, #12–19 evolución pedagógica, #20 footer. #11 disabled. Las restricciones históricas incompatibles quedan sustituidas únicamente en el incremento autorizado; no requieren nueva aprobación humana. Las specs canónicas describen comportamiento incorporado, no el backlog futuro; actualizar mediante OpenSpec nativo. Un Change por issue. No inventar capacidades inexistentes de API.
+Frontend autónomo, URL pública https://pilopia.com/multiplo/ resuelta externamente; no implica carpeta física ni cambiar Pages, DNS, proxy, base path o workflows. API objetivo https://api.pilopia.com; preservar endpoint legado hasta #5, sin intervenir sitios históricos silverman.pro. QA local sintético, mocks, sin navegación pública, sin despliegue; activación real de datos infantiles y resolución jurídica posteriores, no gates técnicos. Invitado libre, Fola pregrabada y texto, sin backend propio ni IA. Mantener una demostración y cuatro preguntas, tabla 1 >=3/4, tablas 2–10 dos de últimas tres rondas calificadas y siete factores b distintos inicialmente acertados, repaso excluido, estrellas 0–4, sin retroceso ni tabla 11.
+### Explore y entrega
+Distinguir línea base, delta autorizado y futuro. #3 no requiere #4/#5 ni portal familiar operativo; el cliente de identidad usa contratos incluidos en el issue. Una spec histórica sin cuentas no veta el delta aprobado. Solo elevar una contradicción genuina no resuelta por las decisiones vigentes. Probar localmente, registrar resultados reales, Gherkin en español con Given/When/Then, PR y sync/archive según CLI. No declarar una funcionalidad implementada anticipadamente.
+
+## Registro de línea base e historial
+Las secciones siguientes conservan contexto anterior. Las restricciones de alcance explícitamente sustituidas no son gates adicionales; las invariantes no sustituidas siguen vigentes.
 **Estado:** el juego v1.2 ya está implementado. Esta guía orienta cambios posteriores; no sustituye el código, el contrato del Issue autorizado ni el workflow nativo de OpenSpec.
 
 ## 1. Qué es este proyecto
@@ -54,23 +63,23 @@ El orden exacto de comandos depende de la versión del CLI; usar las instruccion
 - Tres opciones por pregunta, exactamente una correcta.
 - Pistas y reintentos sin penalización; evaluación de **primer intento** únicamente.
 - Desbloqueo con dominio acumulado v1.2, sin retroceder tablas.
-- Progreso local; sin usuarios ni sincronización.
-- Web responsive/PWA con fallback; sin servidor ni IA.
+- Progreso local como base; identidad opcional #3 y sincronización voluntaria #4.
+- Web responsive/PWA con fallback; sin backend propio ni IA; API común autorizada #3–5.
 - Estrella y activos en repo: reutilizar antes de inventar más.
 
 **Prioridades al decidir**: niño puede comprender/jugar > corrección matemática > ausencia de frustración > velocidad/simplicidad > mejoras estéticas opcionales.
 
 ## 7. Regla anti-sobreingeniería
 No introducir por anticipación:
-- frameworks pesados, microservicios, base de datos, autenticación, API, CMS;
-- telemetría, perfiles parentales, tablas posteriores a la 10, monedas, ranking, mundos o minijuegos nuevos;
+- frameworks pesados, microservicios, base de datos propia o CMS; autenticación y API común solo #3–5;
+- telemetría identificable, paneles parentales, tablas posteriores a la 10, monedas, ranking, mundos adicionales o minijuegos fuera de #13;
 - infraestructura de pruebas desproporcionada para veinte multiplicaciones posibles;
 - mecanismos propios que sustituyan el manejo de changes y specs de OpenSpec.
 
 Una pequeña abstracción local solo se justifica si hace más claro y verificable el MVP.
 
 ## 8. Cómo gestionar hallazgos o solicitudes nuevas
-Si un issue existente contradice un documento aprobado, registrarlo y pedir decisión de producto **antes de modificar la experiencia**. Si existe mejora futura no aprobada, documentarla en Roadmap como hipótesis sin convertirla automáticamente en tarea. Si es un defecto verificable contra contrato aprobado, el agente debe repararlo dentro del cambio autorizado y demostrarlo con aceptación Gherkin.
+Si un issue contradice una decisión vigente no resuelta, registrar y pedir decisión antes de modificar la experiencia. Las excepciones históricas aprobadas D-PIL-01–07 no requieren otro gate. Si existe mejora futura no aprobada, documentarla en Roadmap como hipótesis sin convertirla automáticamente en tarea. Si es un defecto verificable contra contrato aprobado, el agente debe repararlo dentro del cambio autorizado y demostrarlo con aceptación Gherkin.
 
 ## 9. Estado y límites del trabajo documental
 Este paquete puede servir como insumo de producto y OpenSpec. La producción de documentos y assets no implica implementación, despliegue, validación E2E con el niño ni cierre de issues.
