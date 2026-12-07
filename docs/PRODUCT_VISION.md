@@ -13,6 +13,8 @@ La línea base implementada y el alcance aprobado para los próximos incrementos
 ## Visión de producto aprobada
 Múltiplo integra el catálogo gratuito de Pilopia para niños. Comprender multiplicación sigue siendo la meta, con práctica voluntaria, ayuda adaptada, reintentos y recompensas sin presión. Adultos pueden iniciar sesión y seleccionar perfiles autorizados; niños pueden usar credenciales propias autorizadas o jugar como invitados. La continuidad entre dispositivos es voluntaria y se limita a capacidades del contrato de API; no se promete restaurar todo el historial remoto. Los datos pedagógicos identificables se separan de métricas globales anónimas. La finalidad escolar colaborativa queda reservada a #11 deshabilitado. No se aprueba publicidad, monetización dentro del juego, ranking, chat ni interacción abierta con desconocidos. El apoyo institucional del #20 se dirige a adultos y no interrumpe el juego.
 
+En el incremento #4, un adulto puede elegir respaldo voluntario de resumen, eventos y checkpoint para un perfil autorizado. Esta capacidad no elimina el modo invitado, no requiere conectividad para jugar y no convierte los agregados locales en eventos inventados; el API común se prueba con transporte local simulado.
+
 ## Registro de línea base e historial
 
 Las secciones siguientes conservan contexto y evidencia anterior. Sus restricciones de alcance, numeración y decisiones pendientes se interpretan como históricas cuando estén expresamente sustituidas por el marco vigente; no son gates adicionales. Las invariantes no sustituidas siguen vigentes.

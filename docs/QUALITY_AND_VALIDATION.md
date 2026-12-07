@@ -224,3 +224,7 @@ Si se descubre que una regla pedagógica no funciona (p. ej., no entiende «3 gr
 ## 8. V3-03 — validación local de métricas
 
 `npm run test:metrics` ejecuta Worker con D1 local sintética, prueba la outbox en Chromium, construye el artefacto Pages allowlisted y verifica el reporte sintético y el periodo sin datos. Estas comprobaciones no usan D1 remota, no despliegan Worker/Pages y no habilitan transmisión real. El funcionamiento de rutas, permisos y Environment de producción requiere revisión en las cuentas antes de ejecutar workflows manuales.
+
+## 9. Request #4 — evidencia local
+
+`tests/progress-sync.test.js` cubre el contrato con transporte inyectado, UUID sintéticos y almacenamiento en memoria. `tests/progress-sync-e2e.test.js` abre Chromium contra un servidor local y verifica que el invitado puede continuar mientras la sincronización permanece apagada sin solicitudes al API. No se navega a URLs públicas ni se envían datos reales; la ausencia de GET histórico se conserva como limitación contractual.
