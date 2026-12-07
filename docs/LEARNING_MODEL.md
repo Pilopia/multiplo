@@ -1,4 +1,13 @@
 # Múltiplo — Modelo pedagógico y reglas del juego
+
+## Contexto normativo vigente — Pilopia (2026-12-07)
+Las decisiones D-PIL-01–07 de DECISIONS.md y la secuencia vigente de ROADMAP.md autorizan los incrementos del backlog Pilopia/multiplo. #1 y #2 cerrados, #3 identidad opcional, #4 progreso voluntario, #5 métricas anónimas, #10 Mundo 1, #12–19 evolución pedagógica, #20 footer. #11 disabled. Las restricciones históricas incompatibles quedan sustituidas únicamente en el incremento autorizado; no requieren nueva aprobación humana. Las specs canónicas describen comportamiento incorporado, no el backlog futuro; actualizar mediante OpenSpec nativo. Un Change por issue. No inventar capacidades inexistentes de API.
+Frontend autónomo, URL pública https://pilopia.com/multiplo/ resuelta externamente; no implica carpeta física ni cambiar Pages, DNS, proxy, base path o workflows. API objetivo https://api.pilopia.com; preservar endpoint legado hasta #5, sin intervenir sitios históricos silverman.pro. QA local sintético, mocks, sin navegación pública, sin despliegue; activación real de datos infantiles y resolución jurídica posteriores, no gates técnicos. Invitado libre, Fola pregrabada y texto, sin backend propio ni IA. Mantener una demostración y cuatro preguntas, tabla 1 >=3/4, tablas 2–10 dos de últimas tres rondas calificadas y siete factores b distintos inicialmente acertados, repaso excluido, estrellas 0–4, sin retroceso ni tabla 11.
+### Evolución pedagógica aprobada
+#10 catálogo de Mundo 1 y niveles. #12 agrupaciones y arreglos, #13 suma repetida/conteo/patrones, prácticas opcionales sin sustituir preguntas evaluables ni otorgar estrellas de ronda. #14 pistas progresivas 0–3, #15 refuerzo voluntario y cambio de representación preservando primer intento, #16 semilla/version/configuración/historial reproducibles, #17 checkpoint recuperable sin duplicar evaluación, #18 retos voluntarios sin desbloqueo, #19 adaptación determinista por evidencia local sin certificar dominio escolar. No mundos adicionales ni colaboración escolar. #3/#4 no cambian matemáticas.
+
+## Registro de línea base e historial
+Las secciones siguientes conservan contexto anterior. Las restricciones de alcance explícitamente sustituidas no son gates adicionales; las invariantes no sustituidas siguen vigentes.
 **Estado:** diseño de aprendizaje del MVP. **Perfil:** niño de 6 años, iniciación a multiplicación.
 
 ## 1. Principio didáctico
@@ -41,10 +50,10 @@ Reglas de dominio:
 1. Operaciones actuales de la ronda: `a×b`, con `a` fijo por tabla y `b` en 1–10; una operación de repaso conserva su tabla de origen.
 2. En cada pregunta hay **exactamente tres opciones seleccionables** y **una sola válida**. Los distractores pueden ser productos cercanos, pero deben evitar opciones duplicadas o ambiguas.
 3. En el ejercicio «encuentra la operación», las tres alternativas son operaciones con el **mismo primer factor** del nivel, factores secundarios distintos, y **solo una** debe obtener el resultado pedido.
-4. Evitar repetir la misma pareja `a,b` entre las cuatro preguntas de la ronda cuando sea posible. Con cinco valores de `b` y cuatro preguntas, es posible sin forzar repeticiones.
+4. Evitar repetir la misma pareja `a,b` entre las cuatro preguntas de la ronda cuando sea posible. Con diez valores de `b` y cuatro preguntas, es posible sin forzar repeticiones.
 5. Entre rondas, variar orden de preguntas, operandos y posición de la respuesta correcta. No fijar siempre la respuesta válida en el centro.
 6. Si hay historial de dificultades, priorizar razonablemente factores que fallaron, **sin eliminar la variedad**. No existe obligación de crear un motor adaptativo inteligente.
-7. El conjunto de respuestas puede formarse a partir de los cinco productos de la tabla actual; respetar tres distintos y uno correcto.
+7. El conjunto de respuestas puede formarse a partir de los diez productos de la tabla actual; respetar tres distintos y uno correcto.
 8. No presentar textos matemáticos falsos como explicaciones; las opciones de respuesta son distractores, nunca afirmaciones didácticas.
 
 ### Ejemplo completo para tabla del 2
@@ -62,7 +71,7 @@ Cada pregunta presenta 3 opciones; no repetir exactamente estos cuatro ejercicio
 - **Estrellas:** una por acierto inicial en cada una de las cuatro preguntas; total 0–4. El objetivo no es «perder estrellas», sino mostrar las obtenidas.
 - **Desbloqueo:** la tabla 1 requiere `>=3/4`; las tablas 2–10 requieren dos de las últimas tres rondas calificadas y siete factores `b` distintos acertados inicialmente. Con dominio insuficiente, el niño puede repetir.
 - **Fin de tabla 10:** cierre positivo sin botón hacia la tabla 11.
-- **Persistencia:** preservar niveles desbloqueados y datos mínimos para favorecer variación/priorización, en el mismo navegador. No hay cuenta ni sincronización.
+- **Persistencia:** preservar niveles desbloqueados y datos mínimos para favorecer variación/priorización, en el mismo navegador. Cuenta opcional #3 y sincronización voluntaria #4, sin alterar evaluación.
 - **Efectividad:** el dominio acumulado es una regla lúdica aprobada; **no equivale a certificación de dominio escolar**.
 
 ## 6. Sistema de ayuda
