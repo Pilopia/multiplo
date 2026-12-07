@@ -44,7 +44,7 @@ import {
   createInitialProgressionState
 } from './progression.js';
 
-import { createLearningHistoryStore, calculateLearningMetrics, getDailyLearningDeltas } from './learning-history.js';
+import { createLearningHistoryStore, calculateLearningMetrics } from './learning-history.js';
 import { createMetricsOutbox } from './metrics-outbox.js';
 import { createMetricsSession } from './metrics-session.js';
 import { createAuthApi, normalizeProfiles, recoveryPasswordIsValid } from './auth-api.js';
@@ -78,8 +78,8 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
     session: metricsSession,
     contextKey: () => authContext.get().profileId ? `profile:${authContext.get().profileId}` : 'guest'
   });
-  const metricsReady = metricsOutbox.initialize(METRICS_TRANSMISSION_ENABLED
-    ? getDailyLearningDeltas(learningHistory.getState())
+  let metricsReady = metricsOutbox.initialize(METRICS_TRANSMISSION_ENABLED
+    ? learningHistory.getState()
     : null).catch(() => false);
   const authApi = createAuthApi({ baseUrl: window.__MULTIPLO_API_BASE_URL || 'https://api.pilopia.com' });
   // #4 permanece apagado hasta una acción adulta explícita y no emite tráfico en la carga.
@@ -97,6 +97,9 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
   }
   const authSession = createAuthSession({ api: authApi, context: authContext, onChange: (change) => {
     reloadContextStorage();
+    metricsReady = metricsOutbox.initialize(METRICS_TRANSMISSION_ENABLED
+      ? learningHistory.getState()
+      : null).catch(() => false);
     updateIdentityUi(change);
   } });
 
