@@ -5,6 +5,24 @@ const MESSAGES = Object.freeze({
   429: 'Espera un momento antes de intentar de nuevo. Tu progreso local está a salvo.'
 });
 
+const RECOVERY_MESSAGES = Object.freeze({
+  RECOVERY_UNAVAILABLE: 'El token de recuperación no está disponible. Comprueba el token obtenido fuera de Múltiplo.',
+  INVALID_PASSWORD: 'Corrige la contraseña: debe tener entre 8 y 64 caracteres.',
+  423: 'La recuperación infantil está temporalmente bloqueada. Espera y vuelve a intentarlo más tarde.',
+  429: 'Demasiados intentos de recuperación. Espera antes de volver a intentarlo.'
+});
+
+export function recoveryErrorMessage(error) {
+  const code = error?.code;
+  if (code && RECOVERY_MESSAGES[code]) return RECOVERY_MESSAGES[code];
+  const status = Number(error?.status || 0);
+  if (RECOVERY_MESSAGES[status]) return RECOVERY_MESSAGES[status];
+  if (status === 0 || error?.name === 'TypeError' || /network/i.test(error?.message || '')) {
+    return 'No hay conexión con la recuperación. Puedes jugar gratis sin perder tu progreso.';
+  }
+  return 'No se pudo completar la recuperación. Puedes jugar gratis o corregir los datos.';
+}
+
 export function identityErrorMessage(error) {
   const status = Number(error?.status || 0);
   if (MESSAGES[status]) return MESSAGES[status];

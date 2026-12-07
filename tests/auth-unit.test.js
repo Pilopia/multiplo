@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAuthApi, isTrustedAuthorizationUrl, normalizeProfiles, recoveryPasswordIsValid } from '../js/auth-api.js';
-import { AUTH_MARKER_KEY, createContextController, profileKeys } from '../js/auth-context.js';
+import { AUTH_MARKER_KEY, createContextController, createContextStorage, profileKeys } from '../js/auth-context.js';
 import { createAuthSession } from '../js/auth-session.js';
-import { identityErrorMessage } from '../js/auth-feedback.js';
+import { identityErrorMessage, recoveryErrorMessage } from '../js/auth-feedback.js';
+import { loadProgressionState, saveProgressionState } from '../js/progression.js';
+import { createLearningHistoryStore } from '../js/learning-history.js';
 
 const id = '123e4567-e89b-12d3-a456-426614174000';
 function memoryStorage() { const data = new Map(); return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k), keys: () => [...data.keys()] }; }
@@ -48,4 +50,62 @@ test('los errores de identidad tienen mensajes observables y no sugieren reinten
   assert.match(identityErrorMessage({ status: 403 }), /autorizado/);
   assert.match(identityErrorMessage({ status: 429 }), /Espera/);
   assert.match(identityErrorMessage(new TypeError('Failed to fetch')), /conexión/);
+});
+
+test('la persistencia cambia de namespace con el perfil sin tocar claves invitadas', () => {
+  const backing = memoryStorage();
+  const controller = createContextController();
+  const storage = createContextStorage(backing, controller);
+  saveProgressionState({ highestUnlockedLevel: 2, soundEnabled: true }, storage);
+  assert.ok(backing.getItem('multiplo_progression_v1'));
+  controller.change({ profileId: id });
+  saveProgressionState({ highestUnlockedLevel: 4, soundEnabled: true }, storage);
+  const profileState = loadProgressionState(storage).state;
+  assert.equal(profileState.highestUnlockedLevel, 4);
+  assert.equal(backing.getItem(`multiplo_profile_${id}_progression_v1`) !== null, true);
+  assert.equal(backing.getItem('multiplo_progression_v1') !== null, true);
+  const history = createLearningHistoryStore({ storage });
+  history.startRound(2);
+  assert.ok(backing.getItem(`multiplo_profile_${id}_learning_history_v1`));
+  assert.equal(backing.getItem('multiplo_learning_history_v1'), null);
+});
+
+test('las respuestas tardías no mutan el contexto después de un cambio', async () => {
+  const sessionStorage = memoryStorage();
+  let resolveLogin;
+  const context = createContextController();
+  const api = {
+    childLogin: (_username, _password, options) => new Promise((resolve) => {
+      resolveLogin = () => resolve({ profileId: id, accessToken: 'late' });
+      options.signal.addEventListener('abort', () => {});
+    }),
+    isTrustedAuthorizationUrl: () => true
+  };
+  const session = createAuthSession({ api, storage: sessionStorage, context });
+  const pending = session.childLogin('luna', '12345678');
+  context.guest();
+  resolveLogin();
+  const result = await pending;
+  assert.equal(result.reason, 'contexto-obsoleto');
+  assert.equal(context.get().profileId, null);
+  assert.equal(session.getMemory().accessToken, null);
+});
+
+test('refresh adulto no exige profileId, pero un contexto de perfil sí', async () => {
+  const sessionStorage = memoryStorage();
+  sessionStorage.setItem(AUTH_MARKER_KEY, 'sesion-activa');
+  const context = createContextController();
+  const api = { csrf: async () => ({ csrfToken: 'csrf' }), refresh: async () => ({ accessToken: 'adult-token' }), isTrustedAuthorizationUrl: () => true };
+  const session = createAuthSession({ api, storage: sessionStorage, context });
+  assert.equal((await session.restore()).restored, true);
+  context.change({ profileId: id });
+  assert.equal((await session.refresh()), null);
+  assert.equal(context.get().profileId, null);
+});
+
+test('recovery diferencia códigos específicos, bloqueo y límite', () => {
+  assert.match(recoveryErrorMessage({ code: 'RECOVERY_UNAVAILABLE' }), /token.*disponible/);
+  assert.match(recoveryErrorMessage({ code: 'INVALID_PASSWORD' }), /Corrige/);
+  assert.match(recoveryErrorMessage({ status: 423 }), /bloqueada/);
+  assert.match(recoveryErrorMessage({ status: 429 }), /Demasiados/);
 });

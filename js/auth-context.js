@@ -10,15 +10,35 @@ export function profileKeys(profileId) {
 }
 export function createContextController({ storage = globalThis.localStorage, onChange = () => {} } = {}) {
   let generation = 0;
-  let controller = null;
+  let controller = new AbortController();
   let context = Object.freeze({ kind: 'guest', profileId: null, generation: 0, keys: GUEST_KEYS });
   function change(next = {}) {
-    controller?.abort(); controller = new AbortController(); generation += 1;
     const profileId = next.profileId ?? null;
     if (profileId !== null && !isCanonicalProfileId(profileId)) throw new TypeError('profileId inválido.');
+    controller?.abort(); controller = new AbortController(); generation += 1;
     context = Object.freeze({ kind: profileId ? 'profile' : (next.kind || 'guest'), profileId, generation, keys: profileId ? profileKeys(profileId) : GUEST_KEYS });
     onChange(context); return context;
   }
   return { get: () => context, signal: () => controller?.signal, change, guest: () => change({ kind: 'guest' }), isCurrent: (value) => value === generation, getStorage: () => storage };
 }
 export function storageKeysForContext(context) { return context?.profileId ? profileKeys(context.profileId) : GUEST_KEYS; }
+
+export function createContextStorage(storage = globalThis.localStorage, controller) {
+  const keyMap = (key) => {
+    const keys = storageKeysForContext(controller?.get?.());
+    if (key === GUEST_KEYS.progression) return keys.progression;
+    if (key === GUEST_KEYS.failed) return keys.failed;
+    if (key === GUEST_KEYS.history) return keys.history;
+    if (key === 'multiplo_sound_enabled') return controller?.get?.().profileId
+      ? `multiplo_profile_${controller.get().profileId}_sound_enabled`
+      : key;
+    return key;
+  };
+  return Object.freeze({
+    getItem: (key) => storage?.getItem?.(keyMap(key)) ?? null,
+    setItem: (key, value) => storage?.setItem?.(keyMap(key), value),
+    removeItem: (key) => storage?.removeItem?.(keyMap(key)),
+    key: (index) => storage?.key?.(index) ?? null,
+    get length() { return storage?.length ?? 0; }
+  });
+}

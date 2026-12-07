@@ -34,11 +34,18 @@ export function createAuthApi({ baseUrl = DEFAULT_API_BASE_URL, transport = glob
       method, headers, credentials: 'include', signal,
       ...(body === undefined ? {} : { body: JSON.stringify(body) })
     });
-    await assertResponse(response);
+    if (!response?.ok) {
+      let details = null;
+      try { details = response?.status === 204 ? null : await response?.json?.(); } catch (_error) {}
+      const error = new Error(`Identity request failed (${response?.status ?? 'network'})`);
+      error.status = response?.status ?? 0;
+      error.code = details?.code || details?.error?.code || details?.error || null;
+      throw error;
+    }
     return jsonOrEmpty(response);
   };
   return Object.freeze({
-    startGoogle: () => request('/api/v1/auth/google/start', { method: 'POST', body: { redirectUri } }),
+    startGoogle: (options = {}) => request('/api/v1/auth/google/start', { method: 'POST', body: { redirectUri }, ...options }),
     callbackGoogle: (code, state, options = {}) => request('/api/v1/auth/google/callback', { method: 'POST', body: { code, state }, ...options }),
     childLogin: (username, password, options = {}) => request('/api/v1/auth/child', { method: 'POST', body: { username, password }, ...options }),
     profiles: (token, options = {}) => request('/api/v1/profiles', { token, ...options }),

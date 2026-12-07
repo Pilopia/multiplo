@@ -47,9 +47,9 @@ import {
 import { createLearningHistoryStore, calculateLearningMetrics, getDailyLearningDeltas } from './learning-history.js';
 import { createMetricsOutbox } from './metrics-outbox.js';
 import { createAuthApi, normalizeProfiles, recoveryPasswordIsValid } from './auth-api.js';
-import { createContextController } from './auth-context.js';
+import { createContextController, createContextStorage } from './auth-context.js';
 import { createAuthSession } from './auth-session.js';
-import { identityErrorMessage } from './auth-feedback.js';
+import { identityErrorMessage, recoveryErrorMessage } from './auth-feedback.js';
 
 (function () {
   'use strict';
@@ -59,17 +59,24 @@ import { identityErrorMessage } from './auth-feedback.js';
   let currentView = 'inicio';
 
   // Estado persistido y en memoria de la progresión de niveles
-  let progressionLoadResult = loadProgressionState();
+  const authContext = createContextController();
+  const contextStorage = createContextStorage(globalThis.localStorage, authContext);
+  let progressionLoadResult = loadProgressionState(contextStorage);
   let progressionState = progressionLoadResult.state;
-  const learningHistory = createLearningHistoryStore();
+  let learningHistory = createLearningHistoryStore({ storage: contextStorage });
   const METRICS_TRANSMISSION_ENABLED = ['multiplo.silverman.pro', '127.0.0.1', 'localhost'].includes(location.hostname);
   const metricsOutbox = createMetricsOutbox({ enabled: METRICS_TRANSMISSION_ENABLED });
   const metricsReady = metricsOutbox.initialize(METRICS_TRANSMISSION_ENABLED
     ? getDailyLearningDeltas(learningHistory.getState())
     : null).catch(() => false);
-  const authContext = createContextController();
   const authApi = createAuthApi({ baseUrl: window.__MULTIPLO_API_BASE_URL || 'https://api.pilopia.com' });
-  const authSession = createAuthSession({ api: authApi, context: authContext });
+  function reloadContextStorage() {
+    progressionLoadResult = loadProgressionState(contextStorage);
+    progressionState = progressionLoadResult.state;
+    learningHistory = createLearningHistoryStore({ storage: contextStorage });
+    updateLevelsView();
+  }
+  const authSession = createAuthSession({ api: authApi, context: authContext, onChange: reloadContextStorage });
 
   function captureMetrics(eventId) {
     if (!METRICS_TRANSMISSION_ENABLED || !eventId) return;
@@ -115,6 +122,7 @@ import { identityErrorMessage } from './auth-feedback.js';
     roundOptions.pendingFactors ??= getTableDomainSummary(validatedLevel, tableEvidence).pendingFactors;
     roundOptions.coveredFactors ??= tableEvidence.coveredFactors || [];
     roundOptions.failedHistory ??= tableEvidence.failedOperations || [];
+    roundOptions.storage = contextStorage;
 
     const qRound = createQuestionRound(validatedLevel, roundOptions);
 
@@ -294,7 +302,7 @@ import { identityErrorMessage } from './auth-feedback.js';
         const progressionResult = closeRoundProgression(
           progressionState,
           currentRound,
-          undefined
+          contextStorage
         );
         const completed = learningHistory.completeRound(
           currentRound.questionRound.summary,
@@ -839,7 +847,7 @@ import { identityErrorMessage } from './auth-feedback.js';
   function toggleSound() {
     const isEnabled = guide.toggleSound();
     progressionState.soundEnabled = isEnabled;
-    const saveRes = saveProgressionState(progressionState);
+    const saveRes = saveProgressionState(progressionState, contextStorage);
     if (!saveRes.success && saveRes.warning) {
       progressionLoadResult.warning = saveRes.warning;
       updateLevelsView();
@@ -1112,7 +1120,7 @@ import { identityErrorMessage } from './auth-feedback.js';
     document.getElementById('btn-child-login')?.addEventListener('click', () => { document.getElementById('child-login-form').hidden = false; document.getElementById('child-recovery-form').hidden = true; });
     document.getElementById('btn-child-recovery')?.addEventListener('click', () => { document.getElementById('child-recovery-form').hidden = false; document.getElementById('child-login-form').hidden = true; });
     document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus('Acceso infantil listo.'); } catch (error) { if ([401, 403].includes(Number(error?.status))) authSession.clearMemory(); setIdentityStatus(identityErrorMessage(error)); } });
-    document.getElementById('child-recovery-form')?.addEventListener('submit', async (event) => { event.preventDefault(); const token = document.getElementById('recovery-token').value; const password = document.getElementById('recovery-password').value; if (!recoveryPasswordIsValid(password)) { setIdentityStatus('La contraseña debe tener entre 8 y 64 caracteres.'); return; } try { await authApi.recoverChild(token, password); event.target.reset(); setIdentityStatus('Recuperación lista. Ahora puedes iniciar sesión infantil.'); } catch (error) { setIdentityStatus(identityErrorMessage(error)); } });
+    document.getElementById('child-recovery-form')?.addEventListener('submit', async (event) => { event.preventDefault(); const token = document.getElementById('recovery-token').value; const password = document.getElementById('recovery-password').value; if (!recoveryPasswordIsValid(password)) { setIdentityStatus('Corrige la contraseña: debe tener entre 8 y 64 caracteres.'); return; } try { await authApi.recoverChild(token, password); event.target.reset(); setIdentityStatus('Recuperación lista. Ahora puedes iniciar sesión infantil.'); } catch (error) { setIdentityStatus(recoveryErrorMessage(error)); } });
     void authSession.callbackFromLocation().then((result) => { if (result?.ok) { surface.hidden = false; save.hidden = true; document.getElementById('adult-profiles').hidden = false; void loadAdultProfiles(); } }).catch((error) => setIdentityStatus(identityErrorMessage(error)));
   }
 
@@ -1152,15 +1160,15 @@ import { identityErrorMessage } from './auth-feedback.js';
       getLearningMetrics: (range) => calculateLearningMetrics(learningHistory.getState(), range),
       setHighestUnlockedLevel: (lvl) => {
         progressionState.highestUnlockedLevel = normalizeHighestUnlockedLevel(lvl);
-        saveProgressionState(progressionState);
+        saveProgressionState(progressionState, contextStorage);
         updateLevelsView();
       },
       resetProgression: () => {
         progressionState = createInitialProgressionState();
-        saveProgressionState(progressionState);
+        saveProgressionState(progressionState, contextStorage);
         updateLevelsView();
       },
-      closeRoundProgression: (round) => closeRoundProgression(progressionState, round),
+      closeRoundProgression: (round) => closeRoundProgression(progressionState, round, contextStorage),
       LEVELS_CATALOG,
       isLevelUnlocked: (lvl) => isLevelUnlocked(lvl, progressionState.highestUnlockedLevel),
       setForcedRoundOptions: (opts) => {
