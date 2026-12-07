@@ -258,7 +258,7 @@ export function createMetricsOutbox({
     let outcome = 'recoverable';
     try {
       const response = session
-        ? await session.send(batch.payload, { endpoint: batch.destination })
+        ? await session.send(batch.payload, { endpoint: batch.destination, now })
         : await fetchImpl(batch.destination, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: serializeAnonymousMetricsBatch(batch.payload, { now }) });
       let body = {};
       try { body = await response.json(); } catch { /* body vacío */ }
@@ -281,7 +281,7 @@ export function createMetricsOutbox({
   async function clear() {
     try {
       const database = await openDatabase(indexedDBImpl);
-      try { await writeState(database, () => null); } finally { database.close(); }
+      try { await writeState(database, () => null, stateKey()); } finally { database.close(); }
     } catch { /* Storage failure must not affect the game. */ }
   }
 

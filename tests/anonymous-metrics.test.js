@@ -93,9 +93,9 @@ test('sesión anónima valida y serializa antes de cualquier llamada de red', as
   assert.equal(calls.length, 0);
 
   const valid = createAnonymousMetricsBatch(row(), { batchId: '11111111-1111-4111-8111-111111111111', now });
-  await session.send(valid, { endpoint: 'http://127.0.0.1:9999/mock-metrics' });
+  await session.send(valid, { endpoint: 'http://127.0.0.1:9999/mock-metrics', now });
   assert.equal(calls.length, 2);
-  assert.equal(calls[1][1].body, serializeAnonymousMetricsBatch(valid));
+  assert.equal(calls[1][1].body, serializeAnonymousMetricsBatch(valid, { now }));
 });
 
 test('derivación de métricas conserva repaso en su tabla y operación dirigida', () => {

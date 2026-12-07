@@ -13,8 +13,8 @@ export function createMetricsSession({ fetchImpl = globalThis.fetch?.bind(global
     return bearer;
   }
   function clear() { bearer = null; }
-  async function send(batch, { endpoint = ANONYMOUS_METRICS_ENDPOINT } = {}) {
-    const body = serializeAnonymousMetricsBatch(batch);
+  async function send(batch, { endpoint = ANONYMOUS_METRICS_ENDPOINT, now } = {}) {
+    const body = serializeAnonymousMetricsBatch(batch, { now });
     const token = await getBearer();
     return fetchImpl(endpoint, {
       method: 'POST', credentials: 'omit',
