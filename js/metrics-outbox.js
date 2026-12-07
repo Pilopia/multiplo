@@ -268,7 +268,12 @@ export function createMetricsOutbox({
         session?.clear();
       }
       else if (response.status === 409 || (response.status >= 400 && response.status < 500 && response.status !== 429)) outcome = 'terminal';
-    } catch { /* El siguiente evento ordinario conserva el lote. */ }
+    } catch (error) {
+      // La sesión anónima debe fallar cerrado si el servidor revoca o bloquea
+      // la sesión antes de que exista una respuesta del destino de métricas.
+      if ([403, 423].includes(Number(error?.status))) outcome = 'paused';
+      // Red/5xx/429 y errores desconocidos conservan el lote para reintento.
+    }
     try { await settle(batch.payload.batchId, outcome); } catch { return false; }
     return outcome === 'accepted';
   }

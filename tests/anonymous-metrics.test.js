@@ -67,6 +67,16 @@ test('sesión anónima usa el endpoint de invitado inyectado para mocks locales'
   assert.equal(ANONYMOUS_METRICS_GUEST_ENDPOINT, 'https://api.pilopia.com/api/v1/auth/guest');
 });
 
+test('sesión anónima conserva 403/423 para que la outbox pueda pausar fail-closed', async () => {
+  for (const status of [403, 423]) {
+    const session = createMetricsSession({
+      guestEndpoint: 'http://127.0.0.1:9999/mock-guest',
+      fetchImpl: async () => ({ ok: false, status, json: async () => ({}) })
+    });
+    await assert.rejects(session.getBearer(), (error) => error.status === status);
+  }
+});
+
 test('sesión anónima valida y serializa antes de cualquier llamada de red', async () => {
   const calls = [];
   const session = createMetricsSession({ fetchImpl: async (...args) => {

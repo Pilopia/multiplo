@@ -540,6 +540,58 @@ test('V3-03 regresión: 403 pausa de forma fail-closed la captura y el drenaje',
   await page.close();
 });
 
+test('V3-03 regresión: 403/423 lanzados por la sesión anónima pausan fail-closed', async (t) => {
+  const server = serve();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => server.close(resolve)); });
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/metrics-test`);
+  const results = await page.evaluate(async () => {
+    const [{ createMetricsOutbox }, { createEmptyLearningHistory }] = await Promise.all([
+      import('/js/metrics-outbox.js'), import('/js/learning-history.js')
+    ]);
+    const outcomes = [];
+    for (const status of [403, 423]) {
+      await new Promise((resolve, reject) => {
+        const request = indexedDB.deleteDatabase('multiplo_metrics_outbox_v1');
+        request.onsuccess = resolve; request.onerror = () => reject(request.error);
+      });
+      const baseline = createEmptyLearningHistory();
+      const state = createEmptyLearningHistory();
+      const date = new Date().toISOString().slice(0, 10);
+      state.daily[date] = { totals: {}, tables: { 2: { actual: { roundsStarted: 1 }, repaso: {} } }, pairs: {} };
+      const outbox = createMetricsOutbox({
+        enabled: true,
+        endpoint: '/api/metrics',
+        session: { send: async () => { throw Object.assign(new Error(`session ${status}`), { status }); } }
+      });
+      await outbox.initialize(baseline);
+      const firstCapture = await outbox.capture(`session-error-${status}-1`, state);
+      const secondCapture = await outbox.capture(`session-error-${status}-2`, {
+        ...state,
+        daily: { ...state.daily, [date]: { ...state.daily[date], tables: { 2: { actual: { roundsStarted: 2 }, repaso: {} } } } }
+      });
+      const database = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);
+        request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+      });
+      const stored = await new Promise((resolve, reject) => {
+        const request = database.transaction('queue').objectStore('queue').get('state');
+        request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+      });
+      database.close();
+      outcomes.push({ status, firstCapture, secondCapture, paused: stored.paused, pending: stored.pending.length });
+    }
+    return outcomes;
+  });
+  assert.deepEqual(results, [
+    { status: 403, firstCapture: true, secondCapture: false, paused: true, pending: 1 },
+    { status: 423, firstCapture: true, secondCapture: false, paused: true, pending: 1 }
+  ]);
+  await page.close();
+});
+
 test('V3-03 regresión: 403 y 423 en el tercer intento conservan la pausa fail-closed', async (t) => {
   const server = serve();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
