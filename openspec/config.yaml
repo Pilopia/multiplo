@@ -2,46 +2,46 @@
 schema: spec-driven
 
 context: |
-  Proyecto: Múltiplo, web/PWA educativa en español para un niño de seis años.
-  Estado actual: juego web/PWA v1.2 implementado; consultar código y Changes archivados para su comportamiento vigente.
-  Intención: enseñar el significado de multiplicar por grupos iguales y sumas repetidas,
-  en sesiones cortas, alegres, sin cronómetro, castigos ni datos de menores.
-  Fuente de verdad de intención de producto: docs/PRODUCT_VISION.md y docs/MVP.md.
-  Reglas matemáticas y de evaluación: docs/LEARNING_MODEL.md.
-  UX y voz: docs/USER_EXPERIENCE.md. Decisiones: docs/DECISIONS.md.
-  Arquitectura: docs/ARCHITECTURE.md. Secuencia: docs/ROADMAP.md.
-  Trazabilidad: docs/TRACEABILITY.md; QA: docs/QUALITY_AND_VALIDATION.md.
-  Recursos disponibles: docs/ASSETS.md y assets/ (SVG y WAV).
-  V3: #42 historial educativo local; #43 ingestión agregada con Worker/D1 aislados; #44 integración/CI/CD/informe mensual. La migración y el Worker de #43/#44 están desplegados. El operador autorizó la transmisión agregada y el Change `v3-03-enable-authorized-metrics` de #44 coordina la activación segura por etapas: Worker primero, cliente después. Se acepta el rate limit aproximado del Worker (120 solicitudes/minuto por IP), sin regla WAF amplia ni facturación; las métricas pueden subcontar eventos rechazados.
-  El juego vigente admite tablas y factores 1–10; a x b = a grupos de b. La progresión acumulada v1.2 y la evaluación de primer intento se mantienen. Cada ronda contiene 1 demostración no evaluable y 4 preguntas evaluables; pistas y reintentos son ilimitados.
-  UX: estrella amarilla como guía, instrucciones mediante voz en español + texto/fallback,
-  pantallas responsive para móvil/tablet/PC, toque y clic.
-  Arquitectura actual: HTML/CSS/JS, PWA progresiva, localStorage,
-  voz nativa del navegador, hosting estático; sin backend, cuentas, IA, publicidad,
-  telemetría infantil, rankings, monedas ni pantallas innecesarias.
-  El Change del Issue #42 autoriza únicamente historial educativo y agregados locales,
-  con clave separada multiplo_learning_history_v1; sin requests, cola, Worker, D1,
-  backend ni transmisión. No modificar multiplo_progression_v1 ni reglas del juego.
-  No extrapolar autorización a #43 o #44.
-  Escribir artefactos de producto y escenarios de aceptación en español; conservar
-  las palabras clave Gherkin Given / When / Then.
-  No declarar funcionalidad entregada hasta que haya implementación y evidencia.
-  No sustituir OpenSpec por un workflow artesanal. Seguir el CLI y schema instalados.
+  Proyecto: Pilopia/multiplo, frontend web/PWA educativo en español, autónomo.
+  Línea base: juego v1.2/V3 y publicación independiente; #1 y #2 cerrados.
+  Alcance aprobado: docs/DECISIONS.md D-PIL-01–07, docs/ROADMAP.md y cuerpo vigente del issue.
+  Secuencia FIFO: #3 identidad opcional, #4 progreso voluntario, #5 métricas agregadas,
+  #10 Mundo 1, #12–19 evolución pedagógica, #20 footer. #11 disabled, no dependencia.
+  Los documentos históricos y specs de línea base no vetan deltas expresamente aprobados.
+  No pedir decisión humana por una excepción ya resuelta; solo por conflicto genuino no cubierto.
+  Fuente de verdad: docs/PRODUCT_VISION.md, MVP.md, DECISIONS.md, ARCHITECTURE.md,
+  ROADMAP.md, TRACEABILITY.md, QUALITY_AND_VALIDATION.md, LEARNING_MODEL.md y USER_EXPERIENCE.md.
+  URL pública https://pilopia.com/multiplo/ resuelta externamente; no implica carpeta física.
+  Conservar artefacto, Pages, DNS, proxy, base path y workflows. No intervenir silverman.pro histórico.
+  API objetivo https://api.pilopia.com; endpoint legado es línea base hasta #5, no migrarlo en #3/#4.
+  HTML/CSS/JS, PWA, Fola pregrabada + texto, almacenamiento local, sin backend propio ni IA.
+  Juego invitado gratuito; #3 cliente Google/adulto, credencial infantil, perfiles aislados.
+  #4 sincronización voluntaria según contrato, sin inventar descarga histórica ni idempotencia de sesión.
+  #5 métricas anónimas separadas, no doble envío, corte real posterior.
+  QA local con mocks y datos sintéticos; no navegar sitios públicos ni llamar API real en estos issues.
+  Activación de datos infantiles reales y resolución jurídica quedan fuera del gate técnico.
+  No desplegar ni modificar infraestructura u otros repositorios.
+  Tablas/factores 1–10; a x b = a grupos de b; una demostración y cuatro preguntas evaluables.
+  Tabla 1 >=3/4; tablas 2–10 dos de últimas tres rondas calificadas y siete factores b distintos
+  inicialmente correctos; repaso excluido, estrellas 0–4, desbloqueos no regresivos, sin tabla 11.
+  Prácticas, pistas progresivas, refuerzo, reanudación y adaptación solo según issue.
+  No declarar funcionalidad implementada por existir documentación; sync/archive según OpenSpec.
+  Gherkin Given / When / Then en español; un Change por issue, pruebas reales y PR.
 
 rules:
   proposal:
-    - "Identificar issue(s) GitHub, RF/RNF afectados y la necesidad del niño que se satisface."
-    - "Declarar límites explícitos y dependencias; no agregar características fuera del MVP."
-    - "Diferenciar decisiones aprobadas de elecciones técnicas que siguen abiertas."
+    - "Identificar issue, RF/RNF vigentes, objetivo, alcance y dependencias; no anticipar incrementos."
+    - "Distinguir línea base efectiva y delta autorizado; no exigir funcionalidades futuras ya implementadas."
+    - "Aplicar D-PIL-01–07 sin reabrir decisiones aprobadas."
   specs:
-    - "Escribir requisitos observables con escenarios Given / When / Then verificables."
-    - "Cubrir fallos de voz, errores/reintentos y matemáticas cuando correspondan."
-    - "Respetar la convención a x b = a grupos de b y puntuación del primer intento."
+    - "Requisitos observables con escenarios Given / When / Then verificables."
+    - "Cubrir errores, privacidad, aislamiento, voz y matemáticas cuando apliquen."
+    - "Preservar invariantes clásicas; sync de specs solo tras implementación conforme al workflow."
   design:
-    - "Preferir solución web estática pequeña, consumo de assets existentes y fallback de voz."
-    - "Justificar cualquier nueva dependencia y evitar backend o capas no solicitadas."
-    - "Separar el contrato de comportamiento de decisiones internas de implementación."
+    - "Preferir frontend ligero y recursos existentes; API común solo dentro del issue."
+    - "No cambiar publicación, infraestructura ni añadir backend propio."
+    - "Separar contratos de comportamiento de decisiones internas."
   tasks:
-    - "Vincular tareas a los escenarios de aceptación, issues y recursos multimedia existentes."
-    - "Incluir prueba de las invariantes matemáticas y del flujo completo cuando apliquen."
-    - "No crear infraestructura ni fases adicionales por anticipación."
+    - "Vincular tareas a escenarios, issue y recursos; incluir regresiones y QA local."
+    - "Registrar evidencia real, comandos, resultados y PR; no exigir despliegue o autorización jurídica."
+    - "No crear fases ni infraestructura adicionales por anticipación."
