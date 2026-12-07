@@ -1,4 +1,13 @@
 # Múltiplo — Experiencia de usuario y diseño de interacción
+
+## Contexto normativo vigente — Pilopia (2026-12-07)
+Las decisiones D-PIL-01–07 de DECISIONS.md y la secuencia vigente de ROADMAP.md autorizan los incrementos del backlog Pilopia/multiplo. #1 y #2 cerrados, #3 identidad opcional, #4 progreso voluntario, #5 métricas anónimas, #10 Mundo 1, #12–19 evolución pedagógica, #20 footer. #11 disabled. Las restricciones históricas incompatibles quedan sustituidas únicamente en el incremento autorizado; no requieren nueva aprobación humana. Las specs canónicas describen comportamiento incorporado, no el backlog futuro; actualizar mediante OpenSpec nativo. Un Change por issue. No inventar capacidades inexistentes de API.
+Frontend autónomo, URL pública https://pilopia.com/multiplo/ resuelta externamente; no implica carpeta física ni cambiar Pages, DNS, proxy, base path o workflows. API objetivo https://api.pilopia.com; preservar endpoint legado hasta #5, sin intervenir sitios históricos silverman.pro. QA local sintético, mocks, sin navegación pública, sin despliegue; activación real de datos infantiles y resolución jurídica posteriores, no gates técnicos. Invitado libre, Fola pregrabada y texto, sin backend propio ni IA. Mantener una demostración y cuatro preguntas, tabla 1 >=3/4, tablas 2–10 dos de últimas tres rondas calificadas y siete factores b distintos inicialmente acertados, repaso excluido, estrellas 0–4, sin retroceso ni tabla 11.
+### Evolución de UX aprobada
+#3 Inicio ofrece juego invitado y acceso opcional, Google adulto y perfil autorizado, acceso infantil a su propio perfil, recuperación, errores y salida a juego local; no portal familiar/escolar. #4 importación voluntaria y conflicto sin pérdida; #5 sin nuevas pantallas infantiles. #10 Mundo 1, #12–13 prácticas accesibles por toque/clic/teclado, #14 pistas escalonadas, #15 Otra forma y retorno, #16 planes reproducibles, #17 Continuar o salir explícitamente, #18 retos opcionales, #19 apoyo adaptado sin etiquetas de capacidad. #20 footer en inicio/niveles y fin, nunca en Aprende/Juego activo. Fola local pregrabada y respaldo escrito, sin nuevos clips obligatorios.
+
+## Registro de línea base e historial
+Las secciones siguientes conservan contexto anterior. Las restricciones de alcance explícitamente sustituidas no son gates adicionales; las invariantes no sustituidas siguen vigentes.
 **Versión:** MVP v1.2 · **Audiencia:** niño de 6 años · **Dispositivos:** celular, tablet, computador.
 
 ## Evolución v1.2 — Request #21
@@ -92,12 +101,12 @@ Referencia canónica: [ASSETS.md](ASSETS.md), con SVG de los estados de la estre
 - El primer intento de hablar debe ocurrir después de que el usuario pulse Jugar; la reproducción automática puede estar limitada en navegadores.
 - Un botón permite repetir la instrucción vigente; otro activa/desactiva sonido (incluye efectos).
 - Si la voz del navegador no está disponible, carga tarde o no es española, el texto permanece y el juego sigue operando. No bloquear la ronda.
-- Los WAV del repo son efectos, **no** locuciones pregrabadas.
+- Los WAV versionados son efectos; las locuciones Fola pregrabadas se preparan desde el ZIP canónico.
 
 ## 7. Comportamiento en situaciones menos felices
 - Si el niño falla muchas veces: conservar la pregunta y la pista, no castigar ni incrementar dificultad.
-- Si se cierra la pestaña durante una ronda: persistir como mínimo los **niveles ya desbloqueados**; **reanudar exactamente a mitad de ronda no es un requisito**.
-- Si se borran datos locales: puede volver a tabla 1. No prometer recuperación remota.
+- Si se cierra la pestaña durante una ronda: persistir como mínimo los **niveles ya desbloqueados**; la línea base no exigía reanudar; #17 autoriza recuperación exacta mediante checkpoint.
+- Si se borran datos locales: puede volver a tabla 1. No prometer recuperación íntegra remota; #4 sincroniza únicamente capacidades disponibles.
 - Si la PWA no es instalable en un navegador: el juego continúa funcionando como página web.
 - Si faltan efectos sonoros: no bloquear interacción o lectura de instrucciones.
 
@@ -105,6 +114,6 @@ Referencia canónica: [ASSETS.md](ASSETS.md), con SVG de los estados de la estre
 Inicio primer acceso; tabla bloqueada; tabla disponible; aprende; pregunta visual; pregunta sin objetos; pista; error y reintento; acierto; final con 0–2 aciertos; final con 3–4 aciertos; tabla 10 terminada; voz deshabilitada.
 
 ## 9. Fuera de experiencia MVP
-Gestos, teclado obligatorio, avatar personalizable, múltiples mundos, tienda de premios, anuncios, chat, competición, cuentas, panel del adulto, recopilación de datos del niño.
+Gestos obligatorios, avatar personalizable, mundos adicionales, tienda, anuncios, chat, competición abierta, panel del adulto y tratamiento infantil real sin autorización. Identidad opcional y Mundo 1 están aprobados por sus issues.
 
 **Vínculos:** [LEARNING_MODEL.md](LEARNING_MODEL.md), [QUALITY_AND_VALIDATION.md](QUALITY_AND_VALIDATION.md), issues #1, #2, #3, #4 y #6.
