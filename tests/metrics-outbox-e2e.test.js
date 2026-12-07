@@ -126,6 +126,56 @@ test('V3-03 E2E: outbox apagada no escribe cola ni hace requests', async (t) => 
   await page.close();
 });
 
+test('V3-03 E2E: el cursor de métricas queda aislado por contexto invitado/perfil', async (t) => {
+  const server = serve();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => server.close(resolve)); });
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/metrics-test`);
+  const result = await page.evaluate(async () => {
+    const { createMetricsOutbox } = await import('/js/metrics-outbox.js');
+    const { createEmptyLearningHistory } = await import('/js/learning-history.js');
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.deleteDatabase('multiplo_metrics_outbox_v1');
+      request.onsuccess = resolve; request.onerror = () => reject(request.error);
+    });
+    const date = new Date().toISOString().slice(0, 10);
+    const state = (roundsStarted) => {
+      const history = createEmptyLearningHistory();
+      history.daily[date] = { totals: {}, tables: { 2: { actual: { roundsStarted }, repaso: {} } }, pairs: {} };
+      return history;
+    };
+    const outbox = (key) => createMetricsOutbox({
+      enabled: true,
+      contextKey: key,
+      endpoint: '/api/metrics',
+      fetchImpl: async () => ({ status: 503, json: async () => ({}) })
+    });
+    const guest = outbox('guest');
+    await guest.initialize(state(0));
+    await guest.capture('guest-round', state(1));
+    const profile = outbox('profile:11111111-1111-4111-8111-111111111111');
+    await profile.initialize(state(5));
+    await profile.capture('profile-round', state(6));
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    const rows = await new Promise((resolve, reject) => {
+      const request = database.transaction('queue').objectStore('queue').getAll();
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    database.close();
+    return rows.map(({ key, pending }) => ({ key, rounds: pending.map((batch) => batch.payload.roundsStarted) }));
+  });
+  const guest = result.find((entry) => entry.key.endsWith(':guest'));
+  const profile = result.find((entry) => entry.key.includes('profile%3A11111111-1111-4111-8111-111111111111'));
+  assert.deepEqual(guest?.rounds, [1]);
+  assert.deepEqual(profile?.rounds, [1], 'el perfil deriva contra su propio historial, no contra el cursor invitado');
+  await page.close();
+});
+
 test('V3-03 E2E: la sesión rechaza DTO inválido antes de pedir bearer o enviar métricas', async (t) => {
   const server = serve();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

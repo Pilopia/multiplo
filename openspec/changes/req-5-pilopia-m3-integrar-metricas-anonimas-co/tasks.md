@@ -11,7 +11,7 @@
 - [x] 2.1 Implementar el adaptador de sesión de métricas con bearer exclusivamente en memoria, `credentials: 'omit'`, cookies intactas y fetch inyectable; verificar aislamiento frente a cuenta, perfiles y outbox de progreso con mocks sintéticos.
 - [x] 2.2 Integrar la outbox existente con el destino canónico configurable para pruebas, manteniendo deshabilitado por defecto, límite de 100 lotes, retención de 7 días y separación de origen/destino; verificar que la configuración deshabilitada no crea backlog.
 - [x] 2.3 Implementar ACK `202 accepted`, dedupe, backoff de 5/30 segundos, máximo de tres intentos totales y estados terminales/pausados para 409, validación permanente, 403 y 423; verificar identidad estable de `batchId` y eliminación solo tras aceptación.
-- [x] 2.4 Coordinar claim/cursor mediante transacciones IndexedDB y conservar lotes inciertos sin migración automática al cambiar de destino; verificar dos pestañas/contextos, restauración de cursor y ausencia de doble envío.
+- [x] 2.4 Coordinar claim/cursor mediante transacciones IndexedDB y conservar lotes inciertos sin migración automática al cambiar de destino; verificar dos pestañas/contextos, restauración de cursor y ausencia de doble envío. Corrección aplicada: la clave IndexedDB del estado/cursor se deriva del contexto invitado o perfil, con regresión E2E en `tests/metrics-outbox-e2e.test.js` que verifica que los deltas nunca cruzan historiales.
 
 ## 3. Documentación y compatibilidad
 

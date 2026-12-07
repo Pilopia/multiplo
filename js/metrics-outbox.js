@@ -85,17 +85,17 @@ function openDatabase(indexedDBImpl) {
   });
 }
 
-function writeState(database, update) {
+function writeState(database, update, key = STORE_KEY) {
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(METRICS_OUTBOX_STORE, 'readwrite');
     const store = transaction.objectStore(METRICS_OUTBOX_STORE);
-    const request = store.get(STORE_KEY);
+    const request = store.get(key);
     request.onsuccess = () => {
       try {
         const current = request.result || null;
         const next = update(current);
-        if (next) store.put({ ...next, key: STORE_KEY });
-        else store.delete(STORE_KEY);
+        if (next) store.put({ ...next, key });
+        else store.delete(key);
       } catch (error) {
         transaction.abort();
         reject(error);
@@ -107,10 +107,10 @@ function writeState(database, update) {
   });
 }
 
-function readState(database) {
+function readState(database, key = STORE_KEY) {
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(METRICS_OUTBOX_STORE, 'readonly');
-    const request = transaction.objectStore(METRICS_OUTBOX_STORE).get(STORE_KEY);
+    const request = transaction.objectStore(METRICS_OUTBOX_STORE).get(key);
     request.onsuccess = () => resolve(request.result || null);
     request.onerror = () => reject(request.error || new Error('No se pudo leer la cola'));
   });
@@ -138,12 +138,23 @@ export function createMetricsOutbox({
   endpoint = ANONYMOUS_METRICS_ENDPOINT,
   now = () => new Date(),
   uuid = newUuid,
-  session = null
+  session = null,
+  contextKey = 'state'
 } = {}) {
+  function resolveContextKey() {
+    const value = typeof contextKey === 'function' ? contextKey() : contextKey;
+    return typeof value === 'string' && value ? value : 'state';
+  }
+
+  function stateKey() {
+    const value = resolveContextKey();
+    return value === 'state' ? STORE_KEY : `${STORE_KEY}:${encodeURIComponent(value)}`;
+  }
+
   async function mutate(operation) {
     const database = await openDatabase(indexedDBImpl);
     try {
-      await writeState(database, operation);
+      await writeState(database, operation, stateKey());
     } finally {
       database.close();
     }
@@ -233,7 +244,7 @@ export function createMetricsOutbox({
     try {
       const database = await openDatabase(indexedDBImpl);
       try {
-        const state = await readState(database);
+        const state = await readState(database, stateKey());
         if (state?.paused) return false;
       } finally { database.close(); }
     } catch { return false; }

@@ -75,7 +75,8 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
   const metricsOutbox = createMetricsOutbox({
     enabled: METRICS_TRANSMISSION_ENABLED,
     endpoint: window.__MULTIPLO_METRICS_ENDPOINT__ || 'https://api.pilopia.com/api/v1/analytics/multiplo/deltas',
-    session: metricsSession
+    session: metricsSession,
+    contextKey: () => authContext.get().profileId ? `profile:${authContext.get().profileId}` : 'guest'
   });
   const metricsReady = metricsOutbox.initialize(METRICS_TRANSMISSION_ENABLED
     ? getDailyLearningDeltas(learningHistory.getState())
