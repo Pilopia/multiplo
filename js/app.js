@@ -46,6 +46,9 @@ import {
 
 import { createLearningHistoryStore, calculateLearningMetrics, getDailyLearningDeltas } from './learning-history.js';
 import { createMetricsOutbox } from './metrics-outbox.js';
+import { createAuthApi, recoveryPasswordIsValid } from './auth-api.js';
+import { createContextController } from './auth-context.js';
+import { createAuthSession } from './auth-session.js';
 
 (function () {
   'use strict';
@@ -63,6 +66,9 @@ import { createMetricsOutbox } from './metrics-outbox.js';
   const metricsReady = metricsOutbox.initialize(METRICS_TRANSMISSION_ENABLED
     ? getDailyLearningDeltas(learningHistory.getState())
     : null).catch(() => false);
+  const authContext = createContextController();
+  const authApi = createAuthApi({ baseUrl: window.__MULTIPLO_API_BASE_URL || 'https://api.pilopia.com' });
+  const authSession = createAuthSession({ api: authApi, context: authContext });
 
   function captureMetrics(eventId) {
     if (!METRICS_TRANSMISSION_ENABLED || !eventId) return;
@@ -876,6 +882,7 @@ import { createMetricsOutbox } from './metrics-outbox.js';
 
     // Actualizar visualmente la disponibilidad de los niveles
     updateLevelsView();
+    initIdentitySurface();
 
     // 1. Navegación desde Inicio
     const btnStart = document.getElementById('btn-start-game');
@@ -1044,6 +1051,24 @@ import { createMetricsOutbox } from './metrics-outbox.js';
     navigateTo('inicio');
   }
 
+  function setIdentityStatus(message) {
+    const node = document.getElementById('identity-status');
+    if (node) node.textContent = message;
+  }
+  function initIdentitySurface() {
+    const surface = document.getElementById('identity-surface');
+    const save = document.getElementById('btn-save-progress');
+    if (!surface || !save) return;
+    save.addEventListener('click', () => { surface.hidden = false; save.hidden = true; document.getElementById('btn-google-login')?.focus(); });
+    document.getElementById('btn-google-login')?.addEventListener('click', async () => {
+      try { const result = await authSession.startGoogle(); if (result.ok && window.__MULTIPLO_NAVIGATE_AUTH__) window.__MULTIPLO_NAVIGATE_AUTH__(result.authorizationUrl); else if (!result.ok) setIdentityStatus('No se pudo iniciar el acceso. Puedes jugar gratis o reintentar.'); } catch (_error) { setIdentityStatus('El acceso no está disponible. Puedes jugar gratis sin perder tu progreso.'); }
+    });
+    document.getElementById('btn-child-login')?.addEventListener('click', () => { document.getElementById('child-login-form').hidden = false; document.getElementById('child-recovery-form').hidden = true; });
+    document.getElementById('btn-child-recovery')?.addEventListener('click', () => { document.getElementById('child-recovery-form').hidden = false; document.getElementById('child-login-form').hidden = true; });
+    document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus('Acceso infantil listo.'); } catch (_error) { setIdentityStatus('No se pudo iniciar sesión. Puedes jugar gratis.'); } });
+    document.getElementById('child-recovery-form')?.addEventListener('submit', async (event) => { event.preventDefault(); const token = document.getElementById('recovery-token').value; const password = document.getElementById('recovery-password').value; if (!recoveryPasswordIsValid(password)) { setIdentityStatus('La contraseña debe tener entre 8 y 64 caracteres.'); return; } try { await authApi.recoverChild(token, password); event.target.reset(); setIdentityStatus('Recuperación lista. Ahora puedes iniciar sesión infantil.'); } catch (error) { setIdentityStatus(error.status === 429 ? 'Espera un momento antes de intentar de nuevo.' : 'No se pudo recuperar el acceso.'); } });
+  }
+
   // Ejecutar cuando el DOM esté listo
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initApp);
@@ -1112,7 +1137,10 @@ import { createMetricsOutbox } from './metrics-outbox.js';
       },
       clearForcedAprendeFactors: () => {
         forcedAprendeFactors = null;
-      }
+      },
+      authApi,
+      authSession,
+      authContext
     };
   }
 })();

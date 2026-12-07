@@ -45,6 +45,17 @@ Las secciones siguientes conservan contexto y evidencia anterior. Sus restriccio
 
 Evidencia de Apply: `npm run test:unit` (35 aprobadas), `npm run test:e2e` (los tres nuevos E2E de V3-01 aprobados; un fallo transitorio de otra prueba antigua de bienvenida) y `npm test` (68 aprobadas, 33 omitidas, 0 fallidas). Esto no implica Verify, revisión independiente ni despliegue. La ingestión remota de #43 y la integración de #44 son cambios separados y no forman parte de #42.
 
+## Request #3 Pilopia — identidad opcional
+
+| Comportamiento | Implementación | Evidencia Apply |
+|---|---|---|
+| Adaptador de API con `credentials: include`, bearer/CSRF y rutas autorizadas | `js/auth-api.js` | `tests/auth-unit.test.js` |
+| Marcador efímero, callback único, refresh coordinado y logout en memoria | `js/auth-session.js` | `tests/auth-unit.test.js`, E2E local |
+| Contextos de perfil UUID aislados y conservación de claves invitadas | `js/auth-context.js`, `js/progression.js`, `js/learning-history.js` | `tests/auth-unit.test.js`, regresión existente |
+| Entrada opcional en Inicio, juego gratis, login infantil y recovery 204 | `index.html`, `js/app.js`, `css/styles.css` | fixtures sintéticos y navegador local |
+
+La evidencia de esta sección es Apply del candidato activo; no certifica Verify, revisión independiente, PR ni despliegue.
+
 ## Request #33 — celebraciones breves y variadas
 
 | Comportamiento | Implementación | Evidencia Apply |

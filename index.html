@@ -75,12 +75,34 @@
 
           <div class="actions-group">
             <button id="btn-start-game" class="btn btn-primary btn-large btn-start-invitation" type="button">
-              ¡Jugar!
+              Jugar gratis
             </button>
+            <button id="btn-save-progress" class="btn btn-secondary btn-large" type="button">Guardar mi progreso</button>
             <button id="btn-welcome-continue" class="btn btn-secondary btn-large" type="button" hidden>
               Continuar
             </button>
           </div>
+
+          <section id="identity-surface" class="identity-surface" aria-labelledby="identity-heading" hidden>
+            <h2 id="identity-heading" class="section-subtitle">Guardar mi progreso</h2>
+            <p id="identity-status" class="instruction-text" role="status" aria-live="polite"></p>
+            <div id="identity-options" class="actions-group">
+              <button id="btn-google-login" class="btn btn-primary" type="button">Continuar con Google (adulto)</button>
+              <button id="btn-child-login" class="btn btn-secondary" type="button">Iniciar sesión infantil</button>
+              <button id="btn-child-recovery" class="btn btn-secondary" type="button">Recuperar acceso infantil</button>
+            </div>
+            <form id="child-login-form" hidden novalidate>
+              <label for="child-username">Usuario infantil</label><input id="child-username" autocomplete="username" required>
+              <label for="child-password">Contraseña</label><input id="child-password" type="password" autocomplete="current-password" required>
+              <button class="btn btn-primary" type="submit">Entrar</button>
+            </form>
+            <form id="child-recovery-form" hidden novalidate>
+              <label for="recovery-token">Token entregado por el adulto</label><input id="recovery-token" required>
+              <label for="recovery-password">Nueva contraseña</label><input id="recovery-password" type="password" minlength="8" maxlength="64" required>
+              <button class="btn btn-primary" type="submit">Recuperar acceso</button>
+            </form>
+            <a id="families-link" href="https://pilopia.com/familias/" hidden>Más información para familias</a>
+          </section>
 
           <div id="levels-section" class="levels-section" aria-labelledby="heading-levels" hidden>
             <h2 id="heading-levels" class="section-subtitle">Elige tu nivel</h2>
