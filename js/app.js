@@ -68,7 +68,10 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
   let progressionState = progressionLoadResult.state;
   let learningHistory = createLearningHistoryStore({ storage: contextStorage });
   const METRICS_TRANSMISSION_ENABLED = window.__MULTIPLO_METRICS_ENABLED__ === true;
-  const metricsSession = createMetricsSession({ fetchImpl: globalThis.fetch?.bind(globalThis) });
+  const metricsSession = createMetricsSession({
+    fetchImpl: globalThis.fetch?.bind(globalThis),
+    guestEndpoint: window.__MULTIPLO_METRICS_GUEST_ENDPOINT__ || 'https://api.pilopia.com/api/v1/auth/guest'
+  });
   const metricsOutbox = createMetricsOutbox({
     enabled: METRICS_TRANSMISSION_ENABLED,
     endpoint: window.__MULTIPLO_METRICS_ENDPOINT__ || 'https://api.pilopia.com/api/v1/analytics/multiplo/deltas',

@@ -21,11 +21,11 @@ function emptyCounter() {
 }
 
 function counterValue(row, name) {
-  return ['actual', 'repaso'].reduce((total, source) => total + (Number(row?.counters?.[source]?.[name]) || 0), 0);
+  return Number(row?.counters?.actual?.[name]) || 0;
 }
 
 function pairValue(pair, name) {
-  return ['actual', 'repaso'].reduce((total, source) => total + (Number(pair?.[source]?.[name]) || 0), 0);
+  return Number(pair?.actual?.[name]) || 0;
 }
 
 function rowsByKey(rows) {
@@ -148,7 +148,7 @@ export function createMetricsOutbox({
   }
 
   async function initialize(historyState) {
-    if (!enabled) return clear();
+    if (!enabled) return false;
     const baseline = getDailyLearningDeltas(historyState);
     await mutate((state) => state || ({ version: 1, cursor: baseline, pending: [], completedEvents: [] }));
     await drain();

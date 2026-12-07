@@ -126,6 +126,97 @@ test('V3-03 E2E: outbox apagada no escribe cola ni hace requests', async (t) => 
   await page.close();
 });
 
+test('V3-03 E2E: outbox apagada conserva lotes existentes para rollback', async (t) => {
+  const server = serve();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => server.close(resolve)); });
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/metrics-test`);
+  const result = await page.evaluate(async () => {
+    const { createMetricsOutbox } = await import('/js/metrics-outbox.js');
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.deleteDatabase('multiplo_metrics_outbox_v1');
+      request.onsuccess = resolve; request.onerror = () => reject(request.error);
+    });
+    const batch = {
+      schemaVersion: 1, batchId: '11111111-1111-4111-8111-111111111111', date: new Date().toISOString().slice(0, 10),
+      table: 2, roundsStarted: 1, roundsCompleted: 0, roundsAbandoned: 0, questionsAnswered: 0,
+      firstAttemptCorrect: 0, questionsWithHints: 0, additionalAttempts: 0, practiceSeconds: 0, operations: []
+    };
+    const active = createMetricsOutbox({ enabled: true, fetchImpl: async () => ({ status: 503, json: async () => ({}) }) });
+    await active.initialize([]);
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction('queue', 'readwrite');
+      transaction.objectStore('queue').put({ key: 'state', version: 1, cursor: [], completedEvents: [], paused: false, pending: [
+        { payload: batch, createdAt: Date.now(), attempts: 1, lastAttemptAt: Date.now(), status: 'quarantined', origin: '/legacy', destination: '/legacy' }
+      ] });
+      transaction.oncomplete = resolve; transaction.onerror = () => reject(transaction.error);
+    });
+    database.close();
+
+    let requests = 0;
+    const disabled = createMetricsOutbox({ enabled: false, fetchImpl: async () => { requests += 1; } });
+    await disabled.initialize(null);
+    await disabled.capture('disabled-event', {});
+    await disabled.drain();
+    const readDatabase = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    const stored = await new Promise((resolve, reject) => {
+      const request = readDatabase.transaction('queue').objectStore('queue').get('state');
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    readDatabase.close();
+    return { requests, pending: stored.pending.length, status: stored.pending[0].status };
+  });
+  assert.deepEqual(result, { requests: 0, pending: 1, status: 'quarantined' });
+  await page.close();
+});
+
+test('V3-03 E2E: repaso no cambia la tabla atribuida al lote', async (t) => {
+  const server = serve();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => server.close(resolve)); });
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/metrics-test`);
+  const payload = await page.evaluate(async () => {
+    const { createMetricsOutbox } = await import('/js/metrics-outbox.js');
+    const { createEmptyLearningHistory } = await import('/js/learning-history.js');
+    const outbox = createMetricsOutbox({ enabled: true, endpoint: '/api/metrics', fetchImpl: async (url, options) => {
+      return { status: 503, json: async () => ({}), url, options };
+    } });
+    const date = new Date().toISOString().slice(0, 10);
+    const state = (actual, repaso) => {
+      const value = createEmptyLearningHistory();
+      value.daily[date] = { totals: {}, tables: { 2: { actual, repaso } }, pairs: { '2:3': { actual, repaso } } };
+      return value;
+    };
+    await outbox.initialize(state({}, {}));
+    await outbox.capture('actual-only', state({ roundsStarted: 1, questionsAnswered: 1 }, { roundsStarted: 9, questionsAnswered: 9 }));
+    const database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    const stored = await new Promise((resolve, reject) => {
+      const request = database.transaction('queue').objectStore('queue').get('state');
+      request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+    });
+    database.close();
+    return stored.pending[0]?.payload || null;
+  });
+  assert.equal(payload.roundsStarted, 1);
+  assert.equal(payload.questionsAnswered, 1);
+  assert.deepEqual(payload.operations, [{ b: 3, questionsAnswered: 1, firstAttemptCorrect: 0 }]);
+  await page.close();
+});
+
 test('V3-03 E2E: un lote pendiente sobrevive a una recarga y conserva su batchId', async (t) => {
   const server = serve();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

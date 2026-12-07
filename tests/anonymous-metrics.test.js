@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ANONYMOUS_METRICS_ENDPOINT,
+  ANONYMOUS_METRICS_GUEST_ENDPOINT,
   createAnonymousMetricsBatch,
   serializeAnonymousMetricsBatch,
   validateAnonymousMetricsBatch
 } from '../js/anonymous-metrics.js';
 import { createMetricsSession } from '../js/metrics-session.js';
+import { deriveMetricRows } from '../js/metrics-outbox.js';
 
 const now = () => new Date('2026-12-07T12:00:00.000Z');
 const row = (overrides = {}) => ({
@@ -47,4 +49,38 @@ test('sesión anónima usa bearer solo en memoria, omit cookies y no altera tran
   assert.equal(session.token, 'ephemeral-token');
   session.clear();
   assert.equal(session.token, null);
+});
+
+test('sesión anónima usa el endpoint de invitado inyectado para mocks locales', async () => {
+  const calls = [];
+  const guestEndpoint = 'http://127.0.0.1:9999/mock-guest';
+  const session = createMetricsSession({
+    guestEndpoint,
+    fetchImpl: async (url) => {
+      calls.push(url);
+      return { ok: true, status: 200, json: async () => ({ accessToken: 'mock-token' }) };
+    }
+  });
+
+  await session.getBearer();
+  assert.deepEqual(calls, [guestEndpoint]);
+  assert.equal(ANONYMOUS_METRICS_GUEST_ENDPOINT, 'https://api.pilopia.com/api/v1/auth/guest');
+});
+
+test('derivación de métricas excluye repaso de contadores y operaciones actuales', () => {
+  const previousRows = [{
+    dateUtc: '2026-12-07', table: 2,
+    counters: { actual: {}, repaso: {} },
+    pairs: { '2:3': { actual: {}, repaso: {} } }
+  }];
+  const currentRows = [{
+    dateUtc: '2026-12-07', table: 2,
+    counters: { actual: { roundsStarted: 1, questionsAnswered: 1 }, repaso: { roundsStarted: 9, questionsAnswered: 9 } },
+    pairs: { '2:3': { actual: { questionsAnswered: 1 }, repaso: { questionsAnswered: 9 } } }
+  }];
+
+  const [delta] = deriveMetricRows(previousRows, currentRows);
+  assert.equal(delta.roundsStarted, 1);
+  assert.equal(delta.questionsAnswered, 1);
+  assert.deepEqual(delta.operations, [{ b: 3, questionsAnswered: 1, firstAttemptCorrect: 0 }]);
 });
