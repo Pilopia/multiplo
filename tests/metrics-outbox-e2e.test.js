@@ -580,6 +580,60 @@ test('V3-03 regresión: 403 pausa de forma fail-closed la captura y el drenaje',
   await page.close();
 });
 
+test('V3-03 regresión: 403/423 pausa la outbox compartida entre contextos', async (t) => {
+  const server = serve();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => server.close(resolve)); });
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/metrics-test`);
+  const results = await page.evaluate(async () => {
+    const [{ createMetricsOutbox }, { createEmptyLearningHistory }] = await Promise.all([
+      import('/js/metrics-outbox.js'), import('/js/learning-history.js')
+    ]);
+    const outcomes = [];
+    for (const status of [403, 423]) {
+      await new Promise((resolve, reject) => {
+        const request = indexedDB.deleteDatabase('multiplo_metrics_outbox_v1');
+        request.onsuccess = resolve; request.onerror = () => reject(request.error);
+      });
+      const baseline = createEmptyLearningHistory();
+      const state = createEmptyLearningHistory();
+      const date = new Date().toISOString().slice(0, 10);
+      state.daily[date] = { totals: {}, tables: { 2: { actual: { roundsStarted: 1 }, repaso: {} } }, pairs: {} };
+      let requests = 0;
+      const guest = createMetricsOutbox({ enabled: true, contextKey: 'guest', endpoint: '/api/metrics', fetchImpl: async () => {
+        requests += 1;
+        return { status, json: async () => ({}) };
+      } });
+      await guest.initialize(baseline);
+      const guestCapture = await guest.capture(`shared-pause-${status}`, state);
+      const profile = createMetricsOutbox({ enabled: true, contextKey: 'profile:adult', endpoint: '/api/metrics', fetchImpl: async () => {
+        requests += 1;
+        return { status: 202, json: async () => ({ accepted: true, duplicate: false }) };
+      } });
+      const profileInitialize = await profile.initialize(baseline);
+      const profileCapture = await profile.capture(`blocked-profile-${status}`, { ...state, daily: { ...state.daily, [date]: { ...state.daily[date], tables: { 2: { actual: { roundsStarted: 2 }, repaso: {} } } } } });
+      const database = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);
+        request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+      });
+      const rows = await new Promise((resolve, reject) => {
+        const request = database.transaction('queue').objectStore('queue').getAll();
+        request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+      });
+      database.close();
+      outcomes.push({ status, guestCapture, profileInitialize, profileCapture, requests, rows: rows.map(({ key, pending, paused }) => ({ key, pending: pending?.length ?? 0, paused: Boolean(paused) })).sort((left, right) => left.key.localeCompare(right.key)) });
+    }
+    return outcomes;
+  });
+  assert.deepEqual(results, [
+    { status: 403, guestCapture: true, profileInitialize: false, profileCapture: false, requests: 1, rows: [{ key: 'pause', pending: 0, paused: true }, { key: 'state:guest', pending: 1, paused: true }] },
+    { status: 423, guestCapture: true, profileInitialize: false, profileCapture: false, requests: 1, rows: [{ key: 'pause', pending: 0, paused: true }, { key: 'state:guest', pending: 1, paused: true }] }
+  ]);
+  await page.close();
+});
+
 test('V3-03 regresión: 403/423 lanzados por la sesión anónima pausan fail-closed', async (t) => {
   const server = serve();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

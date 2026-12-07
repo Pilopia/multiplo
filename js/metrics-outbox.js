@@ -10,11 +10,11 @@ export const METRICS_BACKOFF_MS = [5_000, 30_000];
 export { ANONYMOUS_METRICS_ENDPOINT };
 
 const STORE_KEY = 'state';
+const PAUSE_KEY = 'pause';
 const COUNTERS = [
   'roundsStarted', 'roundsCompleted', 'roundsAbandoned', 'questionsAnswered',
   'firstAttemptCorrect', 'questionsWithHints', 'additionalAttempts', 'practiceSeconds'
 ];
-const BACKOFF_MS = [5_000, 30_000, 300_000];
 
 function emptyCounter() {
   return Object.fromEntries(COUNTERS.map((name) => [name, 0]));
@@ -85,24 +85,37 @@ function openDatabase(indexedDBImpl) {
   });
 }
 
-function writeState(database, update, key = STORE_KEY) {
+function writeState(database, update, key = STORE_KEY, { guardPause = false } = {}) {
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(METRICS_OUTBOX_STORE, 'readwrite');
     const store = transaction.objectStore(METRICS_OUTBOX_STORE);
     const request = store.get(key);
-    request.onsuccess = () => {
+    const pauseRequest = guardPause ? store.get(PAUSE_KEY) : null;
+    let current = null;
+    let pauseState = null;
+    let stateLoaded = false;
+    let pauseLoaded = !guardPause;
+    let applied = false;
+    let settled = false;
+    const apply = () => {
+      if (settled || !stateLoaded || !pauseLoaded) return;
+      settled = true;
+      if (guardPause && pauseState?.paused) return;
       try {
-        const current = request.result || null;
         const next = update(current);
         if (next) store.put({ ...next, key });
         else store.delete(key);
+        applied = true;
       } catch (error) {
         transaction.abort();
         reject(error);
       }
     };
+    request.onsuccess = () => { current = request.result || null; stateLoaded = true; apply(); };
+    if (pauseRequest) pauseRequest.onsuccess = () => { pauseState = pauseRequest.result || false; pauseLoaded = true; apply(); };
     request.onerror = () => reject(request.error || new Error('No se pudo leer la cola'));
-    transaction.oncomplete = () => resolve();
+    if (pauseRequest) pauseRequest.onerror = () => reject(pauseRequest.error || new Error('No se pudo leer la pausa global'));
+    transaction.oncomplete = () => resolve(applied);
     transaction.onabort = transaction.onerror = () => reject(transaction.error || new Error('No se pudo guardar la cola'));
   });
 }
@@ -151,27 +164,38 @@ export function createMetricsOutbox({
     return value === 'state' ? STORE_KEY : `${STORE_KEY}:${encodeURIComponent(value)}`;
   }
 
-  async function mutate(operation) {
+  async function isGloballyPaused() {
     const database = await openDatabase(indexedDBImpl);
-    try {
-      await writeState(database, operation, stateKey());
-    } finally {
+    try { return Boolean((await readState(database, PAUSE_KEY))?.paused); }
+    finally { database.close(); }
+  }
+
+  async function setGlobalPause(paused) {
+    const database = await openDatabase(indexedDBImpl);
+    try { await writeState(database, () => paused ? { version: 1, paused: true } : null, PAUSE_KEY); }
+    finally { database.close(); }
+  }
+
+  async function mutate(operation, options = {}) {
+    const database = await openDatabase(indexedDBImpl);
+    try { return await writeState(database, operation, stateKey(), options); }
+    finally {
       database.close();
     }
   }
 
   async function initialize(historyState) {
-    if (!enabled) return false;
+    if (!enabled || await isGloballyPaused()) return false;
     const baseline = getDailyLearningDeltas(historyState);
     await mutate((state) => state || ({ version: 1, cursor: baseline, pending: [], completedEvents: [] }));
     await drain();
   }
 
   async function capture(eventId, historyState) {
-    if (!enabled || typeof eventId !== 'string' || !eventId) return false;
+    if (!enabled || typeof eventId !== 'string' || !eventId || await isGloballyPaused()) return false;
     const currentRows = getDailyLearningDeltas(historyState);
     let captured = false;
-    await mutate((state) => {
+    const applied = await mutate((state) => {
       const current = state || { version: 1, cursor: currentRows, pending: [], completedEvents: [] };
       pruneState(current, now());
       if (current.paused) return current;
@@ -195,7 +219,8 @@ export function createMetricsOutbox({
       current.completedEvents = current.completedEvents.slice(-1200);
       captured = true;
       return current;
-    });
+    }, { guardPause: true });
+    if (!applied) return false;
     if (captured) await drain();
     return captured;
   }
@@ -224,6 +249,7 @@ export function createMetricsOutbox({
   }
 
   async function settle(batchId, outcome) {
+    if (outcome === 'paused') await setGlobalPause(true);
     await mutate((state) => {
       if (!state) return null;
       // Apply a fail-closed pause before pruning. A third 403/423 attempt
@@ -242,6 +268,7 @@ export function createMetricsOutbox({
   async function drain() {
     if (!enabled || typeof fetchImpl !== 'function') return false;
     try {
+      if (await isGloballyPaused()) return false;
       const database = await openDatabase(indexedDBImpl);
       try {
         const state = await readState(database, stateKey());
@@ -281,7 +308,10 @@ export function createMetricsOutbox({
   async function clear() {
     try {
       const database = await openDatabase(indexedDBImpl);
-      try { await writeState(database, () => null, stateKey()); } finally { database.close(); }
+      try {
+        await writeState(database, () => null, stateKey());
+        await writeState(database, () => null, PAUSE_KEY);
+      } finally { database.close(); }
     } catch { /* Storage failure must not affect the game. */ }
   }
 
