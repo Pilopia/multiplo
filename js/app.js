@@ -76,7 +76,10 @@ import { identityErrorMessage, recoveryErrorMessage } from './auth-feedback.js';
     learningHistory = createLearningHistoryStore({ storage: contextStorage });
     updateLevelsView();
   }
-  const authSession = createAuthSession({ api: authApi, context: authContext, onChange: reloadContextStorage });
+  const authSession = createAuthSession({ api: authApi, context: authContext, onChange: (change) => {
+    reloadContextStorage();
+    updateIdentityUi(change);
+  } });
 
   function captureMetrics(eventId) {
     if (!METRICS_TRANSMISSION_ENABLED || !eventId) return;
@@ -1068,6 +1071,27 @@ import { identityErrorMessage, recoveryErrorMessage } from './auth-feedback.js';
     const node = document.getElementById('profiles-status');
     if (node) node.textContent = message;
   }
+  function updateIdentityUi(change = {}) {
+    const surface = document.getElementById('identity-surface');
+    const save = document.getElementById('btn-save-progress');
+    const logout = document.getElementById('btn-logout');
+    const active = authSession.getMarker() === 'sesion-activa';
+    if (logout) logout.hidden = !active;
+    if (active && surface && save) {
+      surface.hidden = false;
+      save.hidden = true;
+    }
+    if (change.status === 'guest' && logout) logout.hidden = true;
+  }
+  function showRestoredIdentity() {
+    const surface = document.getElementById('identity-surface');
+    const save = document.getElementById('btn-save-progress');
+    if (!surface || !save) return;
+    surface.hidden = false;
+    save.hidden = true;
+    document.getElementById('adult-profiles').hidden = false;
+    updateIdentityUi({ status: 'active' });
+  }
   function renderProfiles(payload) {
     const panel = document.getElementById('adult-profiles');
     const list = document.getElementById('profiles-list');
@@ -1116,12 +1140,27 @@ import { identityErrorMessage, recoveryErrorMessage } from './auth-feedback.js';
     document.getElementById('btn-google-login')?.addEventListener('click', async () => {
       try { const result = await authSession.startGoogle(); if (result.ok && window.__MULTIPLO_NAVIGATE_AUTH__) window.__MULTIPLO_NAVIGATE_AUTH__(result.authorizationUrl); else if (!result.ok) setIdentityStatus(identityErrorMessage({ status: 0 })); } catch (error) { setIdentityStatus(identityErrorMessage(error)); }
     });
+    document.getElementById('btn-logout')?.addEventListener('click', async () => {
+      const result = await authSession.logout();
+      updateIdentityUi({ status: 'guest' });
+      setIdentityStatus(result.confirmed ? 'Sesión cerrada.' : 'Sesión cerrada en este dispositivo. No se pudo confirmar el cierre remoto.');
+      save.hidden = false;
+      surface.hidden = true;
+    });
     document.getElementById('btn-load-profiles')?.addEventListener('click', loadAdultProfiles);
     document.getElementById('btn-child-login')?.addEventListener('click', () => { document.getElementById('child-login-form').hidden = false; document.getElementById('child-recovery-form').hidden = true; });
     document.getElementById('btn-child-recovery')?.addEventListener('click', () => { document.getElementById('child-recovery-form').hidden = false; document.getElementById('child-login-form').hidden = true; });
     document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus('Acceso infantil listo.'); } catch (error) { if ([401, 403].includes(Number(error?.status))) authSession.clearMemory(); setIdentityStatus(identityErrorMessage(error)); } });
     document.getElementById('child-recovery-form')?.addEventListener('submit', async (event) => { event.preventDefault(); const token = document.getElementById('recovery-token').value; const password = document.getElementById('recovery-password').value; if (!recoveryPasswordIsValid(password)) { setIdentityStatus('Corrige la contraseña: debe tener entre 8 y 64 caracteres.'); return; } try { await authApi.recoverChild(token, password); event.target.reset(); setIdentityStatus('Recuperación lista. Ahora puedes iniciar sesión infantil.'); } catch (error) { setIdentityStatus(recoveryErrorMessage(error)); } });
-    void authSession.callbackFromLocation().then((result) => { if (result?.ok) { surface.hidden = false; save.hidden = true; document.getElementById('adult-profiles').hidden = false; void loadAdultProfiles(); } }).catch((error) => setIdentityStatus(identityErrorMessage(error)));
+    void authSession.callbackFromLocation().then((result) => { if (result?.ok) { showRestoredIdentity(); void loadAdultProfiles(); } }).catch((error) => setIdentityStatus(identityErrorMessage(error)));
+    void authSession.restore().then((result) => {
+      if (result?.restored) {
+        showRestoredIdentity();
+        void loadAdultProfiles();
+      } else if (result?.reason === 'unavailable' || result?.reason === 'rate-limited') {
+        setIdentityStatus(identityErrorMessage({ status: result.reason === 'rate-limited' ? 429 : 0 }));
+      }
+    }).catch((error) => setIdentityStatus(identityErrorMessage(error)));
   }
 
   // Ejecutar cuando el DOM esté listo

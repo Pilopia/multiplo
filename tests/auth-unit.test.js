@@ -103,6 +103,24 @@ test('refresh adulto no exige profileId, pero un contexto de perfil sí', async 
   assert.equal(context.get().profileId, null);
 });
 
+test('logout limpia inmediatamente y conserva cierre local si revoke falla', async () => {
+  const sessionStorage = memoryStorage();
+  sessionStorage.setItem(AUTH_MARKER_KEY, 'sesion-activa');
+  const changes = [];
+  const api = {
+    csrf: async () => ({ csrfToken: 'csrf' }),
+    refresh: async () => ({ accessToken: 'token', csrfToken: 'csrf' }),
+    revoke: async () => { throw Object.assign(new Error('network'), { status: 0 }); }
+  };
+  const session = createAuthSession({ api, storage: sessionStorage, onChange: (change) => changes.push(change) });
+  await session.refresh();
+  const result = await session.logout();
+  assert.deepEqual(result, { confirmed: false, attempted: true });
+  assert.equal(session.getMemory().accessToken, null);
+  assert.equal(session.getMarker(), 'cierre-local');
+  assert.equal(changes.at(-1).status, 'guest');
+});
+
 test('recovery diferencia códigos específicos, bloqueo y límite', () => {
   assert.match(recoveryErrorMessage({ code: 'RECOVERY_UNAVAILABLE' }), /token.*disponible/);
   assert.match(recoveryErrorMessage({ code: 'INVALID_PASSWORD' }), /Corrige/);

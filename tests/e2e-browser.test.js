@@ -275,4 +275,41 @@ test('E2E Real Browser: Recorrido completo, responsive, accesibilidad y degradac
     assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'inicio');
     await page.close();
   });
+
+  await t.test('8. Recupera la sesión al recargar y expone logout aunque revoke falle', async () => {
+    const page = await browser.newPage();
+    const corsHeaders = {
+      'Access-Control-Allow-Origin': new URL(baseUrl).origin,
+      'Access-Control-Allow-Credentials': 'true',
+      'Access-Control-Allow-Headers': 'content-type, x-csrf-token, authorization',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS'
+    };
+    await page.setRequestInterception(true);
+    page.on('request', async (request) => {
+      const url = new URL(request.url());
+      if (url.origin === 'https://api.pilopia.com' && request.method() === 'OPTIONS') {
+        await request.respond({ status: 204, headers: corsHeaders });
+      } else if (url.pathname === '/api/v1/auth/csrf') {
+        await request.respond({ status: 200, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({ csrfToken: 'csrf-local' }) });
+      } else if (url.pathname === '/api/v1/auth/refresh') {
+        await request.respond({ status: 200, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({ accessToken: 'token-local', csrfToken: 'csrf-local' }) });
+      } else if (url.pathname === '/api/v1/profiles') {
+        await request.respond({ status: 200, headers: corsHeaders, contentType: 'application/json', body: JSON.stringify({ profiles: [] }) });
+      } else if (url.pathname === '/api/v1/auth/revoke') {
+        await request.respond({ status: 503, headers: corsHeaders, contentType: 'application/json', body: '{}' });
+      } else {
+        await request.continue();
+      }
+    });
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => sessionStorage.setItem('multiplo_auth_state', 'sesion-activa'));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#btn-logout:not([hidden])');
+    assert.equal(await page.$eval('#identity-surface', (el) => !el.hidden), true);
+    await page.click('#btn-logout');
+    await page.waitForFunction(() => document.getElementById('btn-logout').hidden);
+    assert.equal(await page.$eval('#identity-status', (el) => el.textContent), 'Sesión cerrada en este dispositivo. No se pudo confirmar el cierre remoto.');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('multiplo_auth_state')), 'cierre-local');
+    await page.close();
+  });
 });
