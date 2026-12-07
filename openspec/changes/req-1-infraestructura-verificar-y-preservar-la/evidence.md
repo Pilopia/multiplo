@@ -55,3 +55,14 @@ La caché local `.cache/multiplo-fola-v1.1.0-audios-490.zip` no existe y `assets
 ## Limitaciones que quedan abiertas
 
 La ausencia del ZIP canónico, el build sin `dist/pages`, el `npm ci` EROFS y Wrangler ausente impiden certificar los escenarios candidate-specific que requieren artefacto Pages y métricas D1 local. No se corrigieron porque hacerlo requeriría descargar/sustituir el asset o alterar el entorno fuera del alcance aprobado.
+
+## Apply reejecutado — 2026-12-07
+
+- `npm ci`: **FAIL/ENV**, exit 226. Reproducción exacta: `EROFS` al intentar eliminar `node_modules/@playwright`; `node_modules` es un symlink gestionado hacia dependencias compartidas y no se modificó ni se reemplazó.
+- `npm test`: **PASS**, exit 0; 110 tests, 77 passed, 33 skipped, 0 failed.
+- `npm run test:e2e`: **PASS**, exit 0; 21 passed, 0 failed. Chromium local ejecutó los escenarios existentes de inicio, ronda, recarga, responsive, fallback de voz y métricas fallidas. El subtest de fuentes bloquea solicitudes a `fonts.googleapis.com` y `fonts.gstatic.com` antes de navegar.
+- `npm run build:pages`: **BLOCKED**, exit 1; falta `assets/audio/fola/manifest.json`. No se generó ni auditó un `dist/pages` candidato.
+- `npm run test:metrics`: **BLOCKED**, exit 1 antes de iniciar Wrangler; el ejecutable local `node_modules/.bin/wrangler` no existe después del fallo de instalación. El script inspeccionado usa `--local`; no se ejecutó `--remote`, no se usaron credenciales ni datos reales.
+- Búsqueda de prerrequisito local: no existe `.cache/multiplo-fola-v1.1.0-audios-490.zip`, ninguna ruta local explícita equivalente ni `assets/audio/fola/`. No se ejecutó `npm run prepare:fola`, no se descargó el release y no se fabricaron/sustituyeron audios.
+- `[PUBLISHED_EVIDENCE source="GitHub release silverberdi/multiplo assets-fola-v1.1.0/multiplo-fola-v1.1.0-audios-490.zip"; sha=202f108b81331e54b53c46bc983b87b65719dc8d1cac3079a12327a2d2d86929]` sigue siendo evidencia publicada, no enlazada al SHA del candidato; no certifica 2.1, 2.2 ni 3.2.
+- Las tareas 2.1, 2.2, 3.1, 3.2 y 3.5 permanecen sin marcar (`[ ]`) porque falta evidencia candidate-specific determinista o un prerrequisito local válido. No se afirma Apply/Verify completo.
