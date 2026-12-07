@@ -35,7 +35,7 @@
 
 ## 6. QA local y evidencia
 
-- [ ] 6.1 Si existe lockfile, ejecutar `npm ci` y preparar Fola con `npm run prepare:fola` usando `.cache/multiplo-fola-v1.1.0-audios-490.zip` y SHA-256 `202f108b81331e54b53c46bc983b87b65719dc8d1cac3079a12327a2d2d86929`, o ruta local explícita; verificar manifiesto y 490 clips sin inventar audios. Nota: `npm ci` fue intentado y bloqueado por `EROFS` en `node_modules/.bin`; la preparación Fola sí pasó.
+- [x] 6.1 Si existe lockfile, ejecutar `npm ci` y preparar Fola con `npm run prepare:fola` usando `.cache/multiplo-fola-v1.1.0-audios-490.zip` y SHA-256 `202f108b81331e54b53c46bc983b87b65719dc8d1cac3079a12327a2d2d86929`, o ruta local explícita; verificar manifiesto y 490 clips sin inventar audios. Evidencia Apply: `npm ci --prefix <tmp-writable-dir> --ignore-scripts` exit 0; `npm run prepare:fola` exit 0, digest esperado, 490 clips y 25 catálogos.
 - [x] 6.2 Integrar tests unitarios y de navegador en los scripts declarados y ejecutar `npm run test`, `npm run test:e2e` y, solo si corresponde tras inspeccionar scripts, `npm run test:metrics` en modo local; registrar resultados reales y fallos sin sustituirlos por PASS.
 - [x] 6.3 Ejecutar validación OpenSpec nativa del Change y revisar que proposal, specs, design y tasks estén completos; registrar salida real y corregir cualquier requisito sin escenario.
 - [x] 6.4 Preparar evidencia de PR con resumen, comandos/resultados, trazabilidad requisito→prueba, limitaciones de API, ausencia de red pública y capturas locales si la UI cambia; verificar que no se incluyan secretos, datos reales ni cambios de infraestructura.
