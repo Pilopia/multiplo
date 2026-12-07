@@ -1,4 +1,4 @@
-import { ANONYMOUS_METRICS_ENDPOINT, ANONYMOUS_METRICS_GUEST_ENDPOINT } from './anonymous-metrics.js';
+import { ANONYMOUS_METRICS_ENDPOINT, ANONYMOUS_METRICS_GUEST_ENDPOINT, serializeAnonymousMetricsBatch } from './anonymous-metrics.js';
 
 export function createMetricsSession({ fetchImpl = globalThis.fetch?.bind(globalThis), guestEndpoint = ANONYMOUS_METRICS_GUEST_ENDPOINT } = {}) {
   let bearer = null;
@@ -14,11 +14,12 @@ export function createMetricsSession({ fetchImpl = globalThis.fetch?.bind(global
   }
   function clear() { bearer = null; }
   async function send(batch, { endpoint = ANONYMOUS_METRICS_ENDPOINT } = {}) {
+    const body = serializeAnonymousMetricsBatch(batch);
     const token = await getBearer();
     return fetchImpl(endpoint, {
       method: 'POST', credentials: 'omit',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(batch)
+      body
     });
   }
   return { getBearer, send, clear, get token() { return bearer; } };

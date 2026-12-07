@@ -126,6 +126,34 @@ test('V3-03 E2E: outbox apagada no escribe cola ni hace requests', async (t) => 
   await page.close();
 });
 
+test('V3-03 E2E: la sesión rechaza DTO inválido antes de pedir bearer o enviar métricas', async (t) => {
+  const server = serve();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => server.close(resolve)); });
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/metrics-test`);
+  const result = await page.evaluate(async () => {
+    const { createMetricsSession } = await import('/js/metrics-session.js');
+    const calls = [];
+    const session = createMetricsSession({ fetchImpl: async (...args) => {
+      calls.push(args[0]);
+      return { ok: true, status: 200, json: async () => ({ accessToken: 'unused-token' }) };
+    }, guestEndpoint: '/mock-guest' });
+    const invalid = {
+      schemaVersion: 1, batchId: 'not-uuid', date: new Date().toISOString().slice(0, 10), table: 2,
+      roundsStarted: 0, roundsCompleted: 0, roundsAbandoned: 0, questionsAnswered: 0,
+      firstAttemptCorrect: 0, questionsWithHints: 0, additionalAttempts: 0, practiceSeconds: 0, operations: []
+    };
+    let message = '';
+    try { await session.send(invalid, { endpoint: '/mock-metrics' }); } catch (error) { message = error.message; }
+    return { calls, message };
+  });
+  assert.match(result.message, /UUIDv4/);
+  assert.deepEqual(result.calls, []);
+  await page.close();
+});
+
 test('V3-03 E2E: outbox apagada conserva lotes existentes para rollback', async (t) => {
   const server = serve();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

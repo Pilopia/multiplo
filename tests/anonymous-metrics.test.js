@@ -67,6 +67,27 @@ test('sesión anónima usa el endpoint de invitado inyectado para mocks locales'
   assert.equal(ANONYMOUS_METRICS_GUEST_ENDPOINT, 'https://api.pilopia.com/api/v1/auth/guest');
 });
 
+test('sesión anónima valida y serializa antes de cualquier llamada de red', async () => {
+  const calls = [];
+  const session = createMetricsSession({ fetchImpl: async (...args) => {
+    calls.push(args);
+    return { ok: true, status: 200, json: async () => ({ accessToken: 'unused-token' }) };
+  }, guestEndpoint: 'http://127.0.0.1:9999/mock-guest' });
+
+  const invalid = createAnonymousMetricsBatch(row(), { batchId: '11111111-1111-4111-8111-111111111111', now });
+  invalid.batchId = 'not-uuid';
+  await assert.rejects(
+    session.send(invalid, { endpoint: 'http://127.0.0.1:9999/mock-metrics' }),
+    /UUIDv4/
+  );
+  assert.equal(calls.length, 0);
+
+  const valid = createAnonymousMetricsBatch(row(), { batchId: '11111111-1111-4111-8111-111111111111', now });
+  await session.send(valid, { endpoint: 'http://127.0.0.1:9999/mock-metrics' });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1][1].body, serializeAnonymousMetricsBatch(valid));
+});
+
 test('derivación de métricas excluye repaso de contadores y operaciones actuales', () => {
   const previousRows = [{
     dateUtc: '2026-12-07', table: 2,
