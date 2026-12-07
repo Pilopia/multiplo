@@ -387,6 +387,66 @@ test('V3-03 regresión: 403 pausa de forma fail-closed la captura y el drenaje',
   await page.close();
 });
 
+test('V3-03 regresión: 403 y 423 en el tercer intento conservan la pausa fail-closed', async (t) => {
+  const server = serve();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => server.close(resolve)); });
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/metrics-test`);
+  const results = await page.evaluate(async () => {
+    const [{ createMetricsOutbox }, { createEmptyLearningHistory }] = await Promise.all([
+      import('/js/metrics-outbox.js'), import('/js/learning-history.js')
+    ]);
+    const outcomes = [];
+    for (const status of [403, 423]) {
+      await new Promise((resolve, reject) => {
+        const request = indexedDB.deleteDatabase('multiplo_metrics_outbox_v1');
+        request.onsuccess = resolve; request.onerror = () => reject(request.error);
+      });
+      const baseline = createEmptyLearningHistory();
+      const state = createEmptyLearningHistory();
+      const date = new Date().toISOString().slice(0, 10);
+      state.daily[date] = { totals: {}, tables: { 2: { actual: { roundsStarted: 1 }, repaso: {} } }, pairs: {} };
+      const outbox = createMetricsOutbox({ enabled: true, fetchImpl: async () => ({ status: 503, json: async () => ({}) }) });
+      await outbox.initialize(baseline);
+      await outbox.capture(`third-attempt-${status}`, state);
+      const database = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);
+        request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+      });
+      const stored = await new Promise((resolve, reject) => {
+        const request = database.transaction('queue').objectStore('queue').get('state');
+        request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+      });
+      const batch = stored.pending[0];
+      const transaction = database.transaction('queue', 'readwrite');
+      transaction.objectStore('queue').put({ ...stored, paused: false, pending: [{ ...batch, attempts: 2, lastAttemptAt: Date.now() - 30001 }] });
+      await new Promise((resolve, reject) => { transaction.oncomplete = resolve; transaction.onerror = () => reject(transaction.error); });
+      database.close();
+      const thirdAttemptOutbox = createMetricsOutbox({ enabled: true, fetchImpl: async () => ({ status, json: async () => ({}) }) });
+      await thirdAttemptOutbox.drain();
+      const readDatabase = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('multiplo_metrics_outbox_v1', 1);
+        request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+      });
+      const finalState = await new Promise((resolve, reject) => {
+        const request = readDatabase.transaction('queue').objectStore('queue').get('state');
+        request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error);
+      });
+      readDatabase.close();
+      const nextCapture = await thirdAttemptOutbox.capture(`blocked-after-${status}`, { ...state, daily: { ...state.daily, [date]: { ...state.daily[date], tables: { 2: { actual: { roundsStarted: 2 }, repaso: {} } } } } });
+      outcomes.push({ status, paused: finalState.paused, pending: finalState.pending.length, nextCapture });
+    }
+    return outcomes;
+  });
+  assert.deepEqual(results, [
+    { status: 403, paused: true, pending: 0, nextCapture: false },
+    { status: 423, paused: true, pending: 0, nextCapture: false }
+  ]);
+  await page.close();
+});
+
 test('V3-03 regresión: lote sin destino queda en cuarentena y nunca usa el endpoint actual', async (t) => {
   const server = serve();
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

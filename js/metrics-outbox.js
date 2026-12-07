@@ -213,15 +213,16 @@ export function createMetricsOutbox({
   async function settle(batchId, outcome) {
     await mutate((state) => {
       if (!state) return null;
-      const current = pruneState(state, now());
+      // Apply a fail-closed pause before pruning. A third 403/423 attempt
+      // must leave the queue paused even when the exhausted batch is removed.
+      const current = state;
       const batch = current.pending.find((item) => item.payload.batchId === batchId);
-      if (!batch) return current;
-      if (outcome === 'accepted') current.pending = current.pending.filter((item) => item.payload.batchId !== batchId);
-      else {
+      if (batch && outcome === 'accepted') current.pending = current.pending.filter((item) => item.payload.batchId !== batchId);
+      else if (batch) {
         batch.status = ['terminal', 'paused', 'quarantined'].includes(outcome) ? outcome : (batch.attempts >= METRICS_OUTBOX_ATTEMPT_LIMIT ? 'terminal' : 'pending');
         if (outcome === 'paused') current.paused = true;
       }
-      return current;
+      return pruneState(current, now());
     });
   }
 
