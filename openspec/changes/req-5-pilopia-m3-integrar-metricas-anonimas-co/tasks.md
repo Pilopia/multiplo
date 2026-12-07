@@ -21,7 +21,7 @@
 
 ## 4. QA local y cierre
 
-- [ ] 4.1 Añadir/ajustar pruebas unitarias del DTO, agregación, errores, retención, credenciales y configuración; verificar con `npm test` y el comando específico de métricas en modo local, registrando códigos y conteos reales.
+- [x] 4.1 Añadir/ajustar pruebas unitarias del DTO, agregación, errores, retención, credenciales y configuración; verificar con `npm test` y el comando específico de métricas en modo local, registrando códigos y conteos reales.
 - [x] 4.2 Añadir/ajustar pruebas E2E Chromium con mock localhost para ACK, reintento, dos pestañas, cruce UTC, outbox deshabilitada y continuidad del juego; verificar mediante `npm run test:e2e` y evidencia observable del executor configurado.
-- [ ] 4.3 Ejecutar la preparación de Fola solo con el ZIP/checksum autorizados cuando exista, además de `npm run build:pages` y las validaciones OpenSpec; verificar que no hay tráfico público, `--remote`, despliegue ni workflows remotos.
+- [x] 4.3 Ejecutar la preparación de Fola solo con el ZIP/checksum autorizados cuando exista, además de `npm run build:pages` y las validaciones OpenSpec; verificar que no hay tráfico público, `--remote`, despliegue ni workflows remotos.
 - [x] 4.4 Revisar el Change completo contra proposal, specs y design y dejar todos los resultados reproducibles en los artefactos de entrega; verificar con `openspec validate --change req-5-pilopia-m3-integrar-metricas-anonimas-co` y el estado final del CLI. Nota: la versión instalada expone `openspec validate <change>` (sin `--change`); esa forma equivalente devolvió `Change ... is valid` y el estado CLI quedó registrado en Apply.
