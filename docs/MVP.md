@@ -66,6 +66,10 @@ Clasificaciones, monedas, mundos adicionales, backend propio, IA, aplicaciones n
 
 La aplicación contiene una capacidad técnica separada para derivar lotes agregados por fecha UTC, tabla y par dirigido. Está deshabilitada por defecto y, cuando exista una autorización operativa posterior, usa una sesión efímera y el contrato común de `https://api.pilopia.com`; no mezcla cuenta, perfil, progreso ni historial exportable. El receptor legado `/api/metrics` se conserva únicamente como rollback aislado. Este texto no afirma activación productiva, corte de datos ni aprobación jurídica, y no autoriza tratamiento real de datos infantiles.
 
+## M01 — catálogo de Mundo 1
+
+El Change `req-10-m01-definir-catalogo-extensible-de-mundo` mantiene una fuente local versionada (`js/world-catalog.js`) con IDs estables, diez niveles y los objetivos pedagógicos como metadatos. Solo `world-1` está habilitado: un mundo futuro puede existir en fixtures, pero queda fuera de UI y publicación. Los objetivos de agrupaciones, sumas repetidas, conteo, intervalos, patrones y series no activan actividades de #12/#13.
+
 ## Request #3 — identidad opcional
 
 El juego invitado sigue siendo la entrada predeterminada y conserva su progreso local. La superficie opcional permite Google para adultos, credencial infantil y recuperación con token entregado fuera de Múltiplo; el adulto debe elegir explícitamente un único perfil autorizado. La identidad no habilita tratamiento real de datos infantiles ni crea un panel familiar dentro del juego.

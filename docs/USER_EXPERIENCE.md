@@ -14,6 +14,8 @@ Las secciones siguientes conservan contexto anterior. Las restricciones de alcan
 
 La pantalla muestra tablas 1–10 en secuencia. Cada ronda conserva una demostración Aprende y cuatro preguntas; en tablas 2–10 tres son actuales y una es repaso intercalado. El cierre mantiene hasta cuatro estrellas, permite repetir/practicar y nunca presenta tabla 11. Texto, pista y controles siguen disponibles si Fola no puede reproducirse.
 
+En M01, la lista visible procede del catálogo habilitado de Mundo 1 y sus nombres visuales pueden cambiar sin cambiar la identidad del nivel. Un mundo futuro no habilitado no aparece como tarjeta, selector ni ruta.
+
 ## 1. Promesa de experiencia
 En pocos segundos el niño debe entender qué hacer: ver la estrella, pulsar **Jugar**, escuchar/leer una consigna, tocar una de tres respuestas y recibir una reacción cálida. La interfaz no debe sentirse como un examen.
 

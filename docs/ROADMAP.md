@@ -120,3 +120,7 @@ La primera evaluación con el niño decide si existe valor para ampliar el produ
 - #43 añadió un receptor Worker/D1 aislado, desplegado en la ruta de métricas.
 - #44 integró la outbox, Pages allowlisted, pipelines independientes y herramientas manuales de informe; la migración y el Worker están desplegados mediante workflows protegidos. La activación productiva autorizada se ejecuta por etapas y acepta el límite aproximado documentado.
 - La transmisión de agregados quedó autorizada y activa en producción el 2026-11-22, después de habilitar primero el Worker y verificar su ruta. Es una señal inicial: puede haber subregistro y los datos no identifican dispositivos o jugadores. Los despliegues productivos siguen siendo explícitos y protegidos; no se activan por push.
+
+### M01 — catálogo de Mundo 1
+
+El Change `req-10-m01-definir-catalogo-extensible-de-mundo` implementa el catálogo local versionado, IDs estables y la frontera de mundos habilitados para Mundo 1. Los objetivos de #12/#13 permanecen como metadatos hasta sus Changes autorizados; build y publicación continúan siendo verificaciones separadas.

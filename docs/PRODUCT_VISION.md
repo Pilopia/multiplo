@@ -72,6 +72,8 @@ H4. Pistas sin penalización permiten continuar tras equivocarse sin frustració
 ## 5. Producto mínimo acordado
 Tablas 1–10 en secuencia, con factores 1–10. Cada ronda tiene una demostración guiada, cuatro preguntas y un repaso intercalado cuando corresponde. La tabla 1 usa `>=3/4`; las tablas posteriores se desbloquean por dominio acumulado. La estrella presenta instrucciones con voz y texto, ofrece ayuda y celebra; el progreso se almacena localmente. La línea base inicial no incluía cuentas; la evolución autoriza identidad opcional y API común. No hay backend propio, IA, anuncios ni pagos en el juego.
 
+M01 expresa esa estructura en un catálogo local versionado: Mundo 1 y sus niveles tienen IDs independientes del copy, mientras que los objetivos futuros permanecen descriptivos hasta sus Changes autorizados. Los mundos no habilitados no forman parte de la experiencia del niño ni del artefacto publicable.
+
 Fuente de comportamiento detallado: [Contrato del MVP](MVP.md). La experiencia exacta está en [USER_EXPERIENCE.md](USER_EXPERIENCE.md) y la pedagogía en [LEARNING_MODEL.md](LEARNING_MODEL.md).
 
 ## 6. Límites de la visión

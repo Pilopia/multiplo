@@ -217,3 +217,13 @@ La preparación de pipelines y tooling no equivale a despliegue productivo, auto
 | Checkpoint contractual | `createCheckpointStore`, cliente API | contexto y preservación local |
 | UI adulta sin bloquear invitado | `index.html`, `js/app.js` | `tests/progress-sync-e2e.test.js` |
 | Brecha GET histórico | No se descarga ni reconstruye historial; solo resumen y pendientes | limitación registrada |
+
+## Evidencia M01 — Issue #10
+
+| Requisito | Implementación | Prueba local |
+|---|---|---|
+| Catálogo versionado, IDs estables, 100 parejas y objetivos no ejecutables | `js/world-catalog.js`, `js/progression.js`, `js/question-engine.js` | `tests/world-catalog.test.js`, `tests/v12-change.test.js` |
+| Solo mundos habilitados llegan a UI/publicación | `getEnabledWorlds`, `getEnabledLevels`, `getPublishableWorlds` | fixture `world-2 enabled=false` y `tests/e2e-browser.test.js` |
+| Ronda, progresión, fallback y responsive | consumidores existentes de `js/app.js` y `js/progression.js` | `npm test`, `npm run test:e2e` |
+
+La evidencia de build y assets Fola queda condicionada a la caché/ZIP autorizado; QA local no descarga recursos públicos.

@@ -30,12 +30,13 @@ import {
 import {
   LEVELS_CATALOG
 } from './progression.js';
+import { getAllCatalogPairs as getWorldCatalogPairs, getCatalogLevel, getEnabledLevels } from './world-catalog.js';
 
 export { LEVELS_CATALOG };
 
-export const LEVEL_TO_TABLE = Object.freeze(Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i + 1, i + 1])));
-export const VALID_LEVELS = Object.freeze(Array.from({ length: 10 }, (_, i) => i + 1));
-export const VALID_B_VALUES = Object.freeze(Array.from({ length: 10 }, (_, i) => i + 1));
+export const LEVEL_TO_TABLE = Object.freeze(Object.fromEntries(getEnabledLevels().map((item) => [item.level, item.table])));
+export const VALID_LEVELS = Object.freeze(getEnabledLevels().map((item) => item.level));
+export const VALID_B_VALUES = Object.freeze(getEnabledLevels()[0]?.factors || []);
 
 export const MODALITIES = Object.freeze({
   PREGUNTA_2: 2, // visual
@@ -71,21 +72,14 @@ export function getLevelA(level) {
   if (!VALID_LEVELS.includes(lvl)) {
     throw new RangeError(`Nivel inválido: ${level}. Debe ser un número entre 1 y 4.`);
   }
-  return LEVEL_TO_TABLE[lvl];
+  return getCatalogLevel(lvl).a;
 }
 
 /**
  * Genera el inventario completo de las 20 parejas válidas del MVP.
  */
 export function getAllValidPairs() {
-  const pairs = [];
-  for (const level of VALID_LEVELS) {
-    const a = LEVEL_TO_TABLE[level];
-    for (const b of VALID_B_VALUES) {
-      pairs.push({ level, a, b, product: a * b });
-    }
-  }
-  return pairs;
+  return getWorldCatalogPairs().map(({ levelId, operationLabel, groupsDescription, ...pair }) => pair);
 }
 
 /**
