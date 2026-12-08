@@ -404,7 +404,12 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
       onAction: (nextState) => { groupingState = nextState; renderGroupingView(); }
     });
     const feedback = document.getElementById('grouping-feedback');
-    if (feedback && !feedback.dataset.message) feedback.textContent = '';
+    if (feedback) {
+      feedback.hidden = true;
+      feedback.textContent = '';
+      feedback.className = 'feedback-box';
+      delete feedback.dataset.message;
+    }
   }
 
   function checkGrouping() {

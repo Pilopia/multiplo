@@ -28,10 +28,32 @@ test('Request #12 E2E: práctica por teclado, orientación explícita, feedback 
   await page.waitForSelector('#btn-grouping-check');
   await page.click('#btn-grouping-check');
   assert.match(await page.$eval('#grouping-feedback', (node) => node.textContent), /iguala|correcta/);
+  assert.equal(await page.$eval('#grouping-feedback', (node) => node.dataset.message), 'true');
+  await page.click('#grouping-plus');
+  assert.deepEqual(await page.$eval('#grouping-feedback', (node) => ({
+    text: node.textContent,
+    className: node.className,
+    message: node.dataset.message || null,
+    hidden: node.hidden
+  })), { text: '', className: 'feedback-box', message: null, hidden: true });
+  await page.click('#btn-grouping-check');
+  await page.click('#btn-grouping-reset');
+  assert.deepEqual(await page.$eval('#grouping-feedback', (node) => ({ text: node.textContent, message: node.dataset.message || null, hidden: node.hidden })), { text: '', message: null, hidden: true });
   const before = await page.evaluate(() => window.__multiploApp.getGroupingPractice());
+  const rowsGeometry = await page.$eval('#grouping-array', (node) => ({
+    className: node.className,
+    arrayDirection: getComputedStyle(node).flexDirection,
+    groupDirection: getComputedStyle(node.querySelector('.grouping-group')).flexDirection
+  }));
+  assert.deepEqual(rowsGeometry, { className: 'grouping-array orientation-rows', arrayDirection: 'column', groupDirection: 'row' });
   await page.click('#btn-grouping-orientation');
   const after = await page.evaluate(() => window.__multiploApp.getGroupingPractice());
   assert.equal(before.total, after.total); assert.equal(after.array.orientation, 'columns');
+  assert.deepEqual(await page.$eval('#grouping-array', (node) => ({
+    className: node.className,
+    arrayDirection: getComputedStyle(node).flexDirection,
+    groupDirection: getComputedStyle(node.querySelector('.grouping-group')).flexDirection
+  })), { className: 'grouping-array orientation-columns', arrayDirection: 'row', groupDirection: 'column' });
   await page.evaluate(() => window.__multiploApp.setGroupingPractice({ a: 10, b: 10, orientation: 'rows', selectedGroup: 0, groups: Array(10).fill(10) }));
   assert.equal(await page.$$eval('.grouping-group', (nodes) => nodes.length), 10);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
