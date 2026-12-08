@@ -3,9 +3,14 @@ schema: spec-driven
 
 context: |
   Proyecto: Pilopia/multiplo, frontend web/PWA educativo en español, autónomo.
-  Línea base: juego v1.2/V3 y publicación independiente; #1 y #2 cerrados.
+  Línea base histórica: juego v1.2/V3 y publicación independiente.
+  Decisión vigente AI-2026-12-08: docs/ADVENTURE_EXPERIENCE.md prevalece en A01–A06.
+  Secuencia nueva FIFO: A01 continuidad, A02 contenido, A03 orquestación, A04 voz, A05 vestuario, A06 QA integral.
+  #11 permanece disabled. Las restricciones y secuencia anteriores son línea base, no gates.
+  A03 sustituye ronda fija, umbrales clásicos, estrellas por ronda y prácticas aisladas.
+  No alterar infraestructura ni rutas físicas; aceptar deltas aprobados sin nueva decisión humana.
   Alcance aprobado: docs/DECISIONS.md D-PIL-01–07, docs/ROADMAP.md y cuerpo vigente del issue.
-  Secuencia FIFO: #3 identidad opcional, #4 progreso voluntario, #5 métricas agregadas,
+  Secuencia histórica: #3 identidad opcional, #4 progreso voluntario, #5 métricas agregadas,
   #10 Mundo 1, #12–19 evolución pedagógica, #20 footer. #11 disabled, no dependencia.
   Los documentos históricos y specs de línea base no vetan deltas expresamente aprobados.
   No pedir decisión humana por una excepción ya resuelta; solo por conflicto genuino no cubierto.
@@ -21,9 +26,10 @@ context: |
   QA local con mocks y datos sintéticos; no navegar sitios públicos ni llamar API real en estos issues.
   Activación de datos infantiles reales y resolución jurídica quedan fuera del gate técnico.
   No desplegar ni modificar infraestructura u otros repositorios.
-  Tablas/factores 1–10; a x b = a grupos de b; una demostración y cuatro preguntas evaluables.
+  Tablas/factores 1–10; a x b = a grupos de b. Hasta A03, línea base: una demostración y cuatro preguntas evaluables.
   Tabla 1 >=3/4; tablas 2–10 dos de últimas tres rondas calificadas y siete factores b distintos
   inicialmente correctos; repaso excluido, estrellas 0–4, desbloqueos no regresivos, sin tabla 11.
+  Desde A03, prácticas integradas, ciclos flexibles y evaluación AI-02 sustituyen los umbrales históricos.
   Prácticas, pistas progresivas, refuerzo, reanudación y adaptación solo según issue.
   No declarar funcionalidad implementada por existir documentación; sync/archive según OpenSpec.
   Gherkin Given / When / Then en español; un Change por issue, pruebas reales y PR.
@@ -37,7 +43,7 @@ rules:
   specs:
     - "Requisitos observables con escenarios Given / When / Then verificables."
     - "Cubrir errores, privacidad, aislamiento, voz y matemáticas cuando apliquen."
-    - "Preservar invariantes clásicas; sync de specs solo tras implementación conforme al workflow."
+    - "Preservar invariantes no sustituidas; aplicar AI por incremento y sync de specs solo tras implementación conforme al workflow."
   design:
     - "Preferir frontend ligero y recursos existentes; API común solo dentro del issue."
     - "No cambiar publicación, infraestructura ni añadir backend propio."
