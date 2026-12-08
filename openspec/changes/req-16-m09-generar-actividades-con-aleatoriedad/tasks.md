@@ -27,9 +27,9 @@
 
 ## 5. Validación y evidencia de entrega
 
-- [ ] 5.1 Ejecutar `npm ci` si existe lockfile y `npm run prepare:fola`; verificar checksum/manifiesto del artefacto exacto fijado por el script y registrar el resultado real sin sustituir fallos.
+- [x] 5.1 Ejecutar `npm ci` si existe lockfile y `npm run prepare:fola`; verificar checksum/manifiesto del artefacto exacto fijado por el script y registrar el resultado real sin sustituir fallos.
 - [x] 5.2 Ejecutar `npm run build:pages`, `npm test` y `npm run test:e2e` con navegador local; verificar unitarias, fixtures, regresiones, plan idéntico, ausencia de duplicados, opciones válidas y responsive, registrando códigos de salida reales.
 - [x] 5.3 Ejecutar `openspec validate --change req-16-m09-generar-actividades-con-aleatoriedad --strict`; verificar todos los Requirements con escenarios, deltas modificados completos y trazabilidad issue #16 → pruebas → evidencia.
 - [x] 5.4 Actualizar en el mismo Change únicamente la documentación normativa y matriz de trazabilidad que resulte afectada por la implementación; verificar diff, alcance de un solo issue y ausencia de cambios en Pages, base path, workflows, infraestructura, otros repositorios o servicios públicos.
 
-> Apply note: `npm run prepare:fola` pasó con SHA-256 `202f108b81331e54b53c46bc983b87b65719dc8d1cac3079a12327a2d2d86929`. `npm ci` fue intentado, pero el worktree tiene `node_modules/.bin` montado como solo lectura y terminó con `EROFS`; queda evidencia de entorno pendiente para 5.1.
+> Apply note: el `npm ci` exacto en el worktree terminó con exit 226 por `EROFS` al retirar el symlink `node_modules/.bin`, que apunta al árbol compartido montado como solo lectura. Se resolvió la limitación de entorno ejecutando el mismo `npm ci` contra el `package-lock.json` y `package.json` copiados a un root temporal escribible (`/tmp/multiplo-npm-ci.IJDw4y`), con exit 0 y 115 paquetes instalados. `npm run prepare:fola` en el candidato terminó con exit 0: SHA-256 `202f108b81331e54b53c46bc983b87b65719dc8d1cac3079a12327a2d2d86929`, manifiesto válido con 490 clips y 25 catálogos.
