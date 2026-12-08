@@ -61,7 +61,7 @@ Después de Aprende, el motor SHALL presentar exactamente cuatro preguntas evalu
 
 ### Requirement: Genera factores y alternativas válidas
 
-El catálogo SHALL contener las 100 parejas `a×b` para `a=1..10` y `b=1..10`. Cada alternativa SHALL ser distinta, exactamente una SHALL ser correcta y los distractores no SHALL producir el producto objetivo, incluso por conmutatividad. Las tres modalidades evaluables SHALL seguir siendo contar grupos visuales, resolver multiplicación con pista visual y escoger la operación que corresponde a un resultado.
+El catálogo SHALL contener las 100 parejas `a×b` para `a=1..10` y `b=1..10`. Cada alternativa SHALL ser distinta, exactamente una SHALL ser correcta y los distractores no SHALL producir el producto objetivo, incluso por conmutatividad. Las tres modalidades evaluables SHALL seguir siendo contar grupos visuales, resolver multiplicación con pista visual y escoger la operación que corresponde a un resultado. Los niveles y factores SHALL resolverse mediante los IDs y metadatos del catálogo habilitado, no mediante textos visuales.
 
 #### Scenario: Cobertura matemática total
 - **GIVEN** el catálogo de tablas 1 a 10
@@ -74,9 +74,9 @@ El catálogo SHALL contener las 100 parejas `a×b` para `a=1..10` y `b=1..10`. C
 - **THEN** son distintas y solo una corresponde al producto objetivo; `2×3` no puede ser distractor de `3×2` cuando ambos dan el objetivo
 
 #### Scenario: Mantiene los factores permitidos
-- **GIVEN** se genera una pregunta para un nivel del MVP
+- **GIVEN** se genera una pregunta para cualquiera de las tablas 1–10 de Mundo 1
 - **WHEN** el motor prepara sus factores
-- **THEN** para Nivel 1 `a=2`, para Nivel 2 `a=3`, para Nivel 3 `a=4` y para Nivel 4 `a=5`; `b` está entre 1 y 5 inclusive
+- **THEN** `a` coincide con la tabla del nivel catalogado y `b` está entre 1 y 10 inclusive
 
 #### Scenario: Genera alternativas únicas y válidas
 - **GIVEN** se muestra una pregunta evaluable
