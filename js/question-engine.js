@@ -31,6 +31,12 @@ import {
   LEVELS_CATALOG
 } from './progression.js';
 import { getAllCatalogPairs as getWorldCatalogPairs, getCatalogLevel, getEnabledLevels } from './world-catalog.js';
+import {
+  createSupportState,
+  createFirstErrorFeedback,
+  recordSupportAnswer,
+  offerAlternativeSupport
+} from './contextual-feedback.js';
 
 export { LEVELS_CATALOG };
 
@@ -470,7 +476,9 @@ export function createQuestion(modalidad, a, b, questionIndex, options = {}) {
     firstAttemptMade: false,
     firstAttemptCorrect: null,
     isResolved: false,
-    attemptsCount: 0
+    attemptsCount: 0,
+    support: createSupportState(),
+    firstErrorFeedback: null
     ,source: options.source || 'actual'
     ,table: a
   };
@@ -577,6 +585,14 @@ export function evaluateAnswer(round, selectedOption) {
     }
   }
 
+  recordSupportAnswer(question, isCorrect);
+  if (!isCorrect && question.attemptsCount === 1) {
+    question.firstErrorFeedback = createFirstErrorFeedback(question.a, question.b, question.modalidad === MODALITIES.PREGUNTA_5
+      ? selectedOption.product
+      : Number(selectedOption.value));
+  }
+  if (!isCorrect && question.support.consecutiveErrors >= 2 && !question.support.reinforcement) offerAlternativeSupport(question);
+
   if (isCorrect) {
     question.isResolved = true;
     question.answeredWithHint = question.hintLevel > HINT_LEVELS.NONE;
@@ -593,6 +609,8 @@ export function evaluateAnswer(round, selectedOption) {
     questionIndex: question.index,
     questionNumber: question.questionNumber,
     isLastQuestion: round.currentIndex === round.questions.length - 1
+    ,firstErrorFeedback: question.firstErrorFeedback
+    ,support: question.support
   };
 }
 

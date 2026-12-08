@@ -39,6 +39,11 @@ import {
   MODALITIES,
   getLevelA
 } from './question-engine.js';
+import {
+  createRepresentation,
+  createCommutativeRepresentation,
+  offerAlternativeSupport
+} from './contextual-feedback.js';
 
 import {
   LEVELS_CATALOG,
@@ -554,6 +559,158 @@ import {
     }
   }
 
+  function renderRepresentationPanel(parent, representation, label) {
+    if (!parent || !representation) return;
+    const panel = document.createElement('div');
+    panel.className = 'feedback-representation';
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-label', label);
+    const heading = document.createElement('p');
+    heading.className = 'feedback-representation-label';
+    heading.textContent = label;
+    panel.appendChild(heading);
+    const visual = document.createElement('div');
+    visual.className = `feedback-visual feedback-visual-${representation.strategy}`;
+    visual.setAttribute('aria-label', `${label}. ${representation.label}`);
+    if (representation.strategy === 'sum') {
+      visual.textContent = representation.sum;
+    } else if (representation.strategy === 'count') {
+      visual.textContent = `Cuenta: ${representation.count.join(', ')}`;
+    } else if (representation.strategy === 'array') {
+      visual.className += ' feedback-array';
+      visual.style.gridTemplateColumns = `repeat(${representation.columns}, minmax(0, 1fr))`;
+      for (let index = 0; index < representation.answer; index += 1) {
+        const cell = document.createElement('span');
+        cell.className = 'feedback-array-cell';
+        cell.textContent = '●';
+        cell.setAttribute('aria-label', `Fila ${Math.floor(index / representation.columns) + 1}, columna ${(index % representation.columns) + 1}`);
+        visual.appendChild(cell);
+      }
+    } else {
+      visual.className += ' feedback-groups';
+      representation.groups.forEach((group) => {
+        const groupDiv = document.createElement('div');
+        groupDiv.className = 'item-group';
+        groupDiv.setAttribute('aria-label', group.ariaLabel);
+        for (let i = 0; i < group.itemCount; i += 1) {
+          const img = document.createElement('img');
+          img.src = MANZANA_ASSET;
+          img.alt = 'Manzana roja';
+          img.className = 'object-img';
+          img.width = 40;
+          img.height = 40;
+          groupDiv.appendChild(img);
+        }
+        visual.appendChild(groupDiv);
+      });
+    }
+    panel.appendChild(visual);
+    parent.appendChild(panel);
+  }
+
+  function renderContextualFeedback(question, evalResult = {}) {
+    const feedbackBox = document.getElementById('juego-feedback-box');
+    const groupsContainer = document.getElementById('juego-groups-container');
+    const otherButton = document.getElementById('btn-juego-other-form');
+    if (!feedbackBox || !question) return;
+    feedbackBox.hidden = false;
+    feedbackBox.className = `feedback-box feedback-contextual ${evalResult.isCorrect ? 'feedback-success' : 'feedback-retry'}`;
+    feedbackBox.textContent = '';
+    if (!evalResult.isCorrect && question.attemptsCount === 1 && question.firstErrorFeedback) {
+      const p = document.createElement('p');
+      p.textContent = `Cuenta otra vez. ${question.firstErrorFeedback.text}`;
+      feedbackBox.appendChild(p);
+      if (groupsContainer) {
+        groupsContainer.innerHTML = '';
+        groupsContainer.hidden = false;
+        renderRepresentationPanel(groupsContainer, question.firstErrorFeedback.correct, 'La pregunta se puede organizar así');
+        if (question.firstErrorFeedback.selected) {
+          renderRepresentationPanel(groupsContainer, question.firstErrorFeedback.selected, 'La opción elegida se puede organizar así');
+        }
+      }
+    } else if (!evalResult.isCorrect) {
+      const p = document.createElement('p');
+      p.textContent = 'Puedes intentarlo otra vez con calma.';
+      feedbackBox.appendChild(p);
+      if (groupsContainer) {
+        groupsContainer.innerHTML = '';
+        groupsContainer.hidden = true;
+      }
+    } else if (evalResult.isCorrect) {
+      feedbackBox.textContent = '¡Muy bien! Respuesta correcta.';
+    }
+    if (otherButton) {
+      otherButton.hidden = !(question.support?.consecutiveErrors >= 2 && question.support?.reinforcement);
+    }
+  }
+
+  function showAlternativeSupport() {
+    const q = currentRound?.questionRound?.questions[currentRound.questionRound.currentIndex];
+    const panel = document.getElementById('juego-support-panel');
+    if (!q || !panel) return;
+    const reinforcement = q.support?.reinforcement && !q.support.alternativeShown
+      ? q.support.reinforcement
+      : offerAlternativeSupport(q);
+    if (!reinforcement) return;
+    q.support.alternativeShown = true;
+    panel.hidden = false;
+    panel.innerHTML = '';
+    const title = document.createElement('h3');
+    title.textContent = 'Otra forma';
+    panel.appendChild(title);
+    const copy = document.createElement('p');
+    copy.textContent = 'Prueba una forma distinta. Esta práctica no cambia tus estrellas.';
+    panel.appendChild(copy);
+    const representation = reinforcement.representation;
+    if (representation) renderRepresentationPanel(panel, representation, 'Representación alternativa');
+    const commutative = createCommutativeRepresentation(q.a, q.b);
+    if (commutative) renderRepresentationPanel(panel, commutative, 'Alternativa conmutativa');
+    if (reinforcement.exercise) {
+      const exercise = document.createElement('div');
+      exercise.className = 'support-exercise';
+      const prompt = document.createElement('p');
+      prompt.textContent = reinforcement.exercise.prompt;
+      exercise.appendChild(prompt);
+      reinforcement.exercise.alternatives.forEach((option) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-option support-exercise-option';
+        button.textContent = String(option.value);
+        button.addEventListener('click', () => {
+          if (option.isCorrect) {
+            exercise.querySelectorAll('button').forEach((item) => { item.disabled = true; });
+          }
+          prompt.textContent = option.isCorrect ? '¡Muy bien! Esta práctica está resuelta.' : 'Mira la representación y prueba otra opción.';
+        });
+        exercise.appendChild(button);
+      });
+      panel.appendChild(exercise);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'support-actions';
+    const returnButton = document.createElement('button');
+    returnButton.id = 'btn-feedback-return';
+    returnButton.className = 'btn btn-primary';
+    returnButton.type = 'button';
+    returnButton.textContent = 'Volver a la pregunta';
+    returnButton.addEventListener('click', () => {
+      q.support.returnedFromReinforcement = true;
+      panel.hidden = true;
+      renderCurrentQuestion(false);
+    });
+    const homeButton = document.createElement('button');
+    homeButton.id = 'btn-feedback-home';
+    homeButton.className = 'btn btn-link';
+    homeButton.type = 'button';
+    homeButton.textContent = 'Volver a niveles';
+    homeButton.addEventListener('click', () => { q.support.returnedFromReinforcement = true; panel.hidden = true; navigateTo('inicio'); });
+    actions.append(returnButton, homeButton);
+    panel.appendChild(actions);
+    guide.notifyUserGesture();
+    guide.speakInstruction(copy.textContent, { event: 'refuerzoRonda', returnState: GUIDE_STATES.PENSANDO });
+    returnButton.focus();
+  }
+
   /**
    * Renderiza la pregunta actual en la vista de juego
    */
@@ -591,6 +748,10 @@ import {
       feedbackBox.textContent = '';
       feedbackBox.className = 'feedback-box';
     }
+    const supportPanel = document.getElementById('juego-support-panel');
+    if (supportPanel) supportPanel.hidden = true;
+    const otherButton = document.getElementById('btn-juego-other-form');
+    if (otherButton) otherButton.hidden = !(currentQ.support?.consecutiveErrors >= 2 && currentQ.support?.reinforcement);
 
     // 5. Grupos visuales
     const groupsContainer = document.getElementById('juego-groups-container');
@@ -716,12 +877,7 @@ import {
       guide.playEffect('acierto');
       guide.setState(GUIDE_STATES.CELEBRANDO);
 
-      if (feedbackBox) {
-        feedbackBox.hidden = false;
-        feedbackBox.className = 'feedback-box feedback-success';
-        feedbackBox.setAttribute('data-feedback', 'correcto');
-        feedbackBox.textContent = '¡Muy bien! Respuesta correcta.';
-      }
+      renderContextualFeedback(currentQ, evalResult);
 
       if (btnContinue) {
         btnContinue.hidden = false;
@@ -734,17 +890,17 @@ import {
 
       guide.playEffect('intento');
       guide.setState(GUIDE_STATES.PENSANDO);
-      guide.speakInstruction(GUIDE_SCRIPT.reintento, { event: 'ayudaReintentar', returnState: GUIDE_STATES.PENSANDO });
+      guide.speakInstruction(currentQ.firstErrorFeedback?.text || GUIDE_SCRIPT.reintento, { event: 'ayudaReintentar', context: { a: currentQ.a, b: currentQ.b, producto: currentQ.product }, returnState: GUIDE_STATES.PENSANDO });
 
-      if (feedbackBox) {
-        feedbackBox.hidden = false;
-        feedbackBox.className = 'feedback-box feedback-retry';
-        feedbackBox.textContent = 'Cuenta otra vez. Mira cada grupo con calma.';
-      }
+      renderContextualFeedback(currentQ, evalResult);
       // Solo un fallo de refuerzo después de la pista parcial revela la
       // explicación completa; el primer error conserva la ayuda progresiva.
       if (currentQ.hintLevel === 3) {
         renderHintInfo(revealHint(qRound, { reason: 'request' }));
+      }
+      if (currentQ.support?.consecutiveErrors >= 2) {
+        const otherButton = document.getElementById('btn-juego-other-form');
+        if (otherButton) otherButton.hidden = false;
       }
     }
   }
@@ -1203,6 +1359,8 @@ import {
     if (btnJuegoHint) {
       btnJuegoHint.addEventListener('click', handleHintClick);
     }
+
+    document.getElementById('btn-juego-other-form')?.addEventListener('click', showAlternativeSupport);
 
     // 4. Navegación desde Fin de ronda
     const btnFinNext = document.getElementById('btn-fin-next');
