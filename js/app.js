@@ -39,6 +39,11 @@ import {
   MODALITIES,
   getLevelA
 } from './question-engine.js';
+import {
+  createRepresentation,
+  createCommutativeRepresentation,
+  offerAlternativeSupport
+} from './contextual-feedback.js';
 
 import {
   LEVELS_CATALOG,
@@ -554,6 +559,109 @@ import {
     }
   }
 
+  function renderRepresentationPanel(parent, representation, label) {
+    if (!parent || !representation) return;
+    const panel = document.createElement('div');
+    panel.className = 'feedback-representation';
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-label', label);
+    const heading = document.createElement('p');
+    heading.className = 'feedback-representation-label';
+    heading.textContent = label;
+    panel.appendChild(heading);
+    const groups = document.createElement('div');
+    groups.className = 'feedback-groups';
+    groups.setAttribute('aria-label', `${label}. ${representation.label}`);
+    representation.groups.forEach((group) => {
+      const groupDiv = document.createElement('div');
+      groupDiv.className = 'item-group';
+      groupDiv.setAttribute('aria-label', group.ariaLabel);
+      for (let i = 0; i < group.itemCount; i += 1) {
+        const img = document.createElement('img');
+        img.src = MANZANA_ASSET;
+        img.alt = 'Manzana roja';
+        img.className = 'object-img';
+        img.width = 40;
+        img.height = 40;
+        groupDiv.appendChild(img);
+      }
+      groups.appendChild(groupDiv);
+    });
+    panel.appendChild(groups);
+    parent.appendChild(panel);
+  }
+
+  function renderContextualFeedback(question, evalResult = {}) {
+    const feedbackBox = document.getElementById('juego-feedback-box');
+    const groupsContainer = document.getElementById('juego-groups-container');
+    const otherButton = document.getElementById('btn-juego-other-form');
+    if (!feedbackBox || !question) return;
+    feedbackBox.hidden = false;
+    feedbackBox.className = `feedback-box feedback-contextual ${evalResult.isCorrect ? 'feedback-success' : 'feedback-retry'}`;
+    feedbackBox.textContent = '';
+    if (!evalResult.isCorrect && question.firstErrorFeedback) {
+      const p = document.createElement('p');
+      p.textContent = `Cuenta otra vez. ${question.firstErrorFeedback.text}`;
+      feedbackBox.appendChild(p);
+      if (groupsContainer) {
+        groupsContainer.innerHTML = '';
+        groupsContainer.hidden = false;
+        renderRepresentationPanel(groupsContainer, question.firstErrorFeedback.correct, 'La pregunta se puede organizar así');
+        if (question.firstErrorFeedback.selected) {
+          renderRepresentationPanel(groupsContainer, question.firstErrorFeedback.selected, 'La opción elegida se puede organizar así');
+        }
+      }
+    } else if (evalResult.isCorrect) {
+      feedbackBox.textContent = '¡Muy bien! Respuesta correcta.';
+    }
+    if (otherButton) {
+      otherButton.hidden = !(question.support?.consecutiveErrors >= 2 && question.support?.reinforcement);
+    }
+  }
+
+  function showAlternativeSupport() {
+    const q = currentRound?.questionRound?.questions[currentRound.questionRound.currentIndex];
+    const panel = document.getElementById('juego-support-panel');
+    if (!q || !panel) return;
+    const reinforcement = q.support?.reinforcement || offerAlternativeSupport(q);
+    if (!reinforcement) return;
+    panel.hidden = false;
+    panel.innerHTML = '';
+    const title = document.createElement('h3');
+    title.textContent = 'Otra forma';
+    panel.appendChild(title);
+    const copy = document.createElement('p');
+    copy.textContent = 'Prueba una forma distinta. Esta práctica no cambia tus estrellas.';
+    panel.appendChild(copy);
+    const representation = reinforcement.representation;
+    if (representation) renderRepresentationPanel(panel, representation, 'Representación alternativa');
+    const commutative = createCommutativeRepresentation(q.a, q.b);
+    if (commutative && representation?.strategy === 'groups') renderRepresentationPanel(panel, commutative, 'Alternativa conmutativa');
+    const actions = document.createElement('div');
+    actions.className = 'support-actions';
+    const returnButton = document.createElement('button');
+    returnButton.id = 'btn-feedback-return';
+    returnButton.className = 'btn btn-primary';
+    returnButton.type = 'button';
+    returnButton.textContent = 'Volver a la pregunta';
+    returnButton.addEventListener('click', () => {
+      q.support.returnedFromReinforcement = true;
+      panel.hidden = true;
+      renderCurrentQuestion(false);
+    });
+    const homeButton = document.createElement('button');
+    homeButton.id = 'btn-feedback-home';
+    homeButton.className = 'btn btn-link';
+    homeButton.type = 'button';
+    homeButton.textContent = 'Volver a niveles';
+    homeButton.addEventListener('click', () => { q.support.returnedFromReinforcement = true; panel.hidden = true; navigateTo('inicio'); });
+    actions.append(returnButton, homeButton);
+    panel.appendChild(actions);
+    guide.notifyUserGesture();
+    guide.speakInstruction(copy.textContent, { event: 'refuerzoRonda', returnState: GUIDE_STATES.PENSANDO });
+    returnButton.focus();
+  }
+
   /**
    * Renderiza la pregunta actual en la vista de juego
    */
@@ -591,6 +699,10 @@ import {
       feedbackBox.textContent = '';
       feedbackBox.className = 'feedback-box';
     }
+    const supportPanel = document.getElementById('juego-support-panel');
+    if (supportPanel) supportPanel.hidden = true;
+    const otherButton = document.getElementById('btn-juego-other-form');
+    if (otherButton) otherButton.hidden = !(currentQ.support?.consecutiveErrors >= 2 && currentQ.support?.reinforcement);
 
     // 5. Grupos visuales
     const groupsContainer = document.getElementById('juego-groups-container');
@@ -716,12 +828,7 @@ import {
       guide.playEffect('acierto');
       guide.setState(GUIDE_STATES.CELEBRANDO);
 
-      if (feedbackBox) {
-        feedbackBox.hidden = false;
-        feedbackBox.className = 'feedback-box feedback-success';
-        feedbackBox.setAttribute('data-feedback', 'correcto');
-        feedbackBox.textContent = '¡Muy bien! Respuesta correcta.';
-      }
+      renderContextualFeedback(currentQ, evalResult);
 
       if (btnContinue) {
         btnContinue.hidden = false;
@@ -734,17 +841,17 @@ import {
 
       guide.playEffect('intento');
       guide.setState(GUIDE_STATES.PENSANDO);
-      guide.speakInstruction(GUIDE_SCRIPT.reintento, { event: 'ayudaReintentar', returnState: GUIDE_STATES.PENSANDO });
+      guide.speakInstruction(currentQ.firstErrorFeedback?.text || GUIDE_SCRIPT.reintento, { event: 'ayudaReintentar', context: { a: currentQ.a, b: currentQ.b, producto: currentQ.product }, returnState: GUIDE_STATES.PENSANDO });
 
-      if (feedbackBox) {
-        feedbackBox.hidden = false;
-        feedbackBox.className = 'feedback-box feedback-retry';
-        feedbackBox.textContent = 'Cuenta otra vez. Mira cada grupo con calma.';
-      }
+      renderContextualFeedback(currentQ, evalResult);
       // Solo un fallo de refuerzo después de la pista parcial revela la
       // explicación completa; el primer error conserva la ayuda progresiva.
       if (currentQ.hintLevel === 3) {
         renderHintInfo(revealHint(qRound, { reason: 'request' }));
+      }
+      if (currentQ.support?.consecutiveErrors >= 2) {
+        const otherButton = document.getElementById('btn-juego-other-form');
+        if (otherButton) otherButton.hidden = false;
       }
     }
   }
@@ -1203,6 +1310,8 @@ import {
     if (btnJuegoHint) {
       btnJuegoHint.addEventListener('click', handleHintClick);
     }
+
+    document.getElementById('btn-juego-other-form')?.addEventListener('click', showAlternativeSupport);
 
     // 4. Navegación desde Fin de ronda
     const btnFinNext = document.getElementById('btn-fin-next');

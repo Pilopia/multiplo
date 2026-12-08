@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+import { chromeExecutablePath } from './chrome-executable.js';
+
+const root = process.cwd();
+function server() {
+  return http.createServer((request, response) => {
+    const requested = request.url === '/' ? '/index.html' : request.url.split('?')[0];
+    const file = path.join(root, requested.replace(/^\//, ''));
+    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; }
+    const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+    response.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(response);
+  });
+}
+
+test('Request #15 E2E local: primer error, Otra forma, retorno y scoring aislado', async (t) => {
+  const staticServer = server();
+  await new Promise((resolve) => staticServer.listen(0, '127.0.0.1', resolve));
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => staticServer.close(resolve)); });
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${staticServer.address().port}/`, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    localStorage.clear();
+    window.__multiploApp.startNewRound(1, { bValues: [4, 1, 2, 3], modalities: [4, 2, 3, 5], randomFn: () => 0 });
+    window.__multiploApp.navigateTo('aprende', { speak: false });
+  });
+  await page.click('#btn-aprende-continue');
+  const wrongIndex = await page.evaluate(() => window.__multiploApp.getCurrentQuestion().alternatives.findIndex((item) => !item.isCorrect));
+  await page.click(`.btn-option:nth-child(${wrongIndex + 1})`);
+  const first = await page.evaluate(() => ({
+    feedback: document.querySelector('#juego-feedback-box').textContent,
+    firstAttempt: window.__multiploApp.getCurrentQuestion().firstAttemptCorrect,
+    optionCount: document.querySelectorAll('.btn-option').length,
+    supportVisible: !document.querySelector('#juego-support-panel').hidden
+  }));
+  assert.equal(first.firstAttempt, false);
+  assert.equal(first.optionCount, 3);
+  assert.match(first.feedback, /grupos|calma/i);
+  assert.equal(first.supportVisible, false);
+
+  await page.click(`.btn-option:nth-child(${wrongIndex + 1})`);
+  await page.waitForSelector('#btn-juego-other-form:not([hidden])');
+  await page.click('#btn-juego-other-form');
+  await page.waitForSelector('#juego-support-panel:not([hidden])');
+  assert.match(await page.$eval('#juego-support-panel', (node) => node.textContent), /Otra forma|práctica/i);
+  await page.click('#btn-feedback-return');
+  const returned = await page.evaluate(() => ({
+    attempts: window.__multiploApp.getCurrentQuestion().attemptsCount,
+    firstAttempt: window.__multiploApp.getCurrentQuestion().firstAttemptCorrect,
+    panelHidden: document.querySelector('#juego-support-panel').hidden
+  }));
+  assert.equal(returned.attempts, 2);
+  assert.equal(returned.firstAttempt, false);
+  assert.equal(returned.panelHidden, true);
+  await page.close();
+});
