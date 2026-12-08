@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 const root = process.cwd();
 const html = () => fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -39,6 +40,11 @@ test('Request #20: el recurso de marca es local y no contiene solicitudes remota
   const logoPath = path.join(root, 'assets/icons/pilopia-logo-dark.svg');
   assert.ok(fs.existsSync(logoPath));
   const logo = fs.readFileSync(logoPath, 'utf8');
+  assert.equal(
+    crypto.createHash('sha256').update(logo).digest('hex'),
+    '21338f00a8354cec5bc9cdde0d171b61ca3ae6e15f522c74dc3d84584a3abe1a',
+    'el SVG local debe coincidir exactamente con el artefacto canónico incorporado',
+  );
   assert.match(logo, /<svg\b/);
   assert.match(logo, /Pilopia/);
   assert.doesNotMatch(logo, /(?:href|src)=['"]https?:\/\//i);
