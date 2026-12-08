@@ -50,6 +50,10 @@ test('el apoyo es efímero, habilita Otra forma tras dos errores y solo crea un 
   assert.equal(second, null);
   assert.notEqual(first.strategy, 'groups');
   assert.equal(first.representation.answer, 24);
+  assert.equal(first.representation.a, 6);
+  assert.equal(first.representation.b, 4);
+  assert.equal(first.representation.groups.length, 6);
+  assert.equal(first.representation.groups.every((group) => group.itemCount === 4), true);
   assert.equal(first.exercise.original, '6×4');
   assert.equal(first.exercise.a * first.exercise.b, first.exercise.product);
   assert.equal(first.exercise.alternatives.length, 3);

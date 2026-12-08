@@ -57,6 +57,23 @@ test('Request #15 E2E local: primer error, Otra forma, retorno y scoring aislado
   assert.ok(support.visualStrategies.some((name) => /sum|count|array/.test(name)), 'Otra forma usa la representación solicitada');
   assert.ok(support.visualStrategies.some((name) => /commutative/.test(name)), 'la alternativa conmutativa queda rotulada y visible');
   assert.equal(support.exerciseOptions, 3, 'el refuerzo tiene opciones resolubles propias');
+  const wrongSupportIndex = await page.evaluate(() => {
+    const exercise = window.__multiploApp.getCurrentQuestion().support.reinforcement.exercise;
+    return exercise.alternatives.findIndex((item) => !item.isCorrect);
+  });
+  await page.evaluate((index) => document.querySelectorAll('#juego-support-panel .support-exercise-option')[index].click(), wrongSupportIndex);
+  const afterWrongSupport = await page.$eval('#juego-support-panel', (node) => ({
+    prompt: node.querySelector('.support-exercise p').textContent,
+    disabled: [...node.querySelectorAll('.support-exercise-option')].map((button) => button.disabled)
+  }));
+  assert.match(afterWrongSupport.prompt, /prueba otra opción/i);
+  assert.deepEqual(afterWrongSupport.disabled, [false, false, false], 'un fallo de refuerzo permite reintentar');
+  const correctSupportIndex = await page.evaluate(() => {
+    const exercise = window.__multiploApp.getCurrentQuestion().support.reinforcement.exercise;
+    return exercise.alternatives.findIndex((item) => item.isCorrect);
+  });
+  await page.evaluate((index) => document.querySelectorAll('#juego-support-panel .support-exercise-option')[index].click(), correctSupportIndex);
+  assert.deepEqual(await page.$$eval('#juego-support-panel .support-exercise-option', (buttons) => buttons.map((button) => button.disabled)), [true, true, true], 'un acierto cierra el refuerzo');
   await page.evaluate(() => {
     window.__multiploApp.guide.audioFactory = () => ({ play: () => Promise.reject(new Error('audio bloqueado')), pause() {} });
     window.__multiploApp.guide.notifyUserGesture();

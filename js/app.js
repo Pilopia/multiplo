@@ -666,7 +666,9 @@ import {
         button.className = 'btn btn-option support-exercise-option';
         button.textContent = String(option.value);
         button.addEventListener('click', () => {
-          exercise.querySelectorAll('button').forEach((item) => { item.disabled = true; });
+          if (option.isCorrect) {
+            exercise.querySelectorAll('button').forEach((item) => { item.disabled = true; });
+          }
           prompt.textContent = option.isCorrect ? '¡Muy bien! Esta práctica está resuelta.' : 'Mira la representación y prueba otra opción.';
         });
         exercise.appendChild(button);
