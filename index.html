@@ -346,13 +346,28 @@
 
     </main>
 
-    <footer class="app-footer">
-    <p class="footer-note">Múltiplo — Juego educativo sin publicidad ni cuentas; conserva el progreso en este dispositivo.</p>
-      <p class="footer-note footer-attribution">
+    <footer class="app-footer" aria-label="Información institucional de Pilopia">
+      <div class="footer-brand">
+        <img src="assets/icons/pilopia-logo-dark.svg" alt="Pilopia" width="144" height="40">
+        <p class="footer-signature">Juegos hechos con cariño.</p>
+      </div>
+      <p class="footer-note">Múltiplo — Juego educativo sin publicidad ni cuentas; conserva el progreso en este dispositivo.</p>
+      <p class="footer-attribution">
         <span>Desarrollado por Pilopia</span>
         <span>Juegos hechos con cariño</span>
       </p>
+      <p class="footer-ownership">© <span id="copyright-year"></span> Pilopia. Todos los derechos reservados.</p>
+      <p class="footer-credit">Desarrollado por <a href="https://www.silverman.pro/">Silverio Bernal</a></p>
+      <nav class="footer-nav" aria-label="Enlaces institucionales">
+        <a href="https://pilopia.com/">Pilopia</a>
+        <a href="https://pilopia.com/apoyanos/">Colabora con Pilopia</a>
+        <a href="https://pilopia.com/privacidad/">Privacidad</a>
+        <a href="https://pilopia.com/terminos/">Términos</a>
+      </nav>
     </footer>
+    <script>
+      document.getElementById('copyright-year').textContent = String(new Date().getFullYear());
+    </script>
   <noscript><p class="footer-note">Múltiplo es un juego gratuito para practicar multiplicación con grupos iguales. <a href="https://pilopia.com/juegos/multiplo/">Conoce Múltiplo en Pilopia</a>.</p></noscript>
   </div>
 
