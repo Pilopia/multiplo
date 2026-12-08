@@ -11,12 +11,13 @@ test('Request #45: el footer contiene una atribución semántica exacta y única
 
   assert.ok(footerMatch, 'Debe existir el footer.app-footer existente');
   const footer = footerMatch[1];
-  assert.equal((footer.match(/Desarrollado por Pilopia/g) || []).length, 1);
-  assert.equal((footer.match(/Juegos hechos con cariño/g) || []).length, 1);
-  assert.doesNotMatch(footer, /Beastie Studios|[®™]/i);
-  assert.doesNotMatch(footer, /Beastie Studio/i);
-  assert.doesNotMatch(footer, /<a\b/i, 'La atribución no debe ser un enlace');
-  assert.match(footer, /class=["'][^"']*footer-attribution[^"']*["']/i);
+  const attribution = footer.match(/<p[^>]*class=["'][^"']*footer-attribution[^"']*["'][^>]*>[\s\S]*?<\/p>/i)?.[0];
+  assert.ok(attribution, 'Debe conservarse la atribución histórica');
+  assert.equal((attribution.match(/Desarrollado por Pilopia/g) || []).length, 1);
+  assert.equal((attribution.match(/<span>Juegos hechos con cariño<\/span>/g) || []).length, 1);
+  assert.doesNotMatch(attribution, /Beastie Studios|[®™]/i);
+  assert.doesNotMatch(attribution, /Beastie Studio/i);
+  assert.doesNotMatch(attribution, /<a\b/i, 'La atribución no debe ser un enlace');
   assert.equal((html.match(/<footer\b/gi) || []).length, 1, 'Debe conservarse una sola superficie footer');
 });
 

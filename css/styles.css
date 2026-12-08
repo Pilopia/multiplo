@@ -964,11 +964,44 @@ html, body {
 
 /* 11. Pie de página */
 .app-footer {
+  background: #1E1B18;
+  color: #FFF8EE;
   text-align: center;
-  padding: var(--space-md);
+  padding: var(--space-lg) var(--space-md);
   font-size: 0.9rem;
-  color: var(--color-text-dark);
-  opacity: 0.8;
+  margin-top: var(--space-md);
+}
+
+body:has(#view-aprende:not([hidden])) .app-footer,
+body:has(#view-juego:not([hidden])) .app-footer,
+body:has(#view-practica:not([hidden])) .app-footer {
+  display: none;
+}
+
+.footer-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.footer-brand img {
+  display: block;
+  width: min(144px, 45vw);
+  height: auto;
+}
+
+.footer-signature,
+.footer-ownership,
+.footer-credit {
+  margin: var(--space-xs) 0 0;
+  color: #FFF8EE;
+}
+
+.footer-signature {
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
 .footer-note {
@@ -983,6 +1016,42 @@ html, body {
   margin-top: var(--space-xs);
   font-size: 0.8rem;
   overflow-wrap: anywhere;
+}
+
+.footer-ownership,
+.footer-credit {
+  font-size: 0.8rem;
+  opacity: 0.9;
+}
+
+.footer-credit a,
+.footer-nav a {
+  color: #FFF8EE;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.footer-nav {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-sm) var(--space-md);
+  flex-wrap: wrap;
+  margin-top: var(--space-sm);
+  overflow-wrap: anywhere;
+}
+
+.footer-nav a:focus-visible,
+.footer-credit a:focus-visible {
+  outline: 3px solid #FFD166;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-footer * {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 /* 12. Reglas Responsive (Celular, Tablet, Computador) */
