@@ -105,12 +105,11 @@ export function offerAlternativeSupport(question) {
     return question.support.reinforcement;
   }
   const exercise = createReinforcementExercise(question.a, question.b);
-  if (!exercise) return null;
   question.support.reinforcement = {
     strategy,
     representation: createRepresentation(question.a, question.b, strategy),
     exercise,
-    exerciseId: `${exercise.a}x${exercise.b}:${strategy}`
+    exerciseId: exercise ? `${exercise.a}x${exercise.b}:${strategy}` : null
   };
   return question.support.reinforcement;
 }

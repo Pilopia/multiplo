@@ -73,6 +73,21 @@ test('las estrategias de suma, conteo y arreglo exponen su forma propia', () => 
   assert.equal(squareExercise.a * squareExercise.b, 36);
 });
 
+test('ofrece otra forma aunque no exista un par de refuerzo catalogable', () => {
+  for (const factor of [1, 5, 7, 8, 9, 10]) {
+    const question = { a: factor, b: factor, support: createSupportState() };
+    recordSupportAnswer(question, false);
+    recordSupportAnswer(question, false);
+
+    const support = offerAlternativeSupport(question);
+
+    assert.ok(support, `${factor}×${factor} debe ofrecer apoyo visual`);
+    assert.ok(support.representation, `${factor}×${factor} debe conservar una representación`);
+    assert.equal(support.representation.answer, factor * factor);
+    assert.equal(support.exercise, null, `${factor}×${factor} no debe inventar un ejercicio equivalente`);
+  }
+});
+
 test('el refuerzo no altera la evidencia, estrellas ni la cantidad de preguntas', () => {
   const round = createQuestionRound(1, { bValues: [4, 1, 2, 3], modalities: [MODALITIES.PREGUNTA_4, 2, 3, 5] });
   const question = round.questions[0];

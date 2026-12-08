@@ -114,3 +114,39 @@ test('Request #15 E2E local: primer error, Otra forma, retorno y scoring aislado
   assert.equal(returned.panelHidden, true);
   await page.close();
 });
+
+test('Request #15 E2E local: Otra forma permanece visible sin ejercicio equivalente', async (t) => {
+  const staticServer = server();
+  await new Promise((resolve) => staticServer.listen(0, '127.0.0.1', resolve));
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => staticServer.close(resolve)); });
+  const page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${staticServer.address().port}/`, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    localStorage.clear();
+    window.__multiploApp.startNewRound(1, { bValues: [1, 2, 3, 4], modalities: [4, 2, 3, 5], randomFn: () => 0 });
+    window.__multiploApp.navigateTo('aprende', { speak: false });
+  });
+  await page.click('#btn-aprende-continue');
+  const wrongIndex = await page.evaluate(() => window.__multiploApp.getCurrentQuestion().alternatives.findIndex((item) => !item.isCorrect));
+  await page.click(`.btn-option:nth-child(${wrongIndex + 1})`);
+  await page.click(`.btn-option:nth-child(${wrongIndex + 1})`);
+  await page.waitForSelector('#btn-juego-other-form:not([hidden])');
+  await page.click('#btn-juego-other-form');
+
+  const support = await page.$eval('#juego-support-panel', (node) => ({
+    hidden: node.hidden,
+    title: node.querySelector('h3')?.textContent,
+    visualCount: node.querySelectorAll('[class*="feedback-visual-"]').length,
+    exerciseOptions: node.querySelectorAll('.support-exercise-option').length
+  }));
+  const question = await page.evaluate(() => {
+    const current = window.__multiploApp.getCurrentQuestion();
+    return { a: current.a, b: current.b, exercise: current.support.reinforcement.exercise };
+  });
+  assert.deepEqual({ a: question.a, b: question.b }, { a: 1, b: 1 });
+  assert.equal(support.hidden, false);
+  assert.equal(support.title, 'Otra forma');
+  assert.ok(support.visualCount > 0, 'el panel conserva la representación alternativa');
+  assert.equal(support.exerciseOptions, 0, 'omite el refuerzo cuando no existe un par equivalente');
+});
