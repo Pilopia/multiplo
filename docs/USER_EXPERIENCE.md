@@ -123,3 +123,8 @@ Inicio primer acceso; tabla bloqueada; tabla disponible; aprende; pregunta visua
 Gestos obligatorios, avatar personalizable, mundos adicionales, tienda, anuncios, chat, competición abierta, panel del adulto y tratamiento infantil real sin autorización. Identidad opcional y Mundo 1 están aprobados por sus issues.
 
 **Vínculos:** [LEARNING_MODEL.md](LEARNING_MODEL.md), [QUALITY_AND_VALIDATION.md](QUALITY_AND_VALIDATION.md), issues #1, #2, #3, #4 y #6.
+## Issue #17 — reanudar una sesión local
+
+Una ronda iniciada conserva su plan y punto actual en el único checkpoint del namespace activo. Una recarga, cierre inesperado o pestaña oculta mantiene la ronda recuperable y no la presenta como abandono; al volver, el niño puede continuar o salir explícitamente. Salir invalida primero el checkpoint y registra el abandono una sola vez. Si el almacenamiento está bloqueado o corrupto, se muestra un aviso comprensible y el juego continúa en memoria o permite iniciar una ronda nueva.
+
+Las fases visibles son calentamiento, práctica, refuerzo opcional y cierre. El refuerzo usa la oferta contextual existente después de dos errores, no añade una quinta pregunta ni estrellas. La orientación de 5–10 minutos es informativa, nunca un temporizador.

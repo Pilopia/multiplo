@@ -135,7 +135,27 @@ export function migrateHistoryToEvents(history, { namespace = 'guest', uuid = ne
   if (!record(history)) return []; const events = []; for (const session of Array.isArray(history.sessions) ? history.sessions : []) for (const round of session.rounds || []) for (const question of round.questions || []) { if (!question || !question.occurredAtUtc) continue; events.push(validateEvent({ idempotencyKey: `${namespace}:${round.id}:${question.index}`, eventType: 'attempt', evidenceVersion: 'learning-history-v1', payload: { activity: `table-${question.a}`, competency: `factor-${question.b}`, first_attempt: question.firstAttemptCorrect, attempts: question.attemptsCount, hint: question.hintShown, educationalActivityAt: question.occurredAtUtc, educationalActivityConfidence: 'certain' } })); } return events;
 }
 
-export function createCheckpointStore({ storage = globalThis.localStorage, namespace, productId = PROGRESS_PRODUCT_ID } = {}) { const expectedProfile = namespace === 'guest' ? null : validateProfileId(namespace); const key = `multiplo_checkpoint_v1_${namespaceKey(namespace)}_${productId}`; return { key, read: () => storageGet(storage, key, null), write: (checkpoint) => { if (!record(checkpoint)) throw jsonError('Checkpoint inválido.'); validateProfileId(checkpoint.profileId); if (expectedProfile !== checkpoint.profileId || checkpoint.productId !== productId || typeof checkpoint.sessionId !== 'string' || !checkpoint.sessionId) throw jsonError('Checkpoint fuera de contexto.'); validateJsonSize(checkpoint.state, MAX_JSON_BYTES, 'checkpoint'); return storageSet(storage, key, checkpoint); }, clear: () => { try { storage?.removeItem(key); } catch (_) {} } }; }
+export function createCheckpointStore({ storage = globalThis.localStorage, namespace, productId = PROGRESS_PRODUCT_ID } = {}) {
+  if (namespace !== 'guest') validateProfileId(namespace);
+  const expectedProfile = namespace === 'guest' ? null : namespace;
+  const key = `multiplo_checkpoint_v1_${namespaceKey(namespace)}_${productId}`;
+  const readStatus = () => {
+    try {
+      const raw = storage?.getItem?.(key);
+      if (!raw) return { value: null, error: null };
+      return { value: JSON.parse(raw), error: null };
+    } catch (cause) { return { value: null, error: cause }; }
+  };
+  const read = () => readStatus().value;
+  const write = (checkpoint) => {
+    if (!record(checkpoint)) throw jsonError('Checkpoint inválido.');
+    if (checkpoint.profileId !== expectedProfile || checkpoint.productId !== productId || typeof checkpoint.sessionId !== 'string' || !checkpoint.sessionId) throw jsonError('Checkpoint fuera de contexto.');
+    validateJsonSize(checkpoint.state, MAX_JSON_BYTES, 'checkpoint.state');
+    if (checkpoint.plan !== undefined && !record(checkpoint.plan)) throw jsonError('checkpoint.plan inválido.');
+    return storageSet(storage, key, checkpoint);
+  };
+  return { key, read, readStatus, write, clear: () => { try { storage?.removeItem(key); } catch (_) {} } };
+}
 
 export function createProgressController({ api, context, storage = globalThis.localStorage, enabled = false, productId = PROGRESS_PRODUCT_ID } = {}) {
   let suspended = false; let conflict = null;

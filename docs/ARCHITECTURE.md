@@ -149,3 +149,8 @@ No se necesita despliegue de producción para redactar y revisar los documentos 
 ## V3-03 — publicación y métricas opcionales
 
 El artefacto Pages se compone con allowlist en `dist/pages`; no se publica la raíz del repo. Los filtros de Pages contemplan solo archivos del frontend y assets. La outbox del navegador usa una IndexedDB propia, separada del historial/progreso; la transmisión autorizada está activa desde 2026-11-22 y no bloquea el juego. El Worker de #43/D1 tiene pipeline PR local aislado; deploy y migración productivos son workflows manuales separados con Environment protegido. La operación, interruptores y evidencia están en [metrics/OPERATIONS.md](../metrics/OPERATIONS.md). No hay endpoint público de lectura ni scheduler/report automático.
+## Checkpoint local de sesiones (#17)
+
+`js/session-recovery.js` implementa el orquestador versionado de las fases `warming`, `practice`, `reinforcement` y `closing`. Reutiliza `createCheckpointStore` y la clave única `multiplo_checkpoint_v1_<namespace>_<productId>`; el valor conserva `sessionId`, `profileId`, `plan` inmutable y `state` acotado a 16384 bytes. El plan de recuperación no se lee desde `multiplo_activity_plan_v1`, que permanece solo como compatibilidad del generador #16.
+
+La carga valida contexto, versión, fase y tamaño antes de rehidratar. JSON inválido, `SecurityError` o cuota fallida degradan a memoria con aviso visible. El reloj inyectable mide únicamente tramos visibles y el cierre/salida usan identificadores estables. No hay endpoint, backend, servicio externo ni cambio de Pages.

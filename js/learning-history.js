@@ -431,6 +431,7 @@ export function createLearningHistoryStore(options = {}) {
   const nowUtc = options.nowUtc || (() => new Date());
   const monotonicNow = options.monotonicNow || (() => globalThis.performance?.now?.() ?? Date.now());
   const isVisible = options.isVisible || (() => globalThis.document?.visibilityState !== 'hidden');
+  const recoverableSession = options.recoverableSession || (() => false);
   const state = readLearningHistory(storage);
   let activeSession = state.sessions.find((session) => session.status === 'active') || null;
   let activeRound = activeSession?.rounds.find((round) => round.status === 'active') || null;
@@ -475,7 +476,7 @@ export function createLearningHistoryStore(options = {}) {
   }
 
   // Una sesión activa persistida al cargar una nueva página solo puede ser una interrupción.
-  recoverInterruptedSession();
+  if (!recoverableSession({ session: activeSession, round: activeRound })) recoverInterruptedSession();
 
   function startRound(table) {
     flushSegment();
