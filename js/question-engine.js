@@ -591,7 +591,7 @@ export function evaluateAnswer(round, selectedOption) {
       ? selectedOption.product
       : Number(selectedOption.value));
   }
-  if (!isCorrect && question.support.consecutiveErrors >= 2) offerAlternativeSupport(question);
+  if (!isCorrect && question.support.consecutiveErrors >= 2 && !question.support.reinforcement) offerAlternativeSupport(question);
 
   if (isCorrect) {
     question.isResolved = true;

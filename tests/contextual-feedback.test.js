@@ -38,17 +38,22 @@ test('el primer error compara representaciones sin atribuir una causa ni escribi
   assert.equal(invalid.selectedRepresentable, false);
 });
 
-test('el apoyo es efímero, habilita Otra forma tras dos errores y solo crea un refuerzo', () => {
+test('el apoyo rota la estrategia tras dos errores y reutiliza un único refuerzo', () => {
   const question = { a: 6, b: 4, support: createSupportState() };
   recordSupportAnswer(question, false);
   assert.equal(question.support.consecutiveErrors, 1);
   assert.equal(offerAlternativeSupport(question), null);
   recordSupportAnswer(question, false);
   const first = offerAlternativeSupport(question);
+  const firstStrategy = first.strategy;
   const second = offerAlternativeSupport(question);
   assert.ok(first);
-  assert.equal(second, null);
-  assert.notEqual(first.strategy, 'groups');
+  assert.ok(second);
+  assert.equal(second.exerciseId, first.exerciseId);
+  assert.equal(second.exercise, first.exercise);
+  assert.notEqual(firstStrategy, 'groups');
+  assert.equal(firstStrategy, 'sum');
+  assert.equal(second.strategy, 'count');
   assert.equal(first.representation.answer, 24);
   assert.equal(first.representation.a, 6);
   assert.equal(first.representation.b, 4);

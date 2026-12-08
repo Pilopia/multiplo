@@ -45,6 +45,13 @@ test('Request #15 E2E local: primer error, Otra forma, retorno y scoring aislado
   assert.equal(first.supportVisible, false);
 
   await page.click(`.btn-option:nth-child(${wrongIndex + 1})`);
+  const laterError = await page.$eval('#juego-feedback-box', (node) => ({
+    text: node.textContent,
+    groupsHidden: document.querySelector('#juego-groups-container').hidden
+  }));
+  assert.match(laterError.text, /intentarlo otra vez con calma/i);
+  assert.doesNotMatch(laterError.text, /La opción elegida se puede organizar así/i);
+  assert.equal(laterError.groupsHidden, true, 'el segundo error no reutiliza la comparación anterior');
   await page.waitForSelector('#btn-juego-other-form:not([hidden])');
   await page.click('#btn-juego-other-form');
   await page.waitForSelector('#juego-support-panel:not([hidden])');
@@ -57,6 +64,19 @@ test('Request #15 E2E local: primer error, Otra forma, retorno y scoring aislado
   assert.ok(support.visualStrategies.some((name) => /sum|count|array/.test(name)), 'Otra forma usa la representación solicitada');
   assert.ok(support.visualStrategies.some((name) => /commutative/.test(name)), 'la alternativa conmutativa queda rotulada y visible');
   assert.equal(support.exerciseOptions, 3, 'el refuerzo tiene opciones resolubles propias');
+  const firstSupport = await page.evaluate(() => ({
+    strategy: window.__multiploApp.getCurrentQuestion().support.reinforcement.strategy,
+    exerciseId: window.__multiploApp.getCurrentQuestion().support.reinforcement.exerciseId
+  }));
+  await page.click('#btn-juego-other-form');
+  const secondSupport = await page.evaluate(() => ({
+    strategy: window.__multiploApp.getCurrentQuestion().support.reinforcement.strategy,
+    exerciseId: window.__multiploApp.getCurrentQuestion().support.reinforcement.exerciseId,
+    visualStrategies: [...document.querySelectorAll('#juego-support-panel [class*="feedback-visual-"]')].map((item) => item.className)
+  }));
+  assert.notEqual(secondSupport.strategy, firstSupport.strategy, 'Otra forma cambia la estrategia');
+  assert.equal(secondSupport.exerciseId, firstSupport.exerciseId, 'el ejercicio de refuerzo se reutiliza');
+  assert.ok(secondSupport.visualStrategies.some((name) => /count|array/.test(name)), 'la segunda explicación usa otra representación');
   const wrongSupportIndex = await page.evaluate(() => {
     const exercise = window.__multiploApp.getCurrentQuestion().support.reinforcement.exercise;
     return exercise.alternatives.findIndex((item) => !item.isCorrect);

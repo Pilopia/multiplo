@@ -14,6 +14,7 @@ export function createSupportState() {
     hintsUsed: 0,
     strategy: null,
     reinforcement: null,
+    alternativeShown: false,
     returnedFromReinforcement: false,
     feedbackShown: false
   };
@@ -95,9 +96,14 @@ export function getNextStrategy(current) {
 
 export function offerAlternativeSupport(question) {
   if (!question.support) question.support = createSupportState();
-  if (question.support.consecutiveErrors < 2 || question.support.reinforcement) return null;
+  if (question.support.consecutiveErrors < 2) return null;
   const strategy = getNextStrategy(question.support.strategy || 'groups');
   question.support.strategy = strategy;
+  if (question.support.reinforcement) {
+    question.support.reinforcement.strategy = strategy;
+    question.support.reinforcement.representation = createRepresentation(question.a, question.b, strategy);
+    return question.support.reinforcement;
+  }
   const exercise = createReinforcementExercise(question.a, question.b);
   if (!exercise) return null;
   question.support.reinforcement = {

@@ -616,7 +616,7 @@ import {
     feedbackBox.hidden = false;
     feedbackBox.className = `feedback-box feedback-contextual ${evalResult.isCorrect ? 'feedback-success' : 'feedback-retry'}`;
     feedbackBox.textContent = '';
-    if (!evalResult.isCorrect && question.firstErrorFeedback) {
+    if (!evalResult.isCorrect && question.attemptsCount === 1 && question.firstErrorFeedback) {
       const p = document.createElement('p');
       p.textContent = `Cuenta otra vez. ${question.firstErrorFeedback.text}`;
       feedbackBox.appendChild(p);
@@ -627,6 +627,14 @@ import {
         if (question.firstErrorFeedback.selected) {
           renderRepresentationPanel(groupsContainer, question.firstErrorFeedback.selected, 'La opción elegida se puede organizar así');
         }
+      }
+    } else if (!evalResult.isCorrect) {
+      const p = document.createElement('p');
+      p.textContent = 'Puedes intentarlo otra vez con calma.';
+      feedbackBox.appendChild(p);
+      if (groupsContainer) {
+        groupsContainer.innerHTML = '';
+        groupsContainer.hidden = true;
       }
     } else if (evalResult.isCorrect) {
       feedbackBox.textContent = '¡Muy bien! Respuesta correcta.';
@@ -640,8 +648,11 @@ import {
     const q = currentRound?.questionRound?.questions[currentRound.questionRound.currentIndex];
     const panel = document.getElementById('juego-support-panel');
     if (!q || !panel) return;
-    const reinforcement = q.support?.reinforcement || offerAlternativeSupport(q);
+    const reinforcement = q.support?.reinforcement && !q.support.alternativeShown
+      ? q.support.reinforcement
+      : offerAlternativeSupport(q);
     if (!reinforcement) return;
+    q.support.alternativeShown = true;
     panel.hidden = false;
     panel.innerHTML = '';
     const title = document.createElement('h3');
