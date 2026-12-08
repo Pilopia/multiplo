@@ -70,6 +70,7 @@ import { createAuthSession } from './auth-session.js';
 import { identityErrorMessage, recoveryErrorMessage } from './auth-feedback.js';
 import { navigateToAuthorization } from './auth-navigation.js';
 import { createProgressApi, createProgressController } from './progress-sync.js';
+import { createSessionOrchestrator, SESSION_PHASES } from './session-recovery.js';
 import {
   OPTIONAL_TYPES,
   generateOptionalActivity,
@@ -88,9 +89,15 @@ import {
   // Estado persistido y en memoria de la progresión de niveles
   const authContext = createContextController();
   const contextStorage = createContextStorage(globalThis.localStorage, authContext);
+  let sessionRecovery = createSessionOrchestrator({
+    storage: globalThis.localStorage,
+    namespace: 'guest',
+    onWarning: (message) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = message; } }
+  });
+  sessionRecovery.recover();
   let progressionLoadResult = loadProgressionState(contextStorage);
   let progressionState = progressionLoadResult.state;
-  let learningHistory = createLearningHistoryStore({ storage: contextStorage });
+  let learningHistory = createLearningHistoryStore({ storage: contextStorage, recoverableSession: () => sessionRecovery.current !== null });
   const METRICS_TRANSMISSION_ENABLED = window.__MULTIPLO_METRICS_ENABLED__ === true;
   const metricsSession = createMetricsSession({
     fetchImpl: globalThis.fetch?.bind(globalThis),
@@ -116,7 +123,9 @@ import {
   function reloadContextStorage() {
     progressionLoadResult = loadProgressionState(contextStorage);
     progressionState = progressionLoadResult.state;
-    learningHistory = createLearningHistoryStore({ storage: contextStorage });
+    sessionRecovery = createSessionOrchestrator({ storage: globalThis.localStorage, namespace: authContext.get().profileId || 'guest' });
+    sessionRecovery.recover();
+    learningHistory = createLearningHistoryStore({ storage: contextStorage, recoverableSession: () => sessionRecovery.current !== null });
     updateLevelsView();
   }
   const authSession = createAuthSession({ api: authApi, context: authContext, onChange: (change) => {
@@ -184,6 +193,15 @@ import {
     roundOptions.persistPlan = true;
 
     const qRound = createQuestionRound(validatedLevel, roundOptions);
+
+    if (qRound.plan) {
+      sessionRecovery.start({
+        sessionId: `session-${qRound.plan.seed}`,
+        seed: qRound.plan.seed,
+        table: qRound.plan.config.table,
+        activities: qRound.plan.activities
+      });
+    }
 
     currentRound = {
       level: validatedLevel,
@@ -319,6 +337,7 @@ import {
     guide.cancelSpeech();
 
     if (viewId === 'inicio' && currentView !== 'inicio') {
+      sessionRecovery.explicitExit();
       const metricsEventId = learningHistory.getActiveRoundMetricsEventId();
       if (learningHistory.endSession('completed')) captureMetrics(metricsEventId);
     }
@@ -367,6 +386,7 @@ import {
     }
     if (viewId === 'fin') {
       guide.setState(GUIDE_STATES.CELEBRANDO);
+      if (sessionRecovery.current) sessionRecovery.complete();
       let finSpoken = GUIDE_SCRIPT.cierre;
       if (currentRound && currentRound.questionRound && currentRound.questionRound.summary) {
         const progressionResult = closeRoundProgression(
@@ -402,6 +422,7 @@ import {
 
       currentRound.demonstrationShown = true;
       currentRound.demoShown = true;
+      if (sessionRecovery.current) sessionRecovery.transition('warming', { activityIndex: 0 });
       guide.setState(GUIDE_STATES.NORMAL);
 
       if (options.speak && currentRound.aprendeModel) {
@@ -412,6 +433,7 @@ import {
         startNewRound(1);
       }
       guide.setState(GUIDE_STATES.NORMAL);
+      if (sessionRecovery.current) sessionRecovery.transition('practice', { activityIndex: currentRound.questionRound.currentIndex });
       renderCurrentQuestion(Boolean(options.speak));
     } else {
       guide.setState(GUIDE_STATES.NORMAL);
@@ -659,6 +681,11 @@ import {
       : offerAlternativeSupport(q);
     if (!reinforcement) return;
     q.support.alternativeShown = true;
+    if (sessionRecovery.current) sessionRecovery.transition('reinforcement', {
+      activityIndex: currentRound.questionRound.currentIndex,
+      consecutiveErrors: q.support.consecutiveErrors,
+      attempts: [{ index: q.index, count: q.attemptsCount }]
+    });
     panel.hidden = false;
     panel.innerHTML = '';
     const title = document.createElement('h3');
@@ -702,6 +729,7 @@ import {
     returnButton.addEventListener('click', () => {
       q.support.returnedFromReinforcement = true;
       panel.hidden = true;
+      if (sessionRecovery.current) sessionRecovery.transition('practice', { activityIndex: currentRound.questionRound.currentIndex });
       renderCurrentQuestion(false);
     });
     const homeButton = document.createElement('button');
@@ -1211,11 +1239,12 @@ import {
    */
   function initApp() {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') learningHistory.pause();
-      else learningHistory.resume();
+      const visible = document.visibilityState !== 'hidden';
+      if (!visible) { learningHistory.pause(); sessionRecovery.handleVisibility(false); }
+      else { learningHistory.resume(); sessionRecovery.handleVisibility(true); }
     });
-    window.addEventListener('pagehide', () => learningHistory.pause());
-    window.addEventListener('pageshow', () => learningHistory.resume());
+    window.addEventListener('pagehide', () => { learningHistory.pause(); sessionRecovery.persist(); });
+    window.addEventListener('pageshow', () => { learningHistory.resume(); sessionRecovery.handleVisibility(true); });
 
     // Sincronizar estado inicial del botón de sonido según preferencia persistida
     guide.setSoundEnabled(progressionState.soundEnabled);
@@ -1580,6 +1609,7 @@ import {
       getProgressionState: () => ({ ...progressionState }),
       getLearningHistory: () => learningHistory.getState(),
       getLearningMetrics: (range) => calculateLearningMetrics(learningHistory.getState(), range),
+      getSessionRecovery: () => sessionRecovery.current,
       setHighestUnlockedLevel: (lvl) => {
         progressionState.highestUnlockedLevel = normalizeHighestUnlockedLevel(lvl);
         saveProgressionState(progressionState, contextStorage);

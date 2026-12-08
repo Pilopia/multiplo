@@ -113,3 +113,6 @@ Los SVG y WAV son insumos aprobados para implementar. El rol de elaboración doc
 
 ## Documentos de soporte
 [PRODUCT_VISION.md](PRODUCT_VISION.md) · [LEARNING_MODEL.md](LEARNING_MODEL.md) · [USER_EXPERIENCE.md](USER_EXPERIENCE.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [ROADMAP.md](ROADMAP.md).
+### D-PIL-08 — continuidad local de sesiones (#17)
+
+El checkpoint de una sesión es local, único y namespaced por invitado o perfil autorizado. `profileId: null` solo es válido para `guest`; el plan completo queda fuera de `state`, y la recuperación valida antes de clasificar interrupciones. La salida explícita es terminal y el refuerzo contextual no es evaluable. Esta decisión no habilita sincronización, API pública, tratamiento real de datos infantiles ni despliegue.

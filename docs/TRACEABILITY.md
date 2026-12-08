@@ -276,3 +276,13 @@ La preparación de pipelines y tooling no equivale a despliegue productivo, auto
 | Ronda, progresión, fallback y responsive | consumidores existentes de `js/app.js` y `js/progression.js` | `npm test`, `npm run test:e2e` |
 
 La evidencia de build y assets Fola queda condicionada a la caché/ZIP autorizado; QA local no descarga recursos públicos.
+## Issue #17 — sesiones recuperables
+
+| Requisito | Implementación | Prueba Apply local |
+|---|---|---|
+| Plan versionado, fases, checkpoint namespaced y `state` acotado | `js/session-recovery.js`, `js/progress-sync.js` | `tests/session-recovery.test.js` |
+| Recuperación antes de interrupción, salida terminal e idempotencia | `js/session-recovery.js`, `js/learning-history.js`, `js/app.js` | `tests/session-recovery.test.js`, `tests/session-recovery-e2e.test.js` |
+| Reloj monotónico y degradación de storage/audio sin bloqueo | `js/session-recovery.js`, `js/app.js` | `tests/session-recovery.test.js`, regresiones `npm test` |
+| Responsive, namespaces aislados y ausencia de tráfico público | `js/app.js` | `tests/session-recovery-e2e.test.js` |
+
+La evidencia es específica del worktree candidato y es Apply técnico; no certifica Verify, revisión independiente, PR, publicación ni despliegue.

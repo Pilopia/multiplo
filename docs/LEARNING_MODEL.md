@@ -112,3 +112,6 @@ Observar la capacidad de relacionar grupos visibles con el producto, el uso de l
 Los límites v1.0 de tablas 2–5, factores 1–5 y umbral único 3/4 quedan conservados sólo como historia supersedida por Request #21.
 
 **Referencia:** [MVP.md](MVP.md) y los issues [#3](https://github.com/silverberdi/multiplo/issues/3), [#4](https://github.com/silverberdi/multiplo/issues/4), [#5](https://github.com/silverberdi/multiplo/issues/5).
+## Continuidad sin alterar la evaluación (#17)
+
+La recuperación conserva actividad, semilla, intentos, primer intento, pistas, audio, repaso y tiempo activo de la misma ronda. Solo las cuatro preguntas evaluables mantienen efecto sobre estrellas, dominio y desbloqueos; calentamiento, práctica adicional y refuerzo contextual quedan fuera del historial de preguntas clásicas. Una ronda recuperada no suma `roundsInterrupted`; una salida explícita invalida el checkpoint y cuenta un único abandono.

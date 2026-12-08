@@ -1,0 +1,36 @@
+# Tasks
+
+## 1. Contrato de estado y almacenamiento
+
+- [x] 1.1 Definir el modelo versionado de sesión, las cuatro fases, la transición confirmada y la validación del sobre operativo; guardar el plan inmutable en `checkpoint.plan`, fuera de `state`, y mantener `state` bajo 16384 bytes. Verificar con pruebas unitarias de plan inmutable, índice, actividad, intentos, primer intento, pistas, audio y semilla (escenarios de plan y checkpoint; Issue #17, dependencia #16).
+- [x] 1.2 Reutilizar `createCheckpointStore` y su único registro `multiplo_checkpoint_v1_<namespace>_<productId>`; conservar `sessionId` dentro del valor y aceptar `profileId: null` solo para `guest`, rechazando contextos cruzados. Añadir prueba unitaria de escritura/lectura de checkpoint invitado y verificar descubrimiento tras recarga, aislamiento entre invitado/perfiles y ausencia de un segundo almacén o clave por sesión. Verificar que `multiplo_progression_v1`/`multiplo_learning_history_v1` permanecen intactos.
+- [x] 1.3 Implementar lectura/escritura defensiva y fallback en memoria para JSON corrupto, versión incompatible, `SecurityError` y cuota excedida; verificar aviso visible, historial válido conservado, nueva sesión disponible y ausencia de finalización inventada.
+- [x] 1.4 Guardar el plan completo en `checkpoint.plan`, separado de `state`, dentro del checkpoint namespaced y dejar de usar `multiplo_activity_plan_v1` como fuente de recuperación; verificar persistencia y lectura de un checkpoint de tabla 10, cuyo `state` permanezca bajo 16384 bytes, y que cambiar de invitado a un perfil o entre perfiles no descubre el plan ni la sesión de otro namespace ni duplica almacenes.
+
+## 2. Orquestación y transiciones
+
+- [x] 2.1 Integrar `warming`, `practice`, `reinforcement` y `closing` con el motor de juego existente, conservando orientación no temporizada de 5–10 minutos y opciones explícitas continuar/salir; verificar cada fase con pruebas de estado y accesibilidad.
+- [x] 2.2 Persistir el checkpoint existente antes de cada avance y, al iniciar, leerlo antes de cualquier `recoverInterruptedSession()` que pudiera finalizar estado; recuperar la misma sesión, ronda, plan, actividad, semilla, ayudas, repaso y datos actuales tras recarga. Verificar en cada fase que no se regenera, no se crea otra sesión, no se registra interrupción ni se abandona la ronda.
+- [x] 2.3 Distinguir recarga/cierre inesperado de salida explícita: con checkpoint válido mantener sesión/ronda activas; sin checkpoint conservar solo la clasificación canónica de interrupción; antes de registrar el abandono, limpiar o marcar terminal el checkpoint del namespace actual. Verificar con E2E que salir y recargar no rehidrata la ronda ni duplica el abandono.
+- [x] 2.4 Integrar la oferta de refuerzo con `contextual-feedback-strategy`: reutilizar su único disparador de dos errores consecutivos y su acción «Otra forma», sin una ruta paralela; verificar que calentamiento, práctica adicional y refuerzo no llaman al registro de preguntas clásicas, no conceden estrellas ni alteran dominio/desbloqueos.
+
+## 3. Evaluación, historial y tiempo
+
+- [x] 3.1 Hacer idempotente el cierre posterior a la cuarta pregunta mediante identificadores estables y marcadores de cierre; verificar con tests de doble callback y recarga entre cierre/render que ronda, estrellas, métricas y evidencia se registran una sola vez.
+- [x] 3.2 Modificar la integración de `learning-history-local-metrics` para rehidratar la ronda activa desde el checkpoint antes de marcarla interrumpida, conservando primer intento, repaso, tabla 1 (>=3/4), tablas 2–10 (dos de últimas tres), siete factores, estrellas 0–4, desbloqueos no regresivos ni frontera de tabla 10; verificar que la recuperación y el cierre repetido no duplican sesión, ronda, preguntas, métricas ni evidencia mediante regresiones de `question-engine`, historial y progresión.
+- [x] 3.3 Añadir reloj monotónico inyectable por tramo y manejar visibilidad/cierre/reanudación; verificar que el tiempo oculto no suma y que los cambios del reloj de pared no calculan duración.
+- [x] 3.4 Conservar generación determinista para sesiones nuevas y variantes, guardar el plan serializado en el checkpoint namespaced y leerlo al recuperar; verificar con semillas fijas que una nueva sesión puede variar, que la recuperación no usa el plan global ni regenera y que no muta ni mezcla el historial anterior.
+
+## 4. UI, accesibilidad y degradación
+
+- [x] 4.1 Integrar controles, avisos y estados de recuperación en HTML/CSS/JavaScript existentes, con foco, teclado, toque/clic, texto visible y opciones continuar/salir; verificar en Chromium local los cuatro viewports declarados sin desbordamiento.
+- [x] 4.2 Conservar Fola, efectos y fallback textual sin añadir audio o servicios; verificar con audio ausente/silenciado y almacenamiento bloqueado que la sesión continúa y los controles siguen operativos.
+- [x] 4.3 Verificar cambio de perfil y modo invitado con mocks locales, incluyendo descubrimiento del único checkpoint y del plan solo en el namespace activo, ausencia de recuperación desde `multiplo_activity_plan_v1`, ausencia de solicitudes públicas y ningún cruce de historiales, sesiones o planes; inspeccionar que no se almacenan secretos.
+
+## 5. Pruebas automatizadas y documentación
+
+- [x] 5.1 Añadir pruebas unitarias sintéticas para esquema, `profileId: null` en `guest`, persistencia del plan de tabla 10 fuera de `state`, transición checkpoint→rehidratación antes de `recoverInterruptedSession()`, ausencia de `roundsInterrupted` con checkpoint válido, corrupción, memoria, abandono explícito, refuerzo contextual único, idempotencia, visibilidad, descubrimiento tras recarga y aislamiento de plan/checkpoint entre namespaces; verificar con `npm test` y registrar códigos y resultados reales.
+- [x] 5.2 Añadir pruebas E2E con navegador local para recarga en warming/practice/reinforcement/closing, error, pista, cierre repetido, cambio de perfil, pestaña oculta, corrupción, offline, recarga posterior a la cuarta respuesta y salida explícita seguida de recarga sin rehidratación ni abandono duplicado; integrar el archivo en `npm run test:e2e` y conservar las regresiones existentes.
+- [x] 5.3 Ejecutar la preparación y QA local exigidos según los scripts existentes: `npm ci` si hay lockfile, `npm run prepare:fola`, `npm run build:pages`, `npm test` y `npm run test:e2e`; verificar SHA/manifiesto Fola, navegador local y ausencia de tráfico remoto. Ejecutar `npm run test:metrics` solo si el cambio real toca métricas y después de inspeccionar sus scripts.
+- [x] 5.4 Actualizar `docs/USER_EXPERIENCE.md`, `docs/ARCHITECTURE.md`, `docs/LEARNING_MODEL.md`, `docs/DECISIONS.md` y `docs/TRACEABILITY.md` únicamente con el comportamiento implementado, enlazando cada escenario y distinguiendo recarga recuperable de abandono; verificar consistencia documental sin modificar specs canónicas antes de archive/sync.
+- [x] 5.5 Preparar la evidencia de PR del Issue #17: resumen, archivos, comandos y salidas reales, trazabilidad requisito-prueba, limitaciones y capturas locales cuando apliquen; verificar validación OpenSpec y que no se incluye despliegue, workflow remoto, API pública o infraestructura ajena.
