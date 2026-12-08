@@ -180,7 +180,7 @@ test('E2E Real Browser: Recorrido completo, responsive, accesibilidad y degradac
     await page.close();
   });
 
-  await t.test('3. Niveles 2, 3 y 4 bloqueados: no reaccionan a clic ni avanzan', async () => {
+  await t.test('3. Niveles 2..10 bloqueados y mundos futuros ausentes', async () => {
     const page = await browser.newPage();
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => {
@@ -190,7 +190,12 @@ test('E2E Real Browser: Recorrido completo, responsive, accesibilidad y degradac
       }
     });
 
-    for (const levelNum of [2, 3, 4]) {
+    const offered = await page.$$eval('.level-card', (cards) => cards.map((card) => card.dataset.level));
+    assert.deepEqual(offered, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    assert.equal(await page.$('#btn-level-11'), null, 'No debe existir una ruta de tabla 11');
+    assert.equal(await page.$('[data-world="world-2"]'), null, 'Mundo 2 no habilitado no debe aparecer en UI');
+
+    for (const levelNum of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       const isDisabled = await page.$eval(`#btn-level-${levelNum}`, (el) => el.disabled && el.getAttribute('aria-disabled') === 'true');
       assert.ok(isDisabled, `Nivel ${levelNum} debe estar marcado como disabled y aria-disabled="true"`);
 

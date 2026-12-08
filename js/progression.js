@@ -14,6 +14,8 @@
  * - Aviso seguro para adulto si el almacenamiento falla, sin llamadas de red ni telemetría
  * - Sin tabla 11 (en Tabla 10 no se ofrece siguiente tabla)
  */
+import { LEVELS_CATALOG, getAllCatalogPairs as getWorldCatalogPairs } from './world-catalog.js';
+export { LEVELS_CATALOG } from './world-catalog.js';
 
 export const PROGRESSION_STORAGE_KEY = 'multiplo_progression_v1';
 export const PROGRESSION_VERSION = 1.2;
@@ -21,13 +23,6 @@ export const FAILED_OPS_STORAGE_KEY = 'multiplo_failed_operations';
 export const DOMAIN_ROUND_LIMIT = 3;
 export const DOMAIN_FACTORS_REQUIRED = 7;
 export const SOUND_STORAGE_KEY = 'multiplo_sound_enabled';
-
-export const LEVELS_CATALOG = Object.freeze(Array.from({ length: 10 }, (_, index) => {
-  const table = index + 1;
-  return Object.freeze({ level: table, table, a: table,
-    factors: Object.freeze(Array.from({ length: 10 }, (_, b) => b + 1)),
-    name: `Tabla del ${table}`, ariaLabel: `Tabla del ${table}` });
-}));
 
 export const UNLOCK_THRESHOLD = 3;
 export const MAX_LEVEL = 10;
@@ -57,20 +52,7 @@ export function getLevelConfig(level) {
  * @returns {Array<Object>}
  */
 export function getAllCatalogPairs() {
-  const pairs = [];
-  for (const cfg of LEVELS_CATALOG) {
-    for (const b of cfg.factors) {
-      pairs.push({
-        level: cfg.level,
-        a: cfg.a,
-        b,
-        product: cfg.a * b,
-        operationLabel: `${cfg.a} × ${b}`,
-        groupsDescription: `${cfg.a} grupos de ${b}`
-      });
-    }
-  }
-  return pairs;
+  return getWorldCatalogPairs();
 }
 
 /**
@@ -206,7 +188,7 @@ export function validateAndNormalizeState(raw) {
     version: PROGRESSION_VERSION,
     highestUnlockedLevel,
     openTables: getUnlockedLevels(highestUnlockedLevel),
-    tables: Object.fromEntries(LEVELS_CATALOG.map(({ table }) => [table, normalizeEvidence(raw.tables?.[table])])),
+    tables: Object.fromEntries(LEVELS_CATALOG.map(({ table, levelId }) => [table, normalizeEvidence(raw.tables?.[table] || raw.tables?.[levelId])])),
     soundEnabled
   };
 }

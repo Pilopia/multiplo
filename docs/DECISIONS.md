@@ -70,6 +70,10 @@ Request #21 sustituye los límites históricos 2–5 por tablas dirigidas 1–10
 ### D-003 / D-008: modo mixto no significa varios juegos
 La ronda aprobada contiene **un único recorrido**: ejemplo de grupos → dos ejercicios con objetos → un ejercicio de multiplicación → uno de selección de operación → resultado. La ronda clásica se conserva; #10 autoriza catálogo Mundo 1 y #12–19 prácticas opcionales.
 
+### M01: catálogo y frontera de habilitación
+
+Para #10, el catálogo local versionado es la fuente de IDs, niveles, factores y textos. La consulta de contenido habilitado es la frontera única para UI y publicación; Mundo 2 y actividades de #12/#13 no se habilitan por la mera presencia de metadatos.
+
 ### D-007 / D-011 / D-019: tabla no es dominio escolar
 La tabla 1 usa `>=3/4`; las tablas 2–10 requieren dominio acumulado. Una corrección posterior no suma ese acierto. Aun si no obtiene el umbral, puede completar la ronda y repetir.
 
