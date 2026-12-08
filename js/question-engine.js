@@ -37,6 +37,7 @@ import {
   recordSupportAnswer,
   offerAlternativeSupport
 } from './contextual-feedback.js';
+import { planAdaptivePractice, createAdaptiveDecisionStore, ADAPTATION_VERSION } from './adaptive-practice.js';
 
 export { LEVELS_CATALOG };
 
@@ -54,6 +55,7 @@ export const MODALITIES = Object.freeze({
 export const FAILED_OPS_STORAGE_KEY = 'multiplo_failed_operations';
 export const ACTIVITY_PLAN_STORAGE_KEY = 'multiplo_activity_plan_v1';
 export const GENERATOR_VERSION = 'm09.1';
+export { planAdaptivePractice, createAdaptiveDecisionStore, ADAPTATION_VERSION };
 
 export const HINT_LEVELS = Object.freeze({ NONE: 0, GROUPS: 1, PARTIAL_COUNT: 2, FULL_EXPLANATION: 3 });
 
@@ -661,6 +663,24 @@ export function createQuestionRound(level = 1, options = {}) {
     return createQuestion(modalidad, pair.a, pair.b, idx, { ...qOptions, source: pair.source });
   });
 
+  // La adaptación solo planifica el siguiente trabajo. La identidad y el
+  // contenido de una pregunta ya generada permanecen intactos.
+  const adaptationNamespace = options.adaptationNamespace || 'guest';
+  const adaptationStore = options.adaptationStorage
+    ? createAdaptiveDecisionStore({ storage: options.adaptationStorage, namespace: adaptationNamespace })
+    : null;
+  questions.forEach((question, index) => {
+    const adaptive = planAdaptivePractice({
+      evidence: options.adaptationEvidence || {},
+      version: options.adaptationVersion || ADAPTATION_VERSION,
+      seed: `${activityPlan?.seed || options.seed || `round-${lvl}`}:${index}`,
+      namespace: adaptationNamespace,
+      phase: 'practice'
+    });
+    question.adaptive = adaptive;
+    if (adaptationStore) adaptationStore.append(adaptive);
+  });
+
   return {
     level: lvl,
     a,
@@ -673,6 +693,7 @@ export function createQuestionRound(level = 1, options = {}) {
     currentIndex: 0,
     isFinished: false,
     summary: null
+    ,adaptationStore
   };
 }
 
@@ -740,7 +761,23 @@ export function evaluateAnswer(round, selectedOption) {
       ? selectedOption.product
       : Number(selectedOption.value));
   }
-  if (!isCorrect && question.support.consecutiveErrors >= 2 && !question.support.reinforcement) offerAlternativeSupport(question);
+  if (!isCorrect && question.support.consecutiveErrors >= 2 && !question.support.reinforcement) {
+    offerAlternativeSupport(question);
+    question.adaptiveSupport = planAdaptivePractice({
+      evidence: {
+        firstAttemptCorrect: question.firstAttemptCorrect,
+        consecutiveErrors: question.support.consecutiveErrors,
+        hintsUsed: question.support.hintsUsed,
+        autonomy: false,
+        activity: `table-${question.a}`
+      },
+      version: question.adaptive?.version || ADAPTATION_VERSION,
+      seed: `${question.adaptive?.seed || `${question.a}x${question.b}`}:reinforcement`,
+      namespace: question.adaptive?.namespace || 'guest',
+      phase: 'reinforcement'
+    });
+    round.adaptationStore?.append(question.adaptiveSupport);
+  }
 
   if (isCorrect) {
     question.isResolved = true;

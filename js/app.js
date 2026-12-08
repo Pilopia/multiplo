@@ -192,6 +192,17 @@ import {
     roundOptions.coveredFactors ??= tableEvidence.coveredFactors || [];
     roundOptions.failedHistory ??= tableEvidence.failedOperations || [];
     roundOptions.storage = contextStorage;
+    roundOptions.adaptationStorage = contextStorage;
+    roundOptions.adaptationNamespace = authContext.get().profileId || 'guest';
+    roundOptions.adaptationEvidence ??= {
+      activity: `table-${validatedLevel}`,
+      firstAttemptCorrect: null,
+      consecutiveErrors: 0,
+      hintsUsed: 0,
+      autonomy: null,
+      transfer: null,
+      retention: null
+    };
     // Una sesión nueva recibe una identidad segura; la ruta del motor queda pura
     // y reproducible a partir de esta semilla. Los fixtures con randomFn siguen
     // usando la compatibilidad histórica del motor.
@@ -674,7 +685,7 @@ import {
       feedbackBox.textContent = '¡Muy bien! Respuesta correcta.';
     }
     if (otherButton) {
-      otherButton.hidden = !(question.support?.consecutiveErrors >= 2 && question.support?.reinforcement);
+      otherButton.hidden = !(question.support?.consecutiveErrors >= 2 && question.support?.reinforcement && !question.support?.alternativeShown);
     }
   }
 
@@ -682,9 +693,8 @@ import {
     const q = currentRound?.questionRound?.questions[currentRound.questionRound.currentIndex];
     const panel = document.getElementById('juego-support-panel');
     if (!q || !panel) return;
-    const reinforcement = q.support?.reinforcement && !q.support.alternativeShown
-      ? q.support.reinforcement
-      : offerAlternativeSupport(q);
+    if (q.support?.alternativeShown) return;
+    const reinforcement = q.support?.reinforcement || offerAlternativeSupport(q);
     if (!reinforcement) return;
     q.support.alternativeShown = true;
     if (sessionRecovery.current) sessionRecovery.transition('reinforcement', {
@@ -791,7 +801,7 @@ import {
     const supportPanel = document.getElementById('juego-support-panel');
     if (supportPanel) supportPanel.hidden = true;
     const otherButton = document.getElementById('btn-juego-other-form');
-    if (otherButton) otherButton.hidden = !(currentQ.support?.consecutiveErrors >= 2 && currentQ.support?.reinforcement);
+    if (otherButton) otherButton.hidden = !(currentQ.support?.consecutiveErrors >= 2 && currentQ.support?.reinforcement && !currentQ.support?.alternativeShown);
 
     // 5. Grupos visuales
     const groupsContainer = document.getElementById('juego-groups-container');
@@ -940,7 +950,7 @@ import {
       }
       if (currentQ.support?.consecutiveErrors >= 2) {
         const otherButton = document.getElementById('btn-juego-other-form');
-        if (otherButton) otherButton.hidden = false;
+        if (otherButton) otherButton.hidden = currentQ.support?.alternativeShown === true;
       }
     }
   }
