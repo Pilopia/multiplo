@@ -64,6 +64,13 @@ import { createAuthSession } from './auth-session.js';
 import { identityErrorMessage, recoveryErrorMessage } from './auth-feedback.js';
 import { navigateToAuthorization } from './auth-navigation.js';
 import { createProgressApi, createProgressController } from './progress-sync.js';
+import {
+  OPTIONAL_TYPES,
+  generateOptionalActivity,
+  evaluateOptionalActivity,
+  createOptionalPracticeStore,
+  renderOptionalCatalog
+} from './optional-practice.js';
 
 (function () {
   'use strict';
@@ -127,6 +134,9 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
   let welcomeToken = 0;
   let levelsVisible = false;
   let groupingState = createGroupingState({ a: 3, b: 2, initialItems: 0 });
+  let optionalActivity = null;
+  let optionalMode = false;
+  const optionalStore = createOptionalPracticeStore({ storage: globalThis.localStorage });
   const BASE_VIEWS = [...VALID_VIEWS];
 
   /**
@@ -335,8 +345,13 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
     // Configurar estado inicial de la mascota según la vista
     if (viewId === 'practica') {
       guide.setState(GUIDE_STATES.NORMAL);
-      renderGroupingView();
-      if (options.speak) speakGrouping('Construye grupos iguales. Puedes probar sin afectar tus estrellas.');
+      if (optionalMode) {
+        renderOptionalCatalog(document.getElementById('optional-practice-catalog'), startOptionalActivity);
+        if (options.speak) guide.speakInstruction('Elige un minijuego. Puedes probar sin afectar tus estrellas.', { event: 'practicaOpcional', returnState: GUIDE_STATES.NORMAL });
+      } else {
+        renderGroupingView();
+        if (options.speak) speakGrouping('Construye grupos iguales. Puedes probar sin afectar tus estrellas.');
+      }
       return;
     }
     if (viewId === 'fin') {
@@ -414,6 +429,64 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
       feedback.className = 'feedback-box';
       delete feedback.dataset.message;
     }
+  }
+
+  function showOptionalMode(showActivity = false) {
+    const surface = document.getElementById('optional-practice-surface');
+    if (surface) surface.hidden = false;
+    document.querySelectorAll('#view-practica > .view-card > *:not(#optional-practice-surface)').forEach((node) => { node.hidden = true; });
+    optionalMode = true;
+    if (showActivity) renderOptionalCatalog(document.getElementById('optional-practice-catalog'), startOptionalActivity);
+  }
+
+  function showGroupingMode() {
+    optionalMode = false;
+    const surface = document.getElementById('optional-practice-surface');
+    if (surface) surface.hidden = true;
+    document.querySelectorAll('#view-practica > .view-card > *:not(#optional-practice-surface)').forEach((node) => { node.hidden = false; });
+  }
+
+  function renderOptionalActivity() {
+    if (!optionalActivity) return;
+    const labels = { [OPTIONAL_TYPES.REPEATED_SUM]: 'Sumas repetidas', [OPTIONAL_TYPES.SKIP_COUNTING]: 'Conteo por intervalos', [OPTIONAL_TYPES.ARITHMETIC_PATTERN]: 'Patrones aritméticos' };
+    document.getElementById('optional-practice-catalog').hidden = true;
+    document.getElementById('optional-practice-activity').hidden = false;
+    document.getElementById('btn-optional-back').hidden = true;
+    document.getElementById('optional-practice-type').textContent = labels[optionalActivity.type];
+    document.getElementById('optional-practice-prompt').textContent = optionalActivity.terms.map((term) => term === null ? '__' : term).join(' + ');
+    if (optionalActivity.type !== OPTIONAL_TYPES.REPEATED_SUM) document.getElementById('optional-practice-prompt').textContent = optionalActivity.terms.map((term) => term === null ? '__' : term).join(', ');
+    document.getElementById('optional-practice-difficulty').textContent = `Dificultad: ${optionalActivity.difficulty}. Objetivo: ${optionalActivity.objective}`;
+    const terms = document.getElementById('optional-practice-terms');
+    terms.textContent = optionalActivity.type === OPTIONAL_TYPES.REPEATED_SUM ? `Completa: ${optionalActivity.terms.map((term) => term === null ? '__' : term).join(' + ')}` : `Completa el término que falta: ${optionalActivity.terms.map((term) => term === null ? '__' : term).join(', ')}`;
+    const options = document.getElementById('optional-practice-options');
+    options.innerHTML = optionalActivity.alternatives.map((value) => `<button type="button" class="btn btn-option" data-optional-answer="${value}">${value}</button>`).join('');
+    options.querySelectorAll('[data-optional-answer]').forEach((button) => button.addEventListener('click', () => answerOptionalActivity(Number(button.dataset.optionalAnswer))));
+    document.getElementById('optional-practice-feedback').hidden = true;
+    document.getElementById('optional-practice-explanation').hidden = true;
+    document.getElementById('btn-optional-retry').hidden = true;
+  }
+
+  function startOptionalActivity(type) {
+    guide.notifyUserGesture();
+    optionalActivity = generateOptionalActivity(type, { seed: `${type}-${Date.now()}` });
+    renderOptionalActivity();
+    guide.speakInstruction(optionalActivity.objective, { event: 'minijuegoOpcional', returnState: GUIDE_STATES.NORMAL });
+  }
+
+  function answerOptionalActivity(value) {
+    if (!optionalActivity) return;
+    guide.notifyUserGesture();
+    const result = evaluateOptionalActivity(optionalActivity, value);
+    optionalStore.recordFirstAttempt(optionalActivity, value);
+    const feedback = document.getElementById('optional-practice-feedback');
+    feedback.hidden = false;
+    feedback.className = `feedback-box ${result.correct ? 'feedback-success' : 'feedback-retry'}`;
+    feedback.textContent = result.correct ? '¡Muy bien! Encontraste la respuesta.' : 'Casi. Puedes reintentarlo sin perder nada.';
+    document.getElementById('optional-practice-explanation').hidden = false;
+    document.getElementById('optional-practice-explanation').textContent = result.explanation;
+    document.getElementById('btn-optional-retry').hidden = result.correct;
+    if (result.correct) document.querySelectorAll('[data-optional-answer]').forEach((button) => { button.disabled = true; });
+    guide.speakInstruction(result.correct ? result.explanation : 'Mira la explicación y vuelve a intentarlo.', { event: 'resultadoMinijuego', returnState: GUIDE_STATES.NORMAL });
   }
 
   function checkGrouping() {
@@ -1001,10 +1074,16 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
 
     const groupingEntry = document.getElementById('btn-grouping-practice');
     groupingEntry?.addEventListener('click', () => {
-      guide.notifyUserGesture(); guide.playEffect('clic');
+      guide.notifyUserGesture(); guide.playEffect('clic'); showGroupingMode();
       groupingState = createGroupingState({ a: currentRound?.a || 3, b: currentRound?.b || 2, initialItems: 0 });
       navigateTo('practica', { speak: true });
     });
+    document.getElementById('btn-optional-practice')?.addEventListener('click', () => {
+      guide.notifyUserGesture(); guide.playEffect('clic'); showOptionalMode(); navigateTo('practica', { speak: true });
+    });
+    document.getElementById('btn-optional-back')?.addEventListener('click', () => { guide.notifyUserGesture(); navigateTo('inicio'); });
+    document.getElementById('btn-optional-back-catalog')?.addEventListener('click', () => { optionalActivity = null; renderOptionalCatalog(document.getElementById('optional-practice-catalog'), startOptionalActivity); document.getElementById('optional-practice-catalog').hidden = false; document.getElementById('optional-practice-activity').hidden = true; document.getElementById('btn-optional-back').hidden = false; });
+    document.getElementById('btn-optional-retry')?.addEventListener('click', () => { renderOptionalActivity(); guide.speakInstruction(optionalActivity.objective, { event: 'minijuegoOpcional', returnState: GUIDE_STATES.NORMAL }); });
 
     document.getElementById('btn-grouping-orientation')?.addEventListener('click', () => {
       groupingState = toggleGroupingOrientation(groupingState); renderGroupingView();
@@ -1309,6 +1388,8 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
       getAprendeModel: () => (currentRound ? currentRound.aprendeModel : null),
       getQuestionRound: () => (currentRound ? currentRound.questionRound : null),
       getGroupingPractice: () => groupingSnapshot(groupingState),
+      getOptionalActivity: () => optionalActivity,
+      getOptionalPracticeEvidence: () => optionalStore.read(),
       setGroupingPractice: (next) => { groupingState = next; renderGroupingView(); return groupingSnapshot(groupingState); },
       groupingActions: { changeSelectedGroupItems, selectGrouping, changeGroupCount, toggleGroupingOrientation, resetGrouping },
       setGroupingTarget: (a, b) => { groupingState = setGroupingTarget(groupingState, a, b); renderGroupingView(); return groupingSnapshot(groupingState); },

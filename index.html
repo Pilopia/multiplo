@@ -120,6 +120,7 @@
           <div id="levels-section" class="levels-section" aria-labelledby="heading-levels" hidden>
             <h2 id="heading-levels" class="section-subtitle">Elige tu nivel</h2>
             <button id="btn-grouping-practice" class="btn btn-secondary btn-large" type="button">Practicar agrupaciones</button>
+            <button id="btn-optional-practice" class="btn btn-secondary btn-large" type="button">Minijuegos de sumas y patrones</button>
             <div class="levels-grid" role="group" aria-label="Niveles de multiplicación">
               
               <!-- Tablas dirigidas 1..10; la disponibilidad se sincroniza al iniciar. -->
@@ -162,6 +163,26 @@
       <!-- Superficie opcional dentro del flujo; no es una quinta vista evaluable -->
       <section id="view-practica" class="view" aria-labelledby="heading-practica" hidden>
         <div class="view-card">
+          <div id="optional-practice-surface" hidden>
+            <div class="view-header-row"><span class="section-tag">Práctica opcional</span><span aria-hidden="true">⭐</span></div>
+            <h2 id="heading-optional-practice" class="view-title">Minijuegos de sumas y patrones</h2>
+            <p class="instruction-text">Elige una actividad. Puedes probar sin afectar tus estrellas ni tu ronda.</p>
+            <div id="optional-practice-catalog" class="optional-catalog" aria-label="Minijuegos opcionales"></div>
+            <div id="optional-practice-activity" hidden>
+              <p id="optional-practice-type" class="section-tag"></p>
+              <h3 id="optional-practice-prompt" class="optional-prompt"></h3>
+              <p id="optional-practice-difficulty" class="instruction-text"></p>
+              <div id="optional-practice-terms" class="optional-terms" aria-label="Actividad matemática"></div>
+              <div id="optional-practice-options" class="options-grid" role="group" aria-label="Alternativas de respuesta"></div>
+              <div id="optional-practice-feedback" class="feedback-box" role="status" aria-live="polite" hidden></div>
+              <p id="optional-practice-explanation" class="optional-explanation" hidden></p>
+              <div class="actions-group">
+                <button id="btn-optional-retry" class="btn btn-primary" type="button" hidden>Reintentar</button>
+                <button id="btn-optional-back-catalog" class="btn btn-secondary" type="button">Elegir otro minijuego</button>
+              </div>
+            </div>
+            <button id="btn-optional-back" class="btn btn-link" type="button">Volver a niveles</button>
+          </div>
           <div class="view-header-row">
             <span class="section-tag">Práctica opcional</span>
             <button id="btn-grouping-orientation" class="btn btn-secondary" type="button">Cambiar filas/columnas</button>

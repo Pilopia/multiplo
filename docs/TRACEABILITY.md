@@ -23,6 +23,19 @@ La línea base implementada y el alcance aprobado para los próximos incrementos
 
 La práctica no modifica Pages, base path, DNS, proxy, workflows, API ni otros repositorios. Esta evidencia es Apply del candidato activo; no certifica Verify, revisión independiente o despliegue.
 
+## Request #13 — minijuegos opcionales de sumas y patrones
+
+| Escenario / requisito | Implementación | Prueba |
+|---|---|---|
+| Catálogo ofrece únicamente suma repetida, conteo por intervalos y patrón aritmético | `js/optional-practice.js`, `index.html`, `js/app.js` | `tests/optional-practice.test.js`, `tests/request-13-optional-practice-e2e.test.js` |
+| Hueco único, solución `4+4+__=12`, pasos 1–10 y límites 1–100 | `js/optional-practice.js` | unitarias de generadores y validación |
+| Semilla inyectable, tres alternativas únicas y regeneración/validación determinista | `js/optional-practice.js` | unitaria de semillas y alternativas |
+| Primer intento separado, storage corrupto/bloqueado y progreso clásico intacto | `js/optional-practice.js`, `js/app.js` | unitarias de storage + E2E de aislamiento |
+| Consigna, dificultad, explicación, toque/clic/teclado y fallback textual | `index.html`, `css/styles.css`, `js/app.js` | E2E Chromium responsive + suite Fola existente |
+| Ronda clásica conserva cuatro preguntas y reglas de progresión | código existente sin modificación de motor | `npm test`, `npm run test:e2e` |
+
+La práctica no modifica Pages, base path, DNS, proxy, workflows, API, assets ni otros repositorios. Esta evidencia es Apply del candidato activo; no certifica Verify, revisión independiente o despliegue.
+
 ## Matriz vigente de incrementos (prevista, no evidencia de entrega)
 | RF/RNF | Issue Pilopia | Decisión | Verificación prevista |
 |---|---|---|---|
