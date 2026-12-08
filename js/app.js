@@ -37,7 +37,8 @@ import {
   revealHint,
   advanceRound,
   MODALITIES,
-  getLevelA
+  getLevelA,
+  createSessionSeed
 } from './question-engine.js';
 import {
   createRepresentation,
@@ -176,6 +177,11 @@ import {
     roundOptions.coveredFactors ??= tableEvidence.coveredFactors || [];
     roundOptions.failedHistory ??= tableEvidence.failedOperations || [];
     roundOptions.storage = contextStorage;
+    // Una sesión nueva recibe una identidad segura; la ruta del motor queda pura
+    // y reproducible a partir de esta semilla. Los fixtures con randomFn siguen
+    // usando la compatibilidad histórica del motor.
+    if (typeof roundOptions.randomFn !== 'function' && !roundOptions.seed) roundOptions.seed = createSessionSeed();
+    roundOptions.persistPlan = true;
 
     const qRound = createQuestionRound(validatedLevel, roundOptions);
 

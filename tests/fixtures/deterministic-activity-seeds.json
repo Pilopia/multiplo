@@ -1,0 +1,8 @@
+{
+  "generatorVersion": "m09.1",
+  "catalog": { "tables": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "factors": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+  "seeds": [
+    { "seed": "fixture-semilla-16", "table": 4, "pendingFactors": [8, 9], "history": [{ "a": 4, "b": 9, "weight": 3 }, { "a": 2, "b": 5, "weight": 2 }] },
+    { "seed": "fixture-semilla-otra", "table": 4, "pendingFactors": [1, 10], "history": [{ "a": 3, "b": 7, "weight": 2 }] }
+  ]
+}

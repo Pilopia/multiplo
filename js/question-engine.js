@@ -52,8 +52,138 @@ export const MODALITIES = Object.freeze({
 });
 
 export const FAILED_OPS_STORAGE_KEY = 'multiplo_failed_operations';
+export const ACTIVITY_PLAN_STORAGE_KEY = 'multiplo_activity_plan_v1';
+export const GENERATOR_VERSION = 'm09.1';
 
 export const HINT_LEVELS = Object.freeze({ NONE: 0, GROUPS: 1, PARTIAL_COUNT: 2, FULL_EXPLANATION: 3 });
+
+function stableHash(value) {
+  let hash = 2166136261;
+  for (const char of String(value)) {
+    hash ^= char.codePointAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function createSeededRandom(seed) {
+  let state = stableHash(seed) || 0x9e3779b9;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let value = Math.imul(state ^ (state >>> 15), 1 | state);
+    value ^= value + Math.imul(value ^ (value >>> 7), 61 | value);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffled(values, randomFn) {
+  const copy = [...values];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(randomFn() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function normalizeHistory(history) {
+  const entries = Array.isArray(history) ? history : [];
+  return entries.filter((entry) => entry && Number.isInteger(entry.a) && entry.a >= 1 && entry.a <= 10 && Number.isInteger(entry.b) && entry.b >= 1 && entry.b <= 10)
+    .map(({ a, b, weight = 1 }) => ({ a, b, weight: Number.isFinite(weight) && weight > 0 ? weight : 1 }));
+}
+
+/** Normaliza el contrato puro de generación; no lee reloj, red ni almacenamiento. */
+export function normalizeGenerationInput(input = {}) {
+  const seed = typeof input.seed === 'string' ? input.seed.trim() : '';
+  if (!seed) throw new TypeError('La semilla de generación no puede estar vacía.');
+  const generatorVersion = typeof input.generatorVersion === 'string' && input.generatorVersion.trim()
+    ? input.generatorVersion.trim() : GENERATOR_VERSION;
+  const sourceConfig = input.config && typeof input.config === 'object' ? input.config : input;
+  const table = Number(sourceConfig.table ?? sourceConfig.level ?? 1);
+  if (!Number.isInteger(table) || table < 1 || table > 10) throw new RangeError('La tabla debe estar entre 1 y 10.');
+  const modalities = Array.isArray(sourceConfig.modalities) && sourceConfig.modalities.length === 4
+    ? sourceConfig.modalities.map(Number) : [MODALITIES.PREGUNTA_2, MODALITIES.PREGUNTA_3, MODALITIES.PREGUNTA_4, MODALITIES.PREGUNTA_5];
+  if (modalities.some((modality) => ![2, 3, 4, 5].includes(modality))) throw new RangeError('Modalidad inválida.');
+  const history = normalizeHistory(input.history ?? input.failedHistory ?? sourceConfig.history);
+  const pendingFactors = [...new Set((sourceConfig.pendingFactors || []).filter((b) => Number.isInteger(b) && b >= 1 && b <= 10))];
+  const coveredFactors = [...new Set((sourceConfig.coveredFactors || []).filter((b) => Number.isInteger(b) && b >= 1 && b <= 10))];
+  return Object.freeze({
+    seed,
+    generatorVersion,
+    config: Object.freeze({ table, roundSize: 4, modalities: Object.freeze([...modalities]), pendingFactors: Object.freeze(pendingFactors), coveredFactors: Object.freeze(coveredFactors) }),
+    history: Object.freeze(history.map((entry) => Object.freeze({ ...entry })))
+  });
+}
+
+/** Crea una semilla de sesión sin usarla dentro de la ruta determinista. */
+export function createSessionSeed() {
+  const cryptoApi = globalThis.crypto;
+  if (cryptoApi?.randomUUID) return cryptoApi.randomUUID();
+  if (cryptoApi?.getRandomValues) return [...cryptoApi.getRandomValues(new Uint32Array(4))].map((value) => value.toString(16).padStart(8, '0')).join('-');
+  throw new Error('Este navegador no ofrece una fuente segura para crear la sesión.');
+}
+
+function selectPlanPairs(input, randomFn) {
+  const { table, pendingFactors, coveredFactors } = input.config;
+  const history = input.history;
+  const catalog = getWorldCatalogPairs();
+  const current = catalog.filter((pair) => pair.a === table);
+  const failed = history.filter((entry) => entry.a === table).sort((left, right) => right.weight - left.weight).map((entry) => entry.b);
+  const preferred = [...new Set([...pendingFactors, ...failed])].filter((b) => current.some((pair) => pair.b === b));
+  const uncovered = current.map((pair) => pair.b).filter((b) => !coveredFactors.includes(b));
+  const ordered = [...preferred, ...shuffled(uncovered.filter((b) => !preferred.includes(b)), randomFn), ...shuffled(current.map((pair) => pair.b).filter((b) => !preferred.includes(b) && !uncovered.includes(b)), randomFn)];
+  const count = table === 1 ? 4 : 3;
+  const actualB = [...new Set(ordered)].slice(0, count);
+  for (const b of current.map((pair) => pair.b)) if (actualB.length < count && !actualB.includes(b)) actualB.push(b);
+  const used = new Set(actualB.map((b) => `${table}:${b}`));
+  let review = history.filter((entry) => entry.a < table && !used.has(`${entry.a}:${entry.b}`)).sort((left, right) => right.weight - left.weight)[0];
+  if (!review && table > 1) {
+    const lower = catalog.filter((pair) => pair.a < table && !used.has(`${pair.a}:${pair.b}`));
+    review = shuffled(lower, randomFn)[0];
+  }
+  return table === 1 ? actualB.map((b) => ({ a: table, b, source: 'actual' })) : [
+    ...actualB.map((b) => ({ a: table, b, source: 'actual' })),
+    ...(review ? [{ a: review.a, b: review.b, source: 'repaso' }] : [])
+  ];
+}
+
+/** Genera el plan completo, puro y reproducible para una sesión. */
+export function generateActivityPlan(input = {}) {
+  const normalized = normalizeGenerationInput(input);
+  const randomFn = createSeededRandom(`${normalized.generatorVersion}:${normalized.seed}`);
+  const pairs = selectPlanPairs(normalized, randomFn);
+  const modalities = normalized.config.modalities.length === 4 ? shuffled(normalized.config.modalities, randomFn) : normalized.config.modalities;
+  const activities = pairs.map((pair, index) => {
+    const question = createQuestion(modalities[index], pair.a, pair.b, index, { randomFn, source: pair.source });
+    return Object.freeze({ ...question, planIdentity: Object.freeze({ seed: normalized.seed, generatorVersion: normalized.generatorVersion }) });
+  });
+  return Object.freeze({
+    generatorVersion: normalized.generatorVersion,
+    seed: normalized.seed,
+    config: normalized.config,
+    history: normalized.history,
+    activities: Object.freeze(activities),
+    representation: JSON.stringify({ seed: normalized.seed, generatorVersion: normalized.generatorVersion, config: normalized.config, history: normalized.history, activities })
+  });
+}
+
+export function saveActivityPlan(plan, storage = undefined) {
+  storage = storage === undefined ? browserStorage() : storage;
+  if (!storage) return { success: false, warning: 'El almacenamiento local no está disponible; la ronda continúa en memoria.' };
+  try { storage.setItem(ACTIVITY_PLAN_STORAGE_KEY, JSON.stringify(plan)); return { success: true, warning: null }; }
+  catch (_error) { return { success: false, warning: 'No se pudo guardar el plan; la ronda continúa en memoria.' }; }
+}
+
+export function readActivityPlan(storage = undefined) {
+  storage = storage === undefined ? browserStorage() : storage;
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(ACTIVITY_PLAN_STORAGE_KEY);
+    if (!raw) return null;
+    const plan = JSON.parse(raw);
+    if (!plan?.seed || !plan?.generatorVersion || !Array.isArray(plan.activities) || plan.activities.length !== 4) return null;
+    return plan;
+  } catch (_error) { return null; }
+}
 
 function browserStorage() {
   try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (_error) { return null; }
@@ -242,7 +372,8 @@ export function generateNumericAlternatives(a, b, options = {}) {
   // Seleccionar 2 distractores de la misma tabla
   let distractorB1, distractorB2;
   if (options.distractorBValues && options.distractorBValues.length === 2) {
-    [distractorB1, distractorB2] = options.distractorBValues;
+    const explicit = options.distractorBValues;
+    if (new Set(explicit).size === 2 && explicit.every((value) => VALID_B_VALUES.includes(value) && value !== b)) [distractorB1, distractorB2] = explicit;
   } else {
     // Barajar otherBValues y tomar los 2 primeros
     const shuffledOthers = [...otherBValues];
@@ -255,17 +386,15 @@ export function generateNumericAlternatives(a, b, options = {}) {
   }
 
   if (distractorB1 === b || distractorB2 === b || distractorB1 === distractorB2) {
-    const fallback = otherBValues.filter((value) => value !== distractorB1 && value !== distractorB2);
     distractorB1 = otherBValues[0];
-    distractorB2 = fallback[0] || otherBValues[1];
+    distractorB2 = otherBValues.find((value) => value !== distractorB1) || otherBValues[1];
   }
   const d1Product = a * distractorB1;
   const d2Product = a * distractorB2;
 
   if (distractorB1 === b || distractorB2 === b || distractorB1 === distractorB2) {
-    const available = otherBValues.filter((value) => value !== distractorB1 && value !== distractorB2);
     distractorB1 = otherBValues[0];
-    distractorB2 = available[0] || otherBValues[1];
+    distractorB2 = otherBValues.find((value) => value !== distractorB1) || otherBValues[1];
   }
   const choices = [
     { value: correctProduct, label: String(correctProduct), isCorrect: true, b: b },
@@ -322,7 +451,8 @@ export function generateOperationAlternatives(a, b, options = {}) {
 
   let distractorB1, distractorB2;
   if (options.distractorBValues && options.distractorBValues.length === 2) {
-    [distractorB1, distractorB2] = options.distractorBValues;
+    const explicit = options.distractorBValues;
+    if (new Set(explicit).size === 2 && explicit.every((value) => VALID_B_VALUES.includes(value) && value !== b)) [distractorB1, distractorB2] = explicit;
   } else {
     const shuffledOthers = [...otherBValues];
     for (let i = shuffledOthers.length - 1; i > 0; i--) {
@@ -334,9 +464,8 @@ export function generateOperationAlternatives(a, b, options = {}) {
   }
 
   if (distractorB1 === b || distractorB2 === b || distractorB1 === distractorB2) {
-    const available = otherBValues.filter((value) => value !== distractorB1 && value !== distractorB2);
     distractorB1 = otherBValues[0];
-    distractorB2 = available[0] || otherBValues[1];
+    distractorB2 = otherBValues.find((value) => value !== distractorB1) || otherBValues[1];
   }
 
   const choices = [
@@ -481,6 +610,7 @@ export function createQuestion(modalidad, a, b, questionIndex, options = {}) {
     firstErrorFeedback: null
     ,source: options.source || 'actual'
     ,table: a
+    ,resource: MANZANA_ASSET
   };
 }
 
@@ -494,7 +624,23 @@ export function createQuestionRound(level = 1, options = {}) {
   }
 
   const a = getLevelA(lvl);
-  const bList = selectRoundBValues(lvl, options);
+  const deterministic = typeof options.seed === 'string' && options.seed.trim() && typeof options.randomFn !== 'function' && !Array.isArray(options.bValues);
+  let activityPlan = null;
+  if (deterministic) {
+    activityPlan = generateActivityPlan({
+      seed: options.seed,
+      generatorVersion: options.generatorVersion,
+      config: {
+        table: a,
+        modalities: options.modalities,
+        pendingFactors: options.pendingFactors,
+        coveredFactors: options.coveredFactors
+      },
+      history: options.failedHistory
+    });
+    if (options.persistPlan !== false) saveActivityPlan(activityPlan, options.storage);
+  }
+  const bList = activityPlan ? activityPlan.activities.filter((activity) => activity.source === 'actual').map((activity) => activity.b) : selectRoundBValues(lvl, options);
   const reviewOperation = lvl > 1 ? selectReviewOperation(lvl, options) : null;
   const selectedPairs = lvl === 1
     ? bList.map((b) => ({ a, b, source: 'actual' }))
@@ -507,7 +653,9 @@ export function createQuestionRound(level = 1, options = {}) {
   ];
 
   const modalities = options.modalities || shuffleWithRandom(orderedModalities, options.randomFn);
-  const questions = modalities.map((modalidad, idx) => {
+  const questions = activityPlan
+    ? activityPlan.activities.map((activity) => JSON.parse(JSON.stringify(activity)))
+    : modalities.map((modalidad, idx) => {
     const qOptions = (options.perQuestionOptions && options.perQuestionOptions[idx]) || options;
     const pair = selectedPairs[idx];
     return createQuestion(modalidad, pair.a, pair.b, idx, { ...qOptions, source: pair.source });
@@ -520,6 +668,7 @@ export function createQuestionRound(level = 1, options = {}) {
     storage: options.storage || null,
     coveredFactors: Array.isArray(options.coveredFactors) ? [...options.coveredFactors] : [],
     pendingFactors: Array.isArray(options.pendingFactors) ? [...options.pendingFactors] : [],
+    plan: activityPlan,
     questions,
     currentIndex: 0,
     isFinished: false,
