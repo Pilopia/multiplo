@@ -19,6 +19,17 @@ import {
   renderAprende,
   MANZANA_ASSET
 } from './aprende.js';
+import {
+  createGroupingState,
+  groupingSnapshot,
+  renderGroupingPractice,
+  toggleGroupingOrientation,
+  changeSelectedGroupItems,
+  selectGrouping,
+  changeGroupCount,
+  resetGrouping,
+  setGroupingTarget
+} from './agrupaciones.js';
 
 import {
   createQuestionRound,
@@ -115,6 +126,8 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
   let startingFromHome = false;
   let welcomeToken = 0;
   let levelsVisible = false;
+  let groupingState = createGroupingState({ a: 3, b: 2, initialItems: 0 });
+  const BASE_VIEWS = [...VALID_VIEWS];
 
   /**
    * Inicia una nueva ronda para un nivel dado con factores derivados o seleccionados.
@@ -276,7 +289,7 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
    * @param {Object} [options] - Opciones de transición (ej. speak)
    */
   function navigateTo(viewId, options = {}) {
-    if (!VALID_VIEWS.includes(viewId)) {
+    if (![...BASE_VIEWS, 'practica'].includes(viewId)) {
       console.warn(`[Múltiplo] Vista desconocida: ${viewId}`);
       return;
     }
@@ -289,7 +302,7 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
       if (learningHistory.endSession('completed')) captureMetrics(metricsEventId);
     }
 
-    VALID_VIEWS.forEach((id) => {
+    [...BASE_VIEWS, 'practica'].forEach((id) => {
       const section = document.getElementById(`view-${id}`);
       if (!section) return;
 
@@ -320,6 +333,12 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
     }
 
     // Configurar estado inicial de la mascota según la vista
+    if (viewId === 'practica') {
+      guide.setState(GUIDE_STATES.NORMAL);
+      renderGroupingView();
+      if (options.speak) speakGrouping('Construye grupos iguales. Puedes probar sin afectar tus estrellas.');
+      return;
+    }
     if (viewId === 'fin') {
       guide.setState(GUIDE_STATES.CELEBRANDO);
       let finSpoken = GUIDE_SCRIPT.cierre;
@@ -371,6 +390,37 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
     } else {
       guide.setState(GUIDE_STATES.NORMAL);
     }
+  }
+
+  function speakGrouping(text) {
+    const guideText = document.getElementById('grouping-guide');
+    if (guideText) guideText.textContent = text;
+    guide.speakInstruction(text, { event: 'practicaAgrupaciones', returnState: GUIDE_STATES.NORMAL });
+  }
+
+  function renderGroupingView() {
+    const container = document.getElementById('grouping-practice-content');
+    renderGroupingPractice(container, groupingState, {
+      onAction: (nextState) => { groupingState = nextState; renderGroupingView(); }
+    });
+    const feedback = document.getElementById('grouping-feedback');
+    if (feedback && !feedback.dataset.message) feedback.textContent = '';
+  }
+
+  function checkGrouping() {
+    const snapshot = groupingSnapshot(groupingState);
+    const feedback = document.getElementById('grouping-feedback');
+    if (!feedback) return snapshot;
+    feedback.hidden = false;
+    feedback.dataset.message = 'true';
+    feedback.className = `feedback-box ${snapshot.isExact ? 'feedback-success' : 'feedback-retry'}`;
+    feedback.textContent = snapshot.isExact
+      ? `¡Muy bien! ${snapshot.repeatedSum}. La construcción es correcta.`
+      : snapshot.total === snapshot.a * snapshot.b
+        ? 'El total coincide, pero iguala todos los grupos para que sean de la misma cantidad.'
+        : `Aún tienes ${snapshot.total}. Construye ${snapshot.a} grupos de ${snapshot.b}.`;
+    speakGrouping(feedback.textContent);
+    return snapshot;
   }
 
   /**
@@ -940,6 +990,21 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
       });
     }
 
+    const groupingEntry = document.getElementById('btn-grouping-practice');
+    groupingEntry?.addEventListener('click', () => {
+      guide.notifyUserGesture(); guide.playEffect('clic');
+      groupingState = createGroupingState({ a: currentRound?.a || 3, b: currentRound?.b || 2, initialItems: 0 });
+      navigateTo('practica', { speak: true });
+    });
+
+    document.getElementById('btn-grouping-orientation')?.addEventListener('click', () => {
+      groupingState = toggleGroupingOrientation(groupingState); renderGroupingView();
+      speakGrouping(groupingState.orientation === 'rows' ? 'Ahora mostramos filas y columnas.' : 'Ahora mostramos columnas y filas. El total no cambia.');
+    });
+    document.getElementById('btn-grouping-check')?.addEventListener('click', () => { guide.notifyUserGesture(); checkGrouping(); });
+    document.getElementById('btn-grouping-reset')?.addEventListener('click', () => { groupingState = resetGrouping(groupingState); renderGroupingView(); speakGrouping('Empezamos de nuevo.'); });
+    document.getElementById('btn-grouping-back')?.addEventListener('click', () => { guide.notifyUserGesture(); navigateTo('inicio'); });
+
     const btnWelcomeContinue = document.getElementById('btn-welcome-continue');
     if (btnWelcomeContinue) {
       btnWelcomeContinue.addEventListener('click', () => {
@@ -1217,6 +1282,10 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
       getCurrentRound: () => currentRound,
       getAprendeModel: () => (currentRound ? currentRound.aprendeModel : null),
       getQuestionRound: () => (currentRound ? currentRound.questionRound : null),
+      getGroupingPractice: () => groupingSnapshot(groupingState),
+      setGroupingPractice: (next) => { groupingState = next; renderGroupingView(); return groupingSnapshot(groupingState); },
+      groupingActions: { changeSelectedGroupItems, selectGrouping, changeGroupCount, toggleGroupingOrientation, resetGrouping },
+      setGroupingTarget: (a, b) => { groupingState = setGroupingTarget(groupingState, a, b); renderGroupingView(); return groupingSnapshot(groupingState); },
       getCurrentQuestion: () => (currentRound && currentRound.questionRound ? currentRound.questionRound.questions[currentRound.questionRound.currentIndex] : null),
       renderCurrentQuestion,
       renderFinView,

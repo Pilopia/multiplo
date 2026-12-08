@@ -10,6 +10,19 @@ La línea base implementada y el alcance aprobado para los próximos incrementos
 - Cuarta iteración aprobada: #10 Mundo 1 y niveles/objetivos extensibles, #12 agrupaciones, #13 minijuegos, #14 pistas, #15 retroalimentación, #16 generación determinista, #17 sesiones recuperables, #18 retos opcionales, #19 adaptación determinista, #20 footer. Se implementa incrementalmente, no todo en #3. Mantener cuatro preguntas evaluables y una demostración, tabla 1 >=3/4, tablas 2–10 dos de últimas tres rondas calificadas y siete factores b distintos inicialmente correctos, repaso excluido, estrellas 0–4, desbloqueos no regresivos y sin tabla 11. Sin castigos ni IA en runtime.
 - Los documentos y referencias de silverberdi/multiplo, Request #20/#21/#29/#32/#33/#42–#46 y restricciones originales del MVP son antecedentes de la línea base, no issues numerados del backlog actual. Las evidencias históricas no acreditan los incrementos pendientes. Conservarlas sin convertirlas en nuevos gates.
 
+## Request #12 — agrupaciones interactivas
+
+| Escenario Gherkin | Implementación | Evidencia Apply |
+|---|---|---|
+| Given `3×2`, When construye y comprueba, Then tres grupos, suma `2+2+2=6` y total seis | `js/agrupaciones.js`, `js/app.js` | `tests/agrupaciones.test.js`, `tests/request-12-grouping-e2e.test.js` |
+| Given total seis con grupos desiguales, Then no se acepta y guía a igualar | `js/agrupaciones.js`, `js/app.js` | unitario de grupos desiguales + E2E feedback |
+| Límites `1×1`, `10×10`, grupos `1..10`, elementos `0..10` | `js/agrupaciones.js` | `tests/agrupaciones.test.js` |
+| Cambio explícito `3×2`/`2×3` conserva total y etiqueta orientación | `js/agrupaciones.js`, `index.html` | unitario + E2E |
+| Toque/clic/teclado, reinicio, abandono y retorno sin penalización | `js/agrupaciones.js`, `js/app.js` | `tests/request-12-grouping-e2e.test.js` |
+| Guía textual y fallback sin audio nuevo; práctica fuera del progreso | `js/app.js`, `js/agrupaciones.js` | regresión `npm test` + E2E |
+
+La práctica no modifica Pages, base path, DNS, proxy, workflows, API ni otros repositorios. Esta evidencia es Apply del candidato activo; no certifica Verify, revisión independiente o despliegue.
+
 ## Matriz vigente de incrementos (prevista, no evidencia de entrega)
 | RF/RNF | Issue Pilopia | Decisión | Verificación prevista |
 |---|---|---|---|

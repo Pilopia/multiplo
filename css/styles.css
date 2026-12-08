@@ -669,6 +669,23 @@ html, body {
   color: var(--color-text-dark);
 }
 
+.grouping-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: center;
+  margin: var(--space-md) 0;
+}
+.grouping-control { min-height: var(--touch-target-min); }
+.grouping-controls select { min-height: var(--touch-target-min); padding: var(--space-sm); border: 2px solid var(--color-gray-border); border-radius: var(--radius-sm); font: inherit; color: var(--color-text-dark); }
+.grouping-status { margin: var(--space-sm) 0; font-weight: 700; }
+.grouping-array { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); max-width: 100%; margin: var(--space-md) 0; }
+.grouping-group { min-width: 70px; cursor: pointer; }
+.grouping-group.selected { outline: 4px solid var(--color-primary-blue); outline-offset: 2px; }
+.grouping-group:focus-visible { outline: 4px solid var(--color-purple); outline-offset: 2px; }
+#grouping-feedback:empty { display: none; }
+
 .math-highlight {
   background: var(--color-white);
   padding: var(--space-xs) var(--space-sm);

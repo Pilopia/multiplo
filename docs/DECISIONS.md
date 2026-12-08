@@ -10,6 +10,10 @@ La línea base implementada y el alcance aprobado para los próximos incrementos
 - Cuarta iteración aprobada: #10 Mundo 1 y niveles/objetivos extensibles, #12 agrupaciones, #13 minijuegos, #14 pistas, #15 retroalimentación, #16 generación determinista, #17 sesiones recuperables, #18 retos opcionales, #19 adaptación determinista, #20 footer. Se implementa incrementalmente, no todo en #3. Mantener cuatro preguntas evaluables y una demostración, tabla 1 >=3/4, tablas 2–10 dos de últimas tres rondas calificadas y siete factores b distintos inicialmente correctos, repaso excluido, estrellas 0–4, desbloqueos no regresivos y sin tabla 11. Sin castigos ni IA en runtime.
 - Los documentos y referencias de silverberdi/multiplo, Request #20/#21/#29/#32/#33/#42–#46 y restricciones originales del MVP son antecedentes de la línea base, no issues numerados del backlog actual. Las evidencias históricas no acreditan los incrementos pendientes. Conservarlas sin convertirlas en nuevos gates.
 
+## Request #12 — aplicación de D-PIL-05 a agrupaciones manipulables
+
+Se autoriza una práctica opcional desde Mundo 1 para construir grupos iguales y visualizar arreglos. La orientación se cambia mediante una acción explícita y conserva el total; la práctica reutiliza la manzana SVG y la guía local con texto de respaldo. Queda fuera de rondas, primer intento, dominio, estrellas, persistencia y desbloqueos. No requiere arrastre, audio nuevo, servicio externo ni almacenamiento adicional.
+
 ## Decisiones vigentes de evolución (aprobadas; no requieren reautorización para desarrollo)
 | ID | Decisión | Sustituye / delimita | Issue |
 |---|---|---|---|
