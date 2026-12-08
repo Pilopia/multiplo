@@ -25,7 +25,12 @@ La retroalimentación del primer error SHALL reconocer el esfuerzo sin atribuir 
 - **THEN** no se inventa una representación del distractor y se explica el objetivo matemático sin atribuir una causa
 
 ### Requirement: Ofrece cambio de estrategia después de dificultad reiterada
-Después de dos errores consecutivos en la misma pregunta con el parámetro técnico inicial, el sistema SHALL ofrecer de forma opcional la acción «Otra forma». La acción SHALL poder cambiar entre grupos, suma, conteo o arreglo y SHALL crear como máximo un ejercicio equivalente distinto de práctica de refuerzo para ese episodio.
+La fase `reinforcement` SHALL reutilizar el contrato de esta capacidad para el disparador de dos errores consecutivos y su acción opcional «Otra forma». No SHALL crear una segunda detección, explicación o ruta de refuerzo paralela; el ejercicio equivalente seguirá fuera de la evaluación, estrellas, dominio y desbloqueos, y su estado SHALL quedar dentro del checkpoint de la misma sesión.
+
+#### Scenario: Una única oferta contextual activa el refuerzo
+- **DADO** que la pregunta alcanza dos errores consecutivos
+- **CUANDO** la estrategia contextual ofrece apoyo
+- **ENTONCES** la sesión puede entrar en `reinforcement` mediante esa única oferta, sin duplicar el ejercicio equivalente ni registrarlo como pregunta clásica.
 
 #### Scenario: Otra forma tras dos errores
 - **GIVEN** el niño ha cometido dos errores consecutivos en la misma pregunta
