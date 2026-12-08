@@ -48,7 +48,24 @@ test('Request #15 E2E local: primer error, Otra forma, retorno y scoring aislado
   await page.waitForSelector('#btn-juego-other-form:not([hidden])');
   await page.click('#btn-juego-other-form');
   await page.waitForSelector('#juego-support-panel:not([hidden])');
-  assert.match(await page.$eval('#juego-support-panel', (node) => node.textContent), /Otra forma|práctica/i);
+  const support = await page.$eval('#juego-support-panel', (node) => ({
+    text: node.textContent,
+    visualStrategies: [...node.querySelectorAll('[class*="feedback-visual-"]')].map((item) => item.className),
+    exerciseOptions: node.querySelectorAll('.support-exercise-option').length
+  }));
+  assert.match(support.text, /Otra forma|práctica/i);
+  assert.ok(support.visualStrategies.some((name) => /sum|count|array/.test(name)), 'Otra forma usa la representación solicitada');
+  assert.ok(support.visualStrategies.some((name) => /commutative/.test(name)), 'la alternativa conmutativa queda rotulada y visible');
+  assert.equal(support.exerciseOptions, 3, 'el refuerzo tiene opciones resolubles propias');
+  await page.evaluate(() => {
+    window.__multiploApp.guide.audioFactory = () => ({ play: () => Promise.reject(new Error('audio bloqueado')), pause() {} });
+    window.__multiploApp.guide.notifyUserGesture();
+    window.__multiploApp.guide.speakInstruction('Texto de respaldo', { event: 'refuerzoRonda' });
+    Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new Error('storage bloqueado'); } });
+  });
+  assert.equal(await page.$eval('#juego-support-panel', (node) => node.hidden), false, 'el fallback de audio no oculta el apoyo');
+  assert.match(await page.$eval('#juego-support-panel', (node) => node.textContent), /Texto|prueba|Otra forma/i);
+  assert.equal(await page.$eval('#juego-feedback-box', (node) => node.hidden), false, 'el storage bloqueado no bloquea la retroalimentación');
   await page.click('#btn-feedback-return');
   const returned = await page.evaluate(() => ({
     attempts: window.__multiploApp.getCurrentQuestion().attemptsCount,

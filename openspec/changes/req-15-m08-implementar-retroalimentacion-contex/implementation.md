@@ -15,7 +15,7 @@ The local search found no superseded feedback or reinforcement caller to delete.
 ## Evidence map
 
 - Unit: `tests/contextual-feedback.test.js` covers directed representations, `6×4`/`36`, non-representable distractors, commutative label, two-error threshold, one reinforcement per episode, first-attempt immutability, and four-question scoring.
-- Browser: `tests/request-15-feedback-e2e.test.js` covers first error, three options retained, `Otra forma`, return, attempts, first-attempt result, and local browser execution.
+- Browser: `tests/request-15-feedback-e2e.test.js` covers first error, three options retained, strategy-specific rendering (`sum`/`count`/`array`), the labelled commutative alternative, a resolvable three-option equivalent reinforcement, return, attempts, first-attempt result, explicit audio fallback, blocked local storage, and local browser execution.
 - Existing regression: `tests/request-14-hints.test.js` remains green with the new support state.
 - No canonical specs were changed; this note belongs to the active Change only and is not a claim of archive or deployment.
 
@@ -24,7 +24,7 @@ The local search found no superseded feedback or reinforcement caller to delete.
 - `npm ci`: attempted; exit 226 because the managed worktree's existing `node_modules/.bin` is read-only (`EROFS`). No dependency change was made.
 - `npm run prepare:fola`: exit 0; Fola SHA-256 `202f108b81331e54b53c46bc983b87b65719dc8d1cac3079a12327a2d2d86929`, 490 clips.
 - `npm run build:pages`: exit 0; allowlisted `dist/pages` generated locally.
-- `npm test`: exit 0; 151 passed, 33 skipped, 0 failed.
+- `npm test`: exit 0; 152 passed, 33 skipped, 0 failed.
 - `npm run test:e2e`: exit 0; 26 passed, 0 failed, local Chromium only.
 - `openspec validate req-15-m08-implementar-retroalimentacion-contex --type change --strict`: exit 0.
 - `test:metrics` was inspected and not run because this Change does not modify metrics, Worker, outbox, or metric contracts.

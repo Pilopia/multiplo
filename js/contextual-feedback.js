@@ -98,12 +98,45 @@ export function offerAlternativeSupport(question) {
   if (question.support.consecutiveErrors < 2 || question.support.reinforcement) return null;
   const strategy = getNextStrategy(question.support.strategy || 'groups');
   question.support.strategy = strategy;
+  const exercise = createReinforcementExercise(question.a, question.b);
+  if (!exercise) return null;
   question.support.reinforcement = {
     strategy,
-    representation: createRepresentation(question.a, question.b, strategy),
-    exerciseId: `${question.a}x${question.b}:${strategy}`
+    representation: createRepresentation(exercise.a, exercise.b, strategy),
+    exercise,
+    exerciseId: `${exercise.a}x${exercise.b}:${strategy}`
   };
   return question.support.reinforcement;
+}
+
+function reinforcementPair(a, b) {
+  const product = a * b;
+  if (a !== b) return { a: b, b: a };
+  for (let candidateA = 1; candidateA <= 10; candidateA += 1) {
+    const candidateB = product / candidateA;
+    if (Number.isInteger(candidateB) && candidateB <= 10 && (candidateA !== a || candidateB !== b)) {
+      return { a: candidateA, b: candidateB };
+    }
+  }
+  return null;
+}
+
+export function createReinforcementExercise(a, b) {
+  const pair = reinforcementPair(a, b);
+  if (!pair) return null;
+  const product = a * b;
+  const distractor = product === 1 ? 2 : product - 1;
+  return {
+    ...pair,
+    product,
+    prompt: `¿Cuánto es ${pair.a} × ${pair.b}?`,
+    alternatives: [
+      { value: product, isCorrect: true },
+      { value: distractor, isCorrect: false },
+      { value: product + 1, isCorrect: false }
+    ],
+    original: `${a}×${b}`
+  };
 }
 
 export function useSupportStrategy(question, strategy) {
@@ -112,4 +145,3 @@ export function useSupportStrategy(question, strategy) {
   question.support.strategy = strategy;
   return createRepresentation(question.a, question.b, strategy);
 }
-

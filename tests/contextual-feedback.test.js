@@ -8,7 +8,8 @@ import {
   createCommutativeRepresentation,
   createFirstErrorFeedback,
   recordSupportAnswer,
-  offerAlternativeSupport
+  offerAlternativeSupport,
+  createReinforcementExercise
 } from '../js/contextual-feedback.js';
 import {
   MODALITIES,
@@ -49,6 +50,18 @@ test('el apoyo es efímero, habilita Otra forma tras dos errores y solo crea un 
   assert.equal(second, null);
   assert.notEqual(first.strategy, 'groups');
   assert.equal(first.representation.answer, 24);
+  assert.equal(first.exercise.original, '6×4');
+  assert.equal(first.exercise.a * first.exercise.b, first.exercise.product);
+  assert.equal(first.exercise.alternatives.length, 3);
+});
+
+test('las estrategias de suma, conteo y arreglo exponen su forma propia', () => {
+  assert.match(createRepresentation(6, 4, 'sum').sum, /\+/);
+  assert.deepEqual(createRepresentation(6, 4, 'count').count.slice(0, 3), [1, 2, 3]);
+  assert.equal(createRepresentation(6, 4, 'array').rows, 6);
+  assert.equal(createRepresentation(6, 4, 'array').columns, 4);
+  const squareExercise = createReinforcementExercise(6, 6);
+  assert.equal(squareExercise.a * squareExercise.b, 36);
 });
 
 test('el refuerzo no altera la evidencia, estrellas ni la cantidad de preguntas', () => {

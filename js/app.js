@@ -569,25 +569,42 @@ import {
     heading.className = 'feedback-representation-label';
     heading.textContent = label;
     panel.appendChild(heading);
-    const groups = document.createElement('div');
-    groups.className = 'feedback-groups';
-    groups.setAttribute('aria-label', `${label}. ${representation.label}`);
-    representation.groups.forEach((group) => {
-      const groupDiv = document.createElement('div');
-      groupDiv.className = 'item-group';
-      groupDiv.setAttribute('aria-label', group.ariaLabel);
-      for (let i = 0; i < group.itemCount; i += 1) {
-        const img = document.createElement('img');
-        img.src = MANZANA_ASSET;
-        img.alt = 'Manzana roja';
-        img.className = 'object-img';
-        img.width = 40;
-        img.height = 40;
-        groupDiv.appendChild(img);
+    const visual = document.createElement('div');
+    visual.className = `feedback-visual feedback-visual-${representation.strategy}`;
+    visual.setAttribute('aria-label', `${label}. ${representation.label}`);
+    if (representation.strategy === 'sum') {
+      visual.textContent = representation.sum;
+    } else if (representation.strategy === 'count') {
+      visual.textContent = `Cuenta: ${representation.count.join(', ')}`;
+    } else if (representation.strategy === 'array') {
+      visual.className += ' feedback-array';
+      visual.style.gridTemplateColumns = `repeat(${representation.columns}, minmax(0, 1fr))`;
+      for (let index = 0; index < representation.answer; index += 1) {
+        const cell = document.createElement('span');
+        cell.className = 'feedback-array-cell';
+        cell.textContent = '●';
+        cell.setAttribute('aria-label', `Fila ${Math.floor(index / representation.columns) + 1}, columna ${(index % representation.columns) + 1}`);
+        visual.appendChild(cell);
       }
-      groups.appendChild(groupDiv);
-    });
-    panel.appendChild(groups);
+    } else {
+      visual.className += ' feedback-groups';
+      representation.groups.forEach((group) => {
+        const groupDiv = document.createElement('div');
+        groupDiv.className = 'item-group';
+        groupDiv.setAttribute('aria-label', group.ariaLabel);
+        for (let i = 0; i < group.itemCount; i += 1) {
+          const img = document.createElement('img');
+          img.src = MANZANA_ASSET;
+          img.alt = 'Manzana roja';
+          img.className = 'object-img';
+          img.width = 40;
+          img.height = 40;
+          groupDiv.appendChild(img);
+        }
+        visual.appendChild(groupDiv);
+      });
+    }
+    panel.appendChild(visual);
     parent.appendChild(panel);
   }
 
@@ -636,7 +653,26 @@ import {
     const representation = reinforcement.representation;
     if (representation) renderRepresentationPanel(panel, representation, 'Representación alternativa');
     const commutative = createCommutativeRepresentation(q.a, q.b);
-    if (commutative && representation?.strategy === 'groups') renderRepresentationPanel(panel, commutative, 'Alternativa conmutativa');
+    if (commutative) renderRepresentationPanel(panel, commutative, 'Alternativa conmutativa');
+    if (reinforcement.exercise) {
+      const exercise = document.createElement('div');
+      exercise.className = 'support-exercise';
+      const prompt = document.createElement('p');
+      prompt.textContent = reinforcement.exercise.prompt;
+      exercise.appendChild(prompt);
+      reinforcement.exercise.alternatives.forEach((option) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-option support-exercise-option';
+        button.textContent = String(option.value);
+        button.addEventListener('click', () => {
+          exercise.querySelectorAll('button').forEach((item) => { item.disabled = true; });
+          prompt.textContent = option.isCorrect ? '¡Muy bien! Esta práctica está resuelta.' : 'Mira la representación y prueba otra opción.';
+        });
+        exercise.appendChild(button);
+      });
+      panel.appendChild(exercise);
+    }
     const actions = document.createElement('div');
     actions.className = 'support-actions';
     const returnButton = document.createElement('button');
