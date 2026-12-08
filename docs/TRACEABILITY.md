@@ -65,6 +65,18 @@ Evidencia Apply local: `node --test tests/request-14-hints.test.js tests/learnin
 | PIL-RF-19 adaptación | #19 | D-PIL-05 | P-Q19: determinismo, evidencia insuficiente |
 | PIL-RF-20 identidad corporativa | #20 | D-PIL-07 | P-Q20: logo, enlaces y responsive |
 | PIL-RNF-06 privacidad y QA | Todos | D-PIL-06 | Datos sintéticos, mocks, evidencia local, sin activación real |
+
+## Request #16 — generación determinista de actividades
+
+| Comportamiento | Implementación | Evidencia Apply local |
+|---|---|---|
+| Entrada normalizada, semilla/versionado, PRNG local y planes reproducibles | `js/question-engine.js` | `tests/deterministic-activity.test.js` |
+| Cobertura del catálogo 1–10, tres actuales + repaso, orientación `a×b` y opciones únicas | `js/question-engine.js`, `js/world-catalog.js` | unitarias M09 y regresiones v1.2/M01 |
+| Persistencia tolerante de semilla y representación sin tocar progresión | `js/question-engine.js`, `js/app.js` | unitaria de namespaces + `tests/deterministic-activity-e2e.test.js` |
+| Navegación, responsive y fallback local sin servicios públicos | `js/app.js` | E2E Chromium contra servidor local |
+
+Las pruebas de #16 usan semillas y datos sintéticos; no implementan checkpoints de #17 ni realizan llamadas a la API pública.
+
 Los RF/RNF y Q históricos se conservan como regresiones cuando sean compatibles con el incremento. Las excepciones explícitas anteriores sustituyen los enunciados históricos absolutos. Actualizar evidencia y specs únicamente al ejecutar cada Change; no exigir modificar pruebas de issues futuros.
 
 ## Registro de línea base e historial
