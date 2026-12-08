@@ -314,6 +314,22 @@
             <p class="summary-unlock-text" id="fin-unlock-text" hidden></p>
           </div>
 
+          <section id="transition-challenge-offer" class="transition-challenge" aria-labelledby="transition-challenge-title" hidden>
+            <h3 id="transition-challenge-title">Reto opcional de transición</h3>
+            <p data-transition-target>Conecta tu tabla con el siguiente objetivo.</p>
+            <p>Es una práctica voluntaria: omitirla no cambia tus estrellas ni tus desbloqueos.</p>
+            <div class="actions-group"><button id="btn-transition-start" class="btn btn-primary" type="button">Probar reto</button><button id="btn-transition-skip" class="btn btn-link" type="button">Omitir</button></div>
+          </section>
+          <section id="transition-challenge-activity" class="transition-challenge" aria-labelledby="transition-challenge-activity-title" hidden>
+            <h3 id="transition-challenge-activity-title">Reto de transición</h3>
+            <p id="transition-challenge-prompt" class="optional-prompt"></p>
+            <p id="transition-challenge-representation" class="optional-terms" aria-live="polite"></p>
+            <p id="transition-challenge-demo" class="instruction-text" hidden></p>
+            <div id="transition-challenge-options" class="options-grid" role="group" aria-label="Respuestas del reto"></div>
+            <div id="transition-challenge-feedback" class="feedback-box" role="status" aria-live="polite" hidden></div>
+            <div class="actions-group"><button id="btn-transition-help" class="btn btn-secondary" type="button">Pedir ayuda</button><button id="btn-transition-retry" class="btn btn-secondary" type="button" hidden>Intentarlo de nuevo</button><button id="btn-transition-abandon" class="btn btn-link" type="button">Volver al resumen</button></div>
+          </section>
+
           <div class="actions-group fin-actions">
             <button id="btn-fin-next" class="btn btn-primary btn-large" type="button" hidden>
               Siguiente nivel

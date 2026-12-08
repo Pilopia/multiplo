@@ -346,6 +346,8 @@ html, body {
 .optional-card h3 { margin: 0; color: var(--color-primary-blue); font-family: var(--font-title); }
 .optional-card p { margin: 0; flex: 1; }
 .optional-prompt, .optional-terms, .optional-explanation { margin: var(--space-md) 0; }
+.transition-challenge { margin-top: var(--space-lg); padding: var(--space-md); border: 2px solid var(--color-light-blue); border-radius: var(--radius-md); text-align: left; }
+.transition-challenge h3 { margin-top: 0; color: var(--color-primary-blue); }
 .optional-prompt { font-size: 2rem; color: var(--color-text-dark); }
 .optional-terms { padding: var(--space-md); border-radius: var(--radius-md); background: var(--color-light-blue); font-size: 1.35rem; font-weight: 800; }
 

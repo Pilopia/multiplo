@@ -32,6 +32,10 @@ Este Change aplica identidad opcional sin convertirla en requisito del juego: la
 
 ## Registro de línea base e historial
 
+### D-PIL-09 — reto voluntario aislado (#18)
+
+El reto de transición es una práctica opcional, determinista y local. Reutiliza el catálogo, la orientación `a×b`, la demostración, el texto/Fola y los controles existentes, pero mantiene su plan/checkpoint y evidencia fuera de la ronda clásica. Ninguna acción del reto llama a writers de estrellas, historial, dominio o desbloqueo; omitirlo o abandonarlo nunca es requisito para jugar. La tabla 10 no genera tabla 11. El almacenamiento fallido degrada a memoria y no habilita red, backend, IA ni tratamiento infantil real.
+
 Las secciones siguientes conservan contexto y evidencia anterior. Sus restricciones de alcance, numeración y decisiones pendientes se interpretan como históricas cuando estén expresamente sustituidas por el marco vigente; no son gates adicionales. Las invariantes no sustituidas siguen vigentes.
 
 ## D-21 — Catálogo y dominio v1.2

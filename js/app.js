@@ -78,6 +78,10 @@ import {
   createOptionalPracticeStore,
   renderOptionalCatalog
 } from './optional-practice.js';
+import {
+  createTransitionChallenge,
+  createTransitionCoordinator
+} from './optional-transition-challenges.js';
 
 (function () {
   'use strict';
@@ -151,6 +155,8 @@ import {
   let groupingState = createGroupingState({ a: 3, b: 2, initialItems: 0 });
   let optionalActivity = null;
   let optionalMode = false;
+  let transitionChallenge = null;
+  let transitionCoordinator = null;
   const optionalStore = createOptionalPracticeStore({ storage: globalThis.localStorage });
   const BASE_VIEWS = [...VALID_VIEWS];
 
@@ -1097,6 +1103,8 @@ import {
     const currentLevel = currentRound ? currentRound.level : 1;
     const nextLevel = currentLevel + 1;
 
+    renderTransitionOffer(currentLevel);
+
     // 1. Cuatro posiciones de estrella premio
     const starsContainer = document.getElementById('fin-stars-container');
     if (starsContainer) {
@@ -1201,6 +1209,107 @@ import {
     return { spokenText, stars };
   }
 
+  function transitionElements() {
+    return {
+      offer: document.getElementById('transition-challenge-offer'),
+      activity: document.getElementById('transition-challenge-activity'),
+      prompt: document.getElementById('transition-challenge-prompt'),
+      representation: document.getElementById('transition-challenge-representation'),
+      options: document.getElementById('transition-challenge-options'),
+      feedback: document.getElementById('transition-challenge-feedback'),
+      demo: document.getElementById('transition-challenge-demo'),
+      help: document.getElementById('btn-transition-help'),
+      retry: document.getElementById('btn-transition-retry')
+    };
+  }
+
+  function renderTransitionOffer(table) {
+    const elements = transitionElements();
+    if (!elements.offer) return;
+    transitionChallenge = null;
+    transitionCoordinator = null;
+    elements.offer.hidden = !Number.isInteger(table) || table >= MAX_LEVEL;
+    elements.activity.hidden = true;
+    if (!elements.offer.hidden) {
+      const target = table + 1;
+      const copy = elements.offer.querySelector('[data-transition-target]');
+      if (copy) copy.textContent = `Conecta la tabla ${table} con la tabla ${target}.`;
+    }
+  }
+
+  function renderTransitionActivity() {
+    const elements = transitionElements();
+    const state = transitionCoordinator?.snapshot();
+    const activity = transitionChallenge?.activities[state?.activityIndex];
+    if (!elements.activity || !activity || !state) return;
+    elements.offer.hidden = true;
+    elements.activity.hidden = false;
+    elements.prompt.textContent = activity.prompt || `Completa: ${activity.terms?.join(', ')}`;
+    elements.representation.textContent = activity.representation || activity.orientation || `Reto ${state.activityIndex + 1} de 4`;
+    elements.options.innerHTML = '';
+    (activity.options || activity.alternatives || []).forEach((value) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'btn btn-option'; button.textContent = String(value);
+      button.setAttribute('aria-label', `Responder ${value}`);
+      button.addEventListener('click', () => answerTransition(Number(value)));
+      elements.options.appendChild(button);
+    });
+    elements.feedback.hidden = true;
+    elements.help.hidden = false;
+    elements.retry.hidden = true;
+    if (transitionChallenge.demonstration && state.demonstrationSeen === false) {
+      elements.demo.hidden = false;
+      elements.demo.textContent = `Demostración del siguiente objetivo: ${transitionChallenge.demonstration.narrationText}`;
+    } else elements.demo.hidden = true;
+    elements.options.querySelector('button')?.focus();
+  }
+
+  function startTransitionChallenge() {
+    if (!currentRound) return;
+    transitionChallenge = createTransitionChallenge({ table: currentRound.level, seed: `transition-${currentRound.questionRound?.plan?.seed || currentRound.level}` });
+    transitionCoordinator = createTransitionCoordinator({ challenge: transitionChallenge, storage: contextStorage });
+    const recovered = transitionCoordinator.recover();
+    if (recovered.status !== 'active') transitionCoordinator.restart();
+    renderTransitionActivity();
+    guide.speakInstruction('Este reto es opcional y no cambia tus estrellas.', { event: 'retoTransicion', returnState: GUIDE_STATES.NORMAL });
+  }
+
+  function answerTransition(value) {
+    if (!transitionCoordinator) return;
+    const result = transitionCoordinator.answer(value);
+    const elements = transitionElements();
+    if (!result.correct) {
+      elements.feedback.hidden = false;
+      elements.feedback.textContent = 'Puedes intentarlo otra vez con calma. Pide una ayuda si la necesitas.';
+      elements.retry.hidden = false;
+      return;
+    }
+    if (result.state.status === 'completed') {
+      elements.feedback.hidden = false;
+      elements.feedback.textContent = '¡Reto completado! Tus estrellas y tu progreso siguen iguales.';
+      elements.options.innerHTML = ''; elements.help.hidden = true; elements.retry.hidden = true; elements.demo.hidden = true;
+      return;
+    }
+    renderTransitionActivity();
+  }
+
+  function helpTransition() {
+    if (!transitionCoordinator) return;
+    const state = transitionCoordinator.help();
+    const activity = transitionChallenge.activities[state.activityIndex];
+    const elements = transitionElements();
+    renderTransitionActivity();
+    elements.feedback.hidden = false;
+    elements.feedback.textContent = activity.representation || activity.explanation || 'Mira los grupos y cuenta con calma.';
+  }
+
+  function leaveTransition(status = 'abandoned') {
+    if (transitionCoordinator) status === 'skipped' ? transitionCoordinator.skip() : transitionCoordinator.abandon();
+    const elements = transitionElements();
+    if (elements.activity) elements.activity.hidden = true;
+    if (elements.offer) elements.offer.hidden = currentRound?.level >= MAX_LEVEL;
+  }
+
   /**
    * Conmuta el estado de sonido y actualiza el botón de la cabecera
    */
@@ -1288,6 +1397,11 @@ import {
     document.getElementById('btn-optional-back')?.addEventListener('click', () => { guide.notifyUserGesture(); navigateTo('inicio'); });
     document.getElementById('btn-optional-back-catalog')?.addEventListener('click', () => { optionalActivity = null; renderOptionalCatalog(document.getElementById('optional-practice-catalog'), startOptionalActivity); document.getElementById('optional-practice-catalog').hidden = false; document.getElementById('optional-practice-activity').hidden = true; document.getElementById('btn-optional-back').hidden = false; });
     document.getElementById('btn-optional-retry')?.addEventListener('click', () => { renderOptionalActivity(); guide.speakInstruction(optionalActivity.objective, { event: 'minijuegoOpcional', returnState: GUIDE_STATES.NORMAL }); });
+    document.getElementById('btn-transition-start')?.addEventListener('click', startTransitionChallenge);
+    document.getElementById('btn-transition-skip')?.addEventListener('click', () => leaveTransition('skipped'));
+    document.getElementById('btn-transition-abandon')?.addEventListener('click', () => leaveTransition('abandoned'));
+    document.getElementById('btn-transition-help')?.addEventListener('click', helpTransition);
+    document.getElementById('btn-transition-retry')?.addEventListener('click', renderTransitionActivity);
 
     document.getElementById('btn-grouping-orientation')?.addEventListener('click', () => {
       groupingState = toggleGroupingOrientation(groupingState); renderGroupingView();
@@ -1596,6 +1710,9 @@ import {
       getGroupingPractice: () => groupingSnapshot(groupingState),
       getOptionalActivity: () => optionalActivity,
       getOptionalPracticeEvidence: () => optionalStore.read(),
+      getTransitionChallenge: () => transitionChallenge,
+      getTransitionState: () => transitionCoordinator?.snapshot() || null,
+      startTransitionChallenge,
       setGroupingPractice: (next) => { groupingState = next; renderGroupingView(); return groupingSnapshot(groupingState); },
       groupingActions: { changeSelectedGroupItems, selectGrouping, changeGroupCount, toggleGroupingOrientation, resetGrouping },
       setGroupingTarget: (a, b) => { groupingState = setGroupingTarget(groupingState, a, b); renderGroupingView(); return groupingSnapshot(groupingState); },
