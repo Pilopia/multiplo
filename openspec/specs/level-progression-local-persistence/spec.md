@@ -158,7 +158,7 @@ Cada ronda SHALL conservar como máximo cuatro estrellas, una por pregunta acert
 
 ### Requirement: Persiste el progreso y el sonido solo en el navegador actual
 
-En la primera carga, el sistema SHALL migrar idempotentemente `multiplo_progression_v1` por identidad: legacy 1→tablas 1–2, 2→1–3, 3→1–4 y 4→1–5. Sin legacy válido, solo tabla 1. SHALL preservar `multiplo_sound_enabled`, silencio y entradas válidas de `multiplo_failed_operations`, sin convertir respuestas antiguas en evidencia de dominio. El nuevo estado SHALL tener versión explícita y métricas de rondas/factores; repetir migración no duplicará métricas. Ante JSON corrupto, acceso restringido o cuota excedida SHALL usar memoria de sesión y avisar al adulto sin bloquear. Al recargar o volver a abrir la aplicación, un desbloqueo ya conseguido SHALL seguir disponible cuando se conserven los datos locales.
+En la primera carga, el sistema SHALL migrar idempotentemente `multiplo_progression_v1` por identidad: legacy 1→tablas 1–2, 2→1–3, 3→1–4 y 4→1–5. Sin legacy válido, solo tabla 1. SHALL preservar `multiplo_sound_enabled`, silencio y entradas válidas de `multiplo_failed_operations`, sin convertir respuestas antiguas en evidencia de dominio. El nuevo estado SHALL tener versión explícita y métricas de rondas/factores; repetir migración no duplicará métricas. Un plan generado para una sesión nueva SHALL conservar su semilla y versión junto con el plan y sus actividades; releerlo SHALL ser estable. Ante JSON corrupto, acceso restringido o cuota excedida SHALL usar memoria de sesión y avisar al adulto sin bloquear. Al recargar o volver a abrir la aplicación, un desbloqueo ya conseguido SHALL seguir disponible cuando se conserven los datos locales.
 
 #### Scenario: Migra legacy 4
 - **GIVEN** existe `multiplo_progression_v1.highestUnlockedLevel=4`
@@ -204,6 +204,11 @@ En la primera carga, el sistema SHALL migrar idempotentemente `multiplo_progress
 - **GIVEN** el Nivel 2 fue desbloqueado
 - **WHEN** se cierra y se abre la aplicación en el mismo navegador manteniendo sus datos
 - **THEN** el Nivel 2 sigue disponible
+
+#### Scenario: Relee un plan con la misma identidad
+- **GIVEN** una sesión nueva tiene un plan persistido con semilla y versión
+- **WHEN** se vuelve a leer el plan con la misma configuración e historial
+- **THEN** sus actividades, opciones y orden coinciden y no se modifica el progreso
 
 ### Requirement: Expone un resumen coherente de ronda y dominio
 
