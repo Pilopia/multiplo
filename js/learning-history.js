@@ -102,6 +102,8 @@ function normalizeQuestion(question) {
     firstAttemptCorrect: question.firstAttemptCorrect,
     attemptsCount: question.attemptsCount,
     hintShown: question.hintShown === true,
+    hintLevel: Number.isInteger(question.hintLevel) ? Math.max(0, Math.min(3, question.hintLevel)) : (question.hintShown ? 1 : 0),
+    answeredWithHint: question.answeredWithHint === true,
     activeSeconds: finiteNonNegative(question.activeSeconds),
     occurredAtUtc: typeof question.occurredAtUtc === 'string' ? question.occurredAtUtc : null
   };
@@ -546,6 +548,8 @@ export function createLearningHistoryStore(options = {}) {
       firstAttemptCorrect: question.firstAttemptCorrect === true,
       attemptsCount: Math.max(1, Number(question.attemptsCount) || 1),
       hintShown: question.hintShown === true,
+      hintLevel: Number.isInteger(question.hintLevel) ? Math.max(0, Math.min(3, question.hintLevel)) : (question.hintShown ? 1 : 0),
+      answeredWithHint: question.answeredWithHint === true,
       activeSeconds: activeQuestionSeconds,
       occurredAtUtc
     };
@@ -555,6 +559,24 @@ export function createLearningHistoryStore(options = {}) {
     activeQuestionIndex = null;
     activeQuestionSeconds = 0;
     startSegment();
+    persist();
+    return true;
+  }
+
+  function updateResolvedQuestion(question) {
+    if (!activeRound || activeRound.status !== 'active' || !question?.isResolved) return false;
+    const event = activeRound.questions.find((item) => item.index === question.index);
+    if (!event) return false;
+    const wasHinted = event.hintShown === true;
+    event.hintShown = question.hintShown === true;
+    event.hintLevel = Number.isInteger(question.hintLevel) ? Math.max(0, Math.min(3, question.hintLevel)) : (event.hintShown ? 1 : 0);
+    event.answeredWithHint = question.answeredWithHint === true;
+    if (!wasHinted && event.hintShown) {
+      const day = ensureDay(state, event.occurredAtUtc.slice(0, 10));
+      day.totals.questionsWithHints += 1;
+      tableCounters(day, event.a)[event.source].questionsWithHints += 1;
+      pairCounters(day, event.a, event.b)[event.source].questionsWithHints += 1;
+    }
     persist();
     return true;
   }
@@ -618,6 +640,7 @@ export function createLearningHistoryStore(options = {}) {
     startRound,
     startQuestion,
     recordResolvedQuestion,
+    updateResolvedQuestion,
     completeRound,
     endSession,
     pause,

@@ -36,6 +36,17 @@ La práctica no modifica Pages, base path, DNS, proxy, workflows, API ni otros r
 
 La práctica no modifica Pages, base path, DNS, proxy, workflows, API, assets ni otros repositorios. Esta evidencia es Apply del candidato activo; no certifica Verify, revisión independiente o despliegue.
 
+## Request #14 — pistas progresivas
+
+| Escenario / requisito | Implementación | Evidencia Apply |
+|---|---|---|
+| Estado monotónico 0–3, reinicio al cambiar de pregunta y primer intento inmutable | `js/question-engine.js`, `js/app.js` | `tests/request-14-hints.test.js` |
+| Grupos dirigidos, conteo parcial con hueco y explicación completa bajo umbral, incluidos `1×1`, `5×6`, `10×10` | `js/question-engine.js`, `js/app.js` | `tests/request-14-hints.test.js`, `tests/request-14-hints-e2e.test.js` |
+| Fallback textual/visual, repetición sin consumir pista, audio silenciado y storage defensivo | `js/star-guide.js`, `js/app.js`, `js/learning-history.js` | `tests/request-14-hints-e2e.test.js`, `tests/learning-history.test.js` |
+| Registro local de `hintShown`, nivel máximo y acierto con ayuda con compatibilidad histórica | `js/learning-history.js` | `tests/learning-history.test.js` |
+
+Evidencia Apply local: `node --test tests/request-14-hints.test.js tests/learning-history.test.js` y `node --test --test-concurrency=1 tests/request-14-hints-e2e.test.js`, ambos con exit code 0; el E2E usa Chromium contra servidor local, prueba `360×800`, `768×1024` y `1280×800`, y no llama `api.pilopia.com`. Esta evidencia no certifica Verify, revisión independiente, validación humana, publicación ni despliegue.
+
 ## Matriz vigente de incrementos (prevista, no evidencia de entrega)
 | RF/RNF | Issue Pilopia | Decisión | Verificación prevista |
 |---|---|---|---|

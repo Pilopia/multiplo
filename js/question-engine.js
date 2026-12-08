@@ -47,6 +47,8 @@ export const MODALITIES = Object.freeze({
 
 export const FAILED_OPS_STORAGE_KEY = 'multiplo_failed_operations';
 
+export const HINT_LEVELS = Object.freeze({ NONE: 0, GROUPS: 1, PARTIAL_COUNT: 2, FULL_EXPLANATION: 3 });
+
 function browserStorage() {
   try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (_error) { return null; }
 }
@@ -439,7 +441,7 @@ export function createQuestion(modalidad, a, b, questionIndex, options = {}) {
     spokenPrompt = `¿Cuál multiplicación da ${numberToWord(product)}?`;
     hasVisualGroups = false;
     hintAvailable = true;
-    hintText = `💡 Pista: El total ${product} se forma con ${formatGroupDescription(a, b)}.`;
+    hintText = `💡 Pista: ${formatGroupDescription(a, b, { capitalizeFirst: true })}.`;
     alternatives = generateOperationAlternatives(a, b, options);
   } else {
     throw new RangeError(`Modalidad no soportada: ${modalidad}`);
@@ -459,6 +461,9 @@ export function createQuestion(modalidad, a, b, questionIndex, options = {}) {
     hasVisualGroups,
     hintAvailable,
     hintShown: false,
+    hintLevel: HINT_LEVELS.NONE,
+    maxHintLevel: HINT_LEVELS.NONE,
+    answeredWithHint: false,
     hintText,
     groups: visualModel.groups,
     groupsAriaLabel: visualModel.groupsAriaLabel,
@@ -574,6 +579,11 @@ export function evaluateAnswer(round, selectedOption) {
 
   if (isCorrect) {
     question.isResolved = true;
+    question.answeredWithHint = question.hintLevel > HINT_LEVELS.NONE;
+  } else if (question.hintLevel === HINT_LEVELS.PARTIAL_COUNT) {
+    // Un fallo de refuerzo en nivel 2 habilita la explicación completa; el
+    // primer fallo, antes de pedir esa ayuda, no revela la solución.
+    revealHint(round, { reason: 'reinforcement' });
   }
 
   return {
@@ -589,18 +599,56 @@ export function evaluateAnswer(round, selectedOption) {
 /**
  * Activa la pista contextual en la pregunta actual.
  */
-export function revealHint(round) {
+export function getHintPresentation(a, b, level) {
+  validateAprendeFactors(a, b);
+  const safeLevel = Math.max(HINT_LEVELS.NONE, Math.min(HINT_LEVELS.FULL_EXPLANATION, Number(level) || 0));
+  const model = createAprendeModel(a, b);
+  if (safeLevel === HINT_LEVELS.NONE) return null;
+  if (safeLevel === HINT_LEVELS.GROUPS) {
+    return {
+      level: safeLevel,
+      hintText: `💡 Pista: ${formatGroupDescription(a, b, { capitalizeFirst: true })}. Mira los grupos iguales.`,
+      groups: model.groups,
+      groupsAriaLabel: `${model.groupsAriaLabel}. Pista nivel 1: grupos resaltados.`
+    };
+  }
+  if (safeLevel === HINT_LEVELS.PARTIAL_COUNT) {
+    const visibleTerms = Math.max(0, Math.min(a - 1, a));
+    const counts = Array.from({ length: visibleTerms }, (_, index) => (index + 1) * b);
+    const countText = counts.length ? counts.join(', ') : '—';
+    return {
+      level: safeLevel,
+      hintText: `💡 Pista: cuenta ${countText} y deja un hueco para el último grupo.`,
+      counts,
+      missingTotal: true,
+      groups: model.groups,
+      groupsAriaLabel: `${model.groupsAriaLabel}. Conteo acumulado ${countText}; falta un grupo.`
+    };
+  }
+  return {
+    level: HINT_LEVELS.FULL_EXPLANATION,
+    hintText: `💡 Explicación: ${formatGroupDescription(a, b)}. ${model.sumExpression}. ${model.multiplicationExpression}.`,
+    groups: model.groups,
+    groupsAriaLabel: `${model.groupsAriaLabel}. Explicación completa.`
+  };
+}
+
+/** Solicita la siguiente pista; las pulsaciones repetidas no saltan niveles. */
+export function revealHint(round, { reason = 'request' } = {}) {
   if (!round || round.isFinished) return null;
   const question = round.questions[round.currentIndex];
   if (!question || !question.hintAvailable) return null;
-
-  question.hintShown = true;
+  const canAdvance = reason === 'reinforcement' || reason === 'request';
+  if (canAdvance) question.hintLevel = Math.min(HINT_LEVELS.FULL_EXPLANATION, question.hintLevel + 1);
+  question.maxHintLevel = Math.max(question.maxHintLevel, question.hintLevel);
+  question.hintShown = question.maxHintLevel > HINT_LEVELS.NONE;
+  if (question.isResolved) question.answeredWithHint = question.hintShown;
+  const presentation = getHintPresentation(question.a, question.b, question.hintLevel);
   return {
-    hintText: question.hintText,
-    groups: question.groups,
-    groupsAriaLabel: question.groupsAriaLabel,
+    ...presentation,
     a: question.a,
-    b: question.b
+    b: question.b,
+    hintShown: question.hintShown
   };
 }
 

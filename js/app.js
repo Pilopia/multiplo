@@ -538,6 +538,22 @@ import {
     };
   }
 
+  function renderHintInfo(hintInfo) {
+    if (!hintInfo) return;
+    const feedbackBox = document.getElementById('juego-feedback-box');
+    if (feedbackBox) {
+      feedbackBox.hidden = false;
+      feedbackBox.className = `feedback-box feedback-hint hint-level-${hintInfo.level}`;
+      feedbackBox.textContent = hintInfo.hintText;
+    }
+    const groupsContainer = document.getElementById('juego-groups-container');
+    if (groupsContainer) {
+      renderJuegoGroups(groupsContainer, hintInfo.groups, hintInfo.groupsAriaLabel);
+      groupsContainer.hidden = false;
+      groupsContainer.dataset.hintLevel = String(hintInfo.level);
+    }
+  }
+
   /**
    * Renderiza la pregunta actual en la vista de juego
    */
@@ -725,6 +741,11 @@ import {
         feedbackBox.className = 'feedback-box feedback-retry';
         feedbackBox.textContent = 'Cuenta otra vez. Mira cada grupo con calma.';
       }
+      // Solo un fallo de refuerzo después de la pista parcial revela la
+      // explicación completa; el primer error conserva la ayuda progresiva.
+      if (currentQ.hintLevel === 3) {
+        renderHintInfo(revealHint(qRound, { reason: 'request' }));
+      }
     }
   }
 
@@ -741,17 +762,9 @@ import {
     guide.playEffect('clic');
     guide.setState(GUIDE_STATES.PENSANDO);
 
-    const feedbackBox = document.getElementById('juego-feedback-box');
-    if (feedbackBox) {
-      feedbackBox.hidden = false;
-      feedbackBox.className = 'feedback-box feedback-hint';
-      feedbackBox.textContent = hintInfo.hintText;
-    }
-
-    const groupsContainer = document.getElementById('juego-groups-container');
-    if (groupsContainer) {
-      renderJuegoGroups(groupsContainer, hintInfo.groups, hintInfo.groupsAriaLabel);
-      groupsContainer.hidden = false;
+    renderHintInfo(hintInfo);
+    if (currentRound.questionRound.questions[currentRound.questionRound.currentIndex].isResolved) {
+      learningHistory.updateResolvedQuestion(currentRound.questionRound.questions[currentRound.questionRound.currentIndex]);
     }
 
     guide.speakInstruction(hintInfo.hintText, { event: 'pistaPasoPaso', context: { a: hintInfo.a, b: hintInfo.b, producto: hintInfo.a * hintInfo.b }, returnState: GUIDE_STATES.PENSANDO });

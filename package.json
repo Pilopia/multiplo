@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "test:unit": "node --test tests/v12-change.test.js tests/world-catalog.test.js tests/fola-assets.test.js tests/manifest.test.js tests/css-tokens.test.js tests/request-32-singular-plural.test.js tests/learning-history.test.js tests/anonymous-metrics.test.js tests/optional-practice.test.js",
-    "test:e2e": "node --test --test-concurrency=1 tests/aprende-integration.test.js tests/fola-audio-routing-e2e.test.js tests/v12-e2e.test.js tests/request-12-grouping-e2e.test.js tests/request-13-optional-practice-e2e.test.js tests/request-32-singular-plural-e2e.test.js tests/request-45-branding-e2e.test.js tests/request-46-option-controls-e2e.test.js tests/learning-history-e2e.test.js tests/progress-sync-e2e.test.js",
+    "test:e2e": "node --test --test-concurrency=1 tests/aprende-integration.test.js tests/fola-audio-routing-e2e.test.js tests/v12-e2e.test.js tests/request-12-grouping-e2e.test.js tests/request-13-optional-practice-e2e.test.js tests/request-14-hints-e2e.test.js tests/request-32-singular-plural-e2e.test.js tests/request-45-branding-e2e.test.js tests/request-46-option-controls-e2e.test.js tests/learning-history-e2e.test.js tests/progress-sync-e2e.test.js",
     "prepare:fola": "node scripts/validate-fola-assets.mjs",
     "build:pages": "node scripts/build-pages-artifact.mjs",
     "test:metrics": "node scripts/test-metrics-worker.mjs && node --test --test-concurrency=1 tests/metrics-backup.test.js tests/metrics-outbox-e2e.test.js tests/learning-history-e2e.test.js && npm run build:pages && node scripts/test-monthly-report.mjs",
