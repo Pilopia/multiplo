@@ -74,9 +74,9 @@ test('Request #15 E2E local: primer error, Otra forma, retorno y scoring aislado
     exerciseId: window.__multiploApp.getCurrentQuestion().support.reinforcement.exerciseId,
     visualStrategies: [...document.querySelectorAll('#juego-support-panel [class*="feedback-visual-"]')].map((item) => item.className)
   }));
-  assert.notEqual(secondSupport.strategy, firstSupport.strategy, 'Otra forma cambia la estrategia');
+  assert.equal(secondSupport.strategy, firstSupport.strategy, 'La oferta contextual se consume una sola vez');
   assert.equal(secondSupport.exerciseId, firstSupport.exerciseId, 'el ejercicio de refuerzo se reutiliza');
-  assert.ok(secondSupport.visualStrategies.some((name) => /count|array/.test(name)), 'la segunda explicación usa otra representación');
+  assert.ok(secondSupport.visualStrategies.some((name) => /sum/.test(name)), 'la oferta única conserva su representación');
   const wrongSupportIndex = await page.evaluate(() => {
     const exercise = window.__multiploApp.getCurrentQuestion().support.reinforcement.exercise;
     return exercise.alternatives.findIndex((item) => !item.isCorrect);
