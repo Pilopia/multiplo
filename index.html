@@ -119,6 +119,7 @@
 
           <div id="levels-section" class="levels-section" aria-labelledby="heading-levels" hidden>
             <h2 id="heading-levels" class="section-subtitle">Elige tu nivel</h2>
+            <button id="btn-grouping-practice" class="btn btn-secondary btn-large" type="button">Practicar agrupaciones</button>
             <div class="levels-grid" role="group" aria-label="Niveles de multiplicación">
               
               <!-- Tablas dirigidas 1..10; la disponibilidad se sincroniza al iniciar. -->
@@ -154,6 +155,33 @@
               <button id="btn-level-10" class="level-card level-locked" data-level="10" type="button" disabled aria-disabled="true" aria-label="Tabla del 10. Bloqueado"><span class="level-badge locked-badge">🔒 Bloqueado</span><span class="level-number">10</span><span class="level-title">Tabla del 10</span></button>
 
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Superficie opcional dentro del flujo; no es una quinta vista evaluable -->
+      <section id="view-practica" class="view" aria-labelledby="heading-practica" hidden>
+        <div class="view-card">
+          <div class="view-header-row">
+            <span class="section-tag">Práctica opcional</span>
+            <button id="btn-grouping-orientation" class="btn btn-secondary" type="button">Cambiar filas/columnas</button>
+          </div>
+          <h2 id="heading-practica" class="view-title">Construye tus grupos</h2>
+          <p id="grouping-guide" class="instruction-text" role="status" aria-live="polite">Puedes probar sin afectar tus estrellas.</p>
+          <div id="grouping-target-controls" class="grouping-target-controls" aria-label="Configurar objetivo de agrupaciones">
+            <span>Objetivo:</span>
+            <label for="grouping-target-a">grupos</label>
+            <select id="grouping-target-a" aria-label="Cantidad de grupos"></select>
+            <span>de</span>
+            <label for="grouping-target-b">manzanas</label>
+            <select id="grouping-target-b" aria-label="Manzanas por grupo"></select>
+          </div>
+          <div id="grouping-practice-content"></div>
+          <div id="grouping-feedback" class="feedback-box" role="status" aria-live="polite"></div>
+          <div class="actions-group">
+            <button id="btn-grouping-check" class="btn btn-primary btn-large" type="button">Comprobar</button>
+            <button id="btn-grouping-reset" class="btn btn-secondary" type="button">Reiniciar</button>
+            <button id="btn-grouping-back" class="btn btn-link" type="button">Volver a niveles</button>
           </div>
         </div>
       </section>
