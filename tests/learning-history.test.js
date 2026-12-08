@@ -45,6 +45,8 @@ function resolvedQuestion(index, values = {}) {
     firstAttemptCorrect: values.firstAttemptCorrect ?? true,
     attemptsCount: values.attemptsCount ?? 1,
     hintShown: values.hintShown ?? false,
+    hintLevel: values.hintLevel ?? (values.hintShown ? 1 : 0),
+    answeredWithHint: values.answeredWithHint ?? false,
     isResolved: true
   };
 }
@@ -95,6 +97,29 @@ test('historial registra resolución una vez, origen, primer intento y métricas
   assert.equal(metrics.byTable[5].repaso.questionsAnswered, 1);
   assert.equal(metrics.byPair['5:4'].repaso.questionsAnswered, 1);
   assert.equal(storage.getItem('multiplo_progression_v1'), '{"version":1.2,"highestUnlockedLevel":4}');
+});
+
+test('historial conserva nivel máximo y acierto con ayuda, con compatibilidad para entradas previas', () => {
+  const storage = memoryStorage();
+  const clock = controlledClock();
+  const history = createLearningHistoryStore(clock.storageOptions(storage));
+  history.startRound(2);
+  history.startQuestion(0);
+  assert.equal(history.recordResolvedQuestion(resolvedQuestion(0, {
+    a: 2, b: 6, firstAttemptCorrect: false, attemptsCount: 2, hintShown: true,
+    hintLevel: 3, answeredWithHint: true
+  })), true);
+  const saved = history.getState().sessions[0].rounds[0].questions[0];
+  assert.equal(saved.hintShown, true);
+  assert.equal(saved.hintLevel, 3);
+  assert.equal(saved.answeredWithHint, true);
+
+  const legacy = createLearningHistoryStore(clock.storageOptions({
+    getItem: () => JSON.stringify({ version: 1, nextId: 1, sessions: [{ id: 1, rounds: [{ id: 2, table: 2, status: 'completed', questions: [{ index: 0, a: 2, b: 3, source: 'actual', firstAttemptCorrect: true, attemptsCount: 1 }] }] }], daily: {}, cumulative: {} }),
+    setItem() {}
+  }));
+  assert.equal(legacy.getState().sessions[0].rounds[0].questions[0].hintLevel, 0);
+  assert.equal(legacy.getState().sessions[0].rounds[0].questions[0].answeredWithHint, false);
 });
 
 test('tiempo monotónico pausa con la pestaña oculta y deltas asignan el día UTC del evento', () => {
