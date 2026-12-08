@@ -68,7 +68,11 @@ La aplicación contiene una capacidad técnica separada para derivar lotes agreg
 
 ## M01 — catálogo de Mundo 1
 
-El Change `req-10-m01-definir-catalogo-extensible-de-mundo` mantiene una fuente local versionada (`js/world-catalog.js`) con IDs estables, diez niveles y los objetivos pedagógicos como metadatos. Solo `world-1` está habilitado: un mundo futuro puede existir en fixtures, pero queda fuera de UI y publicación. Los objetivos de agrupaciones, sumas repetidas, conteo, intervalos, patrones y series no activan actividades de #12/#13.
+El Change `req-10-m01-definir-catalogo-extensible-de-mundo` mantiene una fuente local versionada (`js/world-catalog.js`) con IDs estables, diez niveles y los objetivos pedagógicos como metadatos. Solo `world-1` está habilitado: un mundo futuro puede existir en fixtures, pero queda fuera de UI y publicación. Los objetivos se activan únicamente mediante sus Changes autorizados; #12 y #13 añaden prácticas opcionales aisladas de la ronda.
+
+## Request #13 — minijuegos opcionales locales
+
+Mundo 1 ofrece tres prácticas voluntarias: completar sumas repetidas, completar conteos por intervalos y completar patrones aritméticos. Cada actividad tiene un único hueco, tres alternativas y una solución reproducible dentro de 1–100. La evidencia del primer intento usa `multiplo_optional_practice_v1`, tolera almacenamiento local ausente o corrupto y no modifica `multiplo_progression_v1`, estrellas, dominio, desbloqueos ni las cuatro preguntas evaluables. Se reutilizan la guía Fola, su texto visible y los assets existentes; no se añaden audio, backend, sincronización ni adaptación automática.
 
 ## Request #3 — identidad opcional
 

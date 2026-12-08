@@ -311,6 +311,33 @@ html, body {
   color: var(--color-primary-blue-dark);
 }
 
+.optional-catalog {
+  display: grid;
+  gap: var(--space-md);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: var(--space-lg) 0;
+}
+
+.optional-card {
+  border: 2px solid var(--color-gray-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-md);
+  background: var(--color-gray-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.optional-card h3 { margin: 0; color: var(--color-primary-blue); font-family: var(--font-title); }
+.optional-card p { margin: 0; flex: 1; }
+.optional-prompt, .optional-terms, .optional-explanation { margin: var(--space-md) 0; }
+.optional-prompt { font-size: 2rem; color: var(--color-text-dark); }
+.optional-terms { padding: var(--space-md); border-radius: var(--radius-md); background: var(--color-light-blue); font-size: 1.35rem; font-weight: 800; }
+
+@media (max-width: 700px) {
+  .optional-catalog { grid-template-columns: 1fr; }
+}
+
 .view-title {
   font-family: var(--font-title);
   color: var(--color-primary-blue);

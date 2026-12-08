@@ -74,6 +74,10 @@ Tablas 1–10 en secuencia, con factores 1–10. Cada ronda tiene una demostraci
 
 M01 expresa esa estructura en un catálogo local versionado: Mundo 1 y sus niveles tienen IDs independientes del copy, mientras que los objetivos futuros permanecen descriptivos hasta sus Changes autorizados. Los mundos no habilitados no forman parte de la experiencia del niño ni del artefacto publicable.
 
+### Práctica opcional de Mundo 1 (#13)
+
+La práctica voluntaria amplía la comprensión de sumas repetidas, conteo por intervalos y patrones aritméticos sin convertirlos en evaluación. Las actividades son locales, breves y deterministas: presentan un solo hueco, tres alternativas y una explicación textual equivalente a la guía de voz. Los reintentos y la evidencia del primer intento permanecen separados de la ronda clásica, las estrellas, el dominio y los desbloqueos; no se incorporan servicios, datos nuevos ni capacidades de los Changes #14–#19.
+
 Fuente de comportamiento detallado: [Contrato del MVP](MVP.md). La experiencia exacta está en [USER_EXPERIENCE.md](USER_EXPERIENCE.md) y la pedagogía en [LEARNING_MODEL.md](LEARNING_MODEL.md).
 
 ## 6. Límites de la visión
