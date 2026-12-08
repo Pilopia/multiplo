@@ -20,6 +20,11 @@ test('Request #12 E2E: práctica por teclado, orientación explícita, feedback 
   if (await page.$eval('#btn-welcome-continue', (node) => !node.hidden)) await page.click('#btn-welcome-continue');
   await page.waitForSelector('#levels-section:not([hidden])');
   await page.click('#btn-grouping-practice'); await page.waitForSelector('#view-practica.view-active');
+  assert.equal(await page.$$eval('#grouping-target-a option', (nodes) => nodes.length), 10);
+  assert.equal(await page.$$eval('#grouping-target-b option', (nodes) => nodes.length), 10);
+  await page.select('#grouping-target-a', '2');
+  await page.select('#grouping-target-b', '3');
+  assert.deepEqual(await page.evaluate(() => ({ a: window.__multiploApp.getGroupingPractice().a, b: window.__multiploApp.getGroupingPractice().b, groups: window.__multiploApp.getGroupingPractice().groups.length })), { a: 2, b: 3, groups: 2 });
   await page.click('#grouping-plus'); await page.click('#grouping-plus');
   await page.click('#grouping-group-select'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
   await page.focus('#grouping-plus'); await page.keyboard.press('Enter'); await page.click('#grouping-plus');
@@ -49,11 +54,15 @@ test('Request #12 E2E: práctica por teclado, orientación explícita, feedback 
   await page.click('#btn-grouping-orientation');
   const after = await page.evaluate(() => window.__multiploApp.getGroupingPractice());
   assert.equal(before.total, after.total); assert.equal(after.array.orientation, 'columns');
+  assert.equal(await page.$eval('#grouping-orientation', (node) => node.textContent), `Representación: ${after.array.rows} filas de ${after.array.columns} columnas.`);
   assert.deepEqual(await page.$eval('#grouping-array', (node) => ({
     className: node.className,
     arrayDirection: getComputedStyle(node).flexDirection,
     groupDirection: getComputedStyle(node.querySelector('.grouping-group')).flexDirection
   })), { className: 'grouping-array orientation-columns', arrayDirection: 'row', groupDirection: 'column' });
+  await page.evaluate(() => window.__multiploApp.setGroupingPractice({ a: 3, b: 2, orientation: 'rows', selectedGroup: 0, groups: [2, 2, 2] }));
+  await page.click('#btn-grouping-orientation');
+  assert.equal(await page.$eval('#grouping-orientation', (node) => node.textContent), 'Representación: 2 filas de 3 columnas.');
   await page.evaluate(() => window.__multiploApp.setGroupingPractice({ a: 10, b: 10, orientation: 'rows', selectedGroup: 0, groups: Array(10).fill(10) }));
   assert.equal(await page.$$eval('.grouping-group', (nodes) => nodes.length), 10);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);

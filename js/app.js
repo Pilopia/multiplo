@@ -403,6 +403,10 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
     renderGroupingPractice(container, groupingState, {
       onAction: (nextState) => { groupingState = nextState; renderGroupingView(); }
     });
+    for (const [id, value] of [['grouping-target-a', groupingState.a], ['grouping-target-b', groupingState.b]]) {
+      const select = document.getElementById(id);
+      if (select) select.value = String(value);
+    }
     const feedback = document.getElementById('grouping-feedback');
     if (feedback) {
       feedback.hidden = true;
@@ -1008,6 +1012,23 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
     });
     document.getElementById('btn-grouping-check')?.addEventListener('click', () => { guide.notifyUserGesture(); checkGrouping(); });
     document.getElementById('btn-grouping-reset')?.addEventListener('click', () => { groupingState = resetGrouping(groupingState); renderGroupingView(); speakGrouping('Empezamos de nuevo.'); });
+    for (const id of ['grouping-target-a', 'grouping-target-b']) {
+      const select = document.getElementById(id);
+      if (select) {
+        for (let value = 1; value <= 10; value += 1) {
+          const option = document.createElement('option');
+          option.value = String(value);
+          option.textContent = String(value);
+          select.appendChild(option);
+        }
+        select.addEventListener('change', () => {
+          const a = Number(document.getElementById('grouping-target-a')?.value);
+          const b = Number(document.getElementById('grouping-target-b')?.value);
+          groupingState = setGroupingTarget(groupingState, a, b);
+          renderGroupingView();
+        });
+      }
+    }
     document.getElementById('btn-grouping-back')?.addEventListener('click', () => { guide.notifyUserGesture(); navigateTo('inicio'); });
 
     const btnWelcomeContinue = document.getElementById('btn-welcome-continue');

@@ -12,6 +12,7 @@ test('Request #12: calcula 3×2, 2×3 y límites sin mutar el objetivo', () => {
   assert.equal(groupingSnapshot(state).isExact, true);
   state = toggleGroupingOrientation(state);
   assert.deepEqual(groupingSnapshot(state).array, { rows: 2, columns: 3, orientation: 'columns' });
+  assert.equal(`${groupingSnapshot(state).array.rows} filas de ${groupingSnapshot(state).array.columns} columnas`, '2 filas de 3 columnas');
   assert.equal(state.a, 3); assert.equal(state.b, 2); assert.equal(groupingSnapshot(state).total, 6);
 });
 
@@ -30,4 +31,3 @@ test('Request #12: respeta límites de grupos y elementos, incluido 1×1 y 10×1
   state = changeGroupCount(state, 20); assert.equal(state.groups.length, 10);
   state = resetGrouping(state); assert.equal(groupingSnapshot(state).total, 0);
 });
-

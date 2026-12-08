@@ -677,6 +677,8 @@ html, body {
   justify-content: center;
   margin: var(--space-md) 0;
 }
+.grouping-target-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-xs); margin: var(--space-md) 0; font-weight: 700; }
+.grouping-target-controls select { min-height: var(--touch-target-min); min-width: 64px; padding: var(--space-sm); border: 2px solid var(--color-gray-border); border-radius: var(--radius-sm); font: inherit; color: var(--color-text-dark); }
 .grouping-control { min-height: var(--touch-target-min); }
 .grouping-controls select { min-height: var(--touch-target-min); padding: var(--space-sm); border: 2px solid var(--color-gray-border); border-radius: var(--radius-sm); font: inherit; color: var(--color-text-dark); }
 .grouping-status { margin: var(--space-sm) 0; font-weight: 700; }
