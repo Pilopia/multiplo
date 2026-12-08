@@ -173,6 +173,68 @@ El pie de página existente de Múltiplo SHALL conservar su contenido informativ
 - **WHEN** existe la atribución en el footer
 - **THEN** no cambian la navegación, el foco de teclado, el audio, la progresión, las rutas, la PWA, las métricas ni el motor del juego
 
+#### Scenario: Mostrar el footer corporativo solo en superficies autorizadas
+- **GIVEN** el usuario está en Inicio, niveles o fin de ronda
+- **WHEN** se renderiza la superficie
+- **THEN** aparece un footer corporativo compacto con fondo `#1E1B18`, logo Pilopia en contraste, la firma exacta `Juegos hechos con cariño.`, la propiedad y el crédito separados
+
+#### Scenario: Ocultar el footer durante aprendizaje y partida
+- **GIVEN** el usuario está en Aprende o en Juego activo
+- **WHEN** se renderiza la pantalla
+- **THEN** no aparece el footer corporativo, no se ocultan controles y no se añade espacio o CTA de apoyo al flujo de respuesta
+
+#### Scenario: Exponer propiedad, crédito y año local separados
+- **GIVEN** un footer corporativo está visible
+- **WHEN** se inspecciona su propiedad y crédito
+- **THEN** se muestra `© {año calendario local} Pilopia. Todos los derechos reservados.` y `Desarrollado por Silverio Bernal` como contenidos separados, y el crédito enlaza exactamente a `https://www.silverman.pro/`
+
+### Requirement: Ofrecer navegación institucional exacta y voluntaria
+
+Un footer corporativo visible SHALL ofrecer enlaces normales, voluntarios y exactos a `https://pilopia.com/`, `https://pilopia.com/apoyanos/`, `https://pilopia.com/privacidad/` y `https://pilopia.com/terminos/`, con el texto `Colabora con Pilopia` para el enlace dirigido a padres y adultos. El juego SHALL no abrir automáticamente esos destinos, cargar recursos externos, realizar solicitudes a esos sitios ni integrar pagos, publicidad, registro o donaciones como consecuencia del footer.
+
+#### Scenario: Renderizar los enlaces institucionales exactos
+- **GIVEN** un footer corporativo está visible
+- **WHEN** el usuario inspecciona sus enlaces
+- **THEN** encuentra el inicio, `Colabora con Pilopia`, privacidad y términos con los cuatro `href` exactos autorizados
+
+#### Scenario: Navegar solo tras una activación voluntaria
+- **GIVEN** el usuario interactúa con un enlace del footer
+- **WHEN** la página se renderiza o el usuario activa el enlace
+- **THEN** no se abre ningún destino público automáticamente y el enlace conserva una navegación normal sin callback, petición API o integración de terceros
+
+#### Scenario: Mantener foco y contraste en enlaces
+- **GIVEN** el usuario navega el footer mediante teclado en modo claro u oscuro
+- **WHEN** un enlace recibe foco
+- **THEN** el foco es visible, el texto y el logo mantienen contraste legible y el layout sigue siendo usable sin overflow horizontal
+
+### Requirement: Reutilizar el logo Pilopia local canónico
+
+El footer SHALL reutilizar exactamente el SVG canónico proporcionado por el Request #20 como `assets/icons/pilopia-logo-dark.svg`, servido desde el paquete local y con texto alternativo accesible `Pilopia`. No SHALL solicitar el logo al portal, generar una marca alternativa, cambiar el logo propio de Múltiplo o introducir recursos externos.
+
+#### Scenario: Verificar el recurso local canónico
+- **GIVEN** el footer corporativo se renderiza
+- **WHEN** se inspecciona la marca
+- **THEN** el recurso usado es `assets/icons/pilopia-logo-dark.svg`, su contenido coincide exactamente con el SVG aprobado y no hay solicitud de red para obtenerlo
+
+#### Scenario: Conservar la identidad del juego
+- **GIVEN** se muestra el logo corporativo en una superficie autorizada
+- **WHEN** el jugador recorre el resto de la aplicación
+- **THEN** se conserva el logo propio de Múltiplo y Fola, junto con sus colores, audio, reglas y rutas existentes
+
+### Requirement: Mantener el footer responsive sin interferir con la partida
+
+El footer corporativo SHALL adaptarse a 360×800, 768×1024 y 1280×800, permitir wrapping natural y conservar legibilidad, foco visible y ausencia de scroll horizontal. Durante una partida activa SHALL permanecer fuera del flujo de controles y no SHALL superponerse, ocultar controles ni introducir scroll adicional.
+
+#### Scenario: Verificar las tres superficies responsive
+- **GIVEN** se abre Inicio, niveles o fin de ronda en 360×800, 768×1024 y 1280×800
+- **WHEN** el footer se renderiza y se navega por teclado
+- **THEN** el contenido es legible, el foco es visible, los enlaces se pueden activar, no hay overflow horizontal y ninguna acción principal queda cortada
+
+#### Scenario: Verificar ausencia durante una partida estrecha
+- **GIVEN** existe una partida activa en una pantalla de 360×800
+- **WHEN** se renderiza y se juega una pregunta
+- **THEN** el footer y cualquier CTA de apoyo están ausentes, los controles conservan su espacio y no aparece scroll horizontal ni superposición
+
 ### Requirement: Las opciones conservan layout, foco y área táctil sin altavoz individual
 
 La vista Juego SHALL conservar las dimensiones táctiles, espaciado, alineación, contraste, legibilidad y foco visible de `.btn-option` después de retirar el altavoz individual. Las tres opciones SHALL permanecer utilizables en móvil estrecho, tablet y escritorio, sin texto recortado, superposición ni desbordamiento horizontal.
