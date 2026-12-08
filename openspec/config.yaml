@@ -3,46 +3,54 @@ schema: spec-driven
 
 context: |
   Proyecto: Pilopia/multiplo, frontend web/PWA educativo en español, autónomo.
-  Línea base: juego v1.2/V3 y publicación independiente; #1 y #2 cerrados.
-  Alcance aprobado: docs/DECISIONS.md D-PIL-01–07, docs/ROADMAP.md y cuerpo vigente del issue.
-  Secuencia FIFO: #3 identidad opcional, #4 progreso voluntario, #5 métricas agregadas,
-  #10 Mundo 1, #12–19 evolución pedagógica, #20 footer. #11 disabled, no dependencia.
-  Los documentos históricos y specs de línea base no vetan deltas expresamente aprobados.
-  No pedir decisión humana por una excepción ya resuelta; solo por conflicto genuino no cubierto.
-  Fuente de verdad: docs/PRODUCT_VISION.md, MVP.md, DECISIONS.md, ARCHITECTURE.md,
-  ROADMAP.md, TRACEABILITY.md, QUALITY_AND_VALIDATION.md, LEARNING_MODEL.md y USER_EXPERIENCE.md.
+  Alcance objetivo aprobado AI-2026-12-08: docs/ADVENTURE_EXPERIENCE.md.
+  Secuencia FIFO: A01 continuidad, A02 catálogo y mecánicas, A03 orquestación,
+  A04 voz y sonido, A05 vestuario y recompensas, A06 aceptación integral.
+  Los issues antiguos #1–#20 son antecedentes de implementación; #11 sigue disabled.
+  Leer primero el contrato AI, AGENTS.md y el cuerpo del issue vigente.
+  PRODUCT_VISION, MVP, DECISIONS, ARCHITECTURE, ROADMAP, TRACEABILITY,
+  QUALITY_AND_VALIDATION, LEARNING_MODEL, USER_EXPERIENCE y OPENSPEC_HANDOFF
+  contienen marco actualizado e historial. La línea base y specs existentes no vetan
+  deltas aprobados. No elevar gate por contradicción histórica resuelta.
+  A01 separa cuenta/consentimiento de guardado local automático. A02 desarrolla
+  generadores y mecánicas reutilizables. A03 sustituye cuatro preguntas fijas,
+  umbrales clásicos, estrellas por ronda y prácticas aisladas por ciclos flexibles
+  de calentamiento, entrenamiento y estiramiento, evaluación y adaptación AI-02.
+  Hasta A03, conservar evaluación clásica donde no sea objeto del incremento.
+  A04 cubre voz transversal pregrabada y texto; no inventar audios. A05 incorpora
+  recompensas separadas del dominio y personalización Fola; A06 prueba recorrido.
+  Mantener semántica a x b = a grupos de b, tablas/factores 1–10, sin tabla 11,
+  historial previo, desbloqueos no regresivos, reintentos sin castigo.
   URL pública https://pilopia.com/multiplo/ resuelta externamente; no implica carpeta física.
-  Conservar artefacto, Pages, DNS, proxy, base path y workflows. No intervenir silverman.pro histórico.
-  API objetivo https://api.pilopia.com; endpoint legado es línea base hasta #5, no migrarlo en #3/#4.
-  HTML/CSS/JS, PWA, Fola pregrabada + texto, almacenamiento local, sin backend propio ni IA.
-  Juego invitado gratuito; #3 cliente Google/adulto, credencial infantil, perfiles aislados.
-  #4 sincronización voluntaria según contrato, sin inventar descarga histórica ni idempotencia de sesión.
-  #5 métricas anónimas separadas, no doble envío, corte real posterior.
-  QA local con mocks y datos sintéticos; no navegar sitios públicos ni llamar API real en estos issues.
-  Activación de datos infantiles reales y resolución jurídica quedan fuera del gate técnico.
-  No desplegar ni modificar infraestructura u otros repositorios.
-  Tablas/factores 1–10; a x b = a grupos de b; una demostración y cuatro preguntas evaluables.
-  Tabla 1 >=3/4; tablas 2–10 dos de últimas tres rondas calificadas y siete factores b distintos
-  inicialmente correctos; repaso excluido, estrellas 0–4, desbloqueos no regresivos, sin tabla 11.
-  Prácticas, pistas progresivas, refuerzo, reanudación y adaptación solo según issue.
-  No declarar funcionalidad implementada por existir documentación; sync/archive según OpenSpec.
+  Aplicación, repo, artefacto y publicación independientes del sitio institucional.
+  Conservar Pages, DNS, proxy, base path y workflows. No intervenir silverman.pro histórico.
+  API común https://api.pilopia.com según contrato vigente, no modificar backend ni dominios.
+  HTML/CSS/JS, PWA, almacenamiento local, sin backend propio ni IA en runtime.
+  Juego invitado gratuito, identidad opcional, perfiles aislados.
+  Sincronización remota automática solo con autorización adulta y habilitación operativa,
+  según contrato real; no inventar GET histórico ni idempotencia de creación de sesión.
+  Métricas anónimas separadas; no activar tratamiento real de datos infantiles.
+  QA local con mocks y datos sintéticos; bloquear red externa y no navegar sitios públicos.
+  Resolución jurídica no es gate técnico; activación real y despliegue están fuera del alcance.
+  No modificar infraestructura, mini me, otros repositorios ni ejecutar #11.
   Gherkin Given / When / Then en español; un Change por issue, pruebas reales y PR.
-  Request #3 implementa identidad opcional sin quitar invitado, sin tratamiento real de datos infantiles y con selección adulta explícita de perfiles autorizados.
+  No declarar funcionalidad implementada por existir documentación; sync/archive nativos.
 
 rules:
   proposal:
-    - "Identificar issue, RF/RNF vigentes, objetivo, alcance y dependencias; no anticipar incrementos."
+    - "Identificar issue, AI aplicable, objetivo, alcance y dependencias; no anticipar incrementos."
     - "Distinguir línea base efectiva y delta autorizado; no exigir funcionalidades futuras ya implementadas."
-    - "Aplicar D-PIL-01–07 sin reabrir decisiones aprobadas."
+    - "Aplicar AI-2026-12-08 y las decisiones anteriores no sustituidas sin reabrir aprobaciones."
   specs:
     - "Requisitos observables con escenarios Given / When / Then verificables."
-    - "Cubrir errores, privacidad, aislamiento, voz y matemáticas cuando apliquen."
-    - "Preservar invariantes clásicas; sync de specs solo tras implementación conforme al workflow."
+    - "Cubrir errores, privacidad, aislamiento, voz, accesibilidad y matemáticas cuando apliquen."
+    - "Preservar invariantes no sustituidas; aplicar deltas de AI por incremento y sync de specs tras implementación."
   design:
-    - "Preferir frontend ligero y recursos existentes; API común solo dentro del issue."
+    - "Preferir frontend ligero y recursos existentes; API común solo según contrato."
     - "No cambiar publicación, infraestructura ni añadir backend propio."
     - "Separar contratos de comportamiento de decisiones internas."
   tasks:
     - "Vincular tareas a escenarios, issue y recursos; incluir regresiones y QA local."
     - "Registrar evidencia real, comandos, resultados y PR; no exigir despliegue o autorización jurídica."
+    - "No cerrar por existencia de componentes; comprobar flujo infantil correspondiente al incremento."
     - "No crear fases ni infraestructura adicionales por anticipación."
