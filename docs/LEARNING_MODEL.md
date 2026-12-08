@@ -115,3 +115,9 @@ Los límites v1.0 de tablas 2–5, factores 1–5 y umbral único 3/4 quedan con
 ## Continuidad sin alterar la evaluación (#17)
 
 La recuperación conserva actividad, semilla, intentos, primer intento, pistas, audio, repaso y tiempo activo de la misma ronda. Solo las cuatro preguntas evaluables mantienen efecto sobre estrellas, dominio y desbloqueos; calentamiento, práctica adicional y refuerzo contextual quedan fuera del historial de preguntas clásicas. Una ronda recuperada no suma `roundsInterrupted`; una salida explícita invalida el checkpoint y cuenta un único abandono.
+
+## Reto voluntario de transición (#18)
+
+El reto entre niveles compone agrupación, conteo por intervalos, patrón y cálculo con conceptos y factores habilitados del catálogo. Conserva semilla, versión, objetivo, actividades, respuestas, ayudas y resultado en `multiplo_transition_challenge_v1`, separado de `multiplo_progression_v1` y del historial clásico. La misma entrada reproduce el mismo plan; un almacenamiento bloqueado deja continuar en memoria.
+
+Completar, fallar, pedir ayuda, reintentar, omitir o abandonar el reto no es evidencia de dominio: no cambia estrellas 0–4, rondas, primer intento, repaso, factores, umbrales ni desbloqueos. La demostración del siguiente objetivo es informativa y no lo domina. La tabla 10 es la frontera final.

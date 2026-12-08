@@ -123,6 +123,11 @@ Inicio primer acceso; tabla bloqueada; tabla disponible; aprende; pregunta visua
 Gestos obligatorios, avatar personalizable, mundos adicionales, tienda, anuncios, chat, competición abierta, panel del adulto y tratamiento infantil real sin autorización. Identidad opcional y Mundo 1 están aprobados por sus issues.
 
 **Vínculos:** [LEARNING_MODEL.md](LEARNING_MODEL.md), [QUALITY_AND_VALIDATION.md](QUALITY_AND_VALIDATION.md), issues #1, #2, #3, #4 y #6.
+
+## 10. Reto opcional de transición (#18)
+Al cerrar una ronda de las tablas 1–9 puede aparecer una invitación voluntaria para conectar la tabla actual con el siguiente objetivo. Probarlo abre cuatro actividades breves; omitirlo, abandonarlo, pedir ayuda o reintentarlo devuelve al resumen sin castigo. Tabla 10 no presenta tabla 11.
+
+El reto muestra texto visible y la demostración contextual del siguiente objetivo cuando existe. Fola/sonido son auxiliares: si faltan o el almacenamiento está bloqueado, los controles, el texto y el modo invitado siguen operativos. Su checkpoint usa una clave local separada y su resultado no modifica estrellas, rondas, primer intento, factores, repaso, dominio ni desbloqueos.
 ## Issue #17 — reanudar una sesión local
 
 Una ronda iniciada conserva su plan y punto actual en el único checkpoint del namespace activo. Una recarga, cierre inesperado o pestaña oculta mantiene la ronda recuperable y no la presenta como abandono; al volver, el niño puede continuar o salir explícitamente. Salir invalida primero el checkpoint y registra el abandono una sola vez. Si el almacenamiento está bloqueado o corrupto, se muestra un aviso comprensible y el juego continúa en memoria o permite iniciar una ronda nueva.

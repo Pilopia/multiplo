@@ -286,3 +286,16 @@ La evidencia de build y assets Fola queda condicionada a la caché/ZIP autorizad
 | Responsive, namespaces aislados y ausencia de tráfico público | `js/app.js` | `tests/session-recovery-e2e.test.js` |
 
 La evidencia es específica del worktree candidato y es Apply técnico; no certifica Verify, revisión independiente, PR, publicación ni despliegue.
+
+## Request #18 — retos opcionales de transición
+
+| Requisito / escenario | Implementación | Evidencia Apply local |
+|---|---|---|
+| Oferta voluntaria, omisión, abandono, reintento y ayuda sin sanción | `js/app.js`, `index.html`, `js/optional-transition-challenges.js` | `tests/optional-transition-challenges-e2e.test.js` |
+| Plan determinista compuesto y orientación `a×b`, sin tabla 11 | `js/optional-transition-challenges.js`, `js/world-catalog.js` | `tests/optional-transition-challenges.test.js` |
+| Checkpoint separado, recuperación y fallback en memoria | `createTransitionStore`, `createTransitionCoordinator` | `tests/optional-transition-challenges.test.js`, E2E local |
+| Aislamiento de estrellas, rondas, dominio, historial y desbloqueos | coordinador sin writers de progresión; API de app | snapshot antes/después en E2E y test unitario |
+| Demostración contextual, texto/Fola fallback y controles accesibles | `index.html`, `js/app.js`, `css/styles.css` | E2E con ayuda, Enter y viewport 360px |
+| Tabla 10, casos negativos y ausencia de red pública | catálogo habilitado y límite explícito | test unitario de tabla 10; E2E con requests externos bloqueados |
+
+La matriz y esta evidencia describen Apply del worktree; no certifican Verify independiente, PR, publicación ni despliegue.
