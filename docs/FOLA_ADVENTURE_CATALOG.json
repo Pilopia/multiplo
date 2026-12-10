@@ -1,0 +1,2164 @@
+{
+  "version": "adventure-1.0.0",
+  "language": "es",
+  "status": "textos definidos; audio no producido ni validado",
+  "base": {
+    "release": "assets-fola-v1.1.0",
+    "url": "https://github.com/silverberdi/multiplo/releases/download/assets-fola-v1.1.0/multiplo-fola-v1.1.0-audios-490.zip",
+    "sha256": "202f108b81331e54b53c46bc983b87b65719dc8d1cac3079a12327a2d2d86929",
+    "expectedClips": 490,
+    "policy": "Conservar los 490 registros y WAV originales; importar sus textos exactos del manifest y catálogos locales, verificar hashes y revisar voz. No asumir que un ID equivale a texto válido. numero_000 empaquetado pero no consumible históricamente; habilitarlo solo si nueva actividad lo requiere y se valida."
+  },
+  "rules": {
+    "gate": "No arrancar mini me hasta disponer de catálogo reconciliado y totalidad de audios requeridos validados y accesibles; no esperar a #54 para producirlos.",
+    "speech": "Una frase por archivo, misma voz histórica femenina; tono indicado no se pronuncia; instrucciones genéricas con números visibles, no leer distractores ni respuestas antes del intento; usar clips históricos de operaciones únicamente si el texto exacto corresponde al contexto y no revela respuesta. No concatenar si suena artificial.",
+    "boundedContent": "Factores 1–10; grupos y tamaños 1–10, productos 1–100; secuencias no negativas hasta 100, paso ligado a objetivo elegible, patrones visuales o numéricos hasta 100. Consignas estáticas de las 18 plantillas, grados y mecánicas; cantidad y opciones se muestran visualmente. Cero solo cuando corresponde. No exigir locución dinámica de cada instancia ni TTS en runtime. No inventar variantes semánticas fuera del catálogo.",
+    "dedup": "Reusar audio histórico solo con correspondencia de texto, contexto, configuración y calidad verificadas; conservar ID nuevo como alias de ID/ruta/hash existente. No deduplicar por nombre. Todos los registros requieren resolución a archivo validado.",
+    "paths": "Archivos nuevos bajo assets/audio/fola/adventure/ mediante preparación estática versionada; no versionar WAV en Git. Entregar ZIP release de Pilopia/multiplo con manifest, hashes, versión y referencias; preservar ZIP histórico. No desplegar.",
+    "validation": "Prueba de cinco muestras, escucha de cada nuevo clip, revisión de correspondencia con texto y voz, checksum y cobertura sin faltantes. Mantener campos de texto exacto y metadatos por clip; bloquear publicación final si voz, recursos o cuotas impiden cobertura. No crear audio de sustitución ficticio.",
+    "ui": "No pronunciar fallos técnicos, detalles de cuenta ni avisos de almacenamiento: texto de interfaz y zona adulta. No micrófono, sin grabaciones, sin llamadas a AI Studio en juego."
+  },
+  "templates": [
+    {
+      "family": "groups",
+      "template": "build",
+      "ids": [
+        "adv_groups_build_instruction",
+        "adv_groups_build_hint1",
+        "adv_groups_build_hint2",
+        "adv_groups_build_check"
+      ]
+    },
+    {
+      "family": "groups",
+      "template": "redistribute",
+      "ids": [
+        "adv_groups_redistribute_instruction",
+        "adv_groups_redistribute_hint1",
+        "adv_groups_redistribute_hint2",
+        "adv_groups_redistribute_check"
+      ]
+    },
+    {
+      "family": "groups",
+      "template": "array",
+      "ids": [
+        "adv_groups_array_instruction",
+        "adv_groups_array_hint1",
+        "adv_groups_array_hint2",
+        "adv_groups_array_check"
+      ]
+    },
+    {
+      "family": "sum",
+      "template": "missing",
+      "ids": [
+        "adv_sum_missing_instruction",
+        "adv_sum_missing_hint1",
+        "adv_sum_missing_hint2",
+        "adv_sum_missing_check"
+      ]
+    },
+    {
+      "family": "sum",
+      "template": "build",
+      "ids": [
+        "adv_sum_build_instruction",
+        "adv_sum_build_hint1",
+        "adv_sum_build_hint2",
+        "adv_sum_build_check"
+      ]
+    },
+    {
+      "family": "sum",
+      "template": "match",
+      "ids": [
+        "adv_sum_match_instruction",
+        "adv_sum_match_hint1",
+        "adv_sum_match_hint2",
+        "adv_sum_match_check"
+      ]
+    },
+    {
+      "family": "series",
+      "template": "ascending",
+      "ids": [
+        "adv_series_ascending_instruction",
+        "adv_series_ascending_hint1",
+        "adv_series_ascending_hint2",
+        "adv_series_ascending_check"
+      ]
+    },
+    {
+      "family": "series",
+      "template": "descending",
+      "ids": [
+        "adv_series_descending_instruction",
+        "adv_series_descending_hint1",
+        "adv_series_descending_hint2",
+        "adv_series_descending_check"
+      ]
+    },
+    {
+      "family": "series",
+      "template": "gap",
+      "ids": [
+        "adv_series_gap_instruction",
+        "adv_series_gap_hint1",
+        "adv_series_gap_hint2",
+        "adv_series_gap_check"
+      ]
+    },
+    {
+      "family": "patterns",
+      "template": "rule",
+      "ids": [
+        "adv_patterns_rule_instruction",
+        "adv_patterns_rule_hint1",
+        "adv_patterns_rule_hint2",
+        "adv_patterns_rule_check"
+      ]
+    },
+    {
+      "family": "patterns",
+      "template": "continue",
+      "ids": [
+        "adv_patterns_continue_instruction",
+        "adv_patterns_continue_hint1",
+        "adv_patterns_continue_hint2",
+        "adv_patterns_continue_check"
+      ]
+    },
+    {
+      "family": "patterns",
+      "template": "gap",
+      "ids": [
+        "adv_patterns_gap_instruction",
+        "adv_patterns_gap_hint1",
+        "adv_patterns_gap_hint2",
+        "adv_patterns_gap_check"
+      ]
+    },
+    {
+      "family": "multiply",
+      "template": "solve",
+      "ids": [
+        "adv_multiply_solve_instruction",
+        "adv_multiply_solve_hint1",
+        "adv_multiply_solve_hint2",
+        "adv_multiply_solve_check"
+      ]
+    },
+    {
+      "family": "multiply",
+      "template": "operation",
+      "ids": [
+        "adv_multiply_operation_instruction",
+        "adv_multiply_operation_hint1",
+        "adv_multiply_operation_hint2",
+        "adv_multiply_operation_check"
+      ]
+    },
+    {
+      "family": "multiply",
+      "template": "match",
+      "ids": [
+        "adv_multiply_match_instruction",
+        "adv_multiply_match_hint1",
+        "adv_multiply_match_hint2",
+        "adv_multiply_match_check"
+      ]
+    },
+    {
+      "family": "memory",
+      "template": "group_sum",
+      "ids": [
+        "adv_memory_group_sum_instruction",
+        "adv_memory_group_sum_hint1",
+        "adv_memory_group_sum_hint2",
+        "adv_memory_group_sum_check"
+      ]
+    },
+    {
+      "family": "memory",
+      "template": "sum_product",
+      "ids": [
+        "adv_memory_sum_product_instruction",
+        "adv_memory_sum_product_hint1",
+        "adv_memory_sum_product_hint2",
+        "adv_memory_sum_product_check"
+      ]
+    },
+    {
+      "family": "memory",
+      "template": "operation_product",
+      "ids": [
+        "adv_memory_operation_product_instruction",
+        "adv_memory_operation_product_hint1",
+        "adv_memory_operation_product_hint2",
+        "adv_memory_operation_product_check"
+      ]
+    }
+  ],
+  "clips": [
+    {
+      "id": "adv_welcome_01",
+      "text": "¡Hola! Soy Fola. Vamos a descubrir cómo se multiplican las cosas.",
+      "context": "welcome",
+      "tone": "cálida",
+      "issues": [
+        51,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_welcome_01.wav"
+    },
+    {
+      "id": "adv_welcome_02",
+      "text": "¡Qué alegría verte otra vez! Sigamos nuestra aventura.",
+      "context": "welcome",
+      "tone": "cálida",
+      "issues": [
+        51,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_welcome_02.wav"
+    },
+    {
+      "id": "adv_welcome_03",
+      "text": "Volvamos a donde nos quedamos.",
+      "context": "welcome",
+      "tone": "cálida",
+      "issues": [
+        51,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_welcome_03.wav"
+    },
+    {
+      "id": "adv_welcome_04",
+      "text": "¿Empezamos?",
+      "context": "welcome",
+      "tone": "cálida",
+      "issues": [
+        51,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_welcome_04.wav"
+    },
+    {
+      "id": "adv_welcome_05",
+      "text": "Puedes volver cuando quieras.",
+      "context": "welcome",
+      "tone": "cálida",
+      "issues": [
+        51,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_welcome_05.wav"
+    },
+    {
+      "id": "adv_welcome_06",
+      "text": "¿Seguimos jugando o descansamos un poco?",
+      "context": "welcome",
+      "tone": "cálida",
+      "issues": [
+        51,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_welcome_06.wav"
+    },
+    {
+      "id": "adv_welcome_07",
+      "text": "Hasta pronto. Me encantó jugar contigo.",
+      "context": "welcome",
+      "tone": "cálida",
+      "issues": [
+        51,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_welcome_07.wav"
+    },
+    {
+      "id": "adv_warmup_01",
+      "text": "Antes de empezar, juguemos un poquito con lo que ya conocemos.",
+      "context": "warmup",
+      "tone": "animada y tranquila",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_warmup_01.wav"
+    },
+    {
+      "id": "adv_warmup_02",
+      "text": "Vamos a recordar algo que descubrimos antes.",
+      "context": "warmup",
+      "tone": "animada y tranquila",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_warmup_02.wav"
+    },
+    {
+      "id": "adv_warmup_03",
+      "text": "Empecemos contando los objetos.",
+      "context": "warmup",
+      "tone": "animada y tranquila",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_warmup_03.wav"
+    },
+    {
+      "id": "adv_warmup_04",
+      "text": "Busquemos parejas que tengan algo en común.",
+      "context": "warmup",
+      "tone": "animada y tranquila",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_warmup_04.wav"
+    },
+    {
+      "id": "adv_warmup_05",
+      "text": "Mira con atención. ¿Qué se repite?",
+      "context": "warmup",
+      "tone": "animada y tranquila",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_warmup_05.wav"
+    },
+    {
+      "id": "adv_warmup_06",
+      "text": "Ya estamos preparados para descubrir algo nuevo.",
+      "context": "warmup",
+      "tone": "animada y tranquila",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_warmup_06.wav"
+    },
+    {
+      "id": "adv_training_01",
+      "text": "Ahora vamos a descubrir una nueva forma de multiplicar.",
+      "context": "training",
+      "tone": "curiosa",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_training_01.wav"
+    },
+    {
+      "id": "adv_training_02",
+      "text": "Mira cómo se forman grupos iguales.",
+      "context": "training",
+      "tone": "curiosa",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_training_02.wav"
+    },
+    {
+      "id": "adv_training_03",
+      "text": "Vamos a practicar lo que acabamos de descubrir.",
+      "context": "training",
+      "tone": "curiosa",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_training_03.wav"
+    },
+    {
+      "id": "adv_training_04",
+      "text": "Inténtalo ahora a tu manera.",
+      "context": "training",
+      "tone": "curiosa",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_training_04.wav"
+    },
+    {
+      "id": "adv_training_05",
+      "text": "Probemos con una actividad diferente.",
+      "context": "training",
+      "tone": "curiosa",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_training_05.wav"
+    },
+    {
+      "id": "adv_training_06",
+      "text": "Vamos a recordar una multiplicación que ya conocemos.",
+      "context": "training",
+      "tone": "curiosa",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_training_06.wav"
+    },
+    {
+      "id": "adv_training_07",
+      "text": "¿Te animas a explorar algo nuevo?",
+      "context": "training",
+      "tone": "curiosa",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_training_07.wav"
+    },
+    {
+      "id": "adv_cooldown_01",
+      "text": "Vamos a terminar con un juego tranquilo.",
+      "context": "cooldown",
+      "tone": "relajada",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_cooldown_01.wav"
+    },
+    {
+      "id": "adv_cooldown_02",
+      "text": "Usemos lo que descubrimos de otra manera.",
+      "context": "cooldown",
+      "tone": "relajada",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_cooldown_02.wav"
+    },
+    {
+      "id": "adv_cooldown_03",
+      "text": "Recordemos lo que aprendimos hoy.",
+      "context": "cooldown",
+      "tone": "relajada",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_cooldown_03.wav"
+    },
+    {
+      "id": "adv_cooldown_04",
+      "text": "¡Qué bien exploramos!",
+      "context": "cooldown",
+      "tone": "relajada",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_cooldown_04.wav"
+    },
+    {
+      "id": "adv_cooldown_05",
+      "text": "Podemos descansar aquí o seguir descubriendo.",
+      "context": "cooldown",
+      "tone": "relajada",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_cooldown_05.wav"
+    },
+    {
+      "id": "adv_cooldown_06",
+      "text": "Nuestra aventura continúa cuando tú quieras.",
+      "context": "cooldown",
+      "tone": "relajada",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_cooldown_06.wav"
+    },
+    {
+      "id": "adv_success_01",
+      "text": "¡Muy bien!",
+      "context": "success",
+      "tone": "alegre breve",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_success_01.wav"
+    },
+    {
+      "id": "adv_success_02",
+      "text": "¡Lo encontraste!",
+      "context": "success",
+      "tone": "alegre breve",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_success_02.wav"
+    },
+    {
+      "id": "adv_success_03",
+      "text": "¡Eso es!",
+      "context": "success",
+      "tone": "alegre breve",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_success_03.wav"
+    },
+    {
+      "id": "adv_success_04",
+      "text": "¡Buen descubrimiento!",
+      "context": "success",
+      "tone": "alegre breve",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_success_04.wav"
+    },
+    {
+      "id": "adv_success_05",
+      "text": "¡Así se hace!",
+      "context": "success",
+      "tone": "alegre breve",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_success_05.wav"
+    },
+    {
+      "id": "adv_success_06",
+      "text": "¡Encontraste otra forma de hacerlo!",
+      "context": "success",
+      "tone": "alegre breve",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_success_06.wav"
+    },
+    {
+      "id": "adv_retry_01",
+      "text": "Probemos otra vez.",
+      "context": "retry",
+      "tone": "paciente",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_retry_01.wav"
+    },
+    {
+      "id": "adv_retry_02",
+      "text": "Mira los elementos con calma.",
+      "context": "retry",
+      "tone": "paciente",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_retry_02.wav"
+    },
+    {
+      "id": "adv_retry_03",
+      "text": "No hay prisa.",
+      "context": "retry",
+      "tone": "paciente",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_retry_03.wav"
+    },
+    {
+      "id": "adv_retry_04",
+      "text": "Vamos paso a paso.",
+      "context": "retry",
+      "tone": "paciente",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_retry_04.wav"
+    },
+    {
+      "id": "adv_retry_05",
+      "text": "Puedes pedir una pista.",
+      "context": "retry",
+      "tone": "paciente",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_retry_05.wav"
+    },
+    {
+      "id": "adv_retry_06",
+      "text": "Probemos de otra manera.",
+      "context": "retry",
+      "tone": "paciente",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_retry_06.wav"
+    },
+    {
+      "id": "adv_retry_07",
+      "text": "Hagamos una actividad diferente y volvamos después.",
+      "context": "retry",
+      "tone": "paciente",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_retry_07.wav"
+    },
+    {
+      "id": "adv_retry_08",
+      "text": "Si quieres, podemos descansar un momento.",
+      "context": "retry",
+      "tone": "paciente",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_retry_08.wav"
+    },
+    {
+      "id": "adv_challenge_01",
+      "text": "¡Encontramos un reto! ¿Quieres probarlo?",
+      "context": "challenge",
+      "tone": "entusiasta sin presión",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_challenge_01.wav"
+    },
+    {
+      "id": "adv_challenge_02",
+      "text": "Mira la actividad y elige cómo resolverla.",
+      "context": "challenge",
+      "tone": "entusiasta sin presión",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_challenge_02.wav"
+    },
+    {
+      "id": "adv_challenge_03",
+      "text": "Puedes saltar este reto y seguir jugando.",
+      "context": "challenge",
+      "tone": "entusiasta sin presión",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_challenge_03.wav"
+    },
+    {
+      "id": "adv_challenge_04",
+      "text": "¡Terminaste el reto!",
+      "context": "challenge",
+      "tone": "entusiasta sin presión",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_challenge_04.wav"
+    },
+    {
+      "id": "adv_challenge_05",
+      "text": "Sigamos nuestra aventura.",
+      "context": "challenge",
+      "tone": "entusiasta sin presión",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_challenge_05.wav"
+    },
+    {
+      "id": "adv_challenge_06",
+      "text": "Exploraste una forma diferente de resolverlo.",
+      "context": "challenge",
+      "tone": "entusiasta sin presión",
+      "issues": [
+        53,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_challenge_06.wav"
+    },
+    {
+      "id": "adv_reward_01",
+      "text": "¡Conseguiste una estrella!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_01.wav"
+    },
+    {
+      "id": "adv_reward_02",
+      "text": "¡Has descubierto una insignia!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_02.wav"
+    },
+    {
+      "id": "adv_reward_03",
+      "text": "¡Encontraste una nueva forma de resolverlo!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_03.wav"
+    },
+    {
+      "id": "adv_reward_04",
+      "text": "¡Seguiste intentándolo y descubriste algo nuevo!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_04.wav"
+    },
+    {
+      "id": "adv_reward_05",
+      "text": "¡Terminaste tu primer recorrido!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_05.wav"
+    },
+    {
+      "id": "adv_reward_06",
+      "text": "¡Probaste tres formas diferentes de representar una multiplicación!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_06.wav"
+    },
+    {
+      "id": "adv_reward_07",
+      "text": "¡Superaste una actividad de refuerzo!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_07.wav"
+    },
+    {
+      "id": "adv_reward_08",
+      "text": "¡Descubriste patrones en distintos recorridos!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_08.wav"
+    },
+    {
+      "id": "adv_reward_09",
+      "text": "¡Completaste cinco recorridos variados!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_09.wav"
+    },
+    {
+      "id": "adv_reward_10",
+      "text": "¡Conseguiste unas gafas para Fola!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_10.wav"
+    },
+    {
+      "id": "adv_reward_11",
+      "text": "¡Conseguiste un sombrero para Fola!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_11.wav"
+    },
+    {
+      "id": "adv_reward_12",
+      "text": "¡Conseguiste unos zapatos para Fola!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_12.wav"
+    },
+    {
+      "id": "adv_reward_13",
+      "text": "¡Conseguiste una capa para Fola!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_13.wav"
+    },
+    {
+      "id": "adv_reward_14",
+      "text": "¡Conseguiste una armadura para Fola!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_14.wav"
+    },
+    {
+      "id": "adv_reward_15",
+      "text": "Puedes cambiar mis accesorios cuando quieras.",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_15.wav"
+    },
+    {
+      "id": "adv_reward_16",
+      "text": "Elige un accesorio que ya hayas conseguido.",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_16.wav"
+    },
+    {
+      "id": "adv_reward_17",
+      "text": "Puedes quitarlo y volver a usarlo después.",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_17.wav"
+    },
+    {
+      "id": "adv_reward_18",
+      "text": "¡Me encanta explorar contigo!",
+      "context": "reward",
+      "tone": "celebratoria breve",
+      "issues": [
+        55,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_reward_18.wav"
+    },
+    {
+      "id": "adv_controls_01",
+      "text": "Puedes escuchar la consigna otra vez.",
+      "context": "controls",
+      "tone": "clara",
+      "issues": [
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_controls_01.wav"
+    },
+    {
+      "id": "adv_controls_02",
+      "text": "Puedes elegir los elementos sin arrastrarlos.",
+      "context": "controls",
+      "tone": "clara",
+      "issues": [
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_controls_02.wav"
+    },
+    {
+      "id": "adv_controls_03",
+      "text": "Selecciona un elemento y después su destino.",
+      "context": "controls",
+      "tone": "clara",
+      "issues": [
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_controls_03.wav"
+    },
+    {
+      "id": "adv_controls_04",
+      "text": "Puedes deshacer el último movimiento.",
+      "context": "controls",
+      "tone": "clara",
+      "issues": [
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_controls_04.wav"
+    },
+    {
+      "id": "adv_groups_build_instruction",
+      "text": "Construye los grupos que muestra la actividad.",
+      "context": "groups/build",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_groups_build_instruction.wav"
+    },
+    {
+      "id": "adv_groups_build_hint1",
+      "text": "Mira cuántos grupos hay y cuántos objetos debe tener cada uno.",
+      "context": "groups/build",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_groups_build_hint1.wav"
+    },
+    {
+      "id": "adv_groups_build_hint2",
+      "text": "Añade objetos hasta que cada grupo tenga la cantidad indicada.",
+      "context": "groups/build",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_groups_build_hint2.wav"
+    },
+    {
+      "id": "adv_groups_build_check",
+      "text": "Cuenta los grupos y luego los objetos de cada grupo.",
+      "context": "groups/build",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_groups_build_check.wav"
+    },
+    {
+      "id": "adv_groups_redistribute_instruction",
+      "text": "Mueve los objetos para que todos los grupos tengan la cantidad indicada.",
+      "context": "groups/redistribute",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_groups_redistribute_instruction.wav"
+    },
+    {
+      "id": "adv_groups_redistribute_hint1",
+      "text": "Compara los grupos. ¿Alguno tiene más objetos?",
+      "context": "groups/redistribute",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_groups_redistribute_hint1.wav"
+    },
+    {
+      "id": "adv_groups_redistribute_hint2",
+      "text": "Mueve un objeto del grupo que tiene de más al que le falta.",
+      "context": "groups/redistribute",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_groups_redistribute_hint2.wav"
+    },
+    {
+      "id": "adv_groups_redistribute_check",
+      "text": "Comprueba que todos los grupos tengan la misma cantidad.",
+      "context": "groups/redistribute",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_groups_redistribute_check.wav"
+    },
+    {
+      "id": "adv_groups_array_instruction",
+      "text": "Completa las filas con los objetos que faltan.",
+      "context": "groups/array",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_groups_array_instruction.wav"
+    },
+    {
+      "id": "adv_groups_array_hint1",
+      "text": "Mira cuántos objetos debe tener cada fila.",
+      "context": "groups/array",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_groups_array_hint1.wav"
+    },
+    {
+      "id": "adv_groups_array_hint2",
+      "text": "Completa una fila a la vez.",
+      "context": "groups/array",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_groups_array_hint2.wav"
+    },
+    {
+      "id": "adv_groups_array_check",
+      "text": "Cuenta las filas y verifica que todas tengan la misma cantidad.",
+      "context": "groups/array",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_groups_array_check.wav"
+    },
+    {
+      "id": "adv_sum_missing_instruction",
+      "text": "Completa la suma con los números que faltan.",
+      "context": "sum/missing",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_sum_missing_instruction.wav"
+    },
+    {
+      "id": "adv_sum_missing_hint1",
+      "text": "Cada grupo aporta la misma cantidad a la suma.",
+      "context": "sum/missing",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_sum_missing_hint1.wav"
+    },
+    {
+      "id": "adv_sum_missing_hint2",
+      "text": "Busca el número que se repite en los grupos.",
+      "context": "sum/missing",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_sum_missing_hint2.wav"
+    },
+    {
+      "id": "adv_sum_missing_check",
+      "text": "Comprueba que cada sumando represente un grupo.",
+      "context": "sum/missing",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_sum_missing_check.wav"
+    },
+    {
+      "id": "adv_sum_build_instruction",
+      "text": "Ordena las fichas para representar los grupos con una suma.",
+      "context": "sum/build",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_sum_build_instruction.wav"
+    },
+    {
+      "id": "adv_sum_build_hint1",
+      "text": "Usa un número por cada grupo.",
+      "context": "sum/build",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_sum_build_hint1.wav"
+    },
+    {
+      "id": "adv_sum_build_hint2",
+      "text": "Cuenta los objetos de un grupo y coloca ese número por cada grupo.",
+      "context": "sum/build",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_sum_build_hint2.wav"
+    },
+    {
+      "id": "adv_sum_build_check",
+      "text": "Suma todos los números y compara con el total de objetos.",
+      "context": "sum/build",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_sum_build_check.wav"
+    },
+    {
+      "id": "adv_sum_match_instruction",
+      "text": "Une la suma con el resultado que le corresponde.",
+      "context": "sum/match",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_sum_match_instruction.wav"
+    },
+    {
+      "id": "adv_sum_match_hint1",
+      "text": "Observa los números que se repiten.",
+      "context": "sum/match",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_sum_match_hint1.wav"
+    },
+    {
+      "id": "adv_sum_match_hint2",
+      "text": "Suma una cantidad a la vez.",
+      "context": "sum/match",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_sum_match_hint2.wav"
+    },
+    {
+      "id": "adv_sum_match_check",
+      "text": "Comprueba que el resultado sea el total de la suma.",
+      "context": "sum/match",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_sum_match_check.wav"
+    },
+    {
+      "id": "adv_series_ascending_instruction",
+      "text": "Completa la secuencia de menor a mayor.",
+      "context": "series/ascending",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_series_ascending_instruction.wav"
+    },
+    {
+      "id": "adv_series_ascending_hint1",
+      "text": "Mira cuánto aumenta cada número.",
+      "context": "series/ascending",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_series_ascending_hint1.wav"
+    },
+    {
+      "id": "adv_series_ascending_hint2",
+      "text": "Añade la misma cantidad al número anterior.",
+      "context": "series/ascending",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_series_ascending_hint2.wav"
+    },
+    {
+      "id": "adv_series_ascending_check",
+      "text": "Comprueba que todos los saltos sean iguales.",
+      "context": "series/ascending",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_series_ascending_check.wav"
+    },
+    {
+      "id": "adv_series_descending_instruction",
+      "text": "Completa la secuencia de mayor a menor.",
+      "context": "series/descending",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_series_descending_instruction.wav"
+    },
+    {
+      "id": "adv_series_descending_hint1",
+      "text": "Mira cuánto disminuye cada número.",
+      "context": "series/descending",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_series_descending_hint1.wav"
+    },
+    {
+      "id": "adv_series_descending_hint2",
+      "text": "Resta la misma cantidad al número anterior.",
+      "context": "series/descending",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_series_descending_hint2.wav"
+    },
+    {
+      "id": "adv_series_descending_check",
+      "text": "Comprueba que todos los saltos hacia atrás sean iguales.",
+      "context": "series/descending",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_series_descending_check.wav"
+    },
+    {
+      "id": "adv_series_gap_instruction",
+      "text": "Coloca los números que faltan en los espacios de la secuencia.",
+      "context": "series/gap",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_series_gap_instruction.wav"
+    },
+    {
+      "id": "adv_series_gap_hint1",
+      "text": "Observa los números que ya están colocados.",
+      "context": "series/gap",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_series_gap_hint1.wav"
+    },
+    {
+      "id": "adv_series_gap_hint2",
+      "text": "Usa el mismo salto entre números vecinos.",
+      "context": "series/gap",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_series_gap_hint2.wav"
+    },
+    {
+      "id": "adv_series_gap_check",
+      "text": "Comprueba la secuencia completa de principio a fin.",
+      "context": "series/gap",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_series_gap_check.wav"
+    },
+    {
+      "id": "adv_patterns_rule_instruction",
+      "text": "Elige la regla que explica este patrón.",
+      "context": "patterns/rule",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_patterns_rule_instruction.wav"
+    },
+    {
+      "id": "adv_patterns_rule_hint1",
+      "text": "Mira qué cambia y qué permanece igual.",
+      "context": "patterns/rule",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_patterns_rule_hint1.wav"
+    },
+    {
+      "id": "adv_patterns_rule_hint2",
+      "text": "Compara varios elementos seguidos.",
+      "context": "patterns/rule",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_patterns_rule_hint2.wav"
+    },
+    {
+      "id": "adv_patterns_rule_check",
+      "text": "Comprueba que la regla funcione en todo el patrón.",
+      "context": "patterns/rule",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_patterns_rule_check.wav"
+    },
+    {
+      "id": "adv_patterns_continue_instruction",
+      "text": "Coloca los elementos que siguen en el patrón.",
+      "context": "patterns/continue",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_patterns_continue_instruction.wav"
+    },
+    {
+      "id": "adv_patterns_continue_hint1",
+      "text": "Busca la parte que se repite o el cambio entre elementos.",
+      "context": "patterns/continue",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_patterns_continue_hint1.wav"
+    },
+    {
+      "id": "adv_patterns_continue_hint2",
+      "text": "Aplica la misma regla al siguiente espacio.",
+      "context": "patterns/continue",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_patterns_continue_hint2.wav"
+    },
+    {
+      "id": "adv_patterns_continue_check",
+      "text": "Comprueba que tu elección mantenga el patrón.",
+      "context": "patterns/continue",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_patterns_continue_check.wav"
+    },
+    {
+      "id": "adv_patterns_gap_instruction",
+      "text": "Completa el espacio vacío del patrón.",
+      "context": "patterns/gap",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_patterns_gap_instruction.wav"
+    },
+    {
+      "id": "adv_patterns_gap_hint1",
+      "text": "Observa los elementos que rodean el espacio.",
+      "context": "patterns/gap",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_patterns_gap_hint1.wav"
+    },
+    {
+      "id": "adv_patterns_gap_hint2",
+      "text": "Busca la regla en la parte que ya está completa.",
+      "context": "patterns/gap",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_patterns_gap_hint2.wav"
+    },
+    {
+      "id": "adv_patterns_gap_check",
+      "text": "Comprueba que el elemento encaje con lo que viene antes y después.",
+      "context": "patterns/gap",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_patterns_gap_check.wav"
+    },
+    {
+      "id": "adv_multiply_solve_instruction",
+      "text": "Encuentra el resultado de la multiplicación que aparece.",
+      "context": "multiply/solve",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_multiply_solve_instruction.wav"
+    },
+    {
+      "id": "adv_multiply_solve_hint1",
+      "text": "El primer número indica cuántos grupos hay y el segundo cuántos objetos tiene cada grupo.",
+      "context": "multiply/solve",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_multiply_solve_hint1.wav"
+    },
+    {
+      "id": "adv_multiply_solve_hint2",
+      "text": "Puedes sumar la misma cantidad una vez por cada grupo.",
+      "context": "multiply/solve",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_multiply_solve_hint2.wav"
+    },
+    {
+      "id": "adv_multiply_solve_check",
+      "text": "Comprueba el total de objetos.",
+      "context": "multiply/solve",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_multiply_solve_check.wav"
+    },
+    {
+      "id": "adv_multiply_operation_instruction",
+      "text": "Construye la multiplicación que representa los grupos.",
+      "context": "multiply/operation",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_multiply_operation_instruction.wav"
+    },
+    {
+      "id": "adv_multiply_operation_hint1",
+      "text": "Cuenta primero los grupos y luego los objetos de cada grupo.",
+      "context": "multiply/operation",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_multiply_operation_hint1.wav"
+    },
+    {
+      "id": "adv_multiply_operation_hint2",
+      "text": "Coloca primero la cantidad de grupos y después la cantidad de objetos de cada grupo.",
+      "context": "multiply/operation",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_multiply_operation_hint2.wav"
+    },
+    {
+      "id": "adv_multiply_operation_check",
+      "text": "Comprueba que los dos números estén en el orden correcto.",
+      "context": "multiply/operation",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_multiply_operation_check.wav"
+    },
+    {
+      "id": "adv_multiply_match_instruction",
+      "text": "Une las representaciones que corresponden a la misma multiplicación.",
+      "context": "multiply/match",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_multiply_match_instruction.wav"
+    },
+    {
+      "id": "adv_multiply_match_hint1",
+      "text": "Mira los grupos, la suma y la operación.",
+      "context": "multiply/match",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_multiply_match_hint1.wav"
+    },
+    {
+      "id": "adv_multiply_match_hint2",
+      "text": "Cuenta los grupos y los objetos de cada grupo antes de elegir.",
+      "context": "multiply/match",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_multiply_match_hint2.wav"
+    },
+    {
+      "id": "adv_multiply_match_check",
+      "text": "Comprueba que las representaciones tengan la cantidad de grupos, el tamaño y el total correctos.",
+      "context": "multiply/match",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_multiply_match_check.wav"
+    },
+    {
+      "id": "adv_memory_group_sum_instruction",
+      "text": "Descubre las tarjetas y forma parejas de grupos y sumas.",
+      "context": "memory/group_sum",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_memory_group_sum_instruction.wav"
+    },
+    {
+      "id": "adv_memory_group_sum_hint1",
+      "text": "Busca una suma con un número por cada grupo.",
+      "context": "memory/group_sum",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_memory_group_sum_hint1.wav"
+    },
+    {
+      "id": "adv_memory_group_sum_hint2",
+      "text": "Cuenta los objetos de cada grupo antes de buscar su pareja.",
+      "context": "memory/group_sum",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_memory_group_sum_hint2.wav"
+    },
+    {
+      "id": "adv_memory_group_sum_check",
+      "text": "Si no recuerdas dónde está una tarjeta, puedes descubrirla de nuevo.",
+      "context": "memory/group_sum",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_memory_group_sum_check.wav"
+    },
+    {
+      "id": "adv_memory_sum_product_instruction",
+      "text": "Descubre las tarjetas y une cada suma con su resultado.",
+      "context": "memory/sum_product",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_memory_sum_product_instruction.wav"
+    },
+    {
+      "id": "adv_memory_sum_product_hint1",
+      "text": "Mira los sumandos de cada tarjeta.",
+      "context": "memory/sum_product",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_memory_sum_product_hint1.wav"
+    },
+    {
+      "id": "adv_memory_sum_product_hint2",
+      "text": "Suma una cantidad a la vez para encontrar su pareja.",
+      "context": "memory/sum_product",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_memory_sum_product_hint2.wav"
+    },
+    {
+      "id": "adv_memory_sum_product_check",
+      "text": "Puedes volver a descubrir las tarjetas sin prisa.",
+      "context": "memory/sum_product",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_memory_sum_product_check.wav"
+    },
+    {
+      "id": "adv_memory_operation_product_instruction",
+      "text": "Descubre las tarjetas y une cada multiplicación con su resultado.",
+      "context": "memory/operation_product",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_memory_operation_product_instruction.wav"
+    },
+    {
+      "id": "adv_memory_operation_product_hint1",
+      "text": "Mira los dos números de la multiplicación.",
+      "context": "memory/operation_product",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_memory_operation_product_hint1.wav"
+    },
+    {
+      "id": "adv_memory_operation_product_hint2",
+      "text": "Imagina grupos iguales y cuenta el total.",
+      "context": "memory/operation_product",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_memory_operation_product_hint2.wav"
+    },
+    {
+      "id": "adv_memory_operation_product_check",
+      "text": "Puedes volver a mirar las tarjetas antes de elegir.",
+      "context": "memory/operation_product",
+      "tone": "clara y paciente",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_memory_operation_product_check.wav"
+    },
+    {
+      "id": "adv_mechanic_drag",
+      "text": "Arrastra cada ficha hasta el lugar que le corresponde.",
+      "context": "mecánica drag",
+      "tone": "clara",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_mechanic_drag.wav"
+    },
+    {
+      "id": "adv_mechanic_select",
+      "text": "Selecciona la opción que corresponde.",
+      "context": "mecánica select",
+      "tone": "clara",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_mechanic_select.wav"
+    },
+    {
+      "id": "adv_mechanic_connect",
+      "text": "Selecciona un elemento y luego el que le corresponde para unirlos.",
+      "context": "mecánica connect",
+      "tone": "clara",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_mechanic_connect.wav"
+    },
+    {
+      "id": "adv_mechanic_reveal",
+      "text": "Descubre dos tarjetas y busca una pareja.",
+      "context": "mecánica reveal",
+      "tone": "clara",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_mechanic_reveal.wav"
+    },
+    {
+      "id": "adv_mechanic_add",
+      "text": "Añade los objetos que faltan.",
+      "context": "mecánica add",
+      "tone": "clara",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_mechanic_add.wav"
+    },
+    {
+      "id": "adv_mechanic_remove",
+      "text": "Retira los objetos que sobran.",
+      "context": "mecánica remove",
+      "tone": "clara",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_mechanic_remove.wav"
+    },
+    {
+      "id": "adv_mechanic_order",
+      "text": "Coloca las fichas en el orden indicado.",
+      "context": "mecánica order",
+      "tone": "clara",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_mechanic_order.wav"
+    },
+    {
+      "id": "adv_mechanic_keyboard",
+      "text": "Selecciona una ficha y luego su destino. No necesitas arrastrarla.",
+      "context": "mecánica keyboard",
+      "tone": "clara",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_mechanic_keyboard.wav"
+    },
+    {
+      "id": "adv_mechanic_retry_move",
+      "text": "Puedes mover la ficha de nuevo.",
+      "context": "mecánica retry_move",
+      "tone": "clara",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_mechanic_retry_move.wav"
+    },
+    {
+      "id": "adv_mechanic_guided",
+      "text": "Mira el ejemplo antes de intentarlo.",
+      "context": "mecánica guided",
+      "tone": "clara",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_mechanic_guided.wav"
+    },
+    {
+      "id": "adv_mechanic_independent",
+      "text": "Ahora inténtalo sin el ejemplo. Puedes pedir ayuda cuando quieras.",
+      "context": "mecánica independent",
+      "tone": "clara",
+      "issues": [
+        52,
+        54,
+        56
+      ],
+      "status": "pending_reconciliation",
+      "file": "adventure/adv_mechanic_independent.wav"
+    }
+  ]
+}
