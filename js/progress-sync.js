@@ -93,7 +93,8 @@ function storageSet(storage, key, value) { try { storage?.setItem(key, JSON.stri
 function namespaceKey(namespace) { return namespace === 'guest' ? 'guest' : `profile:${validateProfileId(namespace)}`; }
 function newKey(uuid = globalThis.crypto?.randomUUID?.()) { return uuid || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`; }
 
-export function createProgressOutbox({ storage = globalThis.localStorage, namespace = 'guest', now = () => new Date(), uuid = newKey } = {}) {
+export function createProgressOutbox({ storage = globalThis.localStorage, namespace = 'guest', now = () => new Date(), uuid = newKey, authorized = null, operationalEnabled = null } = {}) {
+  const profileId = namespace === 'guest' ? null : validateProfileId(namespace);
   const ns = namespaceKey(namespace); const key = `multiplo_progress_outbox_v1_${ns}`; const read = () => storageGet(storage, key, { version: 1, pending: [], rejected: [] });
   const write = (state) => storageSet(storage, key, state);
   function prune(state) { const cutoff = now().valueOf() - OUTBOX_RETENTION_MS; state.pending = state.pending.filter((item) => Date.parse(item.occurredAtUtc || item.enqueuedAtUtc) >= cutoff && item.attempts < 3); state.rejected = state.rejected.filter((item) => Date.parse(item.occurredAtUtc || item.enqueuedAtUtc) >= cutoff); return state; }
@@ -102,13 +103,20 @@ export function createProgressOutbox({ storage = globalThis.localStorage, namesp
   function remove(ids) { const state = prune(read()); const set = new Set(ids); state.pending = state.pending.filter((item) => !set.has(item.idempotencyKey)); write(state); return state.pending; }
   function reject(ids, error) { const state = prune(read()); const set = new Set(ids); const moved = state.pending.filter((item) => set.has(item.idempotencyKey)).map((item) => ({ ...item, status: 'rejected', error })); state.pending = state.pending.filter((item) => !set.has(item.idempotencyKey)); state.rejected.push(...moved); write(state); return moved; }
   function markAttempt(id) { const state = prune(read()); const item = state.pending.find((entry) => entry.idempotencyKey === id); if (item) { item.attempts += 1; item.lastAttemptAt = new Date(now()).toISOString(); } write(state); return item; }
-  async function flush(api, { signal } = {}) {
+  function syncAllowed(options = {}) {
+    const adultAuthorized = options.authorized ?? authorized;
+    const operational = options.operationalEnabled ?? operationalEnabled;
+    return (adultAuthorized === null || adultAuthorized === true) && (operational === null || operational === true);
+  }
+  async function flush(api, options = {}) {
+    const { signal } = options;
     if (ns === 'guest') return { sent: 0, suspended: false, skipped: true };
+    if (!syncAllowed(options)) return { sent: 0, suspended: false, skipped: true, reason: 'authorization-required' };
     const result = { sent: 0, rejected: 0, suspended: false, waiting: false }; const items = pending();
     for (const item of items) {
       if (item.attempts >= 3) continue;
       try {
-        const response = await api.sendEvent(ns, item, { signal });
+        const response = await api.sendEvent(profileId, item, { signal });
         if (response?.duplicate || response?.id) { remove([item.idempotencyKey]); result.sent += 1; }
       } catch (error) {
         markAttempt(item.idempotencyKey);
@@ -121,14 +129,16 @@ export function createProgressOutbox({ storage = globalThis.localStorage, namesp
     return result;
   }
   async function importPending(api, { consent = false, signal } = {}) {
+    if (ns === 'guest') return { batches: [], pending: pending(), rejected: prune(read()).rejected, skipped: true };
+    if (!syncAllowed({ consent })) return { batches: [], pending: pending(), rejected: prune(read()).rejected, skipped: true, reason: 'authorization-required' };
     if (!consent) throw jsonError('La importación requiere consentimiento.', 'consent-required');
     const items = pending(); const batches = []; let batch = [];
     for (const item of items) { const candidate = [...batch, item]; if (candidate.length > MAX_IMPORT_EVENTS || bytes({ events: candidate, consent: true }) > MAX_IMPORT_BYTES) { if (!batch.length) throw jsonError('Evento individual supera el límite de importación.'); batches.push(batch); batch = [item]; } else batch = candidate; }
     if (batch.length) batches.push(batch);
-    const outcomes = []; for (const group of batches) { const response = await api.importEvents(ns, group, { signal }); const rows = Array.isArray(response?.events) ? response.events : group.map((item) => ({ idempotencyKey: item.idempotencyKey, status: 'imported' })); const done = rows.filter((row) => ['imported', 'duplicate'].includes(row.status)).map((row) => row.idempotencyKey); const bad = rows.filter((row) => row.status === 'rejected').map((row) => row.idempotencyKey); remove(done); if (bad.length) reject(bad, 'import-rejected'); outcomes.push(response); }
+    const outcomes = []; for (const group of batches) { const response = await api.importEvents(profileId, group, { signal }); const rows = Array.isArray(response?.events) ? response.events : group.map((item) => ({ idempotencyKey: item.idempotencyKey, status: 'imported' })); const done = rows.filter((row) => ['imported', 'duplicate'].includes(row.status)).map((row) => row.idempotencyKey); const bad = rows.filter((row) => row.status === 'rejected').map((row) => row.idempotencyKey); remove(done); if (bad.length) reject(bad, 'import-rejected'); outcomes.push(response); }
     return { batches: outcomes, pending: pending(), rejected: read().rejected || [] };
   }
-  return Object.freeze({ namespace: ns, key, enqueue, pending, rejected: () => prune(read()).rejected, remove, reject, markAttempt, flush, importPending, clear: () => write({ version: 1, pending: [], rejected: [] }) });
+  return Object.freeze({ namespace: ns, profileId, key, enqueue, pending, rejected: () => prune(read()).rejected, remove, reject, markAttempt, flush, importPending, clear: () => write({ version: 1, pending: [], rejected: [] }) });
 }
 
 export function migrateHistoryToEvents(history, { namespace = 'guest', uuid = newKey } = {}) {
@@ -144,17 +154,54 @@ export function createCheckpointStore({ storage = globalThis.localStorage, names
       const raw = storage?.getItem?.(key);
       if (!raw) return { value: null, error: null };
       return { value: JSON.parse(raw), error: null };
-    } catch (cause) { return { value: null, error: cause }; }
+    } catch (cause) {
+      // Una escritura interrumpida o JSON corrupto no destruye el último estado
+      // confirmado: el respaldo se usa solo como recuperación local.
+      try {
+        const backup = storage?.getItem?.(backupKey);
+        return backup ? { value: JSON.parse(backup), error: null, recovered: true } : { value: null, error: cause };
+      } catch (_) { return { value: null, error: cause }; }
+    }
   };
   const read = () => readStatus().value;
+  // El respaldo es durable pero no es otro formato ni otro checkpoint recuperable.
+  // Mantener un prefijo propio evita que consumidores que enumeran checkpoints lo
+  // confundan con el único estado activo.
+  const backupKey = `multiplo_session_backup_v1_${namespaceKey(namespace)}_${productId}`;
   const write = (checkpoint) => {
     if (!record(checkpoint)) throw jsonError('Checkpoint inválido.');
+    if (checkpoint.namespace !== undefined && checkpoint.namespace !== namespace) throw jsonError('Checkpoint fuera de namespace.');
     if (checkpoint.profileId !== expectedProfile || checkpoint.productId !== productId || typeof checkpoint.sessionId !== 'string' || !checkpoint.sessionId) throw jsonError('Checkpoint fuera de contexto.');
     validateJsonSize(checkpoint.state, MAX_JSON_BYTES, 'checkpoint.state');
     if (checkpoint.plan !== undefined && !record(checkpoint.plan)) throw jsonError('checkpoint.plan inválido.');
+    const previous = readStatus().value;
+    if (previous) storageSet(storage, backupKey, previous);
     return storageSet(storage, key, checkpoint);
   };
-  return { key, read, readStatus, write, clear: () => { try { storage?.removeItem(key); } catch (_) {} } };
+  return { key, backupKey, read, readStatus, write, clear: () => { try { storage?.removeItem(key); } catch (_) {} } };
+}
+
+/** Migra claves legacy al namespace activo sin borrar el origen ni duplicar la copia. */
+export function migrateNamespaceStorage({ storage = globalThis.localStorage, namespace = 'guest', keys = [], marker = 'multiplo_namespace_migration_v1' } = {}) {
+  if (namespace !== 'guest') validateProfileId(namespace);
+  const targetPrefix = namespace === 'guest' ? '' : `multiplo_profile_${namespace}_`;
+  const markerKey = `${marker}_${namespaceKey(namespace)}`;
+  const read = (key) => { try { const raw = storage?.getItem(key); return raw === null ? null : JSON.parse(raw); } catch (_) { return null; } };
+  const write = (key, value) => { try { storage?.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; } };
+  const prior = read(markerKey);
+  if (prior?.completed === true) return { migrated: false, idempotent: true, marker: prior };
+  const backup = { version: 1, namespace, createdAtUtc: new Date().toISOString(), values: {} };
+  for (const key of keys) {
+    const value = read(key);
+    if (value === null) continue;
+    backup.values[key] = value;
+    const target = targetPrefix ? `${targetPrefix}${key.replace(/^multiplo_/, '')}` : key;
+    if (read(target) === null) write(target, value);
+  }
+  write(`${markerKey}_backup`, backup);
+  const complete = { version: 1, completed: true, namespace, keys: Object.keys(backup.values) };
+  write(markerKey, complete);
+  return { migrated: Object.keys(backup.values).length > 0, idempotent: false, marker: complete, backup };
 }
 
 export function createProgressController({ api, context, storage = globalThis.localStorage, enabled = false, productId = PROGRESS_PRODUCT_ID } = {}) {

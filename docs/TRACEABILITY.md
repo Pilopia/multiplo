@@ -290,6 +290,19 @@ La evidencia de build y assets Fola queda condicionada a la caché/ZIP autorizad
 | Reloj monotónico y degradación de storage/audio sin bloqueo | `js/session-recovery.js`, `js/app.js` | `tests/session-recovery.test.js`, regresiones `npm test` |
 | Responsive, namespaces aislados y ausencia de tráfico público | `js/app.js` | `tests/session-recovery-e2e.test.js` |
 
+## Issue #51 / A01 — continuidad automática y recuperación
+
+| Comportamiento | Implementación | Evidencia local |
+|---|---|---|
+| Checkpoint único, versionado, namespaced, plan fuera de `state`, terminalidad y fallback | `js/session-recovery.js`, `js/progress-sync.js` | `tests/request-51-continuity.test.js`, `tests/session-recovery.test.js` |
+| Commit por transición y último intento al ocultar/cerrar | `js/session-recovery.js`, `js/app.js` | `tests/request-51-continuity.test.js`, `tests/session-recovery-e2e.test.js` |
+| Aislamiento de invitado/perfiles y descarte de respuestas tardías | `js/auth-context.js`, `js/app.js`, `js/progress-sync.js` | `tests/auth-unit.test.js`, `tests/progress-sync.test.js` |
+| Migración conservadora, respaldo e idempotencia | `js/progress-sync.js` | `tests/request-51-continuity.test.js` |
+| Outbox autorizable, deduplicada y UUID canónico para API | `js/progress-sync.js` | `tests/request-51-continuity.test.js`, `tests/progress-sync.test.js` |
+| Entrada infantil invitada y área adulta separada | `index.html`, `js/app.js`, `js/auth-feedback.js` | `tests/e2e-browser.test.js`, `tests/auth-unit.test.js` |
+
+La validación del Change usa únicamente mocks, servidor local, datos sintéticos y bloqueo de red externa. No incluye audio nuevo, Pages/DNS/proxy/workflows, backend, datos infantiles reales ni despliegue.
+
 La evidencia es específica del worktree candidato y es Apply técnico; no certifica Verify, revisión independiente, PR, publicación ni despliegue.
 
 ## Request #18 — retos opcionales de transición
