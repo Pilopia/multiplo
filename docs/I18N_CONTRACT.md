@@ -10,7 +10,7 @@ y resuelve mensajes locales sin red, audio ni acceso editorial TSV.
 | Locale | Estado en #58 | Regla |
 |---|---|---|
 | `es-419` | asignado, completo y habilitado | catálogo operativo |
-| `pt-BR` | fixture de contrato, incompleto y no habilitado | no se ofrece |
+| `pt-BR` | catálogo editorial completo de #67 y habilitado | se ofrece con cobertura cerrada |
 | `en-US` | fixture de contrato, incompleto y no habilitado | no se ofrece |
 | `es` | alias heredado | resuelve `es-419`; no es un cuarto locale |
 
@@ -69,8 +69,9 @@ precedencia es:
 Los países multilingües no se almacenan ni activan un servicio de ubicación; se
 usa únicamente el valor aproximado que ya entregue el llamador. El runtime
 mantiene `logicalLocale` (preferencia) separado de `effectiveLocale` (catálogo
-completo operativo). Las fixtures ES/PT/EN validan forma y claves; PT y EN no se
-declaran completos hasta que sus diccionarios estén terminados.
+completo operativo). Las fixtures ES/PT/EN validan forma y claves; PT se declara
+completo únicamente al cerrar todas las claves de #62. `en-US` permanece fixture
+incompleto y no se habilita en este Change.
 
 El selector reutiliza un único modelo accesible en encabezado y ajustes, con los
 endónimos `Español`, `Português (Brasil)` y `English`. Solo un catálogo completo

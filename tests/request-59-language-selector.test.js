@@ -27,19 +27,19 @@ test('Request #59: locale lógico incompleto no sustituye la preferencia ni habi
   assert.equal(runtime.logicalLocale(), 'pt-BR');
   assert.equal(runtime.effectiveLocale(), 'pt-BR');
   assert.equal(runtime.locales()['pt-BR'].complete, true);
-  const partial = createI18nRuntime({ preference: 'pt-BR' });
+  const partial = createI18nRuntime({ preference: 'pt-BR', catalogs: { 'es-419': CONTRACT_FIXTURES['es-419'], 'pt-BR': CONTRACT_FIXTURES['pt-BR'].slice(0, 1), 'en-US': CONTRACT_FIXTURES['en-US'] } });
   assert.equal(partial.logicalLocale(), 'pt-BR');
   assert.equal(partial.effectiveLocale(), 'es-419');
   assert.equal(partial.locales()['pt-BR'].enabled, false);
   assert.equal(partial.setLanguage('pt-BR'), false);
 });
 
-test('Request #59: fixtures ES/PT/EN validan forma sin declarar completos los catálogos posteriores', () => {
+test('Request #67: fixtures ES/PT validan forma y EN permanece incompleto', () => {
   const result = validateCatalogs(CONTRACT_FIXTURES);
   assert.equal(result.valid, true);
   assert.deepEqual(Object.keys(result.completeness), AUTHORIZED_LOCALES);
   assert.equal(result.completeness['es-419'], true);
-  assert.equal(result.completeness['pt-BR'], false);
+  assert.equal(result.completeness['pt-BR'], true);
   assert.equal(result.completeness['en-US'], false);
 });
 

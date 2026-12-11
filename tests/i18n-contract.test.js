@@ -27,7 +27,8 @@ test('el contrato tipado acepta los tres locales y conserva el alias es → es-4
   assert.equal(runtime.t('adventure.welcome'), '¡Hola! Soy Múltiplo');
   assert.equal(runtime.locales()['pt-BR'].enabled, false);
   assert.equal(runtime.locales()['en-US'].enabled, false);
-  assert.equal(runtime.setLanguage('pt-BR'), false);
+  assert.equal(runtime.setLanguage('pt-BR'), true);
+  assert.equal(runtime.t('adult.guest'), 'Jogar grátis');
 });
 
 test('valida interpolación y plural cerrado con parámetro numérico', () => {
