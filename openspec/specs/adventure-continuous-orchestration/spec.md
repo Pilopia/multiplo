@@ -1,0 +1,152 @@
+# adventure-continuous-orchestration Specification
+
+## Purpose
+
+Define la aventura continua de Múltiplo como una secuencia infantil reproducible, adaptable y recuperable, conservando las reglas matemáticas y la separación entre evidencia educativa, historial clásico y recompensas lúdicas.
+
+## Requirements
+
+### Requirement: La ruta principal ejecuta un ciclo de aventura comprensible
+
+La acción primaria `Jugar` o `Continuar` SHALL iniciar o recuperar un ciclo compuesto por calentamiento, entrenamiento y estiramiento. El calentamiento SHALL recuperar conocimientos previos o realizar un conteo inicial; el entrenamiento SHALL cubrir descubrimiento, práctica, refuerzo y un reto contextual elegible; el estiramiento SHALL consolidar de otra forma y cerrar positivamente. La interfaz infantil SHALL ocultar catálogo obligatorio, menú de prácticas/retos, tres pantallas administrativas y contador fijo.
+
+#### Scenario: Niño invitado recorre las tres fases
+- **DADO** un niño invitado que juega sin cuenta obligatoria
+- **CUANDO** pulsa `Jugar`
+- **ENTONCES** recorre calentamiento, entrenamiento y estiramiento con transiciones guiadas por Múltiplo, sin mostrar un catálogo como ruta principal
+
+#### Scenario: El ciclo ofrece cierre sin impedir continuar
+- **DADO** un ciclo que termina sus actividades configuradas
+- **CUANDO** el niño llega al estiramiento
+- **ENTONCES** recibe un cierre positivo y natural, puede continuar jugando y no queda bloqueado por el cierre
+
+### Requirement: El ciclo respeta duración y composición adaptables
+
+Cada ciclo SHALL tener una duración orientativa de 5–10 minutos sin cronómetro ni límite. La configuración inicial SHALL contener 1–3 actividades de calentamiento, 3–7 de entrenamiento y 1–3 de estiramiento, por lo que cada plan nuevo SHALL tener entre 5 y 13 actividades. La adaptación SHALL permanecer dentro de esos rangos y una interrupción SHALL conservar el ciclo válido para recuperación.
+
+#### Scenario: La adaptación permanece en los rangos
+- **DADO** un perfil con evidencia de dificultad o progreso autónomo
+- **CUANDO** se construye el siguiente ciclo
+- **ENTONCES** cada fase conserva sus límites configurados y el plan no añade un cronómetro ni una condición de tiempo
+
+#### Scenario: Una interrupción no invalida el ciclo
+- **DADO** un ciclo interrumpido en cualquiera de sus fases
+- **CUANDO** el niño recarga la aplicación
+- **ENTONCES** puede recuperar el mismo ciclo desde el último estado confirmado
+
+### Requirement: Los retos contextuales emergen y son omitibles
+
+Un reto contextual o minijuego SHALL aparecer únicamente como una oportunidad dentro del flujo de entrenamiento, sin exigir buscar un catálogo y sin ser obligatorio en cada ciclo. El niño SHALL poder omitirlo sin penalidad y volver al mismo contexto de aprendizaje.
+
+#### Scenario: Omite un reto sin perder el contexto
+- **DADO** un reto contextual presentado durante el entrenamiento
+- **CUANDO** el niño elige omitirlo
+- **ENTONCES** vuelve a la actividad o transición que lo presentó, sin pérdida, castigo, menú ni cambio artificial de dominio
+
+### Requirement: La selección de actividades es determinista y variada
+
+La selección SHALL depender de semilla, versión, fase, objetivo, historial y evidencia. SHALL excluir actividades no habilitadas, evitar repetición consecutiva de plantilla o mecánica cuando exista alternativa y no repetir una instancia exacta dentro del ciclo salvo refuerzo explícito. La misma entrada SHALL producir el mismo plan.
+
+#### Scenario: Reproduce un plan
+- **DADO** un perfil, semilla, versión, fase, objetivo, historial y evidencia concretos
+- **CUANDO** se genera dos veces el plan
+- **ENTONCES** las actividades, razones de selección y apoyos son iguales y quedan trazables a esos datos
+
+#### Scenario: Evita repeticiones innecesarias
+- **DADO** que existen dos plantillas o mecánicas habilitadas para la fase
+- **CUANDO** se seleccionan actividades consecutivas
+- **ENTONCES** no se repite la plantilla o mecánica anterior ni una instancia exacta dentro del ciclo, salvo que el refuerzo lo justifique explícitamente
+
+### Requirement: El plan mezcla objetivos y prioriza repaso espaciado
+
+La generación SHALL priorizar dificultades y evidencia antigua cuando exista oportunidad de repaso espaciado, mezclar objetivos actuales y anteriores y permitir anticipación segura sin salir de prerrequisitos habilitados. Dos perfiles con el mismo objetivo pero distinta evidencia SHALL poder recibir selección o apoyo diferente.
+
+#### Scenario: Prioriza una dificultad antigua
+- **DADO** un perfil con una dificultad registrada y evidencia antigua del mismo objetivo
+- **CUANDO** se genera un ciclo elegible
+- **ENTONCES** el plan asigna una oportunidad de repaso antes de consumir variedad equivalente sin necesidad de repetir una instancia exacta
+
+#### Scenario: Perfiles con igual objetivo difieren por evidencia
+- **DADO** dos perfiles sintéticos con el mismo objetivo y evidencias distintas
+- **CUANDO** se generan sus ciclos con semillas distintas o historial propio
+- **ENTONCES** difieren en actividades, representación o apoyo de acuerdo con sus evidencias, sin mezclar datos entre perfiles
+
+### Requirement: La adaptación responde a errores y aciertos autónomos sin penalidad
+
+Después de dos errores consecutivos o una solicitud de ayuda, el siguiente paso SHALL ofrecer otra representación, menor dificultad o descanso, sin castigo. Después de dos aciertos autónomos consecutivos y prerrequisitos satisfechos, el plan MAY subir un grado. El sistema SHALL NOT inferir capacidad por velocidad, motor, audio o falta de respuesta.
+
+#### Scenario: Apoyo tras errores consecutivos
+- **DADO** un niño que comete dos errores consecutivos o solicita ayuda
+- **CUANDO** continúa el ciclo
+- **ENTONCES** recibe otra representación, menor dificultad o descanso, y no pierde estrellas, desbloqueos ni acceso
+
+#### Scenario: Progresión por aciertos autónomos
+- **DADO** un niño con dos aciertos autónomos consecutivos y prerrequisitos satisfechos
+- **CUANDO** continúa
+- **ENTONCES** puede subir un grado por evidencia de respuesta autónoma, sin usar duración, audio, motor o ausencia de respuesta como señal
+
+### Requirement: La evidencia distingue apoyo, autonomía, historial y dominio
+
+Cada resultado de una actividad de objetivo y factor SHALL conservar tipo de primer intento, ayudas, representación, resultado y fecha local. La práctica guiada SHALL quedar diferenciada de dominio autónomo. El avance por defecto SHALL requerir al menos 3 aciertos autónomos en 4 oportunidades recientes, en dos formatos y dos ciclos distintos. Si no se alcanza, SHALL alternar o reforzar y permitir explorar objetivos elegibles sin declarar dominio; SHALL NOT retirar desbloqueos, bloquear indefinidamente ni certificar aprendizaje escolar.
+
+#### Scenario: La ayuda no se convierte en dominio
+- **DADO** un primer intento incorrecto seguido de una respuesta correcta con pista o representación guiada
+- **CUANDO** se registra la actividad
+- **ENTONCES** se conserva el primer intento y la ayuda, pero no se contabiliza como acierto autónomo de dominio
+
+#### Scenario: Se alcanza el umbral en formatos y ciclos distintos
+- **DADO** un objetivo con cuatro oportunidades recientes, tres aciertos autónomos, dos formatos y dos ciclos distintos
+- **CUANDO** se evalúa el avance
+- **ENTONCES** el objetivo puede avanzar sin retirar desbloqueos previos ni convertir estrellas en evidencia educativa
+
+### Requirement: Se conservan reglas matemáticas e historias compatibles
+
+La aventura SHALL conservar la semántica dirigida `a×b = a grupos de b`, factores y tablas 1–10, ausencia de tabla 11, reintentos ilimitados y ayuda sin presión. El historial clásico SHALL conservarse con su procedencia y las estrellas SHALL permanecer separadas de evidencia y acceso educativo. La ruta de aventura SHALL sustituir las reglas históricas de una demostración más cuatro preguntas, umbral 3/4, dos de tres rondas, siete factores, estrellas 0–4 por ronda y práctica aislada, sin fabricar registros ni migrar estrellas a dominio.
+
+#### Scenario: No aparece tabla 11
+- **DADO** un perfil migrado con progreso hasta tabla 10
+- **CUANDO** genera o completa un ciclo
+- **ENTONCES** conserva sus desbloqueos, no fabrica evidencia y no presenta tabla 11
+
+#### Scenario: La estrella no declara dominio
+- **DADO** un ciclo con estrellas lúdicas y evidencia educativa separada
+- **CUANDO** se consulta el progreso
+- **ENTONCES** las estrellas permanecen como recompensa independiente y no alteran dominio, acceso educativo ni primer intento
+
+### Requirement: La continuidad es local, aislada e idempotente
+
+El ciclo SHALL guardar un checkpoint versionado con ID de ciclo, actividad, semilla, fase, estado, evidencia y operaciones pendientes después de cada transición confirmada y antes de ocultar/cerrar cuando sea posible. La recarga SHALL reanudar exactamente lo confirmado sin duplicar evidencia. Los datos de invitado y perfiles autorizados SHALL permanecer aislados. Si el almacenamiento falla, el juego SHALL continuar en memoria con aviso honesto y sin prometer persistencia.
+
+#### Scenario: Recarga en cualquier fase no duplica evidencia
+- **DADO** un ciclo con checkpoint válido y una actividad ya confirmada
+- **CUANDO** se recarga y se confirma nuevamente la transición
+- **ENTONCES** se recupera el mismo ciclo y la actividad o evidencia aparece una sola vez
+
+#### Scenario: Storage no disponible
+- **DADO** que el almacenamiento local está bloqueado o agotado
+- **CUANDO** el niño continúa la aventura
+- **ENTONCES** el juego permanece utilizable en memoria, muestra un aviso honesto y no mezcla el estado con otro perfil
+
+### Requirement: La experiencia usa idiomas y audio existentes sin producir recursos
+
+Las nuevas consignas, ayudas, accesibilidad y estados de aventura SHALL usar únicamente claves y textos del catálogo español existente (`language: es`). Cuando una transición use audio, SHALL referenciar el ID canónico y archivo aprobado existente; si falla la reproducción, SHALL conservar texto equivalente y continuidad. Este Change SHALL NOT añadir locales, sintetizar, transcribir, regenerar ni auditar nuevamente el lote aprobado; la cobertura trilingüe se difiere a #61.
+
+#### Scenario: Falta un clip concreto
+- **DADO** un evento con ID canónico cuyo archivo no descarga o no reproduce
+- **CUANDO** ocurre la transición
+- **ENTONCES** se registra únicamente URL, ID, locale y error específico, se muestra texto equivalente y el juego continúa
+
+#### Scenario: El catálogo español cubre una nueva clave
+- **DADO** una nueva consigna o ayuda del ciclo
+- **CUANDO** se valida el catálogo editorial local
+- **ENTONCES** existe texto y alternativa de accesibilidad en español, ninguna clave depende de una producción de audio nueva y la cobertura trilingüe queda fuera de este Change
+
+### Requirement: La validación del Change es local y no despliega
+
+La implementación SHALL verificarse con pruebas unitarias, integración y E2E en navegador local, datos sintéticos, semillas, trazas y red externa bloqueada. SHALL cubrir recorrido invitado, variedad, repaso, omisión, recuperación, almacenamiento fallido, perfiles aislados, teclado/toque, responsive y fallback de audio. No SHALL navegar URLs públicas, llamar la API real, activar tratamiento real de datos infantiles, modificar infraestructura ni desplegar.
+
+#### Scenario: E2E local observa el recorrido completo
+- **DADO** un servidor local y perfiles sintéticos de principiante, dificultad y progreso autónomo
+- **CUANDO** el executor configurado ejecuta las comprobaciones de navegador
+- **ENTONCES** observa inicio, tres fases, reto omitible, cierre, recarga y ausencia de solicitudes externas, registrando resultado reproducible
+
