@@ -1,11 +1,12 @@
 import { BASE_CATALOG, CONTRACT_INVENTORY_KEYS } from './i18n-contract.js';
 
 const SURFACES = Object.freeze({
-  adventure: ['adventure.welcome', 'adventure.continue', 'adventure.hint', 'game.questionprogress'],
+  adventure: ['adventure.welcome', 'adventure.continue', 'adventure.hint', 'game.questionprogress', 'game.items', 'game.groups', 'game.operation'],
   adults: ['adult.area', 'adult.chooseprofile', 'adult.familieslink'],
+  identity: ['adult.guest', 'adult.selectprofile', 'adult.profile.selected', 'adult.profile.none', 'adult.session.expired', 'adult.access.denied', 'adult.access.locked', 'adult.access.ratelimited', 'adult.access.network'],
   pwa: ['pwa.install', 'pwa.offline'],
-  accessibility: ['accessibility.soundon', 'accessibility.soundoff'],
-  errors: ['errors.generic', 'errors.network'],
+  accessibility: ['accessibility.soundon', 'accessibility.soundoff', 'accessibility.focus'],
+  errors: ['errors.generic', 'errors.network', 'errors.unauthorized', 'errors.forbidden', 'errors.locked', 'errors.ratelimited'],
   offline: ['offline.unavailable']
 });
 
@@ -27,6 +28,17 @@ export const FAMILIES_URL = 'https://pilopia.com/familias/';
 
 export function inventoryKeys() {
   return MESSAGE_INVENTORY.map((entry) => entry.key);
+}
+
+export function validateInventory(inventory = MESSAGE_INVENTORY) {
+  const errors = [];
+  const seen = new Set();
+  for (const entry of inventory) {
+    if (!entry?.key || seen.has(entry.key)) errors.push({ rule: 'key.unique', key: entry?.key || null });
+    if (!entry?.context || !Array.isArray(entry?.surfaces) || entry.surfaces.length === 0) errors.push({ rule: 'entry.shape', key: entry?.key || null });
+    seen.add(entry?.key);
+  }
+  return Object.freeze({ valid: errors.length === 0, errors: Object.freeze(errors) });
 }
 
 if (new Set(inventoryKeys()).size !== CONTRACT_INVENTORY_KEYS.length) throw new Error('El inventario i18n contiene claves duplicadas o desalineadas.');
