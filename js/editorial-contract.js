@@ -12,6 +12,13 @@ export const EDITORIAL_GLOSSARY_PT_BR = Object.freeze({
   unauthorized: 'Sua sessão não está mais disponível.', forbidden: 'Este acesso não está autorizado.',
   locked: 'O acesso está temporariamente bloqueado.', rateLimited: 'Espere um pouco antes de tentar novamente.'
 });
+export const EDITORIAL_GLOSSARY_EN_US = Object.freeze({
+  brand: 'Múltiplo', mascotTechnicalId: 'Fola', freeAction: 'Play for free', groups: 'groups',
+  groupMeaning: 'a groups of b', multiplicationWord: 'times', tables: 'tables', hint: 'Hint',
+  adultArea: 'Grown-up area', offline: 'offline',
+  unauthorized: 'Your session is no longer available.', forbidden: 'This access is not authorized.',
+  locked: 'Access is temporarily locked.', rateLimited: 'Wait a moment before trying again.'
+});
 export const EDITORIAL_VOICE_MATRIX = Object.freeze([
   { view: 'bienvenida', event: 'welcome', key: 'adventure.welcome', audio_id: null },
   { view: 'continuidad', event: 'continue', key: 'adventure.continue', audio_id: null },
@@ -22,6 +29,7 @@ export const EDITORIAL_VOICE_MATRIX = Object.freeze([
   { view: 'accesibilidad', event: 'sound-toggle', key: 'accessibility.soundon', audio_id: null }
 ]);
 export const EDITORIAL_VOICE_MATRIX_PT_BR = Object.freeze(EDITORIAL_VOICE_MATRIX.map((row) => Object.freeze({ ...row, locale: 'pt-BR' })));
+export const EDITORIAL_VOICE_MATRIX_EN_US = Object.freeze(EDITORIAL_VOICE_MATRIX.map((row) => Object.freeze({ ...row, locale: 'en-US' })));
 export const EDITORIAL_EVENTS = Object.freeze(['welcome', 'continue', 'hint', 'area', 'access-error', 'offline', 'sound-toggle']);
 export function validateVoiceMatrix(matrix = EDITORIAL_VOICE_MATRIX, { knownKeys = [], knownEvents = EDITORIAL_EVENTS } = {}) {
   const errors = []; const keys = new Set(knownKeys); const events = new Set(knownEvents);
@@ -30,17 +38,20 @@ export function validateVoiceMatrix(matrix = EDITORIAL_VOICE_MATRIX, { knownKeys
     if (keys.size && !keys.has(row.key)) errors.push({ rule: 'key.unknown', key: row.key });
     if (events.size && !events.has(row.event)) errors.push({ rule: 'event.unknown', event: row.event });
     if (row.audio_id !== null && (typeof row.audio_id !== 'string' || !row.audio_id)) errors.push({ rule: 'audio_id.invalid', key: row.key });
-    if (row.locale && row.locale !== 'es-419' && row.locale !== 'pt-BR') errors.push({ rule: 'locale.unauthorized', locale: row.locale, key: row.key });
+    if (row.locale && !['es-419', 'pt-BR', 'en-US'].includes(row.locale)) errors.push({ rule: 'locale.unauthorized', locale: row.locale, key: row.key });
   }
   return Object.freeze({ valid: errors.length === 0, errors: Object.freeze(errors) });
 }
 export function normalizeTsvRow(row) {
   if (!row || typeof row !== 'object') throw new TypeError('Fila TSV inválida.');
   const portuguese = row.locale === 'pt-BR' || Object.hasOwn(row, 'pt_BR') || Object.hasOwn(row, 'texto_pt_BR_tts_v4');
-  const fields = portuguese ? ['id', 'pt_BR', 'texto_pt_BR_tts_v4'] : ['id', 'texto_es_original', 'texto_es_tts_v4'];
+  const english = row.locale === 'en-US' || Object.hasOwn(row, 'en_US') || Object.hasOwn(row, 'texto_en_US_tts_v4');
+  const fields = portuguese ? ['id', 'pt_BR', 'texto_pt_BR_tts_v4'] : english ? ['id', 'en_US', 'texto_en_US_tts_v4'] : ['id', 'texto_es_original', 'texto_es_tts_v4'];
   for (const field of fields) if (typeof row[field] !== 'string' || !row[field].trim()) throw new TypeError(`Campo TSV requerido: ${field}.`);
   return Object.freeze(portuguese
     ? { id: row.id, locale: 'pt-BR', pt_BR: row.pt_BR, texto_pt_BR_tts_v4: row.texto_pt_BR_tts_v4 }
+    : english
+      ? { id: row.id, locale: 'en-US', en_US: row.en_US, texto_en_US_tts_v4: row.texto_en_US_tts_v4 }
     : { id: row.id, texto_es_original: row.texto_es_original, texto_es_tts_v4: row.texto_es_tts_v4 });
 }
 export function recordTsvAccess({ url, locale = 'es-419', id = null, error = null } = {}) {

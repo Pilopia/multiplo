@@ -1,4 +1,4 @@
-import { EDITORIAL_GLOSSARY_ES_419, EDITORIAL_GLOSSARY_PT_BR } from './editorial-contract.js';
+import { EDITORIAL_GLOSSARY_ES_419, EDITORIAL_GLOSSARY_PT_BR, EDITORIAL_GLOSSARY_EN_US } from './editorial-contract.js';
 
 const MESSAGES = Object.freeze({
   'es-419': Object.freeze({
@@ -12,6 +12,12 @@ const MESSAGES = Object.freeze({
     403: `${EDITORIAL_GLOSSARY_PT_BR.forbidden} Você pode jogar grátis sem perder seu progresso.`,
     423: 'O acesso infantil está temporariamente indisponível. Você pode jogar grátis sem perder seu progresso.',
     429: `${EDITORIAL_GLOSSARY_PT_BR.rateLimited} Seu progresso local está salvo.`
+  }),
+  'en-US': Object.freeze({
+    401: `${EDITORIAL_GLOSSARY_EN_US.unauthorized} You can play for free or sign in again.`,
+    403: `${EDITORIAL_GLOSSARY_EN_US.forbidden} You can play for free without losing your progress.`,
+    423: 'Child access is temporarily unavailable. You can play for free without losing your progress.',
+    429: `${EDITORIAL_GLOSSARY_EN_US.rateLimited} Your local progress is safe.`
   })
 });
 
@@ -41,6 +47,10 @@ export function identityErrorMessage(error, { locale = 'es-419' } = {}) {
     return 'Não há conexão com o acesso. Você pode jogar grátis sem perder seu progresso.';
   }
   if (locale === 'pt-BR') return 'Não foi possível concluir o acesso. Tente novamente.';
+  if (locale === 'en-US') {
+    if (status === 0 || error?.name === 'TypeError' || /network/i.test(error?.message || '')) return 'There is no connection to access. You can play for free without losing your progress.';
+    return 'We could not complete access. You can play for free or try again.';
+  }
   if (status === 0 || error?.name === 'TypeError' || /network/i.test(error?.message || '')) {
     return 'No hay conexión con el acceso. Puedes jugar gratis sin perder tu progreso.';
   }

@@ -34,13 +34,13 @@ test('Request #59: locale lógico incompleto no sustituye la preferencia ni habi
   assert.equal(partial.setLanguage('pt-BR'), false);
 });
 
-test('Request #67: fixtures ES/PT validan forma y EN permanece incompleto', () => {
+test('Request #68: fixtures ES/PT/EN validan forma y EN queda completo', () => {
   const result = validateCatalogs(CONTRACT_FIXTURES);
   assert.equal(result.valid, true);
   assert.deepEqual(Object.keys(result.completeness), AUTHORIZED_LOCALES);
   assert.equal(result.completeness['es-419'], true);
   assert.equal(result.completeness['pt-BR'], true);
-  assert.equal(result.completeness['en-US'], false);
+  assert.equal(result.completeness['en-US'], true);
 });
 
 test('Request #59: selector comparte endónimos, estado y evento local sin audio', () => {

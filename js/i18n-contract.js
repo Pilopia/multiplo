@@ -110,10 +110,46 @@ export const PT_BR_CATALOG = Object.freeze([
   { key: 'game.operation', locale: 'pt-BR', text: '{a} × {b} = {a} grupos de {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } }
 ].map((entry) => Object.freeze(entry)));
 
+// Catálogo editorial completo de English (US) para el inventario congelado de
+// #62. El texto visible es independiente del guion editorial y del audio.
+export const EN_US_CATALOG = Object.freeze([
+  { key: 'adventure.welcome', locale: 'en-US', text: 'Hi! I am Múltiplo', context: 'inicio', parameters: {} },
+  { key: 'adventure.continue', locale: 'en-US', text: 'Continue', context: 'aventura', parameters: {} },
+  { key: 'adventure.hint', locale: 'en-US', text: 'A hint to keep thinking', context: 'juego', parameters: {}, audio_id: 'evento_ofrecer_pista' },
+  { key: 'adult.area', locale: 'en-US', text: 'Grown-up area', context: 'identidad', parameters: {} },
+  { key: 'adult.chooseprofile', locale: 'en-US', text: 'Choose a profile', context: 'identidad', parameters: {} },
+  { key: 'adult.familieslink', locale: 'en-US', text: 'More information for families', context: 'identidad', parameters: {} },
+  { key: 'adult.guest', locale: 'en-US', text: 'Play for free', context: 'identidad', parameters: {} },
+  { key: 'adult.selectprofile', locale: 'en-US', text: 'Choose one profile to continue.', context: 'identidad', parameters: {} },
+  { key: 'adult.profile.selected', locale: 'en-US', text: 'Selected profile: {name}.', context: 'identidad', parameters: { name: 'string' } },
+  { key: 'adult.profile.none', locale: 'en-US', text: 'There are no authorized profiles yet. You can play for free or ask your family.', context: 'identidad', parameters: {} },
+  { key: 'adult.session.expired', locale: 'en-US', text: 'Your session is no longer available. You can play for free or sign in again.', context: 'identidad', parameters: {} },
+  { key: 'adult.access.denied', locale: 'en-US', text: 'This access is not authorized. You can play for free without losing your progress.', context: 'identidad', parameters: {} },
+  { key: 'adult.access.locked', locale: 'en-US', text: 'Child access is temporarily unavailable. You can play for free without losing your progress.', context: 'identidad', parameters: {} },
+  { key: 'adult.access.ratelimited', locale: 'en-US', text: 'Wait a moment before trying again. Your local progress is safe.', context: 'identidad', parameters: {} },
+  { key: 'adult.access.network', locale: 'en-US', text: 'We could not connect to access. You can play for free without losing your progress.', context: 'identidad', parameters: {} },
+  { key: 'pwa.install', locale: 'en-US', text: 'Install Múltiplo', context: 'pwa', parameters: {} },
+  { key: 'pwa.offline', locale: 'en-US', text: 'You can keep playing offline', context: 'pwa', parameters: {} },
+  { key: 'accessibility.soundon', locale: 'en-US', text: 'Mute sound', context: 'accesibilidad', parameters: {} },
+  { key: 'accessibility.soundoff', locale: 'en-US', text: 'Turn sound on', context: 'accesibilidad', parameters: {} },
+  { key: 'accessibility.focus', locale: 'en-US', text: 'The visible focus shows the selected control.', context: 'accesibilidad', parameters: {} },
+  { key: 'errors.generic', locale: 'en-US', text: 'Something went wrong. Try again.', context: 'errores', parameters: {} },
+  { key: 'errors.network', locale: 'en-US', text: 'There is no connection. You can keep playing locally.', context: 'errores', parameters: {} },
+  { key: 'errors.unauthorized', locale: 'en-US', text: 'Your session is no longer available.', context: 'errores', parameters: {} },
+  { key: 'errors.forbidden', locale: 'en-US', text: 'This access is not authorized.', context: 'errores', parameters: {} },
+  { key: 'errors.locked', locale: 'en-US', text: 'Access is temporarily locked.', context: 'errores', parameters: {} },
+  { key: 'errors.ratelimited', locale: 'en-US', text: 'Wait a moment before trying again.', context: 'errores', parameters: {} },
+  { key: 'offline.unavailable', locale: 'en-US', text: 'This content is not available offline.', context: 'offline', parameters: {} },
+  { key: 'game.questionprogress', locale: 'en-US', text: 'Question {current} of {total}', context: 'juego', parameters: { current: 'number', total: 'number' } },
+  { key: 'game.items', locale: 'en-US', text: '{plural:count|one={count} object;other={count} objects}', context: 'juego', parameters: { count: 'number' } },
+  { key: 'game.groups', locale: 'en-US', text: '{count} groups of {size}', context: 'matemática', parameters: { count: 'number', size: 'number' } },
+  { key: 'game.operation', locale: 'en-US', text: '{a} × {b} = {a} groups of {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } }
+].map((entry) => Object.freeze(entry)));
+
 export const CONTRACT_FIXTURES = Object.freeze({
   'es-419': BASE_CATALOG,
   'pt-BR': PT_BR_CATALOG,
-  'en-US': Object.freeze([{ key: 'adventure.welcome', locale: 'en-US', text: 'Hi! I am Múltiplo', context: 'inicio', parameters: {} }])
+  'en-US': EN_US_CATALOG
 });
 
 export function normalizeLocaleTag(value) {
