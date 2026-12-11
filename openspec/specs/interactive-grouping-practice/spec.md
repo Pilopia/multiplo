@@ -8,7 +8,7 @@ Define una práctica manipulable, accesible y no evaluable para que el niño con
 
 ### Requirement: Construye y comprueba agrupaciones iguales dentro de límites
 
-La práctica SHALL permitir configurar objetivos `a×b` con `a` y `b` entre 1 y 10 inclusive, ajustar entre 1 y 10 grupos y entre 0 y 10 elementos por grupo mientras se construye, y calcular el total desde las cantidades reales. Una solución SHALL ser correcta únicamente cuando contiene exactamente `a` grupos y cada grupo contiene exactamente `b` elementos.
+La práctica SHALL permitir configurar objetivos `a×b` con `a` y `b` entre 1 y 10 inclusive, ajustar entre 1 y 10 grupos y entre 0 y 10 elementos por grupo mientras se construye, y calcular el total desde las cantidades reales. Una solución SHALL ser correcta únicamente cuando contiene exactamente `a` grupos, cada grupo contiene exactamente `b` elementos y la orientación declarada coincide con el objetivo.
 
 #### Scenario: Construye tres grupos de dos
 - **GIVEN** el objetivo dirigido es `3×2`
