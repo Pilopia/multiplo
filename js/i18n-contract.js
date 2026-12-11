@@ -7,6 +7,18 @@
 
 export const AUTHORIZED_LOCALES = Object.freeze(['es-419', 'pt-BR', 'en-US']);
 export const LEGACY_ALIASES = Object.freeze({ es: 'es-419' });
+export const LOCALE_LABELS = Object.freeze({ 'es-419': 'Español', 'pt-BR': 'Português (Brasil)', 'en-US': 'English' });
+export const LOCALE_PREFERENCE_VERSION = 'v1';
+export const LOCALE_PREFERENCE_PREFIX = 'multiplo_language_preference_v1_';
+const COUNTRY_LOCALES = Object.freeze({
+  BR: 'pt-BR', PT: 'pt-BR', AO: 'pt-BR', MZ: 'pt-BR',
+  US: 'en-US', GB: 'en-US', IE: 'en-US', AU: 'en-US', NZ: 'en-US',
+  CA: 'en-US', IN: 'en-US',
+  ES: 'es-419', MX: 'es-419', CO: 'es-419', AR: 'es-419', CL: 'es-419',
+  PE: 'es-419', VE: 'es-419', UY: 'es-419', EC: 'es-419', BO: 'es-419',
+  PY: 'es-419', CR: 'es-419', PA: 'es-419', DO: 'es-419', GT: 'es-419',
+  HN: 'es-419', NI: 'es-419', SV: 'es-419', CU: 'es-419', PR: 'es-419'
+});
 export const PARAMETER_TYPES = Object.freeze(['string', 'number', 'boolean']);
 export const PLURAL_CATEGORIES = Object.freeze(['zero', 'one', 'two', 'few', 'many', 'other']);
 
@@ -44,6 +56,48 @@ export const CONTRACT_FIXTURES = Object.freeze({
   'pt-BR': Object.freeze([{ key: 'adventure.welcome', locale: 'pt-BR', text: 'Olá! Eu sou Múltiplo', context: 'inicio', parameters: {} }]),
   'en-US': Object.freeze([{ key: 'adventure.welcome', locale: 'en-US', text: 'Hi! I am Múltiplo', context: 'inicio', parameters: {} }])
 });
+
+export function normalizeLocaleTag(value) {
+  if (typeof value !== 'string') return null;
+  const tag = value.trim().replaceAll('_', '-');
+  if (!tag || !/^[A-Za-z]{2,3}(?:-[A-Za-z]{2}|-[0-9]{3})?$/.test(tag)) return null;
+  const [language, region] = tag.split('-');
+  const lower = language.toLowerCase();
+  if (lower === 'es') return 'es-419';
+  if (lower === 'pt') return region?.toUpperCase() === 'PT' ? 'pt-BR' : 'pt-BR';
+  if (lower === 'en') return 'en-US';
+  return null;
+}
+
+export function resolveLocale({ preference = null, browserLanguages = [], country = null, supportedLocales = AUTHORIZED_LOCALES } = {}) {
+  const supported = new Set(Array.isArray(supportedLocales) ? supportedLocales : AUTHORIZED_LOCALES);
+  const compatible = (value) => { const normalized = normalizeLocaleTag(value); return normalized && supported.has(normalized) ? normalized : null; };
+  const explicit = compatible(preference);
+  if (explicit) return explicit;
+  for (const language of Array.isArray(browserLanguages) ? browserLanguages : []) {
+    const match = compatible(language);
+    if (match) return match;
+  }
+  if (typeof country === 'string') {
+    const match = COUNTRY_LOCALES[country.trim().toUpperCase()];
+    if (match && supported.has(match)) return match;
+  }
+  return supported.has('en-US') ? 'en-US' : AUTHORIZED_LOCALES.find((locale) => supported.has(locale)) || 'en-US';
+}
+
+export function preferenceKey(namespace = 'guest') {
+  if (namespace === 'guest') return `${LOCALE_PREFERENCE_PREFIX}guest`;
+  if (typeof namespace !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(namespace)) throw new TypeError('namespace de idioma inválido.');
+  return `${LOCALE_PREFERENCE_PREFIX}profile:${namespace}`;
+}
+
+export function createLocalePreferenceStore({ storage = globalThis.localStorage, namespace = 'guest' } = {}) {
+  const key = preferenceKey(namespace);
+  let memory = null;
+  const read = () => { try { const value = storage?.getItem?.(key); memory = value || memory; return memory; } catch (_) { return memory; } };
+  const write = (locale) => { const normalized = normalizeLocaleTag(locale); if (!normalized) return false; memory = normalized; try { storage?.setItem?.(key, normalized); return true; } catch (_) { return false; } };
+  return Object.freeze({ key, read, write, memory: () => memory });
+}
 
 function clone(value) {
   return typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value));
@@ -173,34 +227,81 @@ export function assertValidCatalogs(catalogs, options) {
   return result;
 }
 
-export function createI18nRuntime({ catalogs = CONTRACT_FIXTURES, language = 'es', origin = SOURCE_DEFAULT, requiredKeys = CONTRACT_INVENTORY_KEYS } = {}) {
+export function createI18nRuntime({ catalogs = CONTRACT_FIXTURES, language = 'es', preference = null, browserLanguages = [], country = null, origin = SOURCE_DEFAULT, requiredKeys = CONTRACT_INVENTORY_KEYS, onLanguageChange = () => {} } = {}) {
   const validation = assertValidCatalogs(catalogs, { origin, requiredKeys });
   const byLocale = new Map(validation.entries.map((entry) => [`${entry.locale}:${entry.key}`, entry]));
-  const resolvedLocale = LEGACY_ALIASES[language] || language;
+  const logicalLocale = resolveLocale({ preference: preference || language, browserLanguages, country });
   let currentLanguage = language;
+  let currentLogicalLocale = logicalLocale;
+  let currentEffectiveLocale = validation.completeness[logicalLocale] ? logicalLocale : 'es-419';
   const status = Object.freeze(Object.fromEntries(AUTHORIZED_LOCALES.map((locale) => [locale, Object.freeze({
     authorized: true,
     alias: false,
     assigned: locale === 'es-419',
     complete: validation.completeness[locale] === true,
-    enabled: locale === 'es-419' && validation.completeness[locale] === true
+    enabled: locale === currentEffectiveLocale && validation.completeness[locale] === true,
+    label: LOCALE_LABELS[locale]
   })])));
-  const resolveLocale = (requested) => LEGACY_ALIASES[requested] || requested;
-  const isEnabled = (requested) => status[resolveLocale(requested)]?.enabled === true;
-  const translate = (key, parameters = {}, requested = currentLanguage) => {
-    const locale = resolveLocale(requested);
+  const resolveRequestedLocale = (requested) => LEGACY_ALIASES[requested] || requested;
+  const isEnabled = (requested) => status[resolveRequestedLocale(requested)]?.enabled === true;
+  const translate = (key, parameters = {}, requested = currentEffectiveLocale) => {
+    const locale = resolveRequestedLocale(requested);
     const entry = isEnabled(requested) ? byLocale.get(`${locale}:${key}`) : undefined;
     if (!entry) return undefined;
     return entry.text.replace(/\{([a-z][a-z0-9]*)\}/g, (_, name) => String(parameters[name] ?? `{${name}}`));
   };
   return Object.freeze({
     language: () => currentLanguage,
-    setLanguage: (next) => { if (!isEnabled(next) && next !== 'es') return false; currentLanguage = next; return true; },
-    resolveLocale,
+    logicalLocale: () => currentLogicalLocale,
+    effectiveLocale: () => currentEffectiveLocale,
+    localeState: () => ({ logical: currentLogicalLocale, effective: currentEffectiveLocale, complete: status[currentLogicalLocale]?.complete === true }),
+    setLanguage: (next) => {
+      const normalized = normalizeLocaleTag(next);
+      if (!normalized || !status[normalized]?.complete) return false;
+      const previous = { logical: currentLogicalLocale, effective: currentEffectiveLocale };
+      currentLanguage = next === 'es-419' ? 'es' : next;
+      currentLogicalLocale = normalized;
+      currentEffectiveLocale = normalized;
+      onLanguageChange(Object.freeze({ previous, logical: currentLogicalLocale, effective: currentEffectiveLocale, source: 'manual' }));
+      return true;
+    },
+    setLogicalPreference: (next) => { const normalized = normalizeLocaleTag(next); if (!normalized) return false; currentLogicalLocale = normalized; if (status[normalized]?.complete) currentEffectiveLocale = normalized; return true; },
+    resolveLocale: resolveRequestedLocale,
     isEnabled,
     locales: () => status,
-    get: (key, requested = currentLanguage) => byLocale.get(`${resolveLocale(requested)}:${key}`),
+    get: (key, requested = currentLanguage) => byLocale.get(`${resolveRequestedLocale(requested)}:${key}`),
     t: translate,
-    fallback: (key, text, requested = currentLanguage) => translate(key, {}, requested) ?? text
+    fallback: (key, text, requested = currentEffectiveLocale) => translate(key, {}, requested) ?? text
   });
+}
+
+export function createLanguageSelectorModel({ runtime, onSelect = () => {} } = {}) {
+  if (!runtime) throw new TypeError('runtime i18n requerido.');
+  return Object.freeze(AUTHORIZED_LOCALES.map((locale) => Object.freeze({
+    locale, label: LOCALE_LABELS[locale], complete: runtime.locales()[locale].complete,
+    enabled: runtime.locales()[locale].complete, selected: runtime.effectiveLocale() === locale,
+    disabled: !runtime.locales()[locale].complete,
+    activate: () => runtime.locales()[locale].complete ? (onSelect(locale), runtime.setLanguage(locale)) : false
+  })));
+}
+
+export function renderLanguageSelector(container, { runtime, onSelect = () => {} } = {}) {
+  if (!container) return null;
+  const model = createLanguageSelectorModel({ runtime, onSelect });
+  container.replaceChildren();
+  const label = document.createElement('label');
+  label.className = 'language-selector-label';
+  label.textContent = 'Idioma';
+  const select = document.createElement('select');
+  select.className = 'language-selector';
+  select.setAttribute('aria-label', 'Seleccionar idioma');
+  for (const option of model) {
+    const node = document.createElement('option');
+    node.value = option.locale; node.textContent = option.label; node.disabled = option.disabled; node.selected = option.selected;
+    if (option.disabled) node.setAttribute('aria-label', `${option.label}, próximamente`);
+    select.append(node);
+  }
+  select.addEventListener('change', () => { const next = select.value; if (!runtime.setLanguage(next)) select.value = runtime.effectiveLocale(); else onSelect(next); });
+  label.append(select); container.append(label);
+  return select;
 }

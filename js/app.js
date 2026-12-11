@@ -84,14 +84,24 @@ import {
   createTransitionChallenge,
   createTransitionCoordinator
 } from './optional-transition-challenges.js';
-import { createI18nRuntime } from './i18n-contract.js';
+import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector } from './i18n-contract.js';
 
 (function () {
   'use strict';
 
-  // Una sola resolución i18n, compatible con `language: es`; no cambia el
-  // catálogo visible masivamente ni introduce selector de idioma.
-  const i18n = createI18nRuntime({ language: document.documentElement.lang || 'es' });
+  // Una sola resolución i18n, compatible con `language: es`; la preferencia es
+  // presentación local y nunca forma parte del checkpoint de aprendizaje.
+  const initialLanguagePreference = createLocalePreferenceStore({ namespace: 'guest' });
+  const i18n = createI18nRuntime({
+    language: document.documentElement.lang || 'es',
+    preference: initialLanguagePreference.read(),
+    browserLanguages: navigator.languages || [navigator.language],
+    onLanguageChange: (change) => {
+      initialLanguagePreference.write(change.logical);
+      document.documentElement.lang = change.effective === 'es-419' ? 'es' : change.effective;
+      document.dispatchEvent(new CustomEvent('multiplo:languagechange', { detail: change }));
+    }
+  });
   const familiesLink = document.getElementById('families-link');
   if (familiesLink) familiesLink.textContent = i18n.fallback('adult.familieslink', familiesLink.textContent);
 
@@ -112,6 +122,17 @@ import { createI18nRuntime } from './i18n-contract.js';
   let progressionLoadResult = loadProgressionState(contextStorage);
   let progressionState = progressionLoadResult.state;
   let learningHistory = createLearningHistoryStore({ storage: contextStorage, recoverableSession: () => sessionRecovery.current !== null });
+  let languagePreference = initialLanguagePreference;
+  function renderLanguageControls() {
+    const onSelect = (locale) => {
+      if (i18n.setLanguage(locale)) {
+        languagePreference.write(locale);
+        document.documentElement.lang = locale === 'es-419' ? 'es' : locale;
+      }
+    };
+    renderLanguageSelector(document.getElementById('language-selector-header'), { runtime: i18n, onSelect });
+    renderLanguageSelector(document.getElementById('language-selector-settings'), { runtime: i18n, onSelect });
+  }
   const METRICS_TRANSMISSION_ENABLED = window.__MULTIPLO_METRICS_ENABLED__ === true;
   const metricsSession = createMetricsSession({
     fetchImpl: globalThis.fetch?.bind(globalThis),
@@ -140,6 +161,10 @@ import { createI18nRuntime } from './i18n-contract.js';
     sessionRecovery = makeSessionRecovery(authContext.get().profileId || 'guest');
     sessionRecovery.recover();
     learningHistory = createLearningHistoryStore({ storage: contextStorage, recoverableSession: () => sessionRecovery.current !== null });
+    languagePreference = createLocalePreferenceStore({ storage: globalThis.localStorage, namespace: authContext.get().profileId || 'guest' });
+    const stored = languagePreference.read();
+    if (stored) i18n.setLogicalPreference(stored);
+    renderLanguageControls();
     updateLevelsView();
   }
   const authSession = createAuthSession({ api: authApi, context: authContext, onChange: (change) => {
@@ -1667,6 +1692,7 @@ import { createI18nRuntime } from './i18n-contract.js';
     }
 
     // Iniciar en la vista inicio
+    renderLanguageControls();
     setLevelsVisibility(false);
     const startButton = document.getElementById('btn-start-game');
     if (startButton) startButton.hidden = false;

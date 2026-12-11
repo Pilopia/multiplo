@@ -334,3 +334,12 @@ La evidencia es específica del worktree candidato y es Apply técnico; no certi
 | Tabla 10, casos negativos y ausencia de red pública | catálogo habilitado y límite explícito | test unitario de tabla 10; E2E con requests externos bloqueados |
 
 La matriz y esta evidencia describen Apply del worktree; no certifican Verify independiente, PR, publicación ni despliegue.
+# Request #59 — resolución y selector de idioma
+
+| Resultado | Implementación | Evidencia local |
+|---|---|---|
+| Resolver determinista, alias y fallback | `js/i18n-contract.js` | `tests/request-59-language-selector.test.js` |
+| Estado lógico/efectivo y fixtures ES/PT/EN | `js/i18n-contract.js`, `tests/fixtures/i18n-contract-fixtures.js` | pruebas de completitud y regresión i18n |
+| Selector accesible compartido | `js/i18n-contract.js`, `js/app.js`, `index.html`, `css/styles.css` | `tests/request-59-language-selector-e2e.test.js` |
+| Preferencia aislada sin mutar checkpoints | `js/i18n-contract.js` | prueba de namespaces y `tests/session-recovery*.test.js` |
+| Privacidad, FIFO y límites editoriales | `docs/I18N_CONTRACT.md` | revisión de diff, tests sin red |
