@@ -7,35 +7,67 @@ Orquesta una práctica local en fases y conserva un checkpoint recuperable que p
 ## Requirements
 
 ### Requirement: Organiza una sesión con plan versionado y fases explícitas
-El sistema SHALL crear un plan local inmutable con identificador, versión, semilla, objetivo, actividades, fase, índice, intentos, primer intento, pistas y estados independientes de ayuda y audio. Las únicas fases SHALL ser `warming`, `practice`, `reinforcement` y `closing`; la orientación de cinco a diez minutos SHALL ser informativa y no un temporizador.
+
+El sistema SHALL crear un plan local inmutable con identificador, versión, semilla, objetivo, actividades, fase, índice, intentos, primer intento, pistas y estados independientes de ayuda y audio. Las únicas fases de aventura SHALL ser `warming`, `practice` y `closing`, correspondientes a calentamiento, entrenamiento y estiramiento; el entrenamiento podrá contener descubrimiento, práctica, refuerzo y reto contextual sin crear una fase `reinforcement`. La orientación de cinco a diez minutos SHALL ser informativa y no un temporizador.
+
+#### Scenario: Organiza una aventura con tres fases
+- **DADO** un plan de aventura iniciado
+- **CUANDO** se crea la sesión local
+- **ENTONCES** conserva su plan y semilla, presenta calentamiento, entrenamiento y estiramiento, y permite omitir un reto contextual sin abandonar el ciclo
 
 #### Scenario: Organiza una sesión con calentamiento, práctica y cierre
 - **DADO** un plan de sesión iniciado
 - **CUANDO** se crea la sesión local
-- **ENTONCES** conserva su plan y semilla durante la sesión, presenta conceptos previos en `warming`, trabaja el objetivo en `practice`, ofrece refuerzo opcional y muestra en `closing` un resumen amable con continuar o salir.
+- **ENTONCES** conserva su plan y semilla durante el ciclo, presenta conceptos previos en `warming`, trabaja el objetivo y sus apoyos en `practice`, y muestra en `closing` un resumen amable con continuar o salir
+
+#### Scenario: La adaptación no crea una fase adicional
+- **DADO** que el niño comete dos errores o solicita ayuda durante el entrenamiento
+- **CUANDO** el plan ofrece otra representación, menor dificultad o descanso
+- **ENTONCES** el apoyo permanece dentro de `practice` y no aparece una fase `reinforcement` independiente
 
 ### Requirement: Persiste el checkpoint antes de cada transición
-El sistema SHALL confirmar y persistir, antes de publicar una transición de actividad o fase, una extensión del checkpoint de sesión existente. El sobre SHALL conservar el `plan` inmutable completo en un campo propio separado de `state`; `state` SHALL contener actividad actual, semilla, ayudas, datos actuales, evidencia, operaciones pendientes, repaso, tiempos activos monotónicos e identificadores estables sin superar 16384 bytes. SHALL conservar `version` —el campo exigido por `validateSessionCheckpoint`—, `namespace`, `sessionId` —que este Change puede exponer como `cycleId` con equivalencia uno a uno—, `profileId`, `productId` y la marca `terminal`. `profileId` SHALL ser `null` únicamente para `guest`; el `productId` SHALL corresponder al producto validado por `createCheckpointStore`. No se creará un segundo formato de checkpoint ni se perderán los marcadores que evitan duplicar resultados y evidencias.
+
+El sistema SHALL conservar el mismo almacén y namespace del checkpoint existente y escribir nuevos checkpoints con `version: 2`. El sobre SHALL conservar `namespace`, `profileId`, `productId`, `sessionId`/`cycleId`, `terminal` y el plan inmutable completo en `plan`, fuera de `state`. El plan v2 SHALL admitir 5–13 actividades distribuidas entre `warming`, `practice` y `closing`, con 1–3, 3–7 y 1–3 actividades respectivamente; `state` SHALL contener solo el estado operativo necesario y respetar 16384 bytes. La lectura SHALL aceptar checkpoint v1, validar `namespace`, `profileId`, `productId` y `terminal`, y migrarlo de forma repetible a v2 sin fabricar resultados ni borrar historial. Un plan v1 de cuatro actividades SHALL ser únicamente una excepción de compatibilidad de solo lectura, no un plan de aventura v2 válido. No se creará un segundo formato o almacén.
+
+#### Scenario: Guarda un plan de aventura grande
+- **DADO** un plan v2 de aventura cuyo plan completo supera 16384 bytes
+- **CUANDO** se escribe el checkpoint
+- **ENTONCES** el plan permanece fuera de `state`, `state` no supera 16384 bytes y se conservan namespace, perfil, producto y terminal
+
+#### Scenario: Migra un checkpoint v1
+- **DADO** un checkpoint v1 válido con cuatro actividades, contexto correcto y no terminal
+- **CUANDO** se recupera
+- **ENTONCES** se lee como excepción de compatibilidad de solo lectura, migra de forma repetible al sobre v2, conserva los marcadores y no duplica evidencia; el plan no se considera un plan de aventura v2 nuevo válido
+
+#### Scenario: Migra la fase histórica de refuerzo
+- **DADO** un checkpoint v1 válido cuyo `state.phase` es `reinforcement`
+- **CUANDO** se recupera
+- **ENTONCES** la fase se mapea a `practice` y conserva `activityIndex`, intentos y marcadores sin perder continuidad ni crear una fase v2 adicional
+
+#### Scenario: Rechaza contexto o terminal inválido
+- **DADO** un checkpoint v1 o v2 de otro namespace/producto o marcado terminal
+- **CUANDO** se intenta recuperar
+- **ENTONCES** se rechaza antes de rehidratar y no se crea una finalización ficticia
 
 #### Scenario: Guarda antes de avanzar
-- **DADO** una transición de sesión confirmada en un namespace invitado o de perfil
-- **CUANDO** la aplicación avanza a la siguiente actividad o fase
-- **ENTONCES** persiste antes del avance un checkpoint compatible con `validateSessionCheckpoint`, con `version`, `namespace`, `sessionId`/`cycleId`, `profileId`, `productId`, `terminal`, el plan completo fuera de `state` y un `state` de como máximo 16384 bytes
+- **DADO** una transición confirmada de aventura
+- **CUANDO** cambia la actividad o fase
+- **ENTONCES** persiste primero un checkpoint v2 compatible
 
 #### Scenario: Recupera la actividad tras una recarga
-- **DADO** un checkpoint con plan inmutable, semilla, ayudas y `state` válido
+- **DADO** un checkpoint v2 válido
 - **CUANDO** se recarga la aplicación
-- **THEN** recupera el mismo `sessionId`/`cycleId`, plan, actividad y semilla del namespace actual, no regenera la actividad y no rehidrata un checkpoint marcado `terminal`
+- **ENTONCES** recupera el mismo ciclo, plan, actividad y semilla
 
 #### Scenario: Persiste un checkpoint invitado y un plan grande
-- **DADO** una sesión invitada de tabla 10 con `profileId: null` y un plan inmutable que supera 16384 bytes
-- **CUANDO** se escribe y después se lee el checkpoint del namespace `guest`
-- **ENTONCES** la escritura y lectura son válidas, el plan completo se conserva fuera de `state`, `state` respeta 16384 bytes, `productId` coincide con el producto validado y ningún perfil autorizado puede descubrirlo
+- **DADO** un invitado con plan cuyo JSON completo supera 16384 bytes
+- **CUANDO** se escribe el checkpoint
+- **ENTONCES** el plan queda fuera de `state` y `state` respeta el límite
 
 #### Scenario: Rechaza un checkpoint manipulado de otro contexto
-- **DADO** que existe un checkpoint con `namespace`, `profileId` o `productId` distinto del contexto activo
-- **CUANDO** se intenta recuperar la sesión
-- **ENTONCES** se rechaza antes de rehidratar, no se muestra su estado y se conserva la sesión actual o se ofrece iniciar una nueva
+- **DADO** un checkpoint con namespace, perfil o producto distinto
+- **CUANDO** se intenta recuperar
+- **ENTONCES** se rechaza antes de exponer el estado
 
 ### Requirement: Distingue recuperación de abandono explícito
 Una recarga, cierre inesperado o pestaña ocultada SHALL mantener una sesión incompleta recuperable y no SHALL registrar abandono. Una elección explícita de salir SHALL limpiar o marcar como terminal el checkpoint del namespace actual antes de registrar una única interrupción abandonada; un checkpoint terminal no SHALL rehidratarse ni contar la ronda como completada.
@@ -69,17 +101,28 @@ El sistema SHALL no obligar al refuerzo cuando no haya evidencia local de dificu
 - **ENTONCES** se ofrece refuerzo opcional y calentamiento, práctica adicional y refuerzo permanecen fuera de las cuatro preguntas, estrellas y preguntas clásicas.
 
 ### Requirement: Conserva la evaluación histórica y cierra de forma idempotente
-El cierre SHALL conservar la evaluación original: solo las cuatro preguntas de la ronda afectan aciertos, estrellas y desbloqueos; el repaso y refuerzo quedan excluidos. La tabla 1 SHALL mantener el umbral de al menos 3/4, las tablas 2–10 dos de las últimas tres rondas calificadas, siete factores `b` distintos acertados inicialmente, estrellas de 0–4, desbloqueos no regresivos y ninguna tabla 11. Confirmar la cuarta respuesta SHALL registrar ronda, estrellas, métricas y evidencia como máximo una vez.
+
+El cierre SHALL conservar por separado el historial clásico y la evidencia de aventura. Solo un primer intento correcto sin ayuda en una oportunidad evaluable puede contar como autonomía; las actividades guiadas, repaso, refuerzo y práctica manipulable no SHALL contar como dominio autónomo. El avance SHALL usar al menos 3 aciertos autónomos en 4 oportunidades recientes, en dos formatos y dos ciclos distintos. El cierre SHALL conservar tablas 1–10, semántica `a×b = a grupos de b`, estrellas e historial clásicos con procedencia, desbloqueos no regresivos y ninguna tabla 11, sin aplicar los umbrales clásicos de 3/4, dos de tres rondas o siete factores como condición de aventura. Confirmar la última transición del ciclo SHALL registrar ciclo, evidencia, métricas y operaciones pendientes como máximo una vez.
+
+#### Scenario: El cierre conserva evaluación de aventura e historial
+- **DADO** un ciclo con calentamiento, entrenamiento, estiramiento, repaso y refuerzo
+- **CUANDO** se completa el ciclo
+- **ENTONCES** se registran por separado las oportunidades autónomas, la evidencia guiada y el historial clásico, y el avance usa el criterio de aventura sin fabricar dominio
 
 #### Scenario: El cierre conserva la evaluación original
-- **DADO** un flujo con calentamiento, práctica, refuerzo y cierre
-- **CUANDO** se completa la ronda
-- **ENTONCES** solo las cuatro preguntas evaluables producen su resultado y se conservan todas las reglas históricas de puntuación, repaso excluido y sin tabla 11.
+- **DADO** un ciclo de aventura con actividades guiadas, oportunidades autónomas y repaso
+- **CUANDO** se completa el ciclo
+- **ENTONCES** las oportunidades autónomas producen la evidencia de aventura, mientras la evaluación clásica permanece separada y no se mezclan repaso, refuerzo ni historial en el dominio
+
+#### Scenario: Recargar después del cierre no duplica
+- **DADO** que se confirmó la transición final del ciclo
+- **CUANDO** se recupera el checkpoint entre el cierre y su renderizado
+- **ENTONCES** se recuperan ciclo, evidencia, métricas y operaciones pendientes sin duplicar resultados ni cambiar desbloqueos
 
 #### Scenario: Recargar después de la cuarta respuesta no duplica
-- **DADO** que se confirmó la cuarta respuesta
-- **CUANDO** se registra la ronda y se recarga entre el cierre y su renderizado
-- **ENTONCES** se recupera el checkpoint sin duplicar ronda, estrellas, métricas ni evidencia.
+- **DADO** que una respuesta de un ciclo clásico ya fue confirmada y su historial fue conservado
+- **CUANDO** se recupera el checkpoint entre el cierre y su renderizado
+- **ENTONCES** se mantiene la procedencia clásica sin duplicar ronda, estrellas, métricas ni evidencia de aventura
 
 ### Requirement: Reanuda el tiempo únicamente durante tramos activos
 El sistema SHALL medir cada tramo visible con un reloj monotónico y SHALL excluir todo periodo oculto o cerrado. Al reanudar, SHALL comenzar un nuevo tramo monotónico sin calcular duración mediante diferencias del reloj de pared.
