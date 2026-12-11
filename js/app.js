@@ -125,10 +125,8 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
   let languagePreference = initialLanguagePreference;
   function renderLanguageControls() {
     const onSelect = (locale) => {
-      if (i18n.setLanguage(locale)) {
-        languagePreference.write(locale);
-        document.documentElement.lang = locale === 'es-419' ? 'es' : locale;
-      }
+      languagePreference.write(locale);
+      document.documentElement.lang = locale === 'es-419' ? 'es' : locale;
     };
     renderLanguageSelector(document.getElementById('language-selector-header'), { runtime: i18n, onSelect });
     renderLanguageSelector(document.getElementById('language-selector-settings'), { runtime: i18n, onSelect });

@@ -301,7 +301,11 @@ export function renderLanguageSelector(container, { runtime, onSelect = () => {}
     if (option.disabled) node.setAttribute('aria-label', `${option.label}, próximamente`);
     select.append(node);
   }
-  select.addEventListener('change', () => { const next = select.value; if (!runtime.setLanguage(next)) select.value = runtime.effectiveLocale(); else onSelect(next); });
+  select.addEventListener('change', () => {
+    const next = select.value;
+    if (!runtime.setLanguage(next)) select.value = runtime.effectiveLocale();
+    else onSelect(next);
+  });
   label.append(select); container.append(label);
   return select;
 }
