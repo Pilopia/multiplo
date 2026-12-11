@@ -85,8 +85,7 @@ export function selectAdaptivePractice(snapshotInput = {}) {
   const snapshot = createAdaptiveSnapshot(snapshotInput);
   const evidence = snapshot.evidence;
   const supportOffer = evidence.consecutiveErrors !== null
-    && evidence.consecutiveErrors >= ADAPTATION_CONFIG.modes.greater_support.thresholds.consecutiveErrors
-    && snapshotInput.phase === 'reinforcement';
+    && evidence.consecutiveErrors >= ADAPTATION_CONFIG.modes.greater_support.thresholds.consecutiveErrors;
   const autonomous = evidence.autonomy === true
     && evidence.transfer === true
     && evidence.retention === true
@@ -106,7 +105,7 @@ export function selectAdaptivePractice(snapshotInput = {}) {
       offered: supportOffer,
       optional: true,
       kind: supportOffer ? 'alternative-representation' : null,
-      phase: supportOffer ? 'reinforcement' : null
+      phase: supportOffer ? 'practice' : null
     }),
     representation,
     variant,
@@ -141,4 +140,3 @@ export function createAdaptiveDecisionStore({ storage = globalThis.localStorage,
   }
   return Object.freeze({ key, read: () => read().map((entry) => ({ ...entry })), append });
 }
-

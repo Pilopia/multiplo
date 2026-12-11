@@ -1,8 +1,9 @@
 /** Recuperación local de sesiones de práctica (#17). No usa red ni servicios externos. */
 import { createCheckpointStore, MAX_JSON_BYTES, PROGRESS_PRODUCT_ID } from './progress-sync.js';
 import { isCanonicalProfileId } from './auth-context.js';
+import { ADVENTURE_PLAN_VERSION, ADVENTURE_PHASES, validateAdventurePlan } from './adventure-orchestrator.js';
 
-export const SESSION_CHECKPOINT_VERSION = 1;
+export const SESSION_CHECKPOINT_VERSION = 2;
 export const SESSION_PHASES = Object.freeze(['warming', 'practice', 'reinforcement', 'closing']);
 export const SESSION_STATE_MAX_BYTES = MAX_JSON_BYTES;
 
@@ -13,20 +14,26 @@ const id = (prefix = 'session') => globalThis.crypto?.randomUUID?.() || `${prefi
 const error = (message, code = 'invalid-checkpoint') => Object.assign(new TypeError(message), { code });
 
 export function validateSessionPlan(plan) {
-  if (!record(plan) || typeof plan.sessionId !== 'string' || !plan.sessionId || typeof plan.seed !== 'string' || !plan.seed || !Number.isInteger(plan.table) || plan.table < 1 || plan.table > 10 || !Array.isArray(plan.activities) || plan.activities.length !== 4) throw error('Plan de sesión inválido.');
-  if (plan.version !== SESSION_CHECKPOINT_VERSION) throw error('Versión de plan incompatible.', 'incompatible-version');
-  if (plan.phases && JSON.stringify(plan.phases) !== JSON.stringify(SESSION_PHASES)) throw error('Fases de sesión inválidas.');
+  if (!record(plan) || typeof plan.sessionId !== 'string' || !plan.sessionId || typeof plan.seed !== 'string' || !plan.seed || !Number.isInteger(plan.table) || plan.table < 1 || plan.table > 10 || !Array.isArray(plan.activities)) throw error('Plan de sesión inválido.');
+  if (plan.version === 1) {
+    if (plan.activities.length !== 4 || (plan.phases && JSON.stringify(plan.phases) !== JSON.stringify(SESSION_PHASES))) throw error('Plan v1 incompatible.', 'incompatible-version');
+    return plan;
+  }
+  if (plan.version !== ADVENTURE_PLAN_VERSION) throw error('Versión de plan incompatible.', 'incompatible-version');
+  try { validateAdventurePlan(plan); } catch (cause) { throw error(cause.message, 'invalid-adventure-plan'); }
   return plan;
 }
 
-export function validateSessionState(state) {
-  if (!record(state) || !SESSION_PHASES.includes(state.phase) || !Number.isInteger(state.activityIndex) || state.activityIndex < 0 || state.activityIndex > 4 || !Number.isInteger(state.roundIndex) || state.roundIndex < 0 || !Array.isArray(state.attempts) || !Array.isArray(state.resolvedQuestionIndexes)) throw error('Estado de sesión inválido.');
+export function validateSessionState(state, version = SESSION_CHECKPOINT_VERSION) {
+  const phases = version === 1 ? SESSION_PHASES : ADVENTURE_PHASES;
+  const maxActivity = version === 1 ? 4 : 13;
+  if (!record(state) || !phases.includes(state.phase) || !Number.isInteger(state.activityIndex) || state.activityIndex < 0 || state.activityIndex > maxActivity || !Number.isInteger(state.roundIndex) || state.roundIndex < 0 || !Array.isArray(state.attempts) || !Array.isArray(state.resolvedQuestionIndexes)) throw error('Estado de sesión inválido.');
   if (bytes(state) > SESSION_STATE_MAX_BYTES) throw error('state supera el límite de 16384 bytes.', 'state-too-large');
   return state;
 }
 
 export function validateSessionCheckpoint(checkpoint) {
-  if (!record(checkpoint) || checkpoint.version !== SESSION_CHECKPOINT_VERSION || typeof checkpoint.sessionId !== 'string' || !checkpoint.sessionId || typeof checkpoint.namespace !== 'string' || !record(checkpoint.state) || !record(checkpoint.plan)) throw error('Checkpoint inválido.');
+  if (!record(checkpoint) || ![1, SESSION_CHECKPOINT_VERSION].includes(checkpoint.version) || typeof checkpoint.sessionId !== 'string' || !checkpoint.sessionId || typeof checkpoint.namespace !== 'string' || !record(checkpoint.state) || !record(checkpoint.plan)) throw error('Checkpoint inválido.');
   if (checkpoint.namespace !== 'guest' && !isCanonicalProfileId(checkpoint.namespace)) throw error('Namespace de checkpoint inválido.');
   if (checkpoint.namespace === 'guest' && checkpoint.profileId !== null) throw error('El invitado no puede tener profileId.');
   if (checkpoint.namespace !== 'guest' && !isCanonicalProfileId(checkpoint.profileId)) throw error('profileId inválido.');
@@ -35,13 +42,24 @@ export function validateSessionCheckpoint(checkpoint) {
   if (checkpoint.terminal !== undefined && typeof checkpoint.terminal !== 'boolean') throw error('terminal inválido.');
   validateSessionPlan(checkpoint.plan);
   if (checkpoint.plan.sessionId !== checkpoint.sessionId) throw error('Plan fuera de la sesión.');
-  validateSessionState(checkpoint.state);
+  validateSessionState(checkpoint.state, checkpoint.version);
   if (checkpoint.terminal === true) throw error('Checkpoint terminal.', 'terminal');
   return checkpoint;
 }
 
 function defaultState() {
   return { phase: 'warming', activityIndex: 0, roundIndex: 0, currentActivity: 0, seed: null, attempts: [], firstAttempt: [], hints: [], audio: { enabled: true }, review: [], activeSeconds: 0, resolvedQuestionIndexes: [], evidence: [], pendingOperations: [], idempotency: {}, events: {}, consecutiveErrors: 0 };
+}
+
+function migrateV1Checkpoint(checkpoint) {
+  const activities = checkpoint.plan.activities.map((item, index) => ({
+    ...clone(item), id: item.id || `${checkpoint.sessionId}:legacy:${index}`, index,
+    phase: item.phase === 'reinforcement' ? 'practice' : (item.phase === 'closing' ? 'closing' : index === 0 ? 'warming' : 'practice'),
+    reason: item.reason || 'compatibilidad-v1', audio_id: item.audio_id || 'adv_mechanic_keyboard',
+    selection: item.selection || { seed: checkpoint.plan.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: `tabla-${checkpoint.plan.table}`, reason: 'compatibilidad-v1' }
+  }));
+  const plan = { ...clone(checkpoint.plan), version: ADVENTURE_PLAN_VERSION, phases: ADVENTURE_PHASES, activities, counts: { warming: 1, practice: 2, closing: 1 }, objective: checkpoint.plan.objective || `tabla-${checkpoint.plan.table}` };
+  return { ...clone(checkpoint), version: SESSION_CHECKPOINT_VERSION, plan, state: { ...clone(checkpoint.state), phase: checkpoint.state.phase === 'reinforcement' ? 'practice' : checkpoint.state.phase } };
 }
 
 export function createMonotonicClock({ monotonicNow = () => globalThis.performance?.now?.() ?? Date.now(), isVisible = () => globalThis.document?.visibilityState !== 'hidden' } = {}) {
@@ -62,13 +80,13 @@ export function createSessionOrchestrator({ storage = globalThis.localStorage, n
   let current = null;
   let memoryOnly = false;
   const warn = (message) => { memoryOnly = true; onWarning(message); };
-  const makeCheckpoint = (source = current, terminal = false) => ({ version: SESSION_CHECKPOINT_VERSION, sessionId: source.sessionId, cycleId: source.sessionId, namespace, profileId: namespace === 'guest' ? null : namespace, productId, terminal, updatedAtUtc: nowUtc().toISOString(), plan: clone(source.plan), state: { ...clone(source.state), activeSeconds: clock.seconds() } });
+  const makeCheckpoint = (source = current, terminal = false) => ({ version: source.plan.version === 1 ? 1 : SESSION_CHECKPOINT_VERSION, sessionId: source.sessionId, cycleId: source.sessionId, namespace, profileId: namespace === 'guest' ? null : namespace, productId, terminal, updatedAtUtc: nowUtc().toISOString(), plan: clone(source.plan), state: { ...clone(source.state), activeSeconds: clock.seconds() } });
   function persist(source = current, terminal = false) { if (!source) return false; const checkpoint = makeCheckpoint(source, terminal); try { const ok = memoryOnly ? false : store.write(checkpoint); if (!ok) warn('No se pudo guardar la sesión; continúa en memoria.'); return ok; } catch (cause) { warn('El almacenamiento de la sesión no está disponible; continúa en memoria.'); return false; } }
   function commit(next) { const saved = persist(next); current = next; return saved; }
-  function start(planInput = {}) { const plan = validateSessionPlan({ version: SESSION_CHECKPOINT_VERSION, sessionId: planInput.sessionId || uuid('session'), seed: String(planInput.seed || uuid('seed')), table: Number(planInput.table || 1), activities: clone(planInput.activities || []), phases: SESSION_PHASES }); current = { sessionId: plan.sessionId, plan, state: { ...defaultState(), seed: plan.seed } }; clock.reset(); clock.start(); persist(); return clone(current); }
-  function transition(phase, patch = {}) { if (!current || !SESSION_PHASES.includes(phase)) throw error('Transición de sesión inválida.'); const next = { ...current, state: { ...clone(current.state), ...clone(patch), phase } }; validateSessionState(next.state); commit(next); return clone(current); }
+  function start(planInput = {}) { const legacy = planInput.version === 1 || (planInput.version === undefined && (planInput.activities || []).length === 4); const plan = validateSessionPlan({ ...clone(planInput), version: legacy ? 1 : ADVENTURE_PLAN_VERSION, sessionId: planInput.sessionId || uuid('session'), seed: String(planInput.seed || uuid('seed')), table: Number(planInput.table || 1), activities: clone(planInput.activities || []), phases: legacy ? SESSION_PHASES : ADVENTURE_PHASES }); current = { sessionId: plan.sessionId, plan, state: { ...defaultState(), seed: plan.seed } }; clock.reset(); clock.start(); persist(); return clone(current); }
+  function transition(phase, patch = {}) { if (!current || !(current.plan.version === 1 ? SESSION_PHASES : ADVENTURE_PHASES).includes(phase)) throw error('Transición de sesión inválida.'); const next = { ...current, state: { ...clone(current.state), ...clone(patch), phase } }; validateSessionState(next.state, current.plan.version); commit(next); return clone(current); }
   function snapshot() { return current ? clone(makeCheckpoint()) : null; }
-  function recover() { let candidate; try { const status = store.readStatus?.(); candidate = status ? status.value : store.read(); if (status?.error) throw error('El checkpoint contiene JSON corrupto.', 'corrupt'); if (!candidate) return { status: 'none', session: null }; validateSessionCheckpoint(candidate); if (candidate.namespace !== namespace || candidate.productId !== productId || candidate.profileId !== (namespace === 'guest' ? null : namespace)) throw error('Checkpoint fuera de contexto.', 'context'); if (candidate.terminal === true) return { status: 'none', session: null }; current = { sessionId: candidate.sessionId, plan: clone(candidate.plan), state: clone(candidate.state) }; clock.reset(); clock.start(); onRecover(clone(current)); return { status: 'recovered', session: clone(current) }; } catch (cause) { if (cause?.code === 'terminal') return { status: 'none', session: null }; if (candidate || cause?.code === 'corrupt') onWarning('La sesión guardada no se puede recuperar. Puedes comenzar una nueva.'); return { status: candidate || cause?.code === 'corrupt' ? 'invalid' : 'none', session: null, error: cause }; } }
+  function recover() { let candidate; try { const status = store.readStatus?.(); candidate = status ? status.value : store.read(); if (status?.error) throw error('El checkpoint contiene JSON corrupto.', 'corrupt'); if (!candidate) return { status: 'none', session: null }; validateSessionCheckpoint(candidate); if (candidate.namespace !== namespace || candidate.productId !== productId || candidate.profileId !== (namespace === 'guest' ? null : namespace)) throw error('Checkpoint fuera de contexto.', 'context'); if (candidate.terminal === true) return { status: 'none', session: null }; const migrated = candidate.version === 1 ? migrateV1Checkpoint(candidate) : candidate; current = { sessionId: migrated.sessionId, plan: clone(migrated.plan), state: clone(migrated.state) }; clock.reset(); clock.start(); onRecover(clone(current)); return { status: 'recovered', session: clone(current), migrated: candidate.version === 1 }; } catch (cause) { if (cause?.code === 'terminal') return { status: 'none', session: null }; if (candidate || cause?.code === 'corrupt') onWarning('La sesión guardada no se puede recuperar. Puedes comenzar una nueva.'); return { status: candidate || cause?.code === 'corrupt' ? 'invalid' : 'none', session: null, error: cause }; } }
   function explicitExit() { if (!current) return false; const completed = Boolean(current.state.events?.close); clock.pause(); try { store.write(makeCheckpoint(current, true)); } catch (_) {} store.clear(); current.state.events = { ...current.state.events, exit: `${current.sessionId}:${current.state.roundIndex}` }; if (!completed) onInterrupt(clone(current)); current = null; return true; }
   function complete() { if (!current || current.state.events?.close) return false; clock.pause(); current.state.phase = 'closing'; current.state.events = { ...current.state.events, close: `${current.sessionId}:${current.state.roundIndex}` }; persist(); return true; }
   function handleVisibility(visible) { if (visible) clock.resume(); else { clock.pause(); persist(); } }

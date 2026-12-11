@@ -71,6 +71,7 @@ import { identityErrorMessage, recoveryErrorMessage } from './auth-feedback.js';
 import { navigateToAuthorization } from './auth-navigation.js';
 import { createProgressApi, createProgressController } from './progress-sync.js';
 import { createSessionOrchestrator, SESSION_PHASES } from './session-recovery.js';
+import { generateAdventurePlan } from './adventure-orchestrator.js';
 import {
   OPTIONAL_TYPES,
   generateOptionalActivity,
@@ -214,12 +215,18 @@ import {
     const qRound = createQuestionRound(validatedLevel, roundOptions);
 
     if (qRound.plan) {
-      sessionRecovery.start({
-        sessionId: `session-${qRound.plan.seed}`,
+      const sessionId = `session-${qRound.plan.seed}`;
+      const adventurePlan = generateAdventurePlan({
+        sessionId,
+        cycleId: sessionId,
         seed: qRound.plan.seed,
         table: qRound.plan.config.table,
-        activities: qRound.plan.activities
+        namespace: authContext.get().profileId || 'guest',
+        evidence: roundOptions.adaptationEvidence,
+        history: qRound.plan.history,
+        counts: options.counts
       });
+      sessionRecovery.start(adventurePlan);
     }
 
     currentRound = {
@@ -715,7 +722,7 @@ import {
     const reinforcement = q.support?.reinforcement || offerAlternativeSupport(q);
     if (!reinforcement) return;
     q.support.alternativeShown = true;
-    if (sessionRecovery.current) sessionRecovery.transition('reinforcement', {
+    if (sessionRecovery.current) sessionRecovery.transition('practice', {
       activityIndex: currentRound.questionRound.currentIndex,
       consecutiveErrors: q.support.consecutiveErrors,
       attempts: [{ index: q.index, count: q.attemptsCount }]
