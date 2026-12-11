@@ -1,4 +1,5 @@
 /** Catálogo declarativo versionado; objetivos son metadatos, no actividades. */
+import { ACTIVITY_CATALOG, ACTIVITY_CATALOG_VERSION, ACTIVITY_FAMILIES } from './activity-catalog.js';
 export const WORLD_CATALOG_VERSION = 'm01.1';
 const OBJECTIVES = Object.freeze([
   Object.freeze({ id: 'objective-groups', kind: 'agrupaciones', order: 1, text: 'Reconocer grupos iguales.' }),
@@ -21,11 +22,13 @@ const levels = Object.freeze(Array.from({ length: 10 }, (_, index) => {
 }));
 const WORLD_1 = Object.freeze({
   worldId: 'world-1', version: WORLD_CATALOG_VERSION, enabled: true,
-  text: Object.freeze({ name: 'Mundo 1', ariaLabel: 'Mundo 1' }), levels, objectives: OBJECTIVES
+  text: Object.freeze({ name: 'Mundo 1', ariaLabel: 'Mundo 1' }), levels, objectives: OBJECTIVES,
+  activityCatalogVersion: ACTIVITY_CATALOG_VERSION, activityFamilies: ACTIVITY_FAMILIES, activityCatalog: ACTIVITY_CATALOG
 });
 export const WORLD_CATALOG = Object.freeze({ catalogVersion: WORLD_CATALOG_VERSION, worlds: Object.freeze([WORLD_1]) });
 export const LEVELS_CATALOG = levels;
 export const OBJECTIVE_CATALOG = OBJECTIVES;
+export { ACTIVITY_CATALOG, ACTIVITY_CATALOG_VERSION, ACTIVITY_FAMILIES };
 
 function valid(catalog) {
   if (!catalog || typeof catalog !== 'object' || !Array.isArray(catalog.worlds)) throw new TypeError('Catálogo de mundos inválido.');
@@ -38,6 +41,7 @@ export function getCatalogLevel(level, catalog = WORLD_CATALOG) { return getEnab
 export function getAllCatalogPairs(catalog = WORLD_CATALOG) {
   return getEnabledLevels(catalog).flatMap((config) => config.factors.map((b) => ({ level: config.level, levelId: config.levelId, a: config.a, b, product: config.a * b, operationLabel: `${config.a} × ${b}`, groupsDescription: `${config.a} grupos de ${b}` })));
 }
+export function getWorldActivityCatalog(catalog = WORLD_CATALOG) { return getEnabledWorlds(catalog).flatMap((world) => world.activityCatalog || []); }
 export function validateWorldCatalog(catalog = WORLD_CATALOG) {
   const worlds = valid(catalog).worlds;
   if (!worlds.length) throw new Error('El catálogo debe contener un mundo.');

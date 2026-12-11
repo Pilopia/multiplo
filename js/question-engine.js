@@ -38,6 +38,7 @@ import {
   offerAlternativeSupport
 } from './contextual-feedback.js';
 import { planAdaptivePractice, createAdaptiveDecisionStore, ADAPTATION_VERSION } from './adaptive-practice.js';
+import { ACTIVITY_CATALOG_VERSION, generateCatalogActivity, selectCatalogActivities, validateActivity } from './activity-catalog.js';
 
 export { LEVELS_CATALOG };
 
@@ -55,6 +56,7 @@ export const MODALITIES = Object.freeze({
 export const FAILED_OPS_STORAGE_KEY = 'multiplo_failed_operations';
 export const ACTIVITY_PLAN_STORAGE_KEY = 'multiplo_activity_plan_v1';
 export const GENERATOR_VERSION = 'm09.1';
+export { ACTIVITY_CATALOG_VERSION, generateCatalogActivity, selectCatalogActivities, validateActivity };
 export { planAdaptivePractice, createAdaptiveDecisionStore, ADAPTATION_VERSION };
 
 export const HINT_LEVELS = Object.freeze({ NONE: 0, GROUPS: 1, PARTIAL_COUNT: 2, FULL_EXPLANATION: 3 });
@@ -111,9 +113,19 @@ export function normalizeGenerationInput(input = {}) {
   return Object.freeze({
     seed,
     generatorVersion,
+    catalogVersion: typeof input.catalogVersion === 'string' && input.catalogVersion.trim() ? input.catalogVersion.trim() : ACTIVITY_CATALOG_VERSION,
+    objective: input.objective || null,
+    snapshot: input.snapshot && typeof input.snapshot === 'object' ? Object.freeze({ ...input.snapshot }) : null,
     config: Object.freeze({ table, roundSize: 4, modalities: Object.freeze([...modalities]), pendingFactors: Object.freeze(pendingFactors), coveredFactors: Object.freeze(coveredFactors) }),
     history: Object.freeze(history.map((entry) => Object.freeze({ ...entry })))
   });
+}
+
+/** Genera un plan de actividades AI-03 sin tocar el plan de la ronda clásica. */
+export function generateCatalogPlan({ seed, count = 4, exclude = [], ...options } = {}) {
+  if (typeof seed !== 'string' || !seed.trim()) throw new TypeError('La semilla de generación no puede estar vacía.');
+  const activities = selectCatalogActivities({ seed, count, exclude, ...options });
+  return Object.freeze({ catalogVersion: ACTIVITY_CATALOG_VERSION, seed, count: activities.length, activities, representation: JSON.stringify({ catalogVersion: ACTIVITY_CATALOG_VERSION, seed, activities }) });
 }
 
 /** Crea una semilla de sesión sin usarla dentro de la ruta determinista. */
