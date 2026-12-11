@@ -89,7 +89,7 @@ import {
   'use strict';
 
   // Identificadores de las cuatro vistas aprobadas en el MVP
-  const VALID_VIEWS = ['inicio', 'aprende', 'juego', 'fin'];
+  const VALID_VIEWS = ['inicio', 'aventura', 'aprende', 'juego', 'fin'];
   let currentView = 'inicio';
 
   // Estado persistido y en memoria de la progresión de niveles
@@ -162,6 +162,39 @@ import {
   let transitionCoordinator = null;
   const optionalStore = createOptionalPracticeStore({ storage: globalThis.localStorage });
   const BASE_VIEWS = [...VALID_VIEWS];
+  const ADVENTURE_PHASE_LABELS = Object.freeze({ warming: 'Calentamiento', practice: 'Entrenamiento', closing: 'Estiramiento' });
+
+  function renderAdventureView() {
+    const session = sessionRecovery.current;
+    const phaseLabel = document.getElementById('adventure-phase-label');
+    const activity = document.getElementById('adventure-activity');
+    const skip = document.getElementById('btn-adventure-skip');
+    const current = session?.plan.activities[session.state.activityIndex];
+    if (phaseLabel) phaseLabel.textContent = ADVENTURE_PHASE_LABELS[session?.state.phase] || ADVENTURE_PHASE_LABELS.warming;
+    if (activity) activity.textContent = current
+      ? `${current.kind === 'contextual-challenge' ? 'Reto opcional' : 'Actividad'}: ${current.objective}. ${current.reason}.`
+      : 'Preparamos una aventura nueva.';
+    if (skip) skip.hidden = current?.kind !== 'contextual-challenge';
+  }
+
+  function startAdventure(level = 1, options = {}) {
+    if (!sessionRecovery.current) startNewRound(level, options);
+    navigateTo('aventura', { speak: true });
+    return sessionRecovery.current;
+  }
+
+  function advanceAdventure() {
+    const session = sessionRecovery.current;
+    if (!session) return startAdventure();
+    const nextIndex = session.state.activityIndex + 1;
+    if (nextIndex >= session.plan.activities.length) {
+      sessionRecovery.complete();
+      navigateTo('fin', { speak: true });
+      return;
+    }
+    sessionRecovery.transition(session.plan.activities[nextIndex].phase, { activityIndex: nextIndex });
+    renderAdventureView();
+  }
 
   /**
    * Inicia una nueva ronda para un nivel dado con factores derivados o seleccionados.
@@ -297,6 +330,8 @@ import {
       startButton.hidden = true;
     }
     if (continueButton) continueButton.hidden = true;
+    const adventureButton = document.getElementById('btn-adventure-start');
+    if (adventureButton) adventureButton.hidden = false;
 
     const levelsHeading = document.getElementById('heading-levels');
     if (levelsHeading) {
@@ -362,7 +397,7 @@ import {
     // Cancelar voz anterior de forma inmediata antes de cambiar de actividad
     guide.cancelSpeech();
 
-    if (viewId === 'inicio' && currentView !== 'inicio') {
+    if (viewId === 'inicio' && currentView !== 'inicio' && !options.preserveSession) {
       sessionRecovery.explicitExit();
       const metricsEventId = learningHistory.getActiveRoundMetricsEventId();
       if (learningHistory.endSession('completed')) captureMetrics(metricsEventId);
@@ -410,6 +445,12 @@ import {
         renderGroupingView();
         if (options.speak) speakGrouping('Construye grupos iguales. Puedes probar sin afectar tus estrellas.');
       }
+      return;
+    }
+    if (viewId === 'aventura') {
+      guide.setState(GUIDE_STATES.NORMAL);
+      renderAdventureView();
+      if (options.speak) guide.speakInstruction(document.getElementById('adventure-guidance')?.textContent || 'Seguimos juntos.', { event: 'aventura', returnState: GUIDE_STATES.NORMAL });
       return;
     }
     if (viewId === 'fin') {
@@ -1396,6 +1437,8 @@ import {
 
     // Actualizar visualmente la disponibilidad de los niveles
     updateLevelsView();
+    const adventureButton = document.getElementById('btn-adventure-start');
+    if (adventureButton && sessionRecovery.current) adventureButton.hidden = false;
     initIdentitySurface();
 
     // 1. Navegación desde Inicio
@@ -1419,6 +1462,19 @@ import {
         if (!audio) finishWelcome(token);
       });
     }
+
+    document.getElementById('btn-adventure-start')?.addEventListener('click', () => {
+      guide.notifyUserGesture(); guide.playEffect('clic'); startAdventure();
+    });
+    document.getElementById('btn-adventure-next')?.addEventListener('click', () => {
+      guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure();
+    });
+    document.getElementById('btn-adventure-skip')?.addEventListener('click', () => {
+      guide.notifyUserGesture(); advanceAdventure();
+    });
+    document.getElementById('btn-adventure-exit')?.addEventListener('click', () => {
+      guide.notifyUserGesture(); sessionRecovery.handleVisibility(false); navigateTo('inicio', { preserveSession: true });
+    });
 
     const groupingEntry = document.getElementById('btn-grouping-practice');
     groupingEntry?.addEventListener('click', () => {
@@ -1762,6 +1818,8 @@ import {
       getLearningHistory: () => learningHistory.getState(),
       getLearningMetrics: (range) => calculateLearningMetrics(learningHistory.getState(), range),
       getSessionRecovery: () => sessionRecovery.current,
+      startAdventure,
+      advanceAdventure,
       setHighestUnlockedLevel: (lvl) => {
         progressionState.highestUnlockedLevel = normalizeHighestUnlockedLevel(lvl);
         saveProgressionState(progressionState, contextStorage);

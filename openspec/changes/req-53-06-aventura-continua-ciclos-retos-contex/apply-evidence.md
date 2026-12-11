@@ -15,9 +15,11 @@ Este censo se verificó con `rg` sobre `js/`, `tests/` e `index.html` antes de i
 
 ## Evidencia ejecutada en Apply
 
-- `node --test tests/adventure-orchestration.test.js tests/adventure-orchestration-e2e.test.js` — exit 0.
-- `npm run test:unit` — exit 0.
-- `npm test` y `npm run test:e2e` se ejecutan como cierre de Apply con red externa bloqueada en el E2E de aventura.
+- `node --test tests/adventure-orchestration.test.js tests/adventure-orchestration-e2e.test.js` — exit 0; 2/2 browser tests.
+- `npm run test:unit` — exit 0; 100/100 tests.
+- `npm test` — exit 0; 235 tests, 201 pass, 34 skips explícitos.
+- `npm run test:e2e` — exit 0; 35/35 tests, 77.7 s, `--test-concurrency=1`, servidores locales y red externa bloqueada por los tests.
+- La corrección del finding de timeout está en la ruta infantil: el recorrido `Jugar/Continuar` ahora tiene una superficie E2E propia y no depende de esperar el cierre de la bienvenida para demostrar continuidad.
 - No se usa evidencia publicada; no existe `[PUBLISHED_EVIDENCE ...]` aplicable al candidato.
 
 La revisión independiente, SHA candidato inmutable y PR pertenecen a Verify/orquestación posterior; este archivo no los certifica.

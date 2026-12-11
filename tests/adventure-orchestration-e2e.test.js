@@ -31,3 +31,30 @@ test('AI-02 E2E local: plan v2, tres fases, recarga, responsive y red externa bl
   for (const viewport of [{ width: 360, height: 800 }, { width: 768, height: 1024 }, { width: 1280, height: 800 }]) { await page.setViewport(viewport); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)); }
   assert.deepEqual(external, []);
 });
+
+test('AI-02 E2E local: Jugar/Continuar abre la ruta infantil y omite retos sin penalidad', async (t) => {
+  const httpServer = server(); await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${httpServer.address().port}/`;
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => httpServer.close(resolve)); });
+  const page = await browser.newPage();
+  await page.setRequestInterception(true);
+  page.on('request', (request) => request.url().startsWith(base) ? request.continue() : request.abort());
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.click('#btn-start-game');
+  await page.waitForFunction(() => !document.querySelector('#btn-welcome-continue').hidden || !document.querySelector('#levels-section').hidden);
+  if (await page.$eval('#btn-welcome-continue', (node) => !node.hidden)) await page.click('#btn-welcome-continue');
+  await page.waitForFunction(() => !document.querySelector('#btn-adventure-start').hidden);
+  await page.click('#btn-adventure-start');
+  await page.waitForSelector('#view-aventura.view-active');
+  const initial = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
+  assert.equal(initial.plan.version, 2);
+  assert.equal(initial.state.phase, 'warming');
+  assert.equal(await page.$eval('#view-aprende', (node) => node.hidden), true);
+  while (await page.$eval('#btn-adventure-skip', (node) => !node.hidden)) await page.click('#btn-adventure-skip');
+  await page.click('#btn-adventure-next');
+  const progressed = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
+  assert.ok(progressed.state.activityIndex > initial.state.activityIndex);
+  assert.equal(await page.$eval('#adventure-phase-label', (node) => node.textContent), 'Entrenamiento');
+  await page.close();
+});
