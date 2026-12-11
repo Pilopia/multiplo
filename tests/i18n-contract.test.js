@@ -87,6 +87,6 @@ test('el inventario cubre superficies presentes y excluye pantallas futuras', ()
     assert.ok(MESSAGE_INVENTORY.some((entry) => entry.surfaces.includes(surface)));
   }
   assert.equal(FAMILIES_URL, 'https://pilopia.com/familias/');
-  assert.ok(FUTURE_SURFACES_EXCLUDED.includes('selector-de-idioma'));
+  assert.ok(FUTURE_SURFACES_EXCLUDED.includes('traducciones-masivas'));
   assert.deepEqual(audioFallback({ audio_id: 'evento_ofrecer_pista', locale: 'es', error: 'missing' }).textFallback, true);
 });

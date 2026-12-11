@@ -20,7 +20,7 @@ export const MESSAGE_INVENTORY = Object.freeze(BASE_CATALOG.map((entry) => Objec
 })));
 
 export const FUTURE_SURFACES_EXCLUDED = Object.freeze([
-  'selector-de-idioma', 'portal-familiar', 'traducciones-masivas', 'nuevos-mundos', 'audios-no-aprobados'
+  'portal-familiar', 'traducciones-masivas', 'nuevos-mundos', 'audios-no-aprobados'
 ]);
 
 export const FAMILIES_URL = 'https://pilopia.com/familias/';
