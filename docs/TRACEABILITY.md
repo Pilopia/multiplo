@@ -182,6 +182,17 @@ La evidencia candidata se obtuvo con `npm run test`, `npm run test:unit` y `npm 
 
 La evidencia de esta sección es específica del worktree del Change y no certifica Verify, revisión independiente, publicación ni despliegue.
 
+## Request #53 / AI-02 — aventura continua
+
+| Resultado | Implementación | Evidencia local |
+|---|---|---|
+| Plan determinista de 5–13 actividades en calentamiento, entrenamiento y cierre, con retos omitibles y razones | `js/adventure-orchestrator.js`, `js/app.js` | `tests/adventure-orchestration.test.js`, `tests/adventure-orchestration-e2e.test.js` |
+| Evidencia separada de ayudas, repaso, refuerzo, estrellas e historial clásico; dominio por oportunidades autónomas, formatos y ciclos | `js/adventure-orchestrator.js` | `tests/adventure-orchestration.test.js` |
+| Checkpoint v2 en el almacén existente, migración v1 repetible, aislamiento y fallback en memoria | `js/session-recovery.js`, `js/progress-sync.js` | `tests/adventure-orchestration.test.js`, `tests/session-recovery.test.js` |
+| Audio/texto reutiliza catálogo español existente; sin recursos nuevos ni red de QA | `js/adventure-orchestrator.js`, `js/fola-adventure-text.js` | `tests/adventure-orchestration.test.js`, E2E con interception |
+
+El Change corresponde a Request #53 y AI-02. #54–#61, audio producido, infraestructura, publicación y despliegue no se declaran implementados.
+
 ## 1. Convenciones
 - **OBJ:** objetivo de producto o aprendizaje.
 - **RF:** requisito funcional.
