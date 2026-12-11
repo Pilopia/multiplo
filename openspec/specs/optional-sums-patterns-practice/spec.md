@@ -6,14 +6,24 @@ Define optional, local minigames for Mundo 1 that let children practice repeated
 
 ## Requirements
 
-### Requirement: Ofrece únicamente los tres minijuegos autorizados
+### Requirement: Ofrece las seis familias autorizadas del catálogo
 
-La aplicación SHALL ofrecer desde Mundo 1 una práctica opcional con actividades de completar suma repetida, completar conteo por intervalos o identificar el siguiente término o el término faltante de un patrón aritmético regular. La actividad SHALL permanecer separada de la demostración y de las cuatro preguntas evaluables, y no SHALL habilitar mundos ni actividades futuras.
+La aplicación SHALL ofrecer desde Mundo 1 prácticas opcionales integradas en el catálogo para las seis familias habilitadas: Agrupaciones, Sumas repetidas, Series/conteo, Patrones, Multiplicación y Memoria/asociación. Cada familia SHALL presentar sus objetivos, grados y mecánicas autorizados por el catálogo, sin sustituir la ronda clásica, habilitar mundos futuros ni anticipar la orquestación de #53.
+
+#### Scenario: Catálogo de actividades de Mundo 1
+- **DADO** que el jugador consulta las prácticas opcionales de Mundo 1
+- **CUANDO** se presenta el catálogo de actividades
+- **ENTONCES** aparecen Agrupaciones, Sumas repetidas, Series/conteo, Patrones, Multiplicación y Memoria/asociación con sus objetivos, grados y mecánicas, sin una quinta pregunta evaluable ni mundos futuros
 
 #### Scenario: Catálogo de minijuegos de Mundo 1
 - **DADO** que el jugador consulta las prácticas opcionales de Mundo 1
 - **CUANDO** se presenta el catálogo de actividades
-- **ENTONCES** aparecen únicamente suma repetida, conteo por intervalos y patrón aritmético, con sus objetivos y dificultad, sin una quinta pregunta evaluable
+- **ENTONCES** aparecen Agrupaciones, Sumas repetidas, Series/conteo, Patrones, Multiplicación y Memoria/asociación, con sus objetivos y dificultad, sin una quinta pregunta evaluable
+
+#### Scenario: Catálogo de las seis familias de Mundo 1
+- **DADO** que el jugador consulta las prácticas opcionales de Mundo 1
+- **CUANDO** se presenta el catálogo de actividades
+- **ENTONCES** aparecen Agrupaciones, Sumas repetidas, Series/conteo, Patrones, Multiplicación y Memoria/asociación, con sus objetivos y dificultad, sin una quinta pregunta evaluable
 
 #### Scenario: La práctica no sustituye la ronda
 - **DADO** que el jugador está antes de iniciar o ha pausado una ronda clásica
@@ -34,20 +44,6 @@ El sistema SHALL generar una suma de grupos iguales con exactamente un sumando f
 - **CUANDO** se intenta generar la actividad
 - **ENTONCES** esa plantilla no se presenta y se regenera otra actividad válida
 
-### Requirement: Genera conteos por intervalos válidos
-
-El sistema SHALL generar un conteo por intervalos con paso entero entre 1 y 10, al menos dos términos conocidos, exactamente un hueco interno o final y una solución única. Todos los términos visibles, la respuesta y las alternativas SHALL estar entre 1 y 100.
-
-#### Scenario: Completa un conteo final
-- **DADO** que se presenta `10, 15, 20, __` con paso cinco
-- **CUANDO** el jugador elige `25`
-- **ENTONCES** la respuesta es correcta y la explicación identifica el incremento de cinco
-
-#### Scenario: Prueba pasos extremos
-- **DADO** que el generador recibe semillas que pueden producir pasos uno o diez
-- **CUANDO** genera conteos válidos
-- **ENTONCES** acepta ambos pasos cuando todos los términos caben entre 1 y 100 y descarta los que no tengan dos términos conocidos o una única solución
-
 ### Requirement: Genera patrones aritméticos con un hueco único
 
 El sistema SHALL generar un patrón aritmético de paso positivo visible o deducible a partir de al menos dos intervalos iguales, con exactamente un hueco interno o final y una solución única. SHALL evitar patrones con datos insuficientes, paso cero, paso negativo o más de un término faltante.
@@ -64,17 +60,31 @@ El sistema SHALL generar un patrón aritmético de paso positivo visible o deduc
 
 ### Requirement: Mantiene límites y alternativas únicas con semilla inyectable
 
-El generador SHALL aceptar una semilla local inyectable y producir resultados reproducibles. Todos los términos, respuestas y alternativas SHALL ser enteros entre 1 y 100; SHALL haber exactamente tres alternativas distintas y exactamente una respuesta correcta. Si una semilla no permite distractores válidos, el sistema SHALL regenerar determinísticamente con una variante válida y no SHALL presentar una actividad ambigua.
+El generador SHALL aceptar una semilla local inyectable y producir resultados reproducibles. En las plantillas de selección de respuesta SHALL haber exactamente tres alternativas distintas y exactamente una respuesta correcta; en las plantillas de suma, conteo o patrón con hueco SHALL haber exactamente un hueco y una solución única. Las plantillas de ordenar, construir, conectar, revelar y alternar SHALL exigir una solución única, regeneración determinista cuando la semilla produzca una instancia inválida y feedback textual, sin estar obligadas a presentar tres alternativas ni un hueco. Los términos, respuestas y alternativas numéricas SHALL ser enteros entre 1 y 100 cuando correspondan.
 
 #### Scenario: Reproduce una actividad con semilla fija
 - **DADO** que se solicita una práctica con la misma semilla y configuración
 - **CUANDO** se genera dos veces
-- **ENTONCES** el tipo, los términos, el hueco, la respuesta y el orden de alternativas son idénticos
+- **ENTONCES** el tipo, los términos, el hueco si aplica, la solución y el orden de alternativas si existen son idénticos
 
 #### Scenario: Valida catálogo y huecos
 - **DADO** que se prueban múltiples semillas, huecos iniciales cuando sean válidos, huecos internos y finales, pasos uno y diez y valores próximos a cien
 - **CUANDO** se inspeccionan las actividades generadas
-- **ENTONCES** cada actividad cumple rango, suficiencia, unicidad y tres opciones distintas; las semillas inválidas se regeneran sin producir una opción ambigua
+- **ENTONCES** las plantillas de opción cumplen rango, una respuesta correcta y tres opciones distintas; las plantillas de hueco cumplen un único hueco; las demás mecánicas tienen solución única, feedback textual y regeneración determinista ante una semilla inválida
+
+### Requirement: Genera conteos por intervalos válidos
+
+El sistema SHALL generar series/conteos ascendentes, descendentes o con huecos interiores y actividades de ordenar con paso entero ligado a tablas elegibles, inicio variable y solución única. No SHALL generar números negativos, pasos fuera de objetivos habilitados, datos ambiguos ni más de una solución.
+
+#### Scenario: Completa una serie descendente sin negativos
+- **DADO** que una semilla selecciona una serie descendente válida
+- **CUANDO** se genera con un hueco interior
+- **ENTONCES** el paso pertenece a una tabla elegible, todos los términos son no negativos y existe un único valor correcto
+
+#### Scenario: Ordena una serie válida
+- **DADO** que una plantilla selecciona elementos desordenados
+- **CUANDO** el jugador los ordena mediante controles equivalentes
+- **ENTONCES** la secuencia se valida por su paso y no por color, velocidad o sonido
 
 ### Requirement: Muestra objetivo, dificultad y explicación sin presión
 
@@ -115,7 +125,7 @@ La práctica SHALL reutilizar los SVG y el motor de guía existentes, SHALL ofre
 
 #### Scenario: Responsive y controles equivalentes
 - **DADO** que el minijuego se abre en móvil, tablet o computador
-- **CUANDO** el jugador navega por teclado o usa toque/clic en las tres opciones
+- **CUANDO** el jugador navega por teclado o usa toque/clic en las opciones
 - **ENTONCES** los controles conservan foco visible, área táctil y legibilidad sin desbordamiento horizontal
 
 ### Requirement: Mantiene intacta la ronda clásica
