@@ -1,8 +1,10 @@
+import { EDITORIAL_GLOSSARY_ES_419 } from './editorial-contract.js';
+
 const MESSAGES = Object.freeze({
-  401: 'Tu sesión ya no está disponible. Puedes jugar gratis o volver a iniciar sesión.',
-  403: 'Este acceso no está autorizado. Puedes jugar gratis sin perder tu progreso.',
-  423: 'El acceso infantil está temporalmente indisponible. Puedes jugar gratis sin perder tu progreso.',
-  429: 'Espera un momento antes de intentar de nuevo. Tu progreso local está a salvo.'
+  401: EDITORIAL_GLOSSARY_ES_419.unauthorized.replace('.', '. Puedes jugar gratis o volver a iniciar sesión.'),
+  403: `${EDITORIAL_GLOSSARY_ES_419.forbidden} Puedes jugar gratis sin perder tu progreso.`,
+  423: `El acceso infantil está temporalmente indisponible. Puedes jugar gratis sin perder tu progreso.`,
+  429: `${EDITORIAL_GLOSSARY_ES_419.rateLimited} Tu progreso local está a salvo.`
 });
 
 const RECOVERY_MESSAGES = Object.freeze({

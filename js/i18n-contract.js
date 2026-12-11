@@ -30,8 +30,13 @@ const SOURCE_DEFAULT = 'catalogo-local';
 export const CONTRACT_INVENTORY_KEYS = Object.freeze([
   'adventure.welcome', 'adventure.continue', 'adventure.hint',
   'adult.area', 'adult.chooseprofile', 'adult.familieslink',
+  'adult.guest', 'adult.selectprofile', 'adult.profile.selected',
+  'adult.profile.none', 'adult.session.expired', 'adult.access.denied',
+  'adult.access.locked', 'adult.access.ratelimited', 'adult.access.network',
   'pwa.install', 'pwa.offline', 'accessibility.soundon', 'accessibility.soundoff',
-  'errors.generic', 'errors.network', 'offline.unavailable', 'game.questionprogress'
+  'accessibility.focus', 'errors.generic', 'errors.network', 'errors.unauthorized',
+  'errors.forbidden', 'errors.locked', 'errors.ratelimited', 'offline.unavailable',
+  'game.questionprogress', 'game.items', 'game.groups', 'game.operation'
 ]);
 
 export const BASE_CATALOG = Object.freeze([
@@ -41,14 +46,31 @@ export const BASE_CATALOG = Object.freeze([
   { key: 'adult.area', locale: 'es-419', text: 'Área para adultos', context: 'identidad', parameters: {} },
   { key: 'adult.chooseprofile', locale: 'es-419', text: 'Elige un perfil', context: 'identidad', parameters: {} },
   { key: 'adult.familieslink', locale: 'es-419', text: 'Más información para familias', context: 'identidad', parameters: {} },
+  { key: 'adult.guest', locale: 'es-419', text: 'Jugar gratis', context: 'identidad', parameters: {} },
+  { key: 'adult.selectprofile', locale: 'es-419', text: 'Elige un solo perfil para continuar.', context: 'identidad', parameters: {} },
+  { key: 'adult.profile.selected', locale: 'es-419', text: 'Perfil seleccionado: {name}.', context: 'identidad', parameters: { name: 'string' } },
+  { key: 'adult.profile.none', locale: 'es-419', text: 'No hay perfiles autorizados todavía. Puedes jugar gratis o consultar a tu familia.', context: 'identidad', parameters: {} },
+  { key: 'adult.session.expired', locale: 'es-419', text: 'Tu sesión ya no está disponible. Puedes jugar gratis o volver a iniciar sesión.', context: 'identidad', parameters: {} },
+  { key: 'adult.access.denied', locale: 'es-419', text: 'Este acceso no está autorizado. Puedes jugar gratis sin perder tu progreso.', context: 'identidad', parameters: {} },
+  { key: 'adult.access.locked', locale: 'es-419', text: 'El acceso infantil está temporalmente indisponible. Puedes jugar gratis sin perder tu progreso.', context: 'identidad', parameters: {} },
+  { key: 'adult.access.ratelimited', locale: 'es-419', text: 'Espera un momento antes de intentar de nuevo. Tu progreso local está a salvo.', context: 'identidad', parameters: {} },
+  { key: 'adult.access.network', locale: 'es-419', text: 'No hay conexión con el acceso. Puedes jugar gratis sin perder tu progreso.', context: 'identidad', parameters: {} },
   { key: 'pwa.install', locale: 'es-419', text: 'Instalar Múltiplo', context: 'pwa', parameters: {} },
   { key: 'pwa.offline', locale: 'es-419', text: 'Puedes seguir jugando sin conexión', context: 'pwa', parameters: {} },
   { key: 'accessibility.soundon', locale: 'es-419', text: 'Silenciar sonido', context: 'accesibilidad', parameters: {} },
   { key: 'accessibility.soundoff', locale: 'es-419', text: 'Activar sonido', context: 'accesibilidad', parameters: {} },
+  { key: 'accessibility.focus', locale: 'es-419', text: 'El foco visible indica el control seleccionado.', context: 'accesibilidad', parameters: {} },
   { key: 'errors.generic', locale: 'es-419', text: 'Algo no salió bien. Inténtalo de nuevo.', context: 'errores', parameters: {} },
   { key: 'errors.network', locale: 'es-419', text: 'No hay conexión. Puedes continuar jugando localmente.', context: 'errores', parameters: {} },
+  { key: 'errors.unauthorized', locale: 'es-419', text: 'Tu sesión ya no está disponible.', context: 'errores', parameters: {} },
+  { key: 'errors.forbidden', locale: 'es-419', text: 'Este acceso no está autorizado.', context: 'errores', parameters: {} },
+  { key: 'errors.locked', locale: 'es-419', text: 'El acceso está temporalmente bloqueado.', context: 'errores', parameters: {} },
+  { key: 'errors.ratelimited', locale: 'es-419', text: 'Espera un momento antes de intentar de nuevo.', context: 'errores', parameters: {} },
   { key: 'offline.unavailable', locale: 'es-419', text: 'Este contenido no está disponible sin conexión.', context: 'offline', parameters: {} },
-  { key: 'game.questionprogress', locale: 'es-419', text: 'Pregunta {current} de {total}', context: 'juego', parameters: { current: 'number', total: 'number' } }
+  { key: 'game.questionprogress', locale: 'es-419', text: 'Pregunta {current} de {total}', context: 'juego', parameters: { current: 'number', total: 'number' } },
+  { key: 'game.items', locale: 'es-419', text: '{plural:count|one={count} objeto;other={count} objetos}', context: 'juego', parameters: { count: 'number' } },
+  { key: 'game.groups', locale: 'es-419', text: '{count} grupos de {size}', context: 'matemática', parameters: { count: 'number', size: 'number' } },
+  { key: 'game.operation', locale: 'es-419', text: '{a} × {b} = {a} grupos de {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } }
 ].map((entry) => Object.freeze(entry)));
 
 export const CONTRACT_FIXTURES = Object.freeze({
@@ -170,6 +192,20 @@ function pluralNames(text, entry, errors) {
   return names;
 }
 
+function renderText(text, parameters) {
+  if (text.startsWith('{plural:') && text.endsWith('}')) {
+    const body = text.slice(8, -1);
+    const separator = body.indexOf('|');
+    const name = body.slice(0, separator);
+    const value = Number(parameters[name]);
+    const branches = Object.fromEntries(body.slice(separator + 1).split(';').map((branch) => {
+      const index = branch.indexOf('='); return [branch.slice(0, index), branch.slice(index + 1)];
+    }));
+    text = branches[value === 0 ? 'zero' : value === 1 ? 'one' : 'other'] || branches.other;
+  }
+  return text.replace(/\{([a-z][a-z0-9]*)\}/g, (_, name) => String(parameters[name] ?? `{${name}}`));
+}
+
 function validateText(entry, errors) {
   if (typeof entry.text !== 'string' || !entry.text) { addError(errors, entry, 'text.type', 'text debe ser texto no vacío'); return []; }
   if (entry.text.startsWith('{plural:')) {
@@ -217,7 +253,7 @@ export function validateCatalogs(catalogs, { origin = SOURCE_DEFAULT, requiredKe
     }
   }
   const byLocale = Object.groupBy ? Object.groupBy(entries, (entry) => entry.locale) : entries.reduce((groups, entry) => ((groups[entry.locale] ||= []).push(entry), groups), {});
-  const completeness = Object.fromEntries(AUTHORIZED_LOCALES.map((locale) => [locale, requiredKeys.every((key) => (byLocale[locale] || []).some((entry) => entry.key === key))]));
+  const completeness = Object.fromEntries(AUTHORIZED_LOCALES.map((locale) => [locale, errors.length === 0 && requiredKeys.every((key) => (byLocale[locale] || []).some((entry) => entry.key === key))]));
   return { valid: errors.length === 0, errors: Object.freeze(errors), entries: Object.freeze(entries), completeness: Object.freeze(completeness) };
 }
 
@@ -233,7 +269,7 @@ export function createI18nRuntime({ catalogs = CONTRACT_FIXTURES, language = 'es
   const logicalLocale = resolveLocale({ preference: preference || language, browserLanguages, country });
   let currentLanguage = language;
   let currentLogicalLocale = logicalLocale;
-  let currentEffectiveLocale = validation.completeness[logicalLocale] ? logicalLocale : 'es-419';
+  let currentEffectiveLocale = validation.completeness[logicalLocale] ? logicalLocale : (AUTHORIZED_LOCALES.find((locale) => validation.completeness[locale]) || null);
   const status = Object.freeze(Object.fromEntries(AUTHORIZED_LOCALES.map((locale) => [locale, Object.freeze({
     authorized: true,
     alias: false,
@@ -248,7 +284,7 @@ export function createI18nRuntime({ catalogs = CONTRACT_FIXTURES, language = 'es
     const locale = resolveRequestedLocale(requested);
     const entry = isEnabled(requested) ? byLocale.get(`${locale}:${key}`) : undefined;
     if (!entry) return undefined;
-    return entry.text.replace(/\{([a-z][a-z0-9]*)\}/g, (_, name) => String(parameters[name] ?? `{${name}}`));
+    return renderText(entry.text, parameters);
   };
   return Object.freeze({
     language: () => currentLanguage,
