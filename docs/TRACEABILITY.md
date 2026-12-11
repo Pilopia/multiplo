@@ -303,6 +303,12 @@ La evidencia de build y assets Fola queda condicionada a la caché/ZIP autorizad
 
 La validación del Change usa únicamente mocks, servidor local, datos sintéticos y bloqueo de red externa. No incluye audio nuevo, Pages/DNS/proxy/workflows, backend, datos infantiles reales ni despliegue.
 
+### Issue #51 / A01 — cierre Apply
+
+La regresión completa `npm test` terminó con exit 0 (185 passed, 34 skipped, 0 failed). La E2E de publicación se omite de forma explícita cuando no existe `dist/pages`, porque el paquete Fola inmutable requerido para `npm run build:pages` no está disponible localmente; no se fabrican audios ni se descarga una release durante QA. `openspec validate --specs --strict --json` terminó con 23/23 specs válidas. `npm run test:unit` y `npm run test:e2e` conservaron la evidencia previa de exit 0 (87 y 32 pruebas, respectivamente).
+
+La verificación de alcance no encontró cambios en Pages, DNS, proxy, workflows, backend, audio, despliegue ni issues #52–#61. La preparación usa exclusivamente mocks locales, datos sintéticos y bloqueo de solicitudes públicas.
+
 La evidencia es específica del worktree candidato y es Apply técnico; no certifica Verify, revisión independiente, PR, publicación ni despliegue.
 
 ## Request #18 — retos opcionales de transición

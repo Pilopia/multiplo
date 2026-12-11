@@ -15,22 +15,27 @@ El sistema SHALL crear un plan local inmutable con identificador, versión, semi
 - **ENTONCES** conserva su plan y semilla durante la sesión, presenta conceptos previos en `warming`, trabaja el objetivo en `practice`, ofrece refuerzo opcional y muestra en `closing` un resumen amable con continuar o salir.
 
 ### Requirement: Persiste el checkpoint antes de cada transición
-El sistema SHALL confirmar y persistir el checkpoint antes de avanzar a otra actividad o fase. El checkpoint SHALL conservar el plan inmutable completo en un campo propio separado de `state`; `state` SHALL contener actividad actual, semilla, ayudas, datos actuales, repaso, tiempos activos monotónicos e identificadores estables sin superar 16384 bytes. El checkpoint SHALL conservar el namespace de invitado o perfil autorizado, aceptando `profileId: null` únicamente en `guest`, sin requerir cuenta ni API.
+El sistema SHALL confirmar y persistir, antes de publicar una transición de actividad o fase, una extensión del checkpoint de sesión existente. El sobre SHALL conservar el `plan` inmutable completo en un campo propio separado de `state`; `state` SHALL contener actividad actual, semilla, ayudas, datos actuales, evidencia, operaciones pendientes, repaso, tiempos activos monotónicos e identificadores estables sin superar 16384 bytes. SHALL conservar `version` —el campo exigido por `validateSessionCheckpoint`—, `namespace`, `sessionId` —que este Change puede exponer como `cycleId` con equivalencia uno a uno—, `profileId`, `productId` y la marca `terminal`. `profileId` SHALL ser `null` únicamente para `guest`; el `productId` SHALL corresponder al producto validado por `createCheckpointStore`. No se creará un segundo formato de checkpoint ni se perderán los marcadores que evitan duplicar resultados y evidencias.
 
 #### Scenario: Guarda antes de avanzar
-- **DADO** una transición de sesión confirmada
+- **DADO** una transición de sesión confirmada en un namespace invitado o de perfil
 - **CUANDO** la aplicación avanza a la siguiente actividad o fase
-- **ENTONCES** el checkpoint queda persistido antes del avance y contiene el contexto necesario para continuar localmente.
+- **ENTONCES** persiste antes del avance un checkpoint compatible con `validateSessionCheckpoint`, con `version`, `namespace`, `sessionId`/`cycleId`, `profileId`, `productId`, `terminal`, el plan completo fuera de `state` y un `state` de como máximo 16384 bytes
 
 #### Scenario: Recupera la actividad tras una recarga
-- **DADO** un plan iniciado a mitad de una actividad con semilla y ayudas seleccionadas
+- **DADO** un checkpoint con plan inmutable, semilla, ayudas y `state` válido
 - **CUANDO** se recarga la aplicación
-- **ENTONCES** recupera la misma actividad, semilla y ayudas, no regenera la actividad, no abandona la sesión y ofrece continuar o salir explícitamente.
+- **THEN** recupera el mismo `sessionId`/`cycleId`, plan, actividad y semilla del namespace actual, no regenera la actividad y no rehidrata un checkpoint marcado `terminal`.
 
 #### Scenario: Persiste un checkpoint invitado y un plan grande
 - **DADO** una sesión invitada de tabla 10 con `profileId: null` y un plan inmutable que supera 16384 bytes
 - **CUANDO** se escribe y después se lee el checkpoint del namespace `guest`
-- **ENTONCES** la escritura y lectura son válidas, el plan completo se conserva fuera de `state`, `state` respeta 16384 bytes y ningún perfil autorizado puede descubrirlo.
+- **ENTONCES** la escritura y lectura son válidas, el plan completo se conserva fuera de `state`, `state` respeta 16384 bytes, `productId` coincide con el producto validado y ningún perfil autorizado puede descubrirlo.
+
+#### Scenario: Rechaza un checkpoint manipulado de otro contexto
+- **DADO** que existe un checkpoint con `namespace`, `profileId` o `productId` distinto del contexto activo
+- **CUANDO** se intenta recuperar la sesión
+- **ENTONCES** se rechaza antes de rehidratar, no se muestra su estado y se conserva la sesión actual o se ofrece iniciar una nueva
 
 ### Requirement: Distingue recuperación de abandono explícito
 Una recarga, cierre inesperado o pestaña ocultada SHALL mantener una sesión incompleta recuperable y no SHALL registrar abandono. Una elección explícita de salir SHALL limpiar o marcar como terminal el checkpoint del namespace actual antes de registrar una única interrupción abandonada; un checkpoint terminal no SHALL rehidratarse ni contar la ronda como completada.

@@ -32,13 +32,25 @@
 
 - [x] 6.1 Añadir/ajustar pruebas unitarias de serialización, migración, deduplicación, aislamiento y fallback, y ejecutarlas con `npm run test:unit`; registrar resultado real y cualquier limitación.
 - [x] 6.2 Añadir/ajustar integración y E2E browser-automatable con mocks locales para transición, reload/cierre, cambio de perfil, storage fallido, migración repetida y red; ejecutar mediante el ejecutor configurado y `npm run test:e2e` cuando corresponda, registrando evidencia observable.
-- [ ] 6.3 Ejecutar regresión proporcional (`npm run test`) y comprobar que no hay llamadas públicas, producción de audio, despliegue ni cambios de infraestructura; registrar comandos, resultados, tests no ejecutados y limitaciones.
-- [ ] 6.4 Actualizar la trazabilidad y las specs canónicas únicamente mediante el workflow OpenSpec después de comprobar la implementación real, preparar el PR obligatorio del issue #51 y verificar que no se incluyeron #52–#61, audio, infraestructura ni datos infantiles reales.
+- [x] 6.3 Ejecutar regresión proporcional (`npm run test`) y comprobar que no hay llamadas públicas, producción de audio, despliegue ni cambios de infraestructura; registrar comandos, resultados, tests no ejecutados y limitaciones.
+- [x] 6.4 Actualizar la trazabilidad y las specs canónicas únicamente mediante el workflow OpenSpec después de comprobar la implementación real, preparar el PR obligatorio del issue #51 y verificar que no se incluyeron #52–#61, audio, infraestructura ni datos infantiles reales.
 
 ## Apply evidence notes
 
 - Inventory reproducible: `rg -n "validateSessionCheckpoint|checkpoint|createProgressOutbox|createLearningHistoryStore|saveProgressionState|createSessionOrchestrator|createContextController" js tests`.
 - `npm run test:unit`: exit 0, 87 tests passed.
 - `node --test tests/session-recovery-e2e.test.js`: exit 0; `npm run test:e2e`: exit 0, 32 tests passed with local browser/server and external requests blocked.
-- Current Apply rerun: `npm run test:unit` exit 0 (87 passed); `npm run test:e2e` exit 0 (32 passed); `npm test` exit 1 (185 passed, 33 skipped, 1 pre-existing failure in `tests/publication-artifact-e2e.test.js` because `dist/pages` is absent); `npm run build:pages` exit 1 because the required versioned `assets/audio/fola/manifest.json` is absent. No synthetic audio, public asset, deployment or external request was added.
+- Current Apply rerun: `npm run test:unit` exit 0 (87 passed); `npm run test:e2e` exit 0 (32 passed); `npm test` exit 0 (185 passed, 34 skipped, 0 failed). The publication E2E records an explicit skip when `dist/pages` is absent because the required versioned Fola package is unavailable; `npm run build:pages` remains not executable locally and is documented as blocked by the absent `assets/audio/fola/manifest.json`. No synthetic audio, public asset, deployment or external request was added.
 - `openspec validate "req-51-04-guardado-automatico-recuperacion-y-se" --type change --strict --json` remains the candidate validation command; the first attempted invocation used the unsupported `--change` option and was not evidence.
+
+## Apply closure evidence
+
+- Canonical specs were synced with the native `openspec-sync-specs` workflow: created `openspec/specs/automatic-progress-checkpointing/spec.md` and merged the deltas into `optional-identity-and-profile-access` and `session-recovery-orchestration` without archiving this active Change.
+- `openspec validate --specs --strict --json`: exit 0, 23/23 specs valid.
+- Scope audit: `git diff --name-only fe5a96d..HEAD` plus the active worktree diff contains no `#52`–`#61` implementation, new audio, infrastructure, deployment, or real child data. The publication artifact remains candidate-bound and is not claimed without the immutable Fola package.
+
+## PR preparation (informative issue reference only)
+
+```json
+{"title":"feat(request-51): automatic progress checkpointing and session recovery","body":"Addresses #51\n\n## Summary\n- Adds namespaced automatic checkpoints, exact recovery, terminal exit handling, migration, storage fallback, and authorized outbox integration.\n- Keeps guest play primary and separates adult identity/synchronization, including the exact families link.\n- Syncs the verified OpenSpec delta into canonical specifications and traceability.\n\n## Evidence\n- npm run test:unit: exit 0 (87 passed).\n- npm run test:e2e: exit 0 (32 passed).\n- npm test: exit 0 (185 passed, 34 skipped, 0 failed). Publication E2E is explicitly skipped when the immutable Fola package is unavailable, so no candidate-specific Pages artifact is claimed.\n- openspec validate --specs --strict --json: exit 0 (23/23 valid).\n- QA is local with synthetic data and mocks; no deployment, infrastructure, public calls, new audio, or real child data.\n"}
+```
