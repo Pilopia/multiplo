@@ -1,5 +1,16 @@
 # Múltiplo — Trazabilidad de objetivos a requisitos, issues y activos
 
+## Request #68 — diccionario e integración de textos EN
+
+| Comportamiento | Implementación | Prueba local |
+|---|---|---|
+| Catálogo `en-US` completo, glosario, placeholders, plurales y matemática | `js/i18n-contract.js`, `js/editorial-contract.js` | `tests/request-68-english-editorial.test.js` |
+| Matriz EN y columnas TSV independientes, audio opcional y fallback | `js/editorial-contract.js`, `docs/EDITORIAL_VOICE_MATRIX.md` | `tests/request-68-english-editorial.test.js` |
+| Invitado, familias, selector, `lang`, foco y responsive sin red externa | `js/app.js`, `docs/EDITORIAL_GLOSSARY_EN_US.md` | `tests/request-68-english-editorial-e2e.test.js` |
+
+Esta evidencia es Apply local del candidato activo; no certifica Verify,
+revisión independiente, PR, publicación ni despliegue.
+
 ## Norma vigente — AI-2026-12-08 (prevalencia por incremento)
 [Contrato de aventura integrada](ADVENTURE_EXPERIENCE.md) es el alcance aprobado para los nuevos issues A01–A06. Trazabilidad: A01→AI-01, A02→AI-03, A03→AI-02/03, A04→AI-04, A05→AI-05, A06→AI-06 y regresión AI-01–05. Cada Change vincula Gherkin, tareas, pruebas y evidencia; no declarar cumplimiento anticipado.
 Las secciones de 2026-12-07 y demás registros inferiores son antecedentes para estos incrementos; no son vetos ni backlog vigente. Mantener invariantes no sustituidas, invitado, perfiles aislados, autorización de sincronización y datos sintéticos. URL pública https://pilopia.com/multiplo/ resuelta externamente, aplicación independiente; no cambiar Pages, DNS, proxy, base path, workflows ni sitios históricos. API común https://api.pilopia.com según contrato vigente. No desplegar.

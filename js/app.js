@@ -104,6 +104,7 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
       document.dispatchEvent(new CustomEvent('multiplo:languagechange', { detail: change }));
     }
   });
+  document.documentElement.lang = i18n.effectiveLocale() === 'es-419' ? 'es' : i18n.effectiveLocale();
   const I18N_NODES = Object.freeze({
     'btn-start-game': 'adult.guest', 'btn-welcome-continue': 'adventure.continue',
     'identity-heading': 'adult.area', 'families-link': 'adult.familieslink',
