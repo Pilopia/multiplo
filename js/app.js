@@ -78,6 +78,7 @@ import {
   createOptionalPracticeStore,
   renderOptionalCatalog
 } from './optional-practice.js';
+import { generateCatalogActivity, renderAdventureCatalog, ACTIVITY_CATALOG } from './activity-catalog.js';
 import {
   createTransitionChallenge,
   createTransitionCoordinator
@@ -394,7 +395,9 @@ import {
     if (viewId === 'practica') {
       guide.setState(GUIDE_STATES.NORMAL);
       if (optionalMode) {
-        renderOptionalCatalog(document.getElementById('optional-practice-catalog'), startOptionalActivity);
+        const catalog = document.getElementById('optional-practice-catalog');
+        renderOptionalCatalog(catalog, startOptionalActivity);
+        renderAdventureCatalog(catalog, startCatalogActivity);
         if (options.speak) guide.speakInstruction('Elige un minijuego. Puedes probar sin afectar tus estrellas.', { event: 'practicaOpcional', returnState: GUIDE_STATES.NORMAL });
       } else {
         renderGroupingView();
@@ -487,7 +490,11 @@ import {
     if (surface) surface.hidden = false;
     document.querySelectorAll('#view-practica > .view-card > *:not(#optional-practice-surface)').forEach((node) => { node.hidden = true; });
     optionalMode = true;
-    if (showActivity) renderOptionalCatalog(document.getElementById('optional-practice-catalog'), startOptionalActivity);
+    if (showActivity) {
+      const catalog = document.getElementById('optional-practice-catalog');
+      renderOptionalCatalog(catalog, startOptionalActivity);
+      renderAdventureCatalog(catalog, startCatalogActivity);
+    }
   }
 
   function showGroupingMode() {
@@ -524,10 +531,20 @@ import {
     guide.speakInstruction(optionalActivity.objective, { event: 'minijuegoOpcional', returnState: GUIDE_STATES.NORMAL });
   }
 
+  function startCatalogActivity(family) {
+    guide.notifyUserGesture();
+    const activity = generateCatalogActivity({ family, seed: createSessionSeed() });
+    optionalActivity = { type: `catalog:${family}`, objective: `Explora ${ACTIVITY_CATALOG.find((item) => item.family === family).title}.`, difficulty: activity.grade, terms: activity.payload.terms || [activity.payload.expression || activity.payload.left || activity.solution, null, activity.solution], gapIndex: 1, answer: activity.solution, alternatives: [activity.solution, Math.max(1, activity.solution - 1), Math.min(100, activity.solution + 1)], explanation: 'Puedes resolverla con texto y controles seleccionables.', seed: activity.seed, catalogActivity: activity };
+    renderOptionalActivity();
+    guide.speakInstruction(optionalActivity.objective, { event: 'actividadCatalogo', returnState: GUIDE_STATES.NORMAL });
+  }
+
   function answerOptionalActivity(value) {
     if (!optionalActivity) return;
     guide.notifyUserGesture();
-    const result = evaluateOptionalActivity(optionalActivity, value);
+    const result = optionalActivity.catalogActivity
+      ? { correct: Number(value) === optionalActivity.answer, answer: optionalActivity.answer, explanation: optionalActivity.explanation }
+      : evaluateOptionalActivity(optionalActivity, value);
     optionalStore.recordFirstAttempt(optionalActivity, value);
     const feedback = document.getElementById('optional-practice-feedback');
     feedback.hidden = false;
@@ -1406,7 +1423,7 @@ import {
       guide.notifyUserGesture(); guide.playEffect('clic'); showOptionalMode(); navigateTo('practica', { speak: true });
     });
     document.getElementById('btn-optional-back')?.addEventListener('click', () => { guide.notifyUserGesture(); navigateTo('inicio'); });
-    document.getElementById('btn-optional-back-catalog')?.addEventListener('click', () => { optionalActivity = null; renderOptionalCatalog(document.getElementById('optional-practice-catalog'), startOptionalActivity); document.getElementById('optional-practice-catalog').hidden = false; document.getElementById('optional-practice-activity').hidden = true; document.getElementById('btn-optional-back').hidden = false; });
+    document.getElementById('btn-optional-back-catalog')?.addEventListener('click', () => { optionalActivity = null; const catalog = document.getElementById('optional-practice-catalog'); renderOptionalCatalog(catalog, startOptionalActivity); renderAdventureCatalog(catalog, startCatalogActivity); catalog.hidden = false; document.getElementById('optional-practice-activity').hidden = true; document.getElementById('btn-optional-back').hidden = false; });
     document.getElementById('btn-optional-retry')?.addEventListener('click', () => { renderOptionalActivity(); guide.speakInstruction(optionalActivity.objective, { event: 'minijuegoOpcional', returnState: GUIDE_STATES.NORMAL }); });
     document.getElementById('btn-transition-start')?.addEventListener('click', startTransitionChallenge);
     document.getElementById('btn-transition-skip')?.addEventListener('click', () => leaveTransition('skipped'));
