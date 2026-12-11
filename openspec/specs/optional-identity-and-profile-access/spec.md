@@ -7,7 +7,7 @@ Permite identidad opcional de adulto mediante Google, acceso infantil y selecci�
 ## Requirements
 
 ### Requirement: El acceso opcional conserva el juego invitado
-La aplicación SHALL ofrecer `Jugar gratis` sin cuenta, API ni pérdida del namespace local invitado, y SHALL ofrecer `Guardar mi progreso` como entrada opcional contra la API común, sin crear backend propio ni administración familiar o escolar.
+La aplicación SHALL ofrecer `Jugar gratis` sin cuenta, API ni pérdida del namespace local invitado. La entrada opcional para identidad adulta, acceso infantil y sincronización SHALL vivir en una superficie adulta separada y no SHALL llamarse `Guardar mi progreso`. SHALL conservarse el flujo OAuth de adulto, el acceso infantil, la selección aislada del `profileId` autorizado, las cookies host-only, la gestión de CSRF, los estados de sesión y la ausencia de administración familiar o escolar dentro de Múltiplo.
 
 #### Scenario: El invitado juega sin autenticación
 - **GIVEN** un jugador invitado con nickname local opcional
@@ -16,8 +16,13 @@ La aplicación SHALL ofrecer `Jugar gratis` sin cuenta, API ni pérdida del name
 
 #### Scenario: Se abre la superficie única de acceso opcional
 - **GIVEN** el jugador está en Inicio
-- **WHEN** elige `Guardar mi progreso`
-- **THEN** se abre una única superficie de acceso con las opciones explícitas `Continuar con Google (adulto)`, `Iniciar sesión infantil` y `Recuperar acceso infantil`, y no se ofrece administración escolar o familiar dentro de Múltiplo
+- **WHEN** abre la opción de identidad o sincronización para adultos
+- **THEN** se muestra una superficie adulta separada con las opciones explícitas `Continuar con Google (adulto)`, `Iniciar sesión infantil` y `Recuperar acceso infantil`, no usa el nombre `Guardar mi progreso` y no ofrece administración escolar o familiar dentro de Múltiplo
+
+#### Scenario: El enlace de familias conserva el contrato vigente
+- **GIVEN** la superficie adulta explica el registro o la autorización
+- **WHEN** se presenta el enlace de familias
+- **THEN** el href es exactamente `https://pilopia.com/familias/` y las reglas restantes de OAuth, acceso infantil, perfiles aislados y errores de identidad permanecen sin cambios
 
 ### Requirement: El cliente inicia y completa OAuth Google con validación de estado en servidor
 El cliente SHALL iniciar OAuth adulto mediante POST `/api/v1/auth/google/start` con el `redirectUri` exacto `https://pilopia.com/multiplo/` y `credentials: include`; el servidor SHALL emitir en `start` una cookie host-only de correlación, ligar el `state` a esa cookie y al navegador que inició el flujo, y rechazar fail-closed el callback sin esa cookie antes de intercambiar el `code`. El cliente SHALL navegar a `authorizationUrl` únicamente por acción voluntaria y completar el callback una sola vez. El cliente SHALL tomar `state` del propio callback y no conservar una copia cliente para compararlo; antes de enviar el callback solo comprobará el marcador no secreto `flujo-iniciado`. Si falta ese marcador, el cliente SHALL volver a invitado sin enviar `code` ni `state`; la presencia de la cookie host-only y la validación conjunta de `state`/cookie corresponden exclusivamente al servidor.

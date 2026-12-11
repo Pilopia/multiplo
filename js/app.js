@@ -93,11 +93,12 @@ import {
   // Estado persistido y en memoria de la progresión de niveles
   const authContext = createContextController();
   const contextStorage = createContextStorage(globalThis.localStorage, authContext);
-  let sessionRecovery = createSessionOrchestrator({
-    storage: globalThis.localStorage,
-    namespace: 'guest',
-    onWarning: (message) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = message; } }
-  });
+  const sessionRecoveryCallbacks = {
+    onWarning: (message) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = message; } },
+    onInterrupt: () => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = 'Tu partida quedó lista para volver luego, sin castigo.'; } }
+  };
+  const makeSessionRecovery = (namespace) => createSessionOrchestrator({ storage: globalThis.localStorage, namespace, ...sessionRecoveryCallbacks });
+  let sessionRecovery = makeSessionRecovery('guest');
   sessionRecovery.recover();
   let progressionLoadResult = loadProgressionState(contextStorage);
   let progressionState = progressionLoadResult.state;
@@ -127,7 +128,7 @@ import {
   function reloadContextStorage() {
     progressionLoadResult = loadProgressionState(contextStorage);
     progressionState = progressionLoadResult.state;
-    sessionRecovery = createSessionOrchestrator({ storage: globalThis.localStorage, namespace: authContext.get().profileId || 'guest' });
+    sessionRecovery = makeSessionRecovery(authContext.get().profileId || 'guest');
     sessionRecovery.recover();
     learningHistory = createLearningHistoryStore({ storage: contextStorage, recoverableSession: () => sessionRecovery.current !== null });
     updateLevelsView();

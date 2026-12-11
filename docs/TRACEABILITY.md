@@ -290,6 +290,25 @@ La evidencia de build y assets Fola queda condicionada a la caché/ZIP autorizad
 | Reloj monotónico y degradación de storage/audio sin bloqueo | `js/session-recovery.js`, `js/app.js` | `tests/session-recovery.test.js`, regresiones `npm test` |
 | Responsive, namespaces aislados y ausencia de tráfico público | `js/app.js` | `tests/session-recovery-e2e.test.js` |
 
+## Issue #51 / A01 — continuidad automática y recuperación
+
+| Comportamiento | Implementación | Evidencia local |
+|---|---|---|
+| Checkpoint único, versionado, namespaced, plan fuera de `state`, terminalidad y fallback | `js/session-recovery.js`, `js/progress-sync.js` | `tests/request-51-continuity.test.js`, `tests/session-recovery.test.js` |
+| Commit por transición y último intento al ocultar/cerrar | `js/session-recovery.js`, `js/app.js` | `tests/request-51-continuity.test.js`, `tests/session-recovery-e2e.test.js` |
+| Aislamiento de invitado/perfiles y descarte de respuestas tardías | `js/auth-context.js`, `js/app.js`, `js/progress-sync.js` | `tests/auth-unit.test.js`, `tests/progress-sync.test.js` |
+| Migración conservadora, respaldo e idempotencia | `js/progress-sync.js` | `tests/request-51-continuity.test.js` |
+| Outbox autorizable, deduplicada y UUID canónico para API | `js/progress-sync.js` | `tests/request-51-continuity.test.js`, `tests/progress-sync.test.js` |
+| Entrada infantil invitada y área adulta separada | `index.html`, `js/app.js`, `js/auth-feedback.js` | `tests/e2e-browser.test.js`, `tests/auth-unit.test.js` |
+
+La validación del Change usa únicamente mocks, servidor local, datos sintéticos y bloqueo de red externa. No incluye audio nuevo, Pages/DNS/proxy/workflows, backend, datos infantiles reales ni despliegue.
+
+### Issue #51 / A01 — cierre Apply
+
+La regresión completa `npm test` terminó con exit 0 (185 passed, 34 skipped, 0 failed). La E2E de publicación se omite de forma explícita cuando no existe `dist/pages`, porque el paquete Fola inmutable requerido para `npm run build:pages` no está disponible localmente; no se fabrican audios ni se descarga una release durante QA. `openspec validate --specs --strict --json` terminó con 23/23 specs válidas. `npm run test:unit` y `npm run test:e2e` conservaron la evidencia previa de exit 0 (87 y 32 pruebas, respectivamente).
+
+La verificación de alcance no encontró cambios en Pages, DNS, proxy, workflows, backend, audio, despliegue ni issues #52–#61. La preparación usa exclusivamente mocks locales, datos sintéticos y bloqueo de solicitudes públicas.
+
 La evidencia es específica del worktree candidato y es Apply técnico; no certifica Verify, revisión independiente, PR, publicación ni despliegue.
 
 ## Request #18 — retos opcionales de transición
