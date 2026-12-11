@@ -84,9 +84,16 @@ import {
   createTransitionChallenge,
   createTransitionCoordinator
 } from './optional-transition-challenges.js';
+import { createI18nRuntime } from './i18n-contract.js';
 
 (function () {
   'use strict';
+
+  // Una sola resolución i18n, compatible con `language: es`; no cambia el
+  // catálogo visible masivamente ni introduce selector de idioma.
+  const i18n = createI18nRuntime({ language: document.documentElement.lang || 'es' });
+  const familiesLink = document.getElementById('families-link');
+  if (familiesLink) familiesLink.textContent = i18n.fallback('adult.familieslink', familiesLink.textContent);
 
   // Identificadores de las cuatro vistas aprobadas en el MVP
   const VALID_VIEWS = ['inicio', 'aventura', 'aprende', 'juego', 'fin'];
