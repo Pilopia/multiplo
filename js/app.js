@@ -99,11 +99,28 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
     onLanguageChange: (change) => {
       initialLanguagePreference.write(change.logical);
       document.documentElement.lang = change.effective === 'es-419' ? 'es' : change.effective;
+      applyI18nToDocument();
+      renderLanguageControls();
       document.dispatchEvent(new CustomEvent('multiplo:languagechange', { detail: change }));
     }
   });
+  const I18N_NODES = Object.freeze({
+    'btn-start-game': 'adult.guest', 'btn-welcome-continue': 'adventure.continue',
+    'identity-heading': 'adult.area', 'families-link': 'adult.familieslink',
+    'btn-load-profiles': 'adult.chooseprofile', 'heading-aventura': 'adventure.continue',
+    'btn-adventure-next': 'adventure.continue', 'btn-aprende-continue': 'adventure.continue'
+  });
+  function applyI18nToDocument() {
+    for (const [id, key] of Object.entries(I18N_NODES)) {
+      const node = document.getElementById(id);
+      if (node) node.textContent = i18n.fallback(key, node.textContent);
+    }
+    const families = document.getElementById('families-link');
+    if (families) families.href = 'https://pilopia.com/familias/';
+  }
   const familiesLink = document.getElementById('families-link');
   if (familiesLink) familiesLink.textContent = i18n.fallback('adult.familieslink', familiesLink.textContent);
+  applyI18nToDocument();
 
   // Identificadores de las cuatro vistas aprobadas en el MVP
   const VALID_VIEWS = ['inicio', 'aventura', 'aprende', 'juego', 'fin'];
@@ -336,8 +353,8 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
       if (subtitle) subtitle.textContent = '¿Jugamos otra ronda?';
       return { text: '¡Qué bueno verte de nuevo! ¿Jugamos otra ronda?', event: 'bienvenidaRegreso' };
     }
-    if (heading) heading.textContent = '¡Hola! Soy Múltiplo';
-    if (subtitle) subtitle.textContent = '¡Qué alegría jugar contigo!';
+      if (heading) heading.textContent = i18n.fallback('adventure.welcome', '¡Hola! Soy Múltiplo');
+      if (subtitle) subtitle.textContent = i18n.effectiveLocale() === 'pt-BR' ? 'Que alegria jogar com você!' : '¡Qué alegría jugar contigo!';
     return { text: '¡Hola! Soy Múltiplo. ¡Qué alegría jugar contigo!', event: 'bienvenida' };
   }
 
@@ -1751,7 +1768,7 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
           list.querySelectorAll('button').forEach((item) => item.setAttribute('aria-selected', String(item === button)));
           setProfilesStatus(`Perfil seleccionado: ${profile.identifier}.`);
         } catch (error) {
-          setProfilesStatus(identityErrorMessage(error));
+          setProfilesStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() }));
         }
       });
       list.append(button);
@@ -1762,7 +1779,7 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
       const payload = await authSession.listProfiles();
       renderProfiles(payload);
     } catch (error) {
-      setProfilesStatus(identityErrorMessage(error));
+      setProfilesStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() }));
       if ([401, 403].includes(Number(error?.status))) authSession.clearMemory();
     }
   }
@@ -1772,7 +1789,7 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
     if (!surface || !save) return;
     save.addEventListener('click', () => { surface.hidden = false; save.hidden = true; document.getElementById('btn-google-login')?.focus(); });
     document.getElementById('btn-google-login')?.addEventListener('click', async () => {
-      try { const result = await authSession.startGoogle(); if (result.ok) navigateToAuthorization(window, result.authorizationUrl); else setIdentityStatus(identityErrorMessage({ status: 0 })); } catch (error) { setIdentityStatus(identityErrorMessage(error)); }
+    try { const result = await authSession.startGoogle(); if (result.ok) navigateToAuthorization(window, result.authorizationUrl); else setIdentityStatus(identityErrorMessage({ status: 0 }, { locale: i18n.effectiveLocale() })); } catch (error) { setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })); }
     });
     document.getElementById('btn-logout')?.addEventListener('click', async () => {
       const result = await authSession.logout();
@@ -1792,17 +1809,17 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
     });
     document.getElementById('btn-child-login')?.addEventListener('click', () => { document.getElementById('child-login-form').hidden = false; document.getElementById('child-recovery-form').hidden = true; });
     document.getElementById('btn-child-recovery')?.addEventListener('click', () => { document.getElementById('child-recovery-form').hidden = false; document.getElementById('child-login-form').hidden = true; });
-    document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus('Acceso infantil listo.'); } catch (error) { if ([401, 403].includes(Number(error?.status))) authSession.clearMemory(); setIdentityStatus(identityErrorMessage(error)); } });
+    document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus(i18n.effectiveLocale() === 'pt-BR' ? 'Acesso infantil pronto.' : 'Acceso infantil listo.'); } catch (error) { if ([401, 403].includes(Number(error?.status))) authSession.clearMemory(); setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })); } });
     document.getElementById('child-recovery-form')?.addEventListener('submit', async (event) => { event.preventDefault(); const token = document.getElementById('recovery-token').value; const password = document.getElementById('recovery-password').value; if (!recoveryPasswordIsValid(password)) { setIdentityStatus('Corrige la contraseña: debe tener entre 8 y 64 caracteres.'); return; } try { await authApi.recoverChild(token, password); event.target.reset(); setIdentityStatus('Recuperación lista. Ahora puedes iniciar sesión infantil.'); } catch (error) { setIdentityStatus(recoveryErrorMessage(error)); } });
-    void authSession.callbackFromLocation().then((result) => { if (result?.ok) { showRestoredIdentity(); void loadAdultProfiles(); } }).catch((error) => setIdentityStatus(identityErrorMessage(error)));
+    void authSession.callbackFromLocation().then((result) => { if (result?.ok) { showRestoredIdentity(); void loadAdultProfiles(); } }).catch((error) => setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })));
     void authSession.restore().then((result) => {
       if (result?.restored) {
         showRestoredIdentity();
         void loadAdultProfiles();
       } else if (result?.reason === 'unavailable' || result?.reason === 'rate-limited') {
-        setIdentityStatus(identityErrorMessage({ status: result.reason === 'rate-limited' ? 429 : 0 }));
+        setIdentityStatus(identityErrorMessage({ status: result.reason === 'rate-limited' ? 429 : 0 }, { locale: i18n.effectiveLocale() }));
       }
-    }).catch((error) => setIdentityStatus(identityErrorMessage(error)));
+    }).catch((error) => setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })));
   }
 
   // Ejecutar cuando el DOM esté listo

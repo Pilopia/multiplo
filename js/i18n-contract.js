@@ -73,9 +73,46 @@ export const BASE_CATALOG = Object.freeze([
   { key: 'game.operation', locale: 'es-419', text: '{a} × {b} = {a} grupos de {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } }
 ].map((entry) => Object.freeze(entry)));
 
+// Catálogo editorial completo de pt-BR para el inventario real de #62. Se
+// mantiene junto al catálogo base para que resolver, cobertura y fallback
+// compartan una sola fuente de claves.
+export const PT_BR_CATALOG = Object.freeze([
+  { key: 'adventure.welcome', locale: 'pt-BR', text: 'Olá! Eu sou Múltiplo', context: 'inicio', parameters: {} },
+  { key: 'adventure.continue', locale: 'pt-BR', text: 'Continuar', context: 'aventura', parameters: {} },
+  { key: 'adventure.hint', locale: 'pt-BR', text: 'Dica para continuar pensando', context: 'jogo', parameters: {}, audio_id: 'evento_oferecer_pista' },
+  { key: 'adult.area', locale: 'pt-BR', text: 'Área para adultos', context: 'identidade', parameters: {} },
+  { key: 'adult.chooseprofile', locale: 'pt-BR', text: 'Escolha um perfil', context: 'identidade', parameters: {} },
+  { key: 'adult.familieslink', locale: 'pt-BR', text: 'Mais informações para famílias', context: 'identidade', parameters: {} },
+  { key: 'adult.guest', locale: 'pt-BR', text: 'Jogar grátis', context: 'identidade', parameters: {} },
+  { key: 'adult.selectprofile', locale: 'pt-BR', text: 'Escolha um único perfil para continuar.', context: 'identidade', parameters: {} },
+  { key: 'adult.profile.selected', locale: 'pt-BR', text: 'Perfil selecionado: {name}.', context: 'identidade', parameters: { name: 'string' } },
+  { key: 'adult.profile.none', locale: 'pt-BR', text: 'Ainda não há perfis autorizados. Você pode jogar grátis ou falar com sua família.', context: 'identidade', parameters: {} },
+  { key: 'adult.session.expired', locale: 'pt-BR', text: 'Sua sessão não está mais disponível. Você pode jogar grátis ou entrar novamente.', context: 'identidade', parameters: {} },
+  { key: 'adult.access.denied', locale: 'pt-BR', text: 'Este acesso não está autorizado. Você pode jogar grátis sem perder seu progresso.', context: 'identidade', parameters: {} },
+  { key: 'adult.access.locked', locale: 'pt-BR', text: 'O acesso infantil está temporariamente indisponível. Você pode jogar grátis sem perder seu progresso.', context: 'identidade', parameters: {} },
+  { key: 'adult.access.ratelimited', locale: 'pt-BR', text: 'Espere um pouco antes de tentar novamente. Seu progresso local está salvo.', context: 'identidade', parameters: {} },
+  { key: 'adult.access.network', locale: 'pt-BR', text: 'Não foi possível conectar ao acesso. Você pode jogar grátis sem perder seu progresso.', context: 'identidade', parameters: {} },
+  { key: 'pwa.install', locale: 'pt-BR', text: 'Instalar Múltiplo', context: 'pwa', parameters: {} },
+  { key: 'pwa.offline', locale: 'pt-BR', text: 'Você pode continuar jogando sem conexão', context: 'pwa', parameters: {} },
+  { key: 'accessibility.soundon', locale: 'pt-BR', text: 'Silenciar som', context: 'acessibilidade', parameters: {} },
+  { key: 'accessibility.soundoff', locale: 'pt-BR', text: 'Ativar som', context: 'acessibilidade', parameters: {} },
+  { key: 'accessibility.focus', locale: 'pt-BR', text: 'O foco visível indica o controle selecionado.', context: 'acessibilidade', parameters: {} },
+  { key: 'errors.generic', locale: 'pt-BR', text: 'Algo não deu certo. Tente novamente.', context: 'erros', parameters: {} },
+  { key: 'errors.network', locale: 'pt-BR', text: 'Não há conexão. Você pode continuar jogando localmente.', context: 'erros', parameters: {} },
+  { key: 'errors.unauthorized', locale: 'pt-BR', text: 'Sua sessão não está mais disponível.', context: 'erros', parameters: {} },
+  { key: 'errors.forbidden', locale: 'pt-BR', text: 'Este acesso não está autorizado.', context: 'erros', parameters: {} },
+  { key: 'errors.locked', locale: 'pt-BR', text: 'O acesso está temporariamente bloqueado.', context: 'erros', parameters: {} },
+  { key: 'errors.ratelimited', locale: 'pt-BR', text: 'Espere um pouco antes de tentar novamente.', context: 'erros', parameters: {} },
+  { key: 'offline.unavailable', locale: 'pt-BR', text: 'Este conteúdo não está disponível sem conexão.', context: 'offline', parameters: {} },
+  { key: 'game.questionprogress', locale: 'pt-BR', text: 'Pergunta {current} de {total}', context: 'jogo', parameters: { current: 'number', total: 'number' } },
+  { key: 'game.items', locale: 'pt-BR', text: '{plural:count|one={count} objeto;other={count} objetos}', context: 'jogo', parameters: { count: 'number' } },
+  { key: 'game.groups', locale: 'pt-BR', text: '{count} grupos de {size}', context: 'matemática', parameters: { count: 'number', size: 'number' } },
+  { key: 'game.operation', locale: 'pt-BR', text: '{a} × {b} = {a} grupos de {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } }
+].map((entry) => Object.freeze(entry)));
+
 export const CONTRACT_FIXTURES = Object.freeze({
   'es-419': BASE_CATALOG,
-  'pt-BR': Object.freeze([{ key: 'adventure.welcome', locale: 'pt-BR', text: 'Olá! Eu sou Múltiplo', context: 'inicio', parameters: {} }]),
+  'pt-BR': PT_BR_CATALOG,
   'en-US': Object.freeze([{ key: 'adventure.welcome', locale: 'en-US', text: 'Hi! I am Múltiplo', context: 'inicio', parameters: {} }])
 });
 
@@ -275,11 +312,16 @@ export function createI18nRuntime({ catalogs = CONTRACT_FIXTURES, language = 'es
     alias: false,
     assigned: locale === 'es-419',
     complete: validation.completeness[locale] === true,
-    enabled: locale === currentEffectiveLocale && validation.completeness[locale] === true,
     label: LOCALE_LABELS[locale]
   })])));
+  const localeStatus = () => Object.freeze(Object.fromEntries(AUTHORIZED_LOCALES.map((locale) => [locale, Object.freeze({
+    ...status[locale], enabled: locale === currentEffectiveLocale && status[locale].complete
+  })])));
   const resolveRequestedLocale = (requested) => LEGACY_ALIASES[requested] || requested;
-  const isEnabled = (requested) => status[resolveRequestedLocale(requested)]?.enabled === true;
+  const isEnabled = (requested) => {
+    const locale = resolveRequestedLocale(requested);
+    return status[locale]?.complete === true && locale === currentEffectiveLocale;
+  };
   const translate = (key, parameters = {}, requested = currentEffectiveLocale) => {
     const locale = resolveRequestedLocale(requested);
     const entry = isEnabled(requested) ? byLocale.get(`${locale}:${key}`) : undefined;
@@ -304,7 +346,7 @@ export function createI18nRuntime({ catalogs = CONTRACT_FIXTURES, language = 'es
     setLogicalPreference: (next) => { const normalized = normalizeLocaleTag(next); if (!normalized) return false; currentLogicalLocale = normalized; if (status[normalized]?.complete) currentEffectiveLocale = normalized; return true; },
     resolveLocale: resolveRequestedLocale,
     isEnabled,
-    locales: () => status,
+    locales: localeStatus,
     get: (key, requested = currentLanguage) => byLocale.get(`${resolveRequestedLocale(requested)}:${key}`),
     t: translate,
     fallback: (key, text, requested = currentEffectiveLocale) => translate(key, {}, requested) ?? text

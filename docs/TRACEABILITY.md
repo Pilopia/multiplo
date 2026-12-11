@@ -343,3 +343,13 @@ La matriz y esta evidencia describen Apply del worktree; no certifican Verify in
 | Selector accesible compartido | `js/i18n-contract.js`, `js/app.js`, `index.html`, `css/styles.css` | `tests/request-59-language-selector-e2e.test.js` |
 | Preferencia aislada sin mutar checkpoints | `js/i18n-contract.js` | prueba de namespaces y `tests/session-recovery*.test.js` |
 | Privacidad, FIFO y límites editoriales | `docs/I18N_CONTRACT.md` | revisión de diff, tests sin red |
+
+# Request #67 — diccionario e integración de textos `pt-BR`
+
+| Requisito / escenario | Implementación | Evidencia local |
+|---|---|---|
+| Inventario, catálogo completo, glosario, matemática, plurales y activación controlada | `js/i18n-contract.js`, `js/i18n-inventory.js`, `js/editorial-contract.js` | `tests/request-67-portuguese-editorial.test.js` |
+| Integración UI, invitado, enlace de familias, identidad y fallback | `js/app.js`, `js/auth-feedback.js` | `tests/request-67-portuguese-editorial-e2e.test.js` |
+| Matriz portuguesa y TSV con columnas independientes | `js/editorial-contract.js`, `docs/EDITORIAL_VOICE_MATRIX.md` | test unitario PT con fixture sintético, red externa bloqueada |
+| Continuidad ES → PT → ES sin mutar identidad sintética | runtime i18n y namespaces existentes | test unitario de continuidad, E2E local |
+| Responsive 360 px, tablet, escritorio, foco y accesibilidad | `js/app.js`, selector existente | E2E local Request #67 |

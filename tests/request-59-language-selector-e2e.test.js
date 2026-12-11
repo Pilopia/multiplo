@@ -33,7 +33,7 @@ test('Request #59 E2E local: selector en encabezado/ajustes, teclado, responsive
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#language-selector-header select');
   assert.deepEqual(await page.$$eval('#language-selector-header option', (options) => options.map((option) => ({ text: option.textContent, disabled: option.disabled }))), [
-    { text: 'Español', disabled: false }, { text: 'Português (Brasil)', disabled: true }, { text: 'English', disabled: true }
+    { text: 'Español', disabled: false }, { text: 'Português (Brasil)', disabled: false }, { text: 'English', disabled: true }
   ]);
   assert.equal(await page.$eval('#language-selector-header select', (select) => select.getAttribute('aria-label')), 'Seleccionar idioma');
   await page.focus('#language-selector-header select');
