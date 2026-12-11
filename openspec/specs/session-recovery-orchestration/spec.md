@@ -25,12 +25,12 @@ El sistema SHALL confirmar y persistir, antes de publicar una transición de act
 #### Scenario: Recupera la actividad tras una recarga
 - **DADO** un checkpoint con plan inmutable, semilla, ayudas y `state` válido
 - **CUANDO** se recarga la aplicación
-- **THEN** recupera el mismo `sessionId`/`cycleId`, plan, actividad y semilla del namespace actual, no regenera la actividad y no rehidrata un checkpoint marcado `terminal`.
+- **THEN** recupera el mismo `sessionId`/`cycleId`, plan, actividad y semilla del namespace actual, no regenera la actividad y no rehidrata un checkpoint marcado `terminal`
 
 #### Scenario: Persiste un checkpoint invitado y un plan grande
 - **DADO** una sesión invitada de tabla 10 con `profileId: null` y un plan inmutable que supera 16384 bytes
 - **CUANDO** se escribe y después se lee el checkpoint del namespace `guest`
-- **ENTONCES** la escritura y lectura son válidas, el plan completo se conserva fuera de `state`, `state` respeta 16384 bytes, `productId` coincide con el producto validado y ningún perfil autorizado puede descubrirlo.
+- **ENTONCES** la escritura y lectura son válidas, el plan completo se conserva fuera de `state`, `state` respeta 16384 bytes, `productId` coincide con el producto validado y ningún perfil autorizado puede descubrirlo
 
 #### Scenario: Rechaza un checkpoint manipulado de otro contexto
 - **DADO** que existe un checkpoint con `namespace`, `profileId` o `productId` distinto del contexto activo
