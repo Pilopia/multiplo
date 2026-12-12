@@ -31,10 +31,14 @@ test('Issue 80 Chromium local: recorrido continuo, omisión, responsive y red bl
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   const harness = await page.evaluate(async () => {
     const qa = await import('/tests/pedagogical-adventure-qa.js');
-    const result = qa.runPedagogicalQa();
-    return { profiles: result.profiles.length, cycles: result.profiles[0].runs.length, network: result.network, skip: qa.skipContextualChallenge().skipped };
+    const result = qa.runPedagogicalQa({ scope: { gitLog: 'Merge pull request #120 Ref #79', traceability: 'Request #79 offline local evidence' } });
+    let missingEvidenceBlocked = false;
+    try { qa.runPedagogicalQa(); } catch (error) { missingEvidenceBlocked = /BLOQUEADO/.test(error.message); }
+    let blocked = false;
+    try { qa.runPedagogicalQa({ scope: { gitLog: 'sin merge', traceability: 'sin evidencia' } }); } catch (error) { blocked = /BLOQUEADO/.test(error.message); }
+    return { profiles: result.profiles.length, cycles: result.profiles[0].runs.length, network: result.network, missingEvidenceBlocked, blocked, skip: qa.skipContextualChallenge().skipped };
   });
-  assert.deepEqual(harness, { profiles: 4, cycles: 3, network: { mode: 'blocked', externalRequests: [] }, skip: { status: 'skipped', penalty: 0, blocked: false, mandatoryMenu: false, context: harness.skip.context } });
+  assert.deepEqual(harness, { profiles: 4, cycles: 3, network: { mode: 'blocked', externalRequests: [] }, missingEvidenceBlocked: true, blocked: true, skip: { status: 'skipped', penalty: 0, blocked: false, mandatoryMenu: false, context: harness.skip.context } });
   await page.click('#btn-start-game');
   await page.waitForFunction(() => !document.querySelector('#btn-welcome-continue').hidden || !document.querySelector('#levels-section').hidden);
   if (await page.$eval('#btn-welcome-continue', (node) => !node.hidden)) await page.click('#btn-welcome-continue');

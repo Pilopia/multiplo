@@ -23,12 +23,12 @@ Estado de Apply: evidencia técnica local del candidato; no certifica aprendizaj
 | `node --test tests/pedagogical-adventure-qa.test.js` | PASS, 6/6, exit 0 |
 | `node --test --test-concurrency=1 tests/pedagogical-adventure-qa-e2e.test.js` | PASS, 1/1, exit 0 |
 | `npm run test:unit` | PASS, 215/215, exit 0 |
-| `npm run test:e2e` | PASS, 56/56, exit 0 |
+| `npm run test:e2e` | FAIL, 55/56, exit 1; fallo ajeno al Change en `tests/adaptive-practice-e2e.test.js:47` esperando `#btn-juego-other-form:not([hidden])`; el E2E de issue 80 pasa 1/1 |
 | `npm test` | PASS, 334/369, 35 skips preexistentes/condicionales, 0 fallos, exit 0 |
 | `openspec validate --changes req-80-17-qa-pedagogica-y-aventura-continua` | PASS, 1/1, exit 0 (CLI instalado no acepta `--change`; `--changes` es su forma equivalente) |
 
 Revisión de alcance: `git diff --check` PASS; los cambios están limitados a fixtures/harness/tests, trazabilidad, evidencia OpenSpec y scripts de prueba. No se modifican runtime de producto, Pages, DNS, workflows, API, otros repositorios, mini me ni inventario/audio.
 
-Pendiente en Apply: regresiones completas, validación OpenSpec, consolidación final de trazas y revisión del diff. No se afirma trabajo no ejecutado.
+Corrección aplicada: la entrada `runPedagogicalQa()` ejecuta el guard de dependencia antes de construir resultados; la regresión negativa de ausencia del PR #79 pasa en unitarias y Chromium. El caso de audio disponible usa el WAV local versionado `assets/audio/acierto.wav`, mientras que el caso ausente conserva texto, controles y continuidad. Las pruebas específicas del Change, unitarias, agregado `npm test`, validación OpenSpec, consolidación de trazas y revisión de diff están realizadas. La suite E2E completa conserva un fallo ajeno al Change (`adaptive-practice-e2e.test.js:47`) y queda pendiente de su propia corrección; Verify, revisión independiente, PR, publicación y despliegue siguen fuera de esta evidencia de Apply.
 
 [PUBLISHED_EVIDENCE source="none"; sha=unknown]

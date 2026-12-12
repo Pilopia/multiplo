@@ -44,7 +44,8 @@ function cycleTrace(fixture, cycle) {
   };
 }
 
-export function runPedagogicalQa({ fixtures = PEDAGOGICAL_QA_FIXTURES, cycles = QA_CYCLES } = {}) {
+export function runPedagogicalQa({ fixtures = PEDAGOGICAL_QA_FIXTURES, cycles = QA_CYCLES, scope } = {}) {
+  assertQaScope(scope);
   if (cycles !== 3) throw new RangeError('La QA del issue 80 debe ejecutar exactamente tres ciclos.');
   const profiles = fixtures.map((fixture) => {
     const isolated = cloneFixture(fixture);
@@ -79,5 +80,5 @@ export function skipContextualChallenge({ table = 2, seed = 'qa-skip-80' } = {})
 }
 
 export function audioFixture({ available = true } = {}) {
-  return Object.freeze({ audio: available ? { status: 'available', url: 'data:audio/mpeg;base64,synthetic' } : { status: 'missing', url: null }, text: 'Seguimos con el reto.', controls: ['repetir', 'silenciar'], locale: 'es-419', retries: 0, continued: true });
+  return Object.freeze({ audio: available ? { status: 'available', url: 'assets/audio/acierto.wav' } : { status: 'missing', url: null }, text: 'Seguimos con el reto.', controls: ['repetir', 'silenciar'], locale: 'es-419', retries: 0, continued: true });
 }
