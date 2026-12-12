@@ -8,7 +8,7 @@ Define el glosario y la trazabilidad editorial entre vistas, eventos, claves y a
 
 ### Requirement: Mapea celebración y vestuario sin inventar audio
 
-La matriz editorial SHALL incluir únicamente eventos reales de logro, celebración, apertura opcional de vestuario, equipar, quitar y continuar, con clave, locale, texto equivalente y `audio_id` canónico opcional. La matriz SHALL registrar cada faltante o discrepancia con URL, ID, locale y error concreto, y SHALL mantener el acceso al TSV separado del acceso a audio.
+La matriz editorial SHALL incluir únicamente eventos reales de logro, celebración, apertura opcional de vestuario, equipar, quitar y continuar, con clave, locale, texto equivalente y `audio_id` canónico opcional. La matriz SHALL registrar cada faltante o discrepancia con URL, ID, locale y error concreto, y SHALL mantener el acceso al TSV separado del acceso a audio, aunque pueda consumir el manifiesto local validado de #75.
 
 #### Scenario: Evento con ID canónico
 
@@ -24,7 +24,7 @@ La matriz editorial SHALL incluir únicamente eventos reales de logro, celebraci
 
 ### Requirement: Respeta la frontera de recursos del Request #74
 
-La documentación y QA SHALL usar fixtures locales hasta #76–#78, no importar ni producir MP3, no usar TTS/STT en runtime y no auditar de nuevo el inventario de 1.923 MP3. La ausencia de audio SHALL dejar funcional el texto y la navegación.
+La documentación y QA SHALL usar fixtures locales hasta #76–#78 y SHALL consumir únicamente entradas del manifiesto local que hayan sido validadas por #75. No SHALL producir MP3, usar TTS/STT en runtime ni auditar de nuevo el inventario de 1.923 MP3. La ausencia de audio SHALL dejar funcional el texto y la navegación.
 
 #### Scenario: Faltante de audio durante la celebración
 
@@ -62,7 +62,7 @@ Cuando el acceso editorial autorizado al TSV esté disponible, los guiones de vo
 
 ### Requirement: El audio es solo una referencia aprobada y opcional
 
-La integración SHALL conservar las referencias canónicas del TSV y de la carpeta MP3, no SHALL importar binarios, producir, sintetizar, transcribir o transportar MP3 en este Change, y no SHALL usar TTS o STT en runtime. Ante audio faltante o inaccesible, SHALL conservarse el texto equivalente y el juego funcional; el transporte e integridad de MP3 concretos quedan fuera hasta #75–78.
+La integración SHALL conservar las referencias canónicas del TSV y de la carpeta MP3, y podrá consumir únicamente MP3 locales importados y validados por #75. No SHALL producir, sintetizar, transcribir o transportar MP3 fuera de la importación autorizada; no SHALL usar TTS o STT en runtime. Ante audio faltante o inaccesible, SHALL conservarse el texto equivalente y el juego funcional; el transporte e integridad de MP3 concretos quedan limitados a #75–78.
 
 #### Scenario: Falta una referencia de audio
 - **DADO** que un `audio_id` aprobado no tiene archivo accesible
@@ -141,12 +141,12 @@ El contrato editorial SHALL dejar una interfaz o forma de extensión para asocia
 
 ### Requirement: La validación editorial respeta la frontera del incremento
 
-La matriz y sus validaciones SHALL limitarse a Pilopia/multiplo, seguir el orden FIFO con #70 como predecesor integrado y sustituir exclusivamente el fragmento correspondiente de #54. SHALL usar mocks, datos sintéticos y red externa bloqueada en QA, sin modificar infraestructura, despliegue, otros repositorios, mini me o la API pública.
+La matriz y sus validaciones SHALL limitarse a Pilopia/multiplo, seguir el orden FIFO con #74 como predecesor integrado y sustituir exclusivamente el fragmento correspondiente de #60. SHALL usar mocks, datos sintéticos y red externa bloqueada en QA, sin modificar infraestructura, despliegue, otros repositorios, mini me o la API pública.
 
 #### Scenario: Mantiene dependencia y alcance
-- **DADO** que #70 es el predecesor inmediato y que #11 permanece disabled
+- **DADO** que #74 es el predecesor inmediato y que #11 permanece disabled
 - **CUANDO** se prepara o verifica este Change
-- **ENTONCES** se respeta el orden FIFO, no se reabre #53 ni sus predecesores, no se ejecuta el issue original completo ni incrementos posteriores, y solo se sustituye el fragmento autorizado de #54
+- **ENTONCES** se respeta el orden FIFO, no se reabre #53 ni sus predecesores, no se ejecuta el issue original completo ni incrementos posteriores, y solo se sustituye el fragmento autorizado de #60
 
 #### Scenario: QA local permanece aislado
 - **DADO** un fixture de eventos y contratos para los locales exigibles
