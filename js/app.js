@@ -88,6 +88,7 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
 import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rewards.js';
 import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-composition.js';
 import { createCelebrationStore, createCelebrationPayload, renderWardrobe } from './wardrobe-celebration.js';
+import { createAudioCacheAdapter } from './offline-audio-cache.js';
 
 (function () {
   'use strict';
@@ -431,7 +432,15 @@ import { createCelebrationStore, createCelebrationPayload, renderWardrobe } from
   }
 
   // Inicializar el coordinador de la guía
+  const audioCache = createAudioCacheAdapter({ cacheName: 'multiplo-audio-req-79', maxBytes: 5 * 1024 * 1024, maxEntryBytes: 512 * 1024, maxEntries: 32 });
+  // Descarta entradas de catálogos anteriores antes de habilitar cualquier uso
+  // interactivo de la guía; un fallo de almacenamiento no debe bloquear el juego.
+  void audioCache.clearIncompatible({ catalogVersion: 'req-79-v1', namespace: 'guest' }).catch(() => null);
   guide = new StarGuideCoordinator({
+    audioCache,
+    catalogVersion: 'req-79-v1',
+    namespace: 'guest',
+    localeProvider: () => i18n.effectiveLocale(),
     onStateChange: (state, info) => {
       updateMascotVisuals(currentView, state, info);
     },
