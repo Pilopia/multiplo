@@ -8,7 +8,7 @@ Define una importación local y reproducible de insumos editoriales TSV y MP3, c
 
 ### Requirement: Construye un manifiesto reproducible por recurso
 
-El importador SHALL aceptar un TSV y MP3 locales, producir el mismo manifiesto para los mismos bytes de entrada y no sobrescribir los originales. Cada entrada SHALL estar identificada por `locale` y `audio_id` y SHALL contener `filename` o `relative_path`, texto exacto o hash, contexto o evento, SHA-256, bytes, `duration_ms`, `format`, `catalog_version`, `provenance` y `status`.
+El importador SHALL aceptar un TSV y MP3 locales, producir el mismo manifiesto para los mismos bytes de entrada y no sobrescribir los originales. Cada entrada SHALL estar identificada por `locale` y `audio_id` y SHALL contener `filename` o `relative_path`, texto exacto o hash, contexto o evento, SHA-256, bytes, `duration_ms`, `format`, `catalog_version`, `provenance` y `status`. La importación SHALL ser idempotente para las mismas entradas y versión de catálogo, sin duplicar recursos ni sobrescribir originales.
 
 #### Scenario: Importación determinista de TSV y MP3
 
@@ -21,6 +21,18 @@ El importador SHALL aceptar un TSV y MP3 locales, producir el mismo manifiesto p
 - **DADO** una fila válida del TSV asociada a un MP3
 - **CUANDO** se genera su entrada de manifiesto
 - **ENTONCES** la entrada conserva la identidad locale/audio, la referencia de archivo, el texto o hash, contexto/evento, hash SHA-256, bytes, duración, formato, versión, provenance y estado
+
+#### Scenario: Manifiesto determinista por recurso
+
+- **DADO** una fila TSV `es-419` y un MP3 local asociado sin discrepancias
+- **CUANDO** se valida y manifiesta el recurso
+- **ENTONCES** la entrada conserva ID, locale, texto, contexto, ruta, hash, bytes, duración, formato, versión, provenance y estado verificable
+
+#### Scenario: Reimportación idempotente
+
+- **DADO** que la importación `es-419` ya fue ejecutada y sus originales permanecen en la entrada
+- **CUANDO** se ejecuta nuevamente con los mismos bytes y versión
+- **ENTONCES** no se crean duplicados, no se sobrescriben originales y el manifiesto resultante es equivalente
 
 ### Requirement: Ejecuta preflight independiente y clasifica transporte
 
@@ -40,7 +52,7 @@ El preflight SHALL comprobar por separado el acceso al TSV y a al menos un MP3 p
 
 ### Requirement: Valida entradas y decodificación sin sustitutos
 
-El importador SHALL rechazar el recurso concreto cuando el TSV sea inválido, el `audio_id` sea ambiguo, falte una asociación requerida, el hash no coincida o el MP3 no pueda decodificarse. SHALL conservar el diagnóstico y SHALL no fabricar, sustituir, transcribir ni crear un archivo alternativo.
+El importador SHALL rechazar el recurso concreto cuando el TSV sea inválido, el `audio_id` sea ambiguo, falte una asociación requerida, el hash no coincida o el MP3 no pueda decodificarse. SHALL conservar el diagnóstico y SHALL no fabricar, sustituir, transcribir ni crear un archivo alternativo. Cada recurso SHALL validarse individualmente contra `locale`, `audio_id`, texto y contexto del TSV, además de decodificación, SHA-256, bytes, duración, formato y ruta; el manifiesto SHALL registrar provenance y estado deterministas.
 
 #### Scenario: Archivo corrupto
 
@@ -54,9 +66,15 @@ El importador SHALL rechazar el recurso concreto cuando el TSV sea inválido, el
 - **CUANDO** se valida la entrada
 - **ENTONCES** se rechaza la asociación concreta, se registra la ambigüedad y no se elige una fila arbitrariamente
 
+#### Scenario: Discrepancia individual trazable
+
+- **DADO** un recurso con ID, texto, contexto, hash, duración, ruta o decodificación discrepante
+- **CUANDO** se procesa la fila
+- **ENTONCES** se registra una discrepancia individual con URL, `audio_id`, `es-419` y el error exacto, sin ocultar el resto del manifiesto
+
 ### Requirement: Acepta fixtures ante fallo de transporte sin certificar realidad
 
-Cuando el transporte externo falle y existan fixtures verificables, el importador SHALL permitir una importación basada en fixtures y SHALL registrar el bloqueo concreto de transporte. El resultado SHALL distinguir evidencia de fixture de evidencia real y no SHALL certificar la importación real.
+Cuando el transporte externo falle y existan fixtures verificables, el importador SHALL permitir una importación basada en fixtures y SHALL registrar el bloqueo concreto de transporte. El resultado SHALL distinguir evidencia de fixture de evidencia real y no SHALL certificar la importación real. Un bloqueo SHALL quedar registrado como no confirmado.
 
 #### Scenario: Fixture verificable con transporte bloqueado
 
@@ -66,7 +84,7 @@ Cuando el transporte externo falle y existan fixtures verificables, el importado
 
 ### Requirement: Respeta la frontera del lote aprobado
 
-El importador SHALL usar como referencias el TSV editorial canónico y la carpeta MP3 aprobada, no SHALL volver a contar ni auditar el inventario de 1.923 MP3, no SHALL descargar el lote completo y SHALL limitar la comprobación de MP3 concretos a este Change y #76–#78. No SHALL producir, sintetizar o transcribir archivos ni usar TTS/STT en runtime.
+El importador SHALL usar como referencias el TSV editorial canónico y la carpeta MP3 aprobada, aceptando como alcance de este Change los 641 recursos `es-419` aprobados y reutilizando el importador de #75. No SHALL volver a contar ni auditar el inventario de 1.923 MP3, no SHALL descargar el lote completo y SHALL limitar la comprobación de MP3 concretos a este Change y #76–#78. No SHALL producir, sintetizar o transcribir archivos ni usar TTS/STT en runtime.
 
 #### Scenario: No descarga del lote completo
 
@@ -79,6 +97,18 @@ El importador SHALL usar como referencias el TSV editorial canónico y la carpet
 - **DADO** un recurso faltante o inválido para un locale
 - **CUANDO** se procesa el manifiesto
 - **ENTONCES** se conserva el estado de error y el texto equivalente, sin crear archivos ficticios ni sustituir el idioma
+
+#### Scenario: Alcance `es-419` limitado a recursos accesibles
+
+- **DADO** el TSV canónico y fixtures o archivos accesibles de la carpeta MP3 aprobada para `es-419`
+- **CUANDO** se ejecuta la importación del issue #76
+- **ENTONCES** se incorporan únicamente los recursos accesibles del locale `es-419`, se conserva su identidad y se registra el estado de cada recurso no incorporado
+
+#### Scenario: Ausencia no certifica integración completa
+
+- **DADO** que uno o más archivos requeridos de `es-419` no están accesibles o no pasan validación
+- **CUANDO** se genera el resultado de importación
+- **ENTONCES** el resultado no se certifica como integración completa y no afirma haber escuchado un audio cuya escucha no se realizó
 
 ### Requirement: Aísla QA y conserva el juego invitado
 
@@ -95,3 +125,15 @@ La validación SHALL ejecutarse localmente con datos sintéticos, mocks y red ex
 - **DADO** una entrada de manifiesto ausente, inválida o no confirmada
 - **CUANDO** el juego usa el evento asociado
 - **ENTONCES** permanece visible el texto equivalente, el modo invitado y la navegación continúan funcionando y no se exige audio para jugar
+
+#### Scenario: QA con transporte bloqueado
+
+- **DADO** un fixture verificable y un mock de transporte bloqueado
+- **CUANDO** se ejecutan las validaciones del importador
+- **ENTONCES** no se navega a Drive ni a una URL pública, se registra el bloqueo concreto y el resultado distingue fixture de evidencia real
+
+#### Scenario: Pendiente de recurso no inventa audio
+
+- **DADO** un recurso `es-419` concreto ausente o corrupto
+- **CUANDO** se solicita o valida la entrada
+- **ENTONCES** se conserva el texto español, el juego puede continuar, se registra URL, ID, locale y error, no se usa otro idioma y se marca el pendiente concreto
