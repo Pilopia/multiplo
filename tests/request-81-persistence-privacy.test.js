@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import { createSessionOrchestrator, SESSION_PHASES } from '../js/session-recovery.js';
 import { createCheckpointStore, migrateHistoryToEvents, validateEvent } from '../js/progress-sync.js';
 import { createContextController, createContextStorage, GUEST_KEYS, profileKeys } from '../js/auth-context.js';
+import { createLocalePreferenceStore } from '../js/i18n-contract.js';
 import { createLearningHistoryStore, readLearningHistory } from '../js/learning-history.js';
 import { createRewardStore, processRewardEvent, createEmptyRewardState } from '../js/achievements-rewards.js';
 import { NarrationAudioPlayer } from '../js/narration-audio-player.js';
@@ -21,8 +23,10 @@ function plan(sessionId = 'qa-81-session') {
 function confirmed(id = 'qa-81-cycle') { return { id, type: 'cycle.completed', confirmed: true, cycleId: id, varied: true, representations: ['groups', 'sum'] }; }
 
 test('Request 81: prerrequisito #80 está integrado y la fixture es serializable, fija y sintética', () => {
-  const log = execFileSync('git', ['log', '--all', '--oneline', '--grep=Merge pull request #122'], { encoding: 'utf8' });
-  assert.match(log, /Merge pull request #122/);
+  assert.doesNotThrow(() => execFileSync('git', ['merge-base', '--is-ancestor', '2f91298', 'HEAD']));
+  const predecessorChange = 'openspec/changes/archive/2026-12-12-req-80-17-qa-pedagogica-y-aventura-continua';
+  assert.equal(fs.existsSync(`${predecessorChange}/.openspec.yaml`), true);
+  assert.equal(fs.existsSync(`${predecessorChange}/apply-evidence.md`), true);
   const first = cloneRequest81Fixtures();
   first.profiles.one.preference = 'mutated';
   assert.equal(REQUEST_81_FIXTURES.profiles.one.preference, 'pt-BR');
@@ -43,6 +47,12 @@ test('Request 81: recarga antes y después de transiciones conserva fase, activi
     assert.equal(recovered.session.state.phase, checkpointBeforeReload.state.phase);
     assert.equal(recovered.session.state.activityIndex, checkpointBeforeReload.state.activityIndex);
     assert.equal(recovered.session.state.seed, REQUEST_81_FIXTURES.seed);
+    assert.deepEqual(recovered.session.state.evidence, checkpointBeforeReload.state.evidence);
+    assert.deepEqual(recovered.session.state.events, checkpointBeforeReload.state.events);
+    const recoveredAgain = second.recover();
+    assert.equal(recoveredAgain.status, 'recovered');
+    assert.deepEqual(recoveredAgain.session.state.evidence, checkpointBeforeReload.state.evidence);
+    assert.deepEqual(recoveredAgain.session.state.events, checkpointBeforeReload.state.events);
     assert.equal(second.complete(), true);
     assert.equal(second.complete(), false);
   }
@@ -77,12 +87,16 @@ test('Request 81: almacenamiento corrupto o fallido mantiene continuidad honesta
 
 test('Request 81: invitado conserva preferencias/recompensas y separa cosmética de evidencia', () => {
   const backing = storage();
+  const preference = createLocalePreferenceStore({ storage: backing, namespace: 'guest' });
+  assert.equal(preference.write(REQUEST_81_FIXTURES.guest.preference), true);
   const rewards = createRewardStore({ storage: backing, namespace: 'guest' });
   const first = rewards.process(confirmed());
   const duplicate = rewards.process(confirmed());
   assert.equal(first.granted.length, 1); assert.deepEqual(duplicate.granted, []);
   const reloaded = createRewardStore({ storage: backing, namespace: 'guest' }).read();
+  const reloadedPreference = createLocalePreferenceStore({ storage: backing, namespace: 'guest' }).read();
   assert.equal(reloaded.namespace, 'guest'); assert.equal(reloaded.badges.length, 1);
+  assert.equal(reloadedPreference, REQUEST_81_FIXTURES.guest.preference);
   assert.equal(Object.hasOwn(reloaded, 'domain'), false);
   assert.equal(Object.hasOwn(reloaded, 'evidence'), false);
 });

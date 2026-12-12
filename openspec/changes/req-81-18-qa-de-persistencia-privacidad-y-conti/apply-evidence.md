@@ -42,6 +42,15 @@ No se creó un almacén, namespace, transporte ni harness paralelo de producció
 
 La matriz específica fue ejecutada antes y después de corregir las aserciones de prueba; la regresión completa fue ejecutada después de la corrección. Los skips no se presentan como cobertura ejecutada.
 
+## Correcciones de revisión verificadas
+
+- El guard de dependencia exige que `2f91298` sea ancestro de `HEAD` mediante `git merge-base --is-ancestor` y comprueba en el candidato el Change archivado de #80 y su `apply-evidence.md`.
+- Cada recuperación compara evidencia y eventos con el snapshot previo y repite `recover()` para demostrar que no se duplican.
+- Se eliminaron los cinco deltas duplicados de la raíz `specs/`; los deltas permanecen únicamente bajo `openspec/changes/req-81-18-qa-de-persistencia-privacidad-y-conti/specs/`.
+- La prueba del invitado persiste y relee la preferencia mediante `createLocalePreferenceStore`, además de recompensas idempotentes y separación cosmética/evidencia.
+
+Después de estas correcciones, `npm run test:unit` pasó 215/215 y `npm run test:e2e` pasó 56/56, ambos con exit 0. No se modificaron infraestructura, API, publicación, workflows ni datos de usuario.
+
 ## Privacidad y editorial
 
 La suite rechaza campos personales exactos antes de transporte, usa únicamente valores sintéticos y comprueba que no se generan colas de métricas en el flujo local. El reproductor ausente/corrupto conserva texto equivalente, locale y `retry: false`. Las suites editoriales existentes conservan URL/ID/locale/rule en diagnósticos de TSV/MP3 sintéticos sin descargar recursos; no se obtuvieron TSV ni MP3 durante este Apply. Esto no certifica el lote editorial ni tratamiento real de datos infantiles.
