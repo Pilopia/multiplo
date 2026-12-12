@@ -49,6 +49,21 @@ test('procesamiento por evento estable es idempotente incluso si se re-renderiza
   assert.deepEqual(second.state, first.state);
 });
 
+test('tres representaciones usa la evidencia acumulada entre eventos confirmados', () => {
+  let state = createEmptyRewardState();
+  state = processRewardEvent(state, confirmed('representation-1', 'cycle.completed', {
+    cycleId: 'cycle-1', representations: ['groups']
+  })).state;
+  state = processRewardEvent(state, confirmed('representation-2', 'cycle.completed', {
+    cycleId: 'cycle-2', representations: ['sum']
+  })).state;
+  const result = processRewardEvent(state, confirmed('representation-3', 'cycle.completed', {
+    cycleId: 'cycle-3', representations: ['array']
+  }));
+  assert.ok(result.state.achievements['achievement.three-representations']);
+  assert.equal(result.granted.filter(({ achievementId }) => achievementId === 'achievement.three-representations').length, 1);
+});
+
 test('la evidencia del ciclo usa representaciones, refuerzo y patrones reales', () => {
   const evidence = deriveCycleRewardEvidence({
     questions: [
@@ -107,6 +122,26 @@ test('ausencia, JSON corrupto, bloqueo y cuota mantienen continuidad honesta sin
   assert.doesNotThrow(() => quotaStore.process(confirmed('quota', 'cycle.completed', { cycleId: 'quota' })));
   assert.equal(quotaStore.isPersistent(), false);
   assert.equal(warnings.length >= 2, true);
+});
+
+test('tras fallar la escritura, read conserva el estado actualizado en memoria', () => {
+  const values = new Map();
+  let failWrites = false;
+  const backing = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => {
+      if (failWrites) throw new DOMException('full', 'QuotaExceededError');
+      values.set(key, String(value));
+    }
+  };
+  const store = createRewardStore({ storage: backing });
+  store.process(confirmed('persisted-cycle', 'cycle.completed', { cycleId: 'persisted' }));
+  failWrites = true;
+  const failedWrite = store.process(confirmed('memory-reinforcement', 'reinforcement.after-difficulty', { cycleId: 'persisted' }));
+  assert.equal(failedWrite.persistent, false);
+  assert.equal(failedWrite.state.badges.length, 2);
+  assert.equal(store.read().badges.length, 2);
+  assert.ok(store.read().achievements['achievement.reinforcement-after-difficulty']);
 });
 
 test('almacenamiento ausente no promete persistencia y write devuelve false', () => {

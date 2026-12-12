@@ -133,7 +133,7 @@ export function evaluateRewardConditions(state, event) {
   const varied = (type === 'cycle-completed' || type === 'cycle-finished') && event?.varied === true;
   return {
     'achievement.first-cycle': firstCycle && !state.achievements['achievement.first-cycle'],
-    'achievement.three-representations': representations.length >= 3 && !state.achievements['achievement.three-representations'],
+    'achievement.three-representations': new Set(evidence.representations).size >= 3 && !state.achievements['achievement.three-representations'],
     'achievement.reinforcement-after-difficulty': reinforcement && !state.achievements['achievement.reinforcement-after-difficulty'],
     'achievement.patterns-two-cycles': pattern && new Set(evidence.patternCycleIds).size >= 2 && !state.achievements['achievement.patterns-two-cycles'],
     'achievement.five-varied-cycles': varied && new Set(evidence.variedCycleIds).size >= 5 && !state.achievements['achievement.five-varied-cycles']
@@ -188,6 +188,7 @@ export function createRewardStore({ storage = globalThis.localStorage, namespace
   if (!persistent) warnPersistence();
   const read = () => {
     try {
+      if (!persistent) return clone(memory);
       if (typeof storage?.getItem !== 'function') return clone(memory);
       const raw = storage?.getItem?.(key);
       if (!raw) return migrateRewardState(memory, namespace);
