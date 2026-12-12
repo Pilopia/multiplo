@@ -22,4 +22,3 @@ El control de celebración, Continuar, equipar y quitar SHALL tener nombres acce
 - **DADO** mute activo y un logro nuevo
 - **CUANDO** se presenta la celebración
 - **ENTONCES** no se reproduce audio, el texto localizado permanece visible y Continuar funciona
-

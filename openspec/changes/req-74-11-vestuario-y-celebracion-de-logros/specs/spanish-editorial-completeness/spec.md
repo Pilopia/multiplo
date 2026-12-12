@@ -9,4 +9,3 @@ El inventario `es-419` SHALL incluir las cadenas visibles, accesibles y de fallb
 - **DADO** un perfil sintético con un accesorio desbloqueado y un logro nuevo
 - **CUANDO** se recorre celebrar, continuar, abrir vestuario, equipar y quitar
 - **ENTONCES** cada texto resuelve en `es-419`, conserva la marca Múltiplo y el juego sigue funcional sin audio
-

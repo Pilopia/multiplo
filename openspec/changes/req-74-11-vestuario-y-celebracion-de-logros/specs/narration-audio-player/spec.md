@@ -14,4 +14,3 @@ El reproductor SHALL aceptar la solicitud de celebración por `audio_id` y local
 - **DADO** un recurso ausente, inválido o cancelado por mute/cambio de vista
 - **CUANDO** se solicita la celebración
 - **ENTONCES** se informa el fallo con URL, ID, locale y error cuando exista URL, se conserva el texto y no se reintenta agresivamente
-

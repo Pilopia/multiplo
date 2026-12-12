@@ -24,4 +24,3 @@ La composición SHALL ser opcional y SHALL exponer una pantalla o control accesi
 - **DADO** una celebración de logro con un accesorio recién desbloqueado
 - **CUANDO** el jugador elige continuar
 - **ENTONCES** la actividad continúa sin abrir la superficie de vestuario ni cambiar el dominio pedagógico
-

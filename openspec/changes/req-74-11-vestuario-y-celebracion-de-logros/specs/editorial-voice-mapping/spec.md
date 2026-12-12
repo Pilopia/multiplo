@@ -22,4 +22,3 @@ La documentación y QA SHALL usar fixtures locales hasta #76–#78, no importar 
 - **DADO** que el `audio_id` de la celebración no resuelve en el fixture local
 - **CUANDO** se muestra el logro
 - **ENTONCES** se conserva el texto equivalente, el juego permite continuar y el faltante queda registrado sin fabricar un archivo
-

@@ -14,4 +14,3 @@ Cuando un evento confirmado otorga un logro nuevo, el sistema SHALL exponer una 
 - **DADO** una celebración ya procesada para un logro
 - **CUANDO** se recarga o se vuelve a mostrar el cierre
 - **ENTONCES** se conserva el mismo estado y no se duplican logro, accesorio ni estrellas
-

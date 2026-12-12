@@ -22,4 +22,3 @@ La celebración SHALL respetar `multiplo_sound_enabled`; con mute, audio ausente
 - **DADO** la preferencia de mute activa
 - **CUANDO** se obtiene un logro nuevo
 - **ENTONCES** no se reproduce voz ni efecto, se muestra el texto localizado y el usuario puede continuar
-
