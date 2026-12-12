@@ -207,6 +207,7 @@ import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-c
       rewardState: () => rewardStore.read(),
       onWarning: (key) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = i18n.t(key) || key; } }
     });
+    renderAllAccessoryLayers();
     const stored = languagePreference.read();
     if (stored) i18n.setLogicalPreference(stored);
     renderLanguageControls();

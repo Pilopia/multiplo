@@ -64,6 +64,24 @@ test('Request #73 E2E local: cinco capas, rechazo seguro y responsive sin red ni
   });
   assert.equal(rejected.reason, 'unknown-accessory');
   assert.deepEqual(rejected.after, rejected.before);
+  const profileIsolation = await page.evaluate(() => {
+    const profileA = '11111111-1111-4111-8111-111111111111';
+    const profileB = '22222222-2222-4222-8222-222222222222';
+    window.__multiploApp.authSession.selectProfile(profileA);
+    window.__multiploApp.processRewardEvent({ id: 'profile-a-cycle', type: 'cycle.completed', confirmed: true, cycleId: 'profile-a-cycle', varied: true, representations: ['groups', 'sum', 'array'] });
+    window.__multiploApp.equipAccessory('accessory.glasses');
+    const layersForInicio = () => [...document.querySelectorAll('#mascot-img-inicio ~ [data-accessory-layer]')].map((node) => node.dataset.accessoryLayer);
+    const profileALayers = layersForInicio();
+    window.__multiploApp.authSession.selectProfile(profileB);
+    return {
+      profileALayers,
+      profileBState: window.__multiploApp.getAccessoryState(),
+      profileBLayers: layersForInicio()
+    };
+  });
+  assert.deepEqual(profileIsolation.profileALayers, ['accessory.glasses']);
+  assert.deepEqual(profileIsolation.profileBState.selectedAccessoryIds, []);
+  assert.deepEqual(profileIsolation.profileBLayers, []);
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
 });
