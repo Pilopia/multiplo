@@ -1,11 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MemoryAudioCache, audioCacheIdentity, serializeAudioCacheIdentity } from '../js/offline-audio-cache.js';
+import { CacheApiAudioCache, MemoryAudioCache, audioCacheIdentity, serializeAudioCacheIdentity } from '../js/offline-audio-cache.js';
 import { NarrationAudioPlayer } from '../js/narration-audio-player.js';
 import { buildAudioCoverageMatrix, enumerateReachableAudioEvents } from '../js/audio-coverage-matrix.js';
 
 const identity = (overrides = {}) => ({ catalogVersion: 'catalog-v1', locale: 'es-419', audioId: 'evento', namespace: 'guest', ...overrides });
 const blob = (value = 'synthetic-audio') => new Blob([value], { type: 'audio/mpeg' });
+
+test('Request #79 Cache API: respeta cuota total y límite de entradas', async () => {
+  const originalCaches = globalThis.caches;
+  const stores = new Map();
+  globalThis.caches = { open: async (name) => { const store = stores.get(name) ?? new Map(); stores.set(name, store); return { match: async (key) => store.get(String(key)) ?? null, put: async (key, response) => { store.set(String(key), response); }, delete: async (key) => store.delete(String(key)) }; } };
+  try {
+    const cache = new CacheApiAudioCache({ cacheName: 'synthetic-cache', maxBytes: 8, maxEntryBytes: 8, maxEntries: 1 });
+    assert.equal((await cache.put(identity({ audioId: 'uno' }), { blob: blob('1234') })).ok, true);
+    assert.deepEqual(cache.usage().entries, 1); assert.equal(cache.usage().bytes, 4);
+    assert.equal((await cache.put(identity({ audioId: 'dos' }), { blob: blob('5678') })).code, 'quota-exceeded');
+    assert.ok(await cache.get(identity({ audioId: 'uno' })));
+    const restored = new CacheApiAudioCache({ cacheName: 'synthetic-cache', maxBytes: 8, maxEntryBytes: 8, maxEntries: 1 });
+    await restored.get(identity({ audioId: 'uno' }));
+    assert.deepEqual(restored.usage().entries, 1); assert.equal(restored.usage().bytes, 4);
+  } finally { globalThis.caches = originalCaches; }
+});
 
 test('Request #79 cache: identity is deterministic and isolates locale/version/namespace', async () => {
   const cache = new MemoryAudioCache({ maxBytes: 1000, maxEntryBytes: 100, maxEntries: 5 });
