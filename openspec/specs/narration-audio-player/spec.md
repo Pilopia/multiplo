@@ -24,7 +24,7 @@ El reproductor SHALL aceptar la solicitud de celebración por `audio_id` y local
 
 ### Requirement: Resuelve y reproduce únicamente el recurso solicitado
 
-El reproductor SHALL aceptar un `audio_id` y un locale, y SHALL obtener el recurso mediante una resolución inyectable local. Una solicitud válida SHALL intentar reproducir únicamente el recurso que corresponde a esos dos valores; no SHALL mapear eventos, fabricar rutas, sustituir locales ni consultar servicios externos.
+El reproductor SHALL aceptar un `audio_id` y un locale, y SHALL obtener el recurso mediante una resolución inyectable local. Para `es-419`, SHALL resolver mediante el manifiesto local importado sin consultar red, crear rutas, mapear otro ID ni sustituir el locale. Una solicitud válida SHALL intentar reproducir únicamente el recurso que corresponde a esos dos valores; no SHALL mapear eventos, fabricar rutas, sustituir locales ni consultar servicios externos.
 
 #### Scenario: Reproduce el recurso del identificador y locale
 - **DADO** un `audio_id` y un locale con un fixture local resoluble
@@ -35,6 +35,12 @@ El reproductor SHALL aceptar un `audio_id` y un locale, y SHALL obtener el recur
 - **DADO** un reproductor configurado con una resolución inyectada
 - **CUANDO** se solicita un `audio_id` y locale
 - **ENTONCES** se utiliza esa resolución sin leer una fuente global, importar binarios ni llamar a la red
+
+#### Scenario: Ausencia sin fallback de locale
+
+- **DADO** que el recurso `es-419` no está disponible
+- **CUANDO** se solicita su reproducción
+- **ENTONCES** el resolver devuelve ausencia controlada y no intenta un recurso `pt-BR`, `en-US` ni otro locale
 
 ### Requirement: Mantiene una sola voz activa y cancela transiciones obsoletas
 
@@ -57,7 +63,7 @@ El reproductor SHALL mantener como máximo una voz activa. Una nueva solicitud, 
 
 ### Requirement: Reporta fallos de audio de forma controlada y no bloqueante
 
-El reproductor SHALL convertir un recurso ausente, corrupto, una URL inválida o un rechazo de reproducción en un resultado de fallo controlado. Cuando exista una URL, el diagnóstico SHALL identificar URL, `audio_id`, locale y error concreto; el fallo SHALL conservar siempre visible el texto equivalente y no SHALL interrumpir el juego ni provocar reintentos agresivos. Una consigna cuyo autoplay fue rechazado SHALL poder solicitarse de nuevo únicamente tras un gesto explícito del jugador, una vez por activación, sin solapar la reproducción anterior.
+El reproductor SHALL convertir un recurso ausente, corrupto, una URL inválida o un rechazo de reproducción en un resultado de fallo controlado. Cuando exista una URL, el diagnóstico SHALL identificar URL, `audio_id`, locale y error concreto; el fallo SHALL conservar siempre visible el texto equivalente y no SHALL interrumpir el juego ni provocar reintentos agresivos. Una consigna cuyo autoplay fue rechazado SHALL poder solicitarse de nuevo únicamente tras un gesto explícito del jugador, una vez por activación, sin solapar la reproducción anterior. No SHALL afirmar que el audio fue escuchado si no hubo escucha observable.
 
 #### Scenario: Recurso ausente
 - **DADO** un `audio_id` y locale sin fixture resoluble
@@ -84,6 +90,12 @@ El reproductor SHALL convertir un recurso ausente, corrupto, una URL inválida o
 - **CUANDO** el jugador usa teclado o toque para continuar
 - **ENTONCES** el texto equivalente y los controles permanecen visibles y la actividad continúa sin depender de audio audible
 
+#### Scenario: Escucha no confirmada
+
+- **DADO** que la resolución o reproducción no confirma escucha
+- **CUANDO** se genera la evidencia del evento
+- **ENTONCES** se registra el fallo o estado no confirmado y no se declara que el audio fue escuchado
+
 ### Requirement: Se valida con fixtures locales y respeta los límites del incremento
 
 La validación SHALL usar fixtures locales, mocks, datos sintéticos y red externa bloqueada. Este Change no SHALL importar MP3, exigir MP3 reales, preparar transporte o integridad, usar TTS/STT en runtime, modificar infraestructura o desplegar; el juego invitado gratuito y el fallback textual SHALL permanecer disponibles.
@@ -97,3 +109,9 @@ La validación SHALL usar fixtures locales, mocks, datos sintéticos y red exter
 - **DADO** que el recurso solicitado no está disponible
 - **CUANDO** el jugador continúa la actividad
 - **ENTONCES** se muestra el texto equivalente y permanecen operativos el juego, la navegación y el modo invitado
+
+#### Scenario: Ejecutor local sin llamadas externas
+
+- **DADO** un fixture español válido y otro ausente
+- **CUANDO** el ejecutor recorre la reproducción en un navegador local
+- **ENTONCES** el clip válido se asocia a su ID y el ausente conserva texto, controles y navegación sin llamadas externas

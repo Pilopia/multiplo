@@ -8,7 +8,7 @@ Define el glosario y la trazabilidad editorial entre vistas, eventos, claves y a
 
 ### Requirement: Mapea celebración y vestuario sin inventar audio
 
-La matriz editorial SHALL incluir únicamente eventos reales de logro, celebración, apertura opcional de vestuario, equipar, quitar y continuar, con clave, locale, texto equivalente y `audio_id` canónico opcional. La matriz SHALL registrar cada faltante o discrepancia con URL, ID, locale y error concreto, y SHALL mantener el acceso al TSV separado del acceso a audio, aunque pueda consumir el manifiesto local validado de #75.
+La matriz editorial SHALL incluir únicamente eventos reales de logro, celebración, apertura opcional de vestuario, equipar, quitar y continuar, con clave, locale, texto equivalente y `audio_id` canónico opcional. La matriz SHALL registrar cada faltante o discrepancia con URL, ID, locale y error concreto, y SHALL mantener el acceso al TSV separado del acceso a audio, aunque pueda consumir el manifiesto local validado de #75. Para este Change, el mapeo SHALL consumir únicamente entradas válidas cuando el locale solicitado sea `es-419` y SHALL conservar el `audio_id`, texto y contexto de la fila correspondiente.
 
 #### Scenario: Evento con ID canónico
 
@@ -22,15 +22,33 @@ La matriz editorial SHALL incluir únicamente eventos reales de logro, celebraci
 - **CUANDO** se valida el mapeo
 - **ENTONCES** se registra URL, ID disponible, locale y error concreto, se conserva el texto equivalente y no se crea un audio ficticio
 
+#### Scenario: Locale español resuelto sin asociación inventada
+
+- **DADO** un evento real del juego con locale `es-419` y una entrada válida del manifiesto
+- **CUANDO** se resuelve su audio local
+- **ENTONCES** se obtiene el recurso del `audio_id` correcto, con el texto y contexto españoles de la misma fila
+
+#### Scenario: Locale fuera del alcance
+
+- **DADO** una solicitud cuyo locale no es `es-419`
+- **CUANDO** se consulta la integración de #76
+- **ENTONCES** este Change no altera ni certifica su resolución y no usa sus recursos para satisfacer una solicitud española
+
 ### Requirement: Respeta la frontera de recursos del Request #74
 
-La documentación y QA SHALL usar fixtures locales hasta #76–#78 y SHALL consumir únicamente entradas del manifiesto local que hayan sido validadas por #75. No SHALL producir MP3, usar TTS/STT en runtime ni auditar de nuevo el inventario de 1.923 MP3. La ausencia de audio SHALL dejar funcional el texto y la navegación.
+La documentación y QA SHALL usar fixtures locales hasta #76–#78 y SHALL consumir únicamente entradas del manifiesto local que hayan sido validadas por #75. No SHALL producir MP3, usar TTS/STT en runtime ni auditar de nuevo el inventario de 1.923 MP3. La ausencia, corrupción o falta de certificación de audio SHALL dejar funcionales el texto español, la navegación y el juego invitado, sin fallback de otro idioma, sustitución de archivo ni reintento agresivo.
 
 #### Scenario: Faltante de audio durante la celebración
 
 - **DADO** que el `audio_id` de la celebración no resuelve en el fixture local
 - **CUANDO** se muestra el logro
 - **ENTONCES** se conserva el texto equivalente, el juego permite continuar y el faltante queda registrado sin fabricar un archivo
+
+#### Scenario: Discrepancia del recurso español
+
+- **DADO** una fila con ID, texto o contexto incompatible con el evento real
+- **CUANDO** se valida el mapeo
+- **ENTONCES** se informa la discrepancia individual y no se inventa un `audio_id`, evento o idioma alternativo
 
 ### Requirement: La documentación editorial separa glosario, UI y voz
 
@@ -90,7 +108,7 @@ La matriz SHALL cubrir únicamente eventos existentes de bienvenida, continuidad
 
 ### Requirement: La integración editorial no altera alcance ni datos
 
-La documentación y sus validaciones SHALL limitarse a Pilopia/multiplo como PWA autónoma, con invitado gratuito, datos sintéticos y red externa bloqueada. No SHALL modificar la URL pública como ruta física, base path, Pages, DNS, Cloudflare, workflows, API común, otros repositorios o mini me, ni desplegar.
+La documentación y sus validaciones SHALL limitarse a Pilopia/multiplo como PWA autónoma, con invitado gratuito, datos sintéticos y red externa bloqueada. La integración SHALL conservar la terminología Múltiplo y no SHALL producir audio, usar TTS/STT en runtime, llamar a la API común o auditar producción. No SHALL modificar la URL pública como ruta física, base path, Pages, DNS, Cloudflare, workflows, API común, otros repositorios o mini me, ni desplegar.
 
 #### Scenario: Se valida el insumo sin llamadas públicas
 - **DADO** un fixture editorial y un mock de acceso autorizado
