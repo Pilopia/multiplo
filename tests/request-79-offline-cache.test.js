@@ -119,6 +119,23 @@ test('Request #79 player: cache hit offline, miss fallback textual y sin reinten
   const missing = await player.play({ audioId: 'ausente', locale: 'es-419' }); assert.equal(missing.code, 'resource-missing'); assert.equal(missing.textFallback, true); assert.equal(missing.retry, false);
 });
 
+test('Request #79 player: un hit offline no reescribe el recurso cacheado', async () => {
+  let puts = 0;
+  const cache = {
+    async get() { return { url: 'data:audio/mpeg;base64,cached' }; },
+    async put() { puts += 1; }
+  };
+  const player = new NarrationAudioPlayer({
+    catalogVersion: 'catalog-v1',
+    cache,
+    offline: true,
+    resolver: () => ({ url: 'data:audio/mpeg;base64,manifest' }),
+    audioFactory: (url) => ({ url, play() { queueMicrotask(() => this.onended?.()); return Promise.resolve(); }, pause() {} })
+  });
+  assert.equal((await player.play({ audioId: 'evento', locale: 'es-419' })).ok, true);
+  assert.equal(puts, 0);
+});
+
 test('Request #79 player: miss offline obsoleto no emite callbacks', async () => {
   const releases = [];
   const cache = { get: () => new Promise((resolve) => { releases.push(resolve); }) };
@@ -180,8 +197,10 @@ test('Request #79 guía: libera el object URL si el reproductor offline es invá
   try {
     const guide = new StarGuideCoordinator({ storage: null, audioCache: cache, catalogVersion: 'req-79-v1', online: false, audioFactory: () => ({}) });
     guide.notifyUserGesture();
-    await guide.speakInstruction('¡Hola! Vamos a jugar', { event: 'bienvenida' });
+    let completed = null;
+    await guide.speakInstruction('¡Hola! Vamos a jugar', { event: 'bienvenida', onComplete: (result) => { completed = result; } });
     assert.deepEqual(revoked, ['blob:invalid-guide-player']);
+    assert.equal(completed, 'error');
   } finally { URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke; }
 });
 

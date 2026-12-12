@@ -313,7 +313,12 @@ export class StarGuideCoordinator {
         if (cached.blob && typeof URL?.createObjectURL === 'function') {
           try { source = URL.createObjectURL(cached.blob); } catch (_) {}
         }
-        return this._startNarrationAudio({ audio: createAudio(source), text, clip, narrationId, returnState, onComplete, url: source, objectUrl: cached.blob && source.startsWith('blob:') ? source : null });
+        const audio = this._startNarrationAudio({ audio: createAudio(source), text, clip, narrationId, returnState, onComplete, url: source, objectUrl: cached.blob && source.startsWith('blob:') ? source : null });
+        if (!audio) {
+          this.setState(returnState);
+          try { onComplete?.('error'); } catch (_e) { /* Completion must not break the textual fallback. */ }
+        }
+        return audio;
       }).catch((error) => {
         if (this.activeNarrationId !== narrationId) return;
         this.onAudioStatusChange({ code: 'cache-error', text, audio_id: clip.id || null, error });

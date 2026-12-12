@@ -179,8 +179,8 @@ export class NarrationAudioPlayer {
       return result;
     }
 
-    // Cache only the resource requested by this playback; never enumerate an inventory.
-    void this.cacheResolvedResource({ audioId, locale, resource: resolved });
+    // Cache only resources resolved from the source; a cache hit is already stored.
+    if (!cached) void this.cacheResolvedResource({ audioId, locale, resource: resolved });
 
     let audio;
     try { audio = this.audioFactory(url, { audioId, locale }); } catch (error) {
