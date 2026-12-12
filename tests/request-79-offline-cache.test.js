@@ -11,7 +11,7 @@ const blob = (value = 'synthetic-audio') => new Blob([value], { type: 'audio/mpe
 test('Request #79 Cache API: respeta cuota total y límite de entradas', async () => {
   const originalCaches = globalThis.caches;
   const stores = new Map();
-  globalThis.caches = { open: async (name) => { const store = stores.get(name) ?? new Map(); stores.set(name, store); return { match: async (key) => store.get(String(key)) ?? null, put: async (key, response) => { store.set(String(key), response); }, delete: async (key) => store.delete(String(key)) }; } };
+  globalThis.caches = { open: async (name) => { const store = stores.get(name) ?? new Map(); stores.set(name, store); return { match: async (key) => { const response = store.get(String(key)); return response?.clone?.() ?? response ?? null; }, put: async (key, response) => { store.set(String(key), response); }, delete: async (key) => store.delete(String(key)) }; } };
   try {
     const cache = new CacheApiAudioCache({ cacheName: 'synthetic-cache', maxBytes: 8, maxEntryBytes: 8, maxEntries: 1 });
     assert.equal((await cache.put(identity({ audioId: 'uno' }), { blob: blob('1234') })).ok, true);
@@ -27,7 +27,7 @@ test('Request #79 Cache API: respeta cuota total y límite de entradas', async (
 test('Request #79 Cache API: aplica cuota a metadata restaurada antes del primer put', async () => {
   const originalCaches = globalThis.caches;
   const stores = new Map();
-  globalThis.caches = { open: async (name) => { const store = stores.get(name) ?? new Map(); stores.set(name, store); return { match: async (key) => store.get(String(key)) ?? null, put: async (key, response) => { store.set(String(key), response); }, delete: async (key) => store.delete(String(key)) }; } };
+  globalThis.caches = { open: async (name) => { const store = stores.get(name) ?? new Map(); stores.set(name, store); return { match: async (key) => { const response = store.get(String(key)); return response?.clone?.() ?? response ?? null; }, put: async (key, response) => { store.set(String(key), response); }, delete: async (key) => store.delete(String(key)) }; } };
   try {
     const initial = new CacheApiAudioCache({ cacheName: 'synthetic-restored-quota', maxBytes: 8, maxEntryBytes: 8, maxEntries: 1 });
     assert.equal((await initial.put(identity({ audioId: 'persistida' }), { blob: blob('1234') })).ok, true);
@@ -40,7 +40,7 @@ test('Request #79 Cache API: aplica cuota a metadata restaurada antes del primer
 test('Request #79 Cache API: normaliza metadata antes de invalidar entradas obsoletas', async () => {
   const originalCaches = globalThis.caches;
   const stores = new Map();
-  globalThis.caches = { open: async (name) => { const store = stores.get(name) ?? new Map(); stores.set(name, store); return { match: async (key) => store.get(String(key)) ?? null, put: async (key, response) => { store.set(String(key), response); }, delete: async (key) => store.delete(String(key)) }; } };
+  globalThis.caches = { open: async (name) => { const store = stores.get(name) ?? new Map(); stores.set(name, store); return { match: async (key) => { const response = store.get(String(key)); return response?.clone?.() ?? response ?? null; }, put: async (key, response) => { store.set(String(key), response); }, delete: async (key) => store.delete(String(key)) }; } };
   try {
     const cache = new CacheApiAudioCache({ cacheName: 'synthetic-restore-invalidate', maxBytes: 100, maxEntryBytes: 100, maxEntries: 5 });
     await cache.put(identity({ catalogVersion: 'catalog-v1' }), { blob: blob('old') });
@@ -132,6 +132,26 @@ test('Request #79 player: miss offline obsoleto no emite callbacks', async () =>
   assert.equal((await second).code, 'resource-missing');
   assert.deepEqual(results.map((item) => item.audio_id), ['segundo']);
   assert.deepEqual(diagnostics.map((item) => item.audio_id), ['segundo']);
+});
+
+test('Request #79 player: un hit cacheado superado no crea object URL', async () => {
+  const releases = [];
+  const cache = { get: () => new Promise((resolve) => { releases.push(resolve); }) };
+  const created = []; const revoked = [];
+  const originalCreate = URL.createObjectURL; const originalRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = (value) => { created.push(value); return 'blob:stale-hit'; };
+  URL.revokeObjectURL = (value) => revoked.push(value);
+  try {
+    const player = new NarrationAudioPlayer({ cache, offline: true, resolver: () => null });
+    const first = player.play({ audioId: 'primero', locale: 'es-419' });
+    await new Promise((resolve) => setImmediate(resolve));
+    const second = player.play({ audioId: 'segundo', locale: 'es-419' });
+    releases[0]({ blob: blob('cached') }); releases[1](null);
+    assert.equal((await first).code, 'cancelled');
+    assert.equal((await second).code, 'resource-missing');
+    assert.deepEqual(created, []);
+    assert.deepEqual(revoked, []);
+  } finally { URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke; }
 });
 
 test('Request #79 guía: el camino real StarGuide usa el clip cacheado al quedar offline', async () => {

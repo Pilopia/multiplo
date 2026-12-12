@@ -137,7 +137,6 @@ export class NarrationAudioPlayer {
     if (this.cache && typeof this.cache.get === 'function') {
       try { cached = await this.cache.get({ catalogVersion: this.catalogVersion, locale, audioId, namespace: this.namespace }); }
       catch (error) { this.onDiagnostic({ audio_id: audioId, locale, code: 'cache-error', error: normalizeError(error) }); }
-      if (cached?.blob && typeof URL?.createObjectURL === 'function') { try { cached = { ...cached, url: URL.createObjectURL(cached.blob) }; } catch (_) {} }
       if (cached) resolved = { url: cached.url, audio_id: audioId, locale, catalog_version: this.catalogVersion, cache: 'hit' };
       else if (this.offline) {
         if (generation !== this.generation) return Object.freeze({ ok: false, code: 'cancelled', reason: 'superseded', audio_id: audioId, locale, textFallback: true, retry: false });
@@ -158,6 +157,13 @@ export class NarrationAudioPlayer {
       return result;
     }
     if (generation !== this.generation) return Object.freeze({ ok: false, code: 'cancelled', reason: 'superseded', audio_id: audioId, locale, textFallback: true, retry: false });
+    if (cached?.blob && typeof URL?.createObjectURL === 'function') {
+      try {
+        const url = URL.createObjectURL(cached.blob);
+        cached = { ...cached, url };
+        resolved = { ...resolved, url };
+      } catch (_) {}
+    }
     if (!resolved) {
       const result = failure({ audioId, locale, code: 'resource-missing', error: 'recurso de narración ausente', textFallback });
       this.onResult(result);
