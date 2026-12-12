@@ -20,9 +20,9 @@ test('Request #79 E2E Chromium local: online→offline, hit/miss, locale, texto,
 });
 
 test('Request #79 E2E Chromium local: la guía invalida una vez el catálogo obsoleto al iniciar', async (t) => {
-  const server = serve(); await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve)); const base = `http://127.0.0.1:${server.address().port}/`;
+  const server = serve(); await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve)); const base = `http://127.0.0.1:${server.address().port}/`; const external = []; const blockedExternal = [];
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] }); t.after(async () => { await browser.close(); await new Promise((resolve) => server.close(resolve)); });
-  const page = await browser.newPage(); await page.goto(base, { waitUntil: 'domcontentloaded' });
+  const page = await browser.newPage(); await page.setRequestInterception(true); page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:') || request.url().startsWith('blob:')) { request.continue(); return; } blockedExternal.push(request.url()); if (!/^https:\/\/fonts\.(googleapis\.com|gstatic\.com)\//.test(request.url())) external.push(request.url()); request.abort(); }); await page.goto(base, { waitUntil: 'domcontentloaded' });
   const oldKey = await page.evaluate(async () => {
     const { CacheApiAudioCache, serializeAudioCacheIdentity } = await import('/js/offline-audio-cache.js');
     const identity = { catalogVersion: 'req-78-v1', locale: 'es-419', audioId: 'obsoleto', namespace: 'guest' };
@@ -35,5 +35,5 @@ test('Request #79 E2E Chromium local: la guía invalida una vez el catálogo obs
   await new Promise((resolve) => setTimeout(resolve, 100));
   const afterReload = await page.evaluate(async (key) => Boolean(await (await caches.open('multiplo-audio-req-79')).match(key)), oldKey);
   const result = { beforeReload, afterReload };
-  assert.deepEqual(result, { beforeReload: true, afterReload: false });
+  assert.deepEqual(result, { beforeReload: true, afterReload: false }); assert.deepEqual(external, []); assert.ok(blockedExternal.every((url) => /^https:\/\/fonts\.(googleapis\.com|gstatic\.com)\//.test(url)));
 });

@@ -301,24 +301,26 @@ export class StarGuideCoordinator {
     if (this.isOffline() && this.audioCache?.get) {
       const locale = this.localeProvider();
       const cacheRequest = this.audioCache.get({ catalogVersion: this.catalogVersion, locale, audioId: clip.id, namespace: this.namespace });
-      Promise.resolve(cacheRequest).then((cached) => {
+      const offlinePlayback = Promise.resolve(cacheRequest).then((cached) => {
         if (this.activeNarrationId !== narrationId) return;
         if (!cached) {
           this.onAudioStatusChange({ code: 'cache-miss', text, audio_id: clip.id || null, locale });
           this.setState(returnState);
+          try { onComplete?.('cache-miss'); } catch (_e) { /* Completion must not break the textual fallback. */ }
           return;
         }
         let source = cached.url || clip.file;
         if (cached.blob && typeof URL?.createObjectURL === 'function') {
           try { source = URL.createObjectURL(cached.blob); } catch (_) {}
         }
-        this._startNarrationAudio({ audio: createAudio(source), text, clip, narrationId, returnState, onComplete, url: source, objectUrl: cached.blob && source.startsWith('blob:') ? source : null });
+        return this._startNarrationAudio({ audio: createAudio(source), text, clip, narrationId, returnState, onComplete, url: source, objectUrl: cached.blob && source.startsWith('blob:') ? source : null });
       }).catch((error) => {
         if (this.activeNarrationId !== narrationId) return;
         this.onAudioStatusChange({ code: 'cache-error', text, audio_id: clip.id || null, error });
         this.setState(returnState);
+        try { onComplete?.('error'); } catch (_e) { /* Completion must not break the textual fallback. */ }
       });
-      return null;
+      return offlinePlayback;
     }
     const locale = this.localeProvider();
     void this.cacheOnlineNarration({ audioId: clip.id, locale, resource: { url: clip.file } });
@@ -328,6 +330,7 @@ export class StarGuideCoordinator {
 
   _startNarrationAudio({ audio, text, clip, narrationId, returnState, onComplete, url, objectUrl = null }) {
     if (!audio || typeof audio.play !== 'function') {
+      revokeObjectUrl(objectUrl);
       this.onAudioStatusChange({ code: 'invalid-player', text, audio_id: clip.id || null });
       return null;
     }

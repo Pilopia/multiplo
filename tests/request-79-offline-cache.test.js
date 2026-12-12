@@ -141,12 +141,28 @@ test('Request #79 guía: el camino real StarGuide usa el clip cacheado al quedar
   try {
     const guide = new StarGuideCoordinator({ storage: null, audioCache: cache, catalogVersion: 'req-79-v1', online: false, audioFactory: (url) => ({ url, play() { played.push(url); queueMicrotask(() => this.onended?.()); return Promise.resolve(); }, pause() {} }) });
     guide.notifyUserGesture();
-    guide.speakInstruction('¡Hola! Vamos a jugar', { event: 'bienvenida' });
-    await new Promise((resolve) => setImmediate(resolve));
+    let completed = null;
+    const pending = guide.speakInstruction('¡Hola! Vamos a jugar', { event: 'bienvenida', onComplete: (result) => { completed = result; } });
+    assert.ok(pending instanceof Promise);
+    await pending;
     assert.equal(played.length, 1);
     assert.match(played[0], /^blob:/);
+    assert.equal(completed, 'ended');
     assert.deepEqual(revoked, played);
   } finally { URL.revokeObjectURL = originalRevoke; }
+});
+
+test('Request #79 guía: libera el object URL si el reproductor offline es inválido', async () => {
+  const cache = new MemoryAudioCache({ maxBytes: 1000, maxEntryBytes: 100, maxEntries: 2 });
+  await cache.put({ catalogVersion: 'req-79-v1', locale: 'es-419', audioId: 'evento_bienvenida', namespace: 'guest' }, { blob: blob('cached-guide') });
+  const revoked = []; const originalCreate = URL.createObjectURL; const originalRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = () => 'blob:invalid-guide-player'; URL.revokeObjectURL = (url) => revoked.push(url);
+  try {
+    const guide = new StarGuideCoordinator({ storage: null, audioCache: cache, catalogVersion: 'req-79-v1', online: false, audioFactory: () => ({}) });
+    guide.notifyUserGesture();
+    await guide.speakInstruction('¡Hola! Vamos a jugar', { event: 'bienvenida' });
+    assert.deepEqual(revoked, ['blob:invalid-guide-player']);
+  } finally { URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke; }
 });
 
 test('Request #79 matrix: text-only rows stay separate and exact audio ID wins', () => {
