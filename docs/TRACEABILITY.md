@@ -1,5 +1,16 @@
 # Múltiplo — Trazabilidad de objetivos a requisitos, issues y activos
 
+## Request #77 — audio editorial portugués pt-BR
+
+| Comportamiento | Implementación | Prueba local |
+|---|---|---|
+| Inventario editorial pt-BR de 641 filas, validación individual y transporte bloqueado | `tests/fixtures/request-77-audio.js`, `js/editorial-manifest-importer.js` | `tests/request-77-audio.test.js` |
+| Resolución estricta por `locale + audio_id`, texto portugués separado y sin fallback | `js/request-77-audio.js`, `js/editorial-contract.js` | `tests/request-77-audio.test.js` |
+| Cambio es-419 → pt-BR, cancelación y callback tardío | `js/narration-audio-player.js`, `js/request-77-audio.js` | `tests/request-77-audio-e2e-local.test.js` |
+| Invitado, responsive y cero red externa | aplicación estática existente + resolver local | E2E Chromium de `tests/request-77-audio-e2e-local.test.js` |
+
+Este Change cubre únicamente el fragmento autorizado de #60 asociado a #77. No declara #60 completo, #11, transporte real, publicación ni despliegue.
+
 ## Request #75 — importador local y esquema de manifiesto
 
 | Comportamiento | Implementación | Prueba local |

@@ -93,6 +93,12 @@ function textFields(row) {
   return Object.fromEntries(values.map((field) => [field, row[field]]));
 }
 
+function visibleText(row) {
+  if (row?.locale === 'pt-BR') return row.pt_BR ?? row.text_visible ?? row.texto_pt_BR_tts_v4;
+  if (row?.locale === 'en-US') return row.en_US ?? row.text_visible ?? row.texto_en_US_tts_v4;
+  return row?.texto_es_original ?? row?.text_visible ?? row?.texto_es_tts_v4;
+}
+
 export function importEditorialManifest({ tsv, audioDir, catalogVersion, provenance = 'fixture', expectedTransport = null, locales = LOCALES, expectedRows = null } = {}) {
   if (!catalogVersion) throw new TypeError('catalogVersion requerido.');
   if (!MANIFEST_PROVENANCE.includes(provenance)) throw new TypeError(`provenance inválida: ${provenance}`);
@@ -116,7 +122,7 @@ export function importEditorialManifest({ tsv, audioDir, catalogVersion, provena
     try {
       const text = textFields(row);
       const expected = expectedByKey.get(key);
-      if (expected && expected.text !== undefined && expected.text !== (row.texto_es_original ?? row.text_visible)) throw new Error('texto español no coincide con la fila editorial.');
+      if (expected && expected.text !== undefined && expected.text !== visibleText(row)) throw new Error(`texto ${row.locale} no coincide con la fila editorial.`);
       if (expected && expected.context !== undefined && expected.context !== row.context) throw new Error('contexto editorial no coincide con la fila editorial.');
       entries.push({ locale: row.locale, audio_id: row.audio_id, filename: row.filename, ...(row.url ? { url: row.url } : {}), ...text, context: row.context, event: row.event, sha256: actualHash, bytes: bytes.length, duration_ms: metadata.duration_ms, format: metadata.format, catalog_version: catalogVersion, provenance, status: 'validated' });
     } catch (error) { diagnostics.push(diagnostic(row, 'tsv.invalid', error.message)); }
