@@ -203,3 +203,24 @@ export function recordTsvAccess({ url, locale = 'es-419', id = null, error = nul
 export function textFallback({ text, audio_id = null, locale = 'es-419', error = 'missing' } = {}) {
   return Object.freeze({ text: String(text || ''), audio_id, locale, error: String(error), playable: false });
 }
+
+/** Consume únicamente entradas locales ya validadas por el importador de #75. */
+export function validateManifestVoiceMapping(matrix, manifest) {
+  const entries = Array.isArray(manifest?.entries) ? manifest.entries : [];
+  const byKey = new Map(entries.map((entry) => [`${entry.locale}:${entry.audio_id}`, entry]));
+  const errors = [];
+  for (const row of Array.isArray(matrix) ? matrix : []) {
+    const id = row?.audio_id ?? row?.canonical_id;
+    if (!id) continue;
+    const entry = byKey.get(`${row.locale}:${id}`);
+    if (!entry) errors.push(mappingDiagnostic(row, 'manifest.missing', 'audio_id/locale no está validado en el manifiesto local'));
+    else if (entry.status !== 'validated') errors.push(mappingDiagnostic(row, 'manifest.unvalidated', 'la entrada local no está validada'));
+    else if (entry.texto_es_original && row.locale === 'es-419' && entry.texto_es_original !== row.text) errors.push(mappingDiagnostic(row, 'text.mismatch', 'texto_es_original no coincide con el texto de UI'));
+  }
+  return Object.freeze({ valid: errors.length === 0, errors: Object.freeze(errors), rows: Object.freeze(matrix || []) });
+}
+
+export function resolveValidatedManifestVoice(manifest, audio_id, locale = 'es-419') {
+  const entry = manifest?.entries?.find((item) => item.locale === locale && item.audio_id === audio_id && item.status === 'validated');
+  return entry ? Object.freeze({ ...entry }) : null;
+}
