@@ -171,7 +171,7 @@ La experiencia SHALL seleccionar el clip Fola preparado apropiado para la bienve
 
 ### Requirement: La guía controla repetición, silencio y ciclo de voz sin solapamientos
 
-La guía SHALL permitir avanzar desde la bienvenida mientras el clip está sonando, repetir la instrucción relevante, cancelar audio previo al cambiar a la selección o a una partida y respetar la preferencia `multiplo_sound_enabled`; silenciar SHALL detener voz y efectos sin alterar preguntas, estrellas, niveles ni dominio. Un acierto ordinario SHALL reproducir el efecto de acierto y feedback visual/textual sin iniciar la misma felicitación hablada en cada acierto; la voz SHALL reservarse para bienvenida, explicación, pista, hito o cierre, y cualquier narración iniciada SHALL cancelarse o terminar antes de que comience otra.
+La guía SHALL permitir avanzar desde la bienvenida mientras el clip está sonando, repetir la instrucción relevante, cancelar audio previo al cambiar a la selección o a una partida y respetar la preferencia persistente `multiplo_sound_enabled`; silenciar SHALL detener voz y efectos sin alterar preguntas, estrellas, niveles ni dominio. Un acierto ordinario SHALL reproducir el efecto de acierto y feedback visual/textual sin iniciar la misma felicitación hablada en cada acierto; la voz SHALL reservarse para bienvenida, explicación, pista, hito o cierre, y cualquier narración iniciada SHALL cancelarse o terminar antes de que comience otra. Si el navegador bloquea autoplay, un gesto permitido SHALL habilitar una repetición explícita de la consigna vigente sin solapamiento. Si no existe un efecto autorizado reutilizable, el resultado SHALL ser silencio controlado.
 
 #### Scenario: Repaso de voz sin mutar progreso
 - **GIVEN** existe una instrucción visible
@@ -247,6 +247,30 @@ La guía SHALL permitir avanzar desde la bienvenida mientras el clip está sonan
 - **GIVEN** se está reproduciendo la bienvenida
 - **WHEN** cambia la pantalla hacia la selección o una partida
 - **THEN** la locución de bienvenida se detiene antes de presentar la nueva actividad y no se reproducen dos locuciones simultáneamente
+
+#### Scenario: Repetir tras autoplay bloqueado
+- **GIVEN** el autoplay de la consigna vigente fue rechazado y su texto equivalente permanece visible
+- **WHEN** el niño realiza un gesto permitido y activa Repetir
+- **THEN** se intenta una sola vez la consigna vigente, se cancela cualquier reproducción anterior y el niño puede continuar aunque el intento vuelva a fallar
+
+#### Scenario: Mute global durante navegación
+- **GIVEN** el mute global está activo
+- **WHEN** el niño recarga o cambia de actividad
+- **THEN** la preferencia permanece activa, no se reproducen voz ni efectos y los controles y textos siguen disponibles
+
+### Requirement: Los controles de sonido y sus textos equivalentes son accesibles en los tres locales
+
+Los controles de mute global y repetición SHALL tener nombre accesible, estado textual o `aria-pressed` coherente, foco visible y operación equivalente por teclado y toque. Las etiquetas, ayudas, estados de error y texto equivalente SHALL existir en `es-419`, `pt-BR` y `en-US`; ningún locale incompleto SHALL habilitarse por este Change. El texto equivalente de la consigna, pista y feedback SHALL permanecer visible aunque el audio esté silenciado, bloqueado o ausente.
+
+#### Scenario: Controles localizados y operables
+- **GIVEN** el juego invitado se muestra en cualquiera de los tres locales completos
+- **WHEN** el jugador navega por teclado o toca los controles de sonido
+- **THEN** identifica el control de mute y Repetir en el locale activo, puede activarlos sin ratón y percibe su estado sin depender solo del color o del audio
+
+#### Scenario: Texto siempre visible ante fallo de audio
+- **GIVEN** un fixture de audio falta, falla o es rechazado
+- **WHEN** el niño intenta repetir o continuar mediante teclado o toque
+- **THEN** la consigna o feedback equivalente continúa visible, el control permanece usable y la actividad no se bloquea
 
 ### Requirement: La estrella refleja estados y retroalimentación empática
 
