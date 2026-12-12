@@ -38,7 +38,7 @@ export const CONTRACT_INVENTORY_KEYS = Object.freeze([
   'accessibility.repeat.explanation', 'accessibility.repeat.instruction',
   'accessibility.audio.fallback', 'accessibility.focus', 'errors.generic', 'errors.network', 'errors.unauthorized',
   'errors.forbidden', 'errors.locked', 'errors.ratelimited', 'offline.unavailable',
-  'game.questionprogress', 'game.items', 'game.groups', 'game.operation'
+  'game.questionprogress', 'game.items', 'game.groups', 'game.operation', 'rewards.status', 'rewards.persistence.warning'
 ]);
 
 export const BASE_CATALOG = Object.freeze([
@@ -77,7 +77,9 @@ export const BASE_CATALOG = Object.freeze([
   { key: 'game.questionprogress', locale: 'es-419', text: 'Pregunta {current} de {total}', context: 'juego', parameters: { current: 'number', total: 'number' } },
   { key: 'game.items', locale: 'es-419', text: '{plural:count|one={count} objeto;other={count} objetos}', context: 'juego', parameters: { count: 'number' } },
   { key: 'game.groups', locale: 'es-419', text: '{count} grupos de {size}', context: 'matemática', parameters: { count: 'number', size: 'number' } },
-  { key: 'game.operation', locale: 'es-419', text: '{a} × {b} = {a} grupos de {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } }
+  { key: 'game.operation', locale: 'es-419', text: '{a} × {b} = {a} grupos de {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } },
+  { key: 'rewards.status', locale: 'es-419', text: 'Logros guardados: {count}.', context: 'recompensas', parameters: { count: 'number' } },
+  { key: 'rewards.persistence.warning', locale: 'es-419', text: 'El progreso de recompensas no se puede guardar ahora; puedes seguir jugando, pero la persistencia no está garantizada.', context: 'recompensas', parameters: {} }
 ].map((entry) => Object.freeze(entry)));
 
 // Catálogo editorial completo de pt-BR para el inventario real de #62. Se
@@ -119,7 +121,9 @@ export const PT_BR_CATALOG = Object.freeze([
   { key: 'game.questionprogress', locale: 'pt-BR', text: 'Pergunta {current} de {total}', context: 'jogo', parameters: { current: 'number', total: 'number' } },
   { key: 'game.items', locale: 'pt-BR', text: '{plural:count|one={count} objeto;other={count} objetos}', context: 'jogo', parameters: { count: 'number' } },
   { key: 'game.groups', locale: 'pt-BR', text: '{count} grupos de {size}', context: 'matemática', parameters: { count: 'number', size: 'number' } },
-  { key: 'game.operation', locale: 'pt-BR', text: '{a} × {b} = {a} grupos de {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } }
+  { key: 'game.operation', locale: 'pt-BR', text: '{a} × {b} = {a} grupos de {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } },
+  { key: 'rewards.status', locale: 'pt-BR', text: 'Conquistas salvas: {count}.', context: 'recompensas', parameters: { count: 'number' } },
+  { key: 'rewards.persistence.warning', locale: 'pt-BR', text: 'O progresso das conquistas não pode ser salvo agora; você pode continuar jogando, mas a persistência não está garantida.', context: 'recompensas', parameters: {} }
 ].map((entry) => Object.freeze(entry)));
 
 // Catálogo editorial completo de English (US) para el inventario congelado de
@@ -160,7 +164,9 @@ export const EN_US_CATALOG = Object.freeze([
   { key: 'game.questionprogress', locale: 'en-US', text: 'Question {current} of {total}', context: 'juego', parameters: { current: 'number', total: 'number' } },
   { key: 'game.items', locale: 'en-US', text: '{plural:count|one={count} object;other={count} objects}', context: 'juego', parameters: { count: 'number' } },
   { key: 'game.groups', locale: 'en-US', text: '{count} groups of {size}', context: 'matemática', parameters: { count: 'number', size: 'number' } },
-  { key: 'game.operation', locale: 'en-US', text: '{a} × {b} = {a} groups of {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } }
+  { key: 'game.operation', locale: 'en-US', text: '{a} × {b} = {a} groups of {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } },
+  { key: 'rewards.status', locale: 'en-US', text: 'Achievements saved: {count}.', context: 'rewards', parameters: { count: 'number' } },
+  { key: 'rewards.persistence.warning', locale: 'en-US', text: 'Reward progress cannot be saved right now; you can keep playing, but persistence is not guaranteed.', context: 'rewards', parameters: {} }
 ].map((entry) => Object.freeze(entry)));
 
 export const CONTRACT_FIXTURES = Object.freeze({

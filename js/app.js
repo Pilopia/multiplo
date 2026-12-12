@@ -85,6 +85,7 @@ import {
   createTransitionCoordinator
 } from './optional-transition-challenges.js';
 import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector } from './i18n-contract.js';
+import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rewards.js';
 
 (function () {
   'use strict';
@@ -146,6 +147,11 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
   let progressionState = progressionLoadResult.state;
   let learningHistory = createLearningHistoryStore({ storage: contextStorage, recoverableSession: () => sessionRecovery.current !== null });
   let languagePreference = initialLanguagePreference;
+  let rewardStore = createRewardStore({
+    storage: globalThis.localStorage,
+    namespace: 'guest',
+    onWarning: (key) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = i18n.t(key) || key; } }
+  });
   function renderLanguageControls() {
     const onSelect = (locale) => {
       languagePreference.write(locale);
@@ -183,6 +189,11 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
     sessionRecovery.recover();
     learningHistory = createLearningHistoryStore({ storage: contextStorage, recoverableSession: () => sessionRecovery.current !== null });
     languagePreference = createLocalePreferenceStore({ storage: globalThis.localStorage, namespace: authContext.get().profileId || 'guest' });
+    rewardStore = createRewardStore({
+      storage: globalThis.localStorage,
+      namespace: authContext.get().profileId || 'guest',
+      onWarning: (key) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = i18n.t(key) || key; } }
+    });
     const stored = languagePreference.read();
     if (stored) i18n.setLogicalPreference(stored);
     renderLanguageControls();
@@ -519,6 +530,39 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
       if (sessionRecovery.current) sessionRecovery.complete();
       let finSpoken = GUIDE_SCRIPT.cierre;
       if (currentRound && currentRound.questionRound && currentRound.questionRound.summary) {
+        const cycle = sessionRecovery.current;
+        if (!currentRound.rewardEventProcessed) {
+          const cycleId = cycle?.plan?.cycleId || currentRound.questionRound.plan?.cycleId || `round-${currentRound.level}`;
+          const rewardEvidence = deriveCycleRewardEvidence({
+            questions: currentRound.questionRound.questions,
+            session: cycle
+          });
+          if (rewardEvidence.reinforcement) {
+            rewardStore.process({
+              id: `reinforcement:${cycleId}`,
+              type: 'reinforcement.after-difficulty',
+              confirmed: true,
+              cycleId
+            });
+          }
+          if (rewardEvidence.pattern) {
+            rewardStore.process({
+              id: `pattern:${cycleId}`,
+              type: 'pattern.cycle.completed',
+              confirmed: true,
+              cycleId
+            });
+          }
+          rewardStore.process({
+            id: `cycle:${cycleId}`,
+            type: 'cycle.completed',
+            confirmed: true,
+            cycleId,
+            varied: rewardEvidence.varied,
+            representations: rewardEvidence.representations
+          });
+          currentRound.rewardEventProcessed = true;
+        }
         const progressionResult = closeRoundProgression(
           progressionState,
           currentRound,
@@ -1318,6 +1362,16 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
     const unlockText = document.getElementById('fin-unlock-text');
     const result = progressionResult || (currentRound ? currentRound._progressionResult : null);
 
+    const rewardStatus = document.getElementById('fin-reward-status');
+    if (rewardStatus) {
+      const rewardState = rewardStore.read();
+      const translatedStatus = i18n.t('rewards.status', { count: rewardState.badges.length });
+      rewardStatus.textContent = translatedStatus === undefined
+        ? `${rewardState.badges.length} logro(s) guardado(s).`
+        : translatedStatus;
+      rewardStatus.hidden = false;
+    }
+
     if (result && result.unlockedNewLevel && result.nextLevel) {
       if (unlockText) {
         unlockText.hidden = false;
@@ -1940,7 +1994,11 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
       authSession,
       authContext,
       progressApi,
-      progressSync
+      progressSync,
+      rewardStore,
+      getRewards: () => rewardStore.read(),
+      processRewardEvent: (event) => rewardStore.process(event),
+      deriveCycleRewardEvidence
     };
   }
 })();
