@@ -119,6 +119,16 @@ export class StarGuideCoordinator {
   constructor(options = {}) {
     this.storage = options.storage !== undefined ? options.storage : (typeof localStorage !== 'undefined' ? localStorage : null);
     this.audioFactory = options.audioFactory !== undefined ? options.audioFactory : (typeof Audio !== 'undefined' ? (src) => new Audio(src) : null);
+    this.audioCache = options.audioCache || null;
+    this.catalogVersion = options.catalogVersion || 'unknown';
+    this.namespace = options.namespace || 'guest';
+    this.localeProvider = options.localeProvider || (() => options.locale || 'es-419');
+    this._online = options.online !== undefined ? Boolean(options.online) : globalThis.navigator?.onLine !== false;
+    this._connectionTarget = options.connectionTarget || (typeof window !== 'undefined' ? window : null);
+    this._onOnline = () => { this._online = true; };
+    this._onOffline = () => { this._online = false; this.cancelSpeech(); };
+    this._connectionTarget?.addEventListener?.('online', this._onOnline);
+    this._connectionTarget?.addEventListener?.('offline', this._onOffline);
     
     this.onStateChange = options.onStateChange || (() => {});
     this.onInstructionChange = options.onInstructionChange || (() => {});
@@ -135,6 +145,26 @@ export class StarGuideCoordinator {
     this._lastAttemptGestureEpoch = -1;
     this.currentSpeechAudio = null;
     this.currentEffectAudio = null;
+  }
+
+  isOffline() {
+    return !this._online;
+  }
+
+  setOnline(online) {
+    this._online = Boolean(online);
+    if (!this._online) this.cancelSpeech();
+    return !this._online;
+  }
+
+  async preloadNarration({ audioId, locale, resource } = {}) {
+    if (!this.audioCache?.put) return Object.freeze({ ok: false, code: 'cache-unavailable', retry: false });
+    try {
+      return await this.audioCache.put({ catalogVersion: this.catalogVersion, locale, audioId, namespace: this.namespace }, resource);
+    } catch (error) {
+      this.onAudioStatusChange({ code: 'cache-error', audio_id: audioId, locale, error });
+      return Object.freeze({ ok: false, code: 'cache-error', retry: false });
+    }
   }
 
   get currentAudio() {
@@ -238,8 +268,38 @@ export class StarGuideCoordinator {
       this.setState(returnState);
       return null;
     }
-    let audio;
-    try { audio = this.audioFactory?.(clip.file); } catch (_e) { audio = null; }
+    const createAudio = (source) => {
+      let audio;
+      try { audio = this.audioFactory?.(source); } catch (_e) { audio = null; }
+      return audio;
+    };
+    if (this.isOffline() && this.audioCache?.get) {
+      const locale = this.localeProvider();
+      const cacheRequest = this.audioCache.get({ catalogVersion: this.catalogVersion, locale, audioId: clip.id, namespace: this.namespace });
+      Promise.resolve(cacheRequest).then((cached) => {
+        if (this.activeNarrationId !== narrationId) return;
+        if (!cached) {
+          this.onAudioStatusChange({ code: 'cache-miss', text, audio_id: clip.id || null, locale });
+          this.setState(returnState);
+          return;
+        }
+        let source = cached.url || clip.file;
+        if (cached.blob && typeof URL?.createObjectURL === 'function') {
+          try { source = URL.createObjectURL(cached.blob); } catch (_) {}
+        }
+        this._startNarrationAudio({ audio: createAudio(source), text, clip, narrationId, returnState, onComplete, url: source });
+      }).catch((error) => {
+        if (this.activeNarrationId !== narrationId) return;
+        this.onAudioStatusChange({ code: 'cache-error', text, audio_id: clip.id || null, error });
+        this.setState(returnState);
+      });
+      return null;
+    }
+    const audio = createAudio(clip.file);
+    return this._startNarrationAudio({ audio, text, clip, narrationId, returnState, onComplete, url: clip.file });
+  }
+
+  _startNarrationAudio({ audio, text, clip, narrationId, returnState, onComplete, url }) {
     if (!audio || typeof audio.play !== 'function') {
       this.onAudioStatusChange({ code: 'invalid-player', text, audio_id: clip.id || null });
       return null;

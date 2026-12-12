@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { CacheApiAudioCache, MemoryAudioCache, audioCacheIdentity, serializeAudioCacheIdentity } from '../js/offline-audio-cache.js';
 import { NarrationAudioPlayer } from '../js/narration-audio-player.js';
 import { buildAudioCoverageMatrix, enumerateReachableAudioEvents } from '../js/audio-coverage-matrix.js';
+import { StarGuideCoordinator } from '../js/star-guide.js';
 
 const identity = (overrides = {}) => ({ catalogVersion: 'catalog-v1', locale: 'es-419', audioId: 'evento', namespace: 'guest', ...overrides });
 const blob = (value = 'synthetic-audio') => new Blob([value], { type: 'audio/mpeg' });
@@ -65,6 +66,20 @@ test('Request #79 Cache API: un miss del almacenamiento consulta el fallback en 
   } finally { globalThis.caches = originalCaches; }
 });
 
+test('Request #79 Cache API: un error de lectura conserva el hit en memoria', async () => {
+  const originalCaches = globalThis.caches;
+  globalThis.caches = { open: async () => ({ match: async () => { throw Object.assign(new Error('synthetic security'), { name: 'SecurityError' }); }, put: async () => {}, delete: async () => false }) };
+  try {
+    const cache = new CacheApiAudioCache({ cacheName: 'synthetic-read-fallback', maxBytes: 100, maxEntryBytes: 100, maxEntries: 2 });
+    const memory = new MemoryAudioCache({ maxBytes: 100, maxEntryBytes: 100, maxEntries: 2 });
+    await memory.put(identity(), { blob: blob('memory-fallback') });
+    cache.entries.set(serializeAudioCacheIdentity(identity()), memory.entries.get(serializeAudioCacheIdentity(identity())));
+    const hit = await cache.get(identity());
+    assert.equal(hit?.hit, true);
+    assert.equal(await hit.blob.text(), 'memory-fallback');
+  } finally { globalThis.caches = originalCaches; }
+});
+
 test('Request #79 cache: identity is deterministic and isolates locale/version/namespace', async () => {
   const cache = new MemoryAudioCache({ maxBytes: 1000, maxEntryBytes: 100, maxEntries: 5 });
   assert.equal(serializeAudioCacheIdentity(audioCacheIdentity(identity())), serializeAudioCacheIdentity(identity()));
@@ -117,6 +132,18 @@ test('Request #79 player: miss offline obsoleto no emite callbacks', async () =>
   assert.equal((await second).code, 'resource-missing');
   assert.deepEqual(results.map((item) => item.audio_id), ['segundo']);
   assert.deepEqual(diagnostics.map((item) => item.audio_id), ['segundo']);
+});
+
+test('Request #79 guía: el camino real StarGuide usa el clip cacheado al quedar offline', async () => {
+  const cache = new MemoryAudioCache({ maxBytes: 1000, maxEntryBytes: 100, maxEntries: 2 });
+  await cache.put({ catalogVersion: 'req-79-v1', locale: 'es-419', audioId: 'evento_bienvenida', namespace: 'guest' }, { blob: blob('cached-guide'), url: 'data:audio/mpeg;base64,network' });
+  const played = [];
+  const guide = new StarGuideCoordinator({ storage: null, audioCache: cache, catalogVersion: 'req-79-v1', online: false, audioFactory: (url) => ({ url, play() { played.push(url); queueMicrotask(() => this.onended?.()); return Promise.resolve(); }, pause() {} }) });
+  guide.notifyUserGesture();
+  guide.speakInstruction('¡Hola! Vamos a jugar', { event: 'bienvenida' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(played.length, 1);
+  assert.match(played[0], /^blob:/);
 });
 
 test('Request #79 matrix: text-only rows stay separate and exact audio ID wins', () => {

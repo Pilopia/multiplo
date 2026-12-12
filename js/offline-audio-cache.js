@@ -142,7 +142,10 @@ export class CacheApiAudioCache extends MemoryAudioCache {
       if (blob.size !== bytes) throw new Error('bytes cacheados inconsistentes.');
       this.entries.set(key, freeze({ ...identity, key, bytes, url: response.headers.get('x-multiplo-url') || null, sha256: response.headers.get('x-multiplo-sha256') || null }));
       return freeze({ ...identity, blob, bytes, url: response.headers.get('x-multiplo-url') || null, sha256: response.headers.get('x-multiplo-sha256') || null, hit: true });
-    } catch (error) { this._report(identity, error.name === 'SecurityError' ? 'security-error' : 'storage-error', error.message); return super.get(identity); }
+    } catch (error) {
+      this._report(identity, error.name === 'SecurityError' ? 'security-error' : 'storage-error', error.message);
+      return super.get({ catalogVersion: identity.catalog_version, locale: identity.locale, audioId: identity.audio_id, namespace: identity.namespace });
+    }
   }
   async put(identityInput, resource = {}) {
     let identity; try { identity = audioCacheIdentity(identityInput); } catch (error) { return { ok: false, code: 'invalid-identity', error: error.message }; }
