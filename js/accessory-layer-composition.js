@@ -18,12 +18,10 @@ const SLOT_ORDER = Object.freeze({ back: 0, body: 20, feet: 30, face: 40, head: 
 const RESOURCE_ROOT = 'assets/accessories/';
 
 const anchor = (x, y, width, height) => Object.freeze({ x, y, width, height });
-const anchorsFor = (slot) => Object.freeze(Object.fromEntries(MASCOT_VISUAL_STATES.map((state) => [state, anchor(
-  slot === 'back' ? 0.16 : slot === 'feet' ? 0.22 : slot === 'body' ? 0.23 : 0.27,
-  slot === 'head' ? 0.02 : slot === 'face' ? 0.32 : slot === 'feet' ? 0.57 : slot === 'back' ? 0.16 : 0.27,
-  slot === 'face' ? 0.46 : slot === 'head' ? 0.48 : slot === 'feet' ? 0.56 : 0.68,
-  slot === 'face' ? 0.22 : slot === 'head' ? 0.26 : slot === 'feet' ? 0.32 : slot === 'back' ? 0.62 : 0.5
-)])));
+// All accessory SVGs use the mascot's 256x256 viewBox. Keep every layer in
+// that same coordinate space; fitting the full SVG into a slot would scale
+// the canvas (and therefore move its artwork away from Fola's anchors).
+const anchorsFor = () => Object.freeze(Object.fromEntries(MASCOT_VISUAL_STATES.map((state) => [state, anchor(0, 0, 1, 1)])));
 
 export const ACCESSORY_LAYER_CATALOG = Object.freeze([
   Object.freeze({ id: 'accessory.glasses', title: 'gafas', slot: 'face', resource: `${RESOURCE_ROOT}glasses.svg`, order: SLOT_ORDER.face, anchors: anchorsFor('face'), compatibleStates: MASCOT_VISUAL_STATES }),

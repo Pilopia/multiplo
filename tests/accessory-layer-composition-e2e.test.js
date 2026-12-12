@@ -52,6 +52,25 @@ test('Request #73 E2E local: cinco capas, rechazo seguro y responsive sin red ni
   assert.equal(result.wardrobe, 0);
   assert.deepEqual(result.state.selectedAccessoryIds.sort(), [...new Set(result.layers)].sort());
 
+  const alignment = await page.evaluate(() => {
+    const mascot = document.querySelector('#mascot-img-inicio');
+    const glasses = mascot?.parentElement?.querySelector('[data-accessory-layer="accessory.glasses"]');
+    const mascotBox = mascot?.getBoundingClientRect();
+    const glassesBox = glasses?.getBoundingClientRect();
+    if (!mascotBox || !glassesBox) return null;
+    const sameCanvas = ['x', 'y', 'width', 'height'].every((key) => Math.abs(mascotBox[key] - glassesBox[key]) < 0.5);
+    const canvasPoint = (x, y) => ({ x: glassesBox.left + (x / 256) * glassesBox.width, y: glassesBox.top + (y / 256) * glassesBox.height });
+    const eyes = [canvasPoint(102, 120), canvasPoint(155, 120)];
+    const lenses = [
+      { left: glassesBox.left + (77 / 256) * glassesBox.width, right: glassesBox.left + (124 / 256) * glassesBox.width },
+      { left: glassesBox.left + (132 / 256) * glassesBox.width, right: glassesBox.left + (179 / 256) * glassesBox.width }
+    ];
+    return { sameCanvas, eyesCovered: eyes.every((eye, index) => eye.x >= lenses[index].left && eye.x <= lenses[index].right), style: { left: glasses.style.left, top: glasses.style.top, width: glasses.style.width, height: glasses.style.height } };
+  });
+  assert.ok(alignment?.sameCanvas, JSON.stringify(alignment));
+  assert.ok(alignment?.eyesCovered, JSON.stringify(alignment));
+  assert.deepEqual(alignment?.style, { left: '0%', top: '0%', width: '100%', height: '100%' });
+
   const missingResource = await (async () => {
     const missingPage = await browser.newPage();
     await missingPage.setRequestInterception(true);

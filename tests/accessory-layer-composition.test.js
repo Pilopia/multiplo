@@ -13,6 +13,7 @@ test('catálogo gráfico exacto enlaza los cinco IDs de #72 con recursos locales
   for (const item of ACCESSORY_LAYER_CATALOG) {
     assert.match(item.resource, /^assets\/accessories\/[^/]+\.svg$/);
     assert.deepEqual(Object.keys(item.anchors).sort(), ['celebrando', 'hablando', 'normal', 'pensando']);
+    assert.deepEqual(item.anchors.normal, { x: 0, y: 0, width: 1, height: 1 });
   }
 });
 
