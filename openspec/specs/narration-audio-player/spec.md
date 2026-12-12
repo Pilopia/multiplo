@@ -1,0 +1,73 @@
+# narration-audio-player Specification
+
+## Purpose
+
+Define una frontera local, inyectable y no bloqueante para reproducir un único recurso de narración por `audio_id` y locale, con cancelación determinista y diagnóstico seguro mientras el juego conserva su texto y navegación.
+
+## Requirements
+
+### Requirement: Resuelve y reproduce únicamente el recurso solicitado
+
+El reproductor SHALL aceptar un `audio_id` y un locale, y SHALL obtener el recurso mediante una resolución inyectable local. Una solicitud válida SHALL intentar reproducir únicamente el recurso que corresponde a esos dos valores; no SHALL mapear eventos, fabricar rutas, sustituir locales ni consultar servicios externos.
+
+#### Scenario: Reproduce el recurso del identificador y locale
+- **DADO** un `audio_id` y un locale con un fixture local resoluble
+- **CUANDO** se solicita la reproducción
+- **ENTONCES** el reproductor solicita y reproduce solo ese recurso, conservando el locale utilizado en la resolución
+
+#### Scenario: La resolución puede sustituirse por un fixture
+- **DADO** un reproductor configurado con una resolución inyectada
+- **CUANDO** se solicita un `audio_id` y locale
+- **ENTONCES** se utiliza esa resolución sin leer una fuente global, importar binarios ni llamar a la red
+
+### Requirement: Mantiene una sola voz activa y cancela transiciones obsoletas
+
+El reproductor SHALL mantener como máximo una voz activa. Una nueva solicitud, cambio de evento, cambio de ruta o cambio de locale SHALL cancelar la reproducción anterior antes de iniciar la nueva, y los callbacks tardíos de la reproducción cancelada SHALL no modificar el estado de la solicitud vigente.
+
+#### Scenario: Una nueva solicitud cancela el clip anterior
+- **DADO** un clip activo
+- **CUANDO** llega otra solicitud de reproducción
+- **ENTONCES** el clip anterior se cancela sin solapamiento y solo el nuevo clip puede quedar activo
+
+#### Scenario: Ruta o locale cancelan la narración
+- **DADO** un clip activo durante una vista
+- **CUANDO** cambia la ruta o el locale
+- **ENTONCES** se cancela el clip activo antes de continuar la transición y no se reproduce una narración obsoleta
+
+#### Scenario: Un callback tardío no revive un clip cancelado
+- **DADO** que una reproducción anterior ya fue cancelada
+- **CUANDO** llega su evento tardío de finalización o error
+- **ENTONCES** ese evento se ignora para el estado actual y no interrumpe ni reemplaza la solicitud vigente
+
+### Requirement: Reporta fallos de audio de forma controlada y no bloqueante
+
+El reproductor SHALL convertir un recurso ausente, corrupto, una URL inválida o un rechazo de reproducción en un resultado de fallo controlado. Cuando exista una URL, el diagnóstico SHALL identificar URL, `audio_id`, locale y error concreto; el fallo SHALL conservar disponible el texto equivalente y no SHALL interrumpir el juego ni provocar reintentos agresivos.
+
+#### Scenario: Recurso ausente
+- **DADO** un `audio_id` y locale sin fixture resoluble
+- **CUANDO** se solicita la reproducción
+- **ENTONCES** se devuelve un fallo controlado con `audio_id`, locale y error de ausencia, sin llamada externa y sin bloquear la interacción
+
+#### Scenario: Recurso corrupto o reproducción rechazada
+- **DADO** un fixture corrupto o una plataforma que rechaza `play()`
+- **CUANDO** se solicita la reproducción
+- **ENTONCES** se devuelve un fallo controlado con el error concreto, se conserva el texto equivalente y el juego continúa operativo
+
+#### Scenario: No se hacen reintentos agresivos
+- **DADO** un fallo de resolución o reproducción
+- **CUANDO** termina la solicitud
+- **ENTONCES** el reproductor no repite automáticamente la solicitud ni contacta servicios externos
+
+### Requirement: Se valida con fixtures locales y respeta los límites del incremento
+
+La validación SHALL usar fixtures locales, mocks, datos sintéticos y red externa bloqueada. Este Change no SHALL importar MP3, exigir MP3 reales, preparar transporte o integridad, usar TTS/STT en runtime, modificar infraestructura o desplegar; el juego invitado gratuito y el fallback textual SHALL permanecer disponibles.
+
+#### Scenario: QA local sin red
+- **DADO** un conjunto de fixtures sintéticos para los tres locales contractuales
+- **CUANDO** se ejecutan las pruebas del reproductor
+- **ENTONCES** no se realizan llamadas a la API común, Drive, TSV, carpeta MP3 ni otro destino público
+
+#### Scenario: Falta audio y el juego sigue
+- **DADO** que el recurso solicitado no está disponible
+- **CUANDO** el jugador continúa la actividad
+- **ENTONCES** se muestra el texto equivalente y permanecen operativos el juego, la navegación y el modo invitado
