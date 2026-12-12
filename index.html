@@ -131,6 +131,8 @@
             <h2 id="heading-levels" class="section-subtitle">Elige tu nivel</h2>
             <button id="btn-grouping-practice" class="btn btn-secondary btn-large" type="button">Practicar agrupaciones</button>
             <button id="btn-optional-practice" class="btn btn-secondary btn-large" type="button">Minijuegos de sumas y patrones</button>
+            <button id="btn-open-wardrobe" class="btn btn-secondary btn-large" type="button">Vestuario de Fola</button>
+            <section id="wardrobe-surface" class="wardrobe-surface" aria-live="polite" hidden></section>
             <div class="levels-grid" role="group" aria-label="Niveles de multiplicación">
               
               <!-- Tablas dirigidas 1..10; la disponibilidad se sincroniza al iniciar. -->
@@ -344,6 +346,16 @@
             <p class="summary-unlock-text" id="fin-unlock-text" hidden></p>
             <p class="summary-domain-text" id="fin-reward-status" role="status" aria-live="polite" hidden></p>
           </div>
+
+          <section id="fin-celebration" class="celebration-panel" aria-labelledby="fin-celebration-title" hidden>
+            <h3 id="fin-celebration-title">¡Nuevo logro!</h3>
+            <p id="fin-celebration-text" class="instruction-text" role="status" aria-live="polite"></p>
+            <div class="actions-group">
+              <button id="btn-fin-continue" class="btn btn-primary" type="button">Continuar</button>
+              <button id="btn-fin-open-wardrobe" class="btn btn-secondary" type="button">Vestuario de Fola</button>
+            </div>
+          </section>
+          <section id="wardrobe-surface-fin" class="wardrobe-surface" aria-live="polite" hidden></section>
 
           <section id="transition-challenge-offer" class="transition-challenge" aria-labelledby="transition-challenge-title" hidden>
             <h3 id="transition-challenge-title">Reto opcional de transición</h3>

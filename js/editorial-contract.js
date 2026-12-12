@@ -76,6 +76,34 @@ export const ADVENTURE_MAPPING_EXTENSION = Object.freeze({
   implemented: false
 });
 
+export const REQUEST_74_EVENT_INVENTORY = Object.freeze(['achievement-earned', 'wardrobe-open', 'accessory-equip', 'accessory-unequip', 'continue']);
+const REQUEST_74_TEXT = Object.freeze({
+  'es-419': Object.freeze({ 'achievement-earned': '¡Nuevo logro!', 'wardrobe-open': 'Vestuario de Fola', 'accessory-equip': 'Equipar', 'accessory-unequip': 'Quitar', continue: 'Continuar' }),
+  'pt-BR': Object.freeze({ 'achievement-earned': 'Nova conquista!', 'wardrobe-open': 'Guarda-roupa da Fola', 'accessory-equip': 'Vestir', 'accessory-unequip': 'Tirar', continue: 'Continuar' }),
+  'en-US': Object.freeze({ 'achievement-earned': 'New achievement!', 'wardrobe-open': "Fola's wardrobe", 'accessory-equip': 'Equip', 'accessory-unequip': 'Remove', continue: 'Continue' })
+});
+export const REQUEST_74_VOICE_MATRIX = Object.freeze(AUTHORIZED_LOCALES.flatMap((locale) => REQUEST_74_EVENT_INVENTORY.map((event) => Object.freeze({
+  event, locale, key: event === 'achievement-earned' ? 'celebration.title' : event === 'wardrobe-open' ? 'wardrobe.title' : event === 'accessory-equip' ? 'wardrobe.equip' : event === 'accessory-unequip' ? 'wardrobe.remove' : 'celebration.continue',
+  text: REQUEST_74_TEXT[locale][event], audio_id: event === 'achievement-earned' ? 'evento_premio_estrella' : null,
+  status: event === 'achievement-earned' ? 'associated' : 'text-only'
+}))));
+export const REQUEST_74_MAPPING_EXTENSION = Object.freeze({ version: 1, implemented: true, events: REQUEST_74_EVENT_INVENTORY, matrix: REQUEST_74_VOICE_MATRIX });
+
+export function validateRequest74VoiceMapping(matrix = REQUEST_74_VOICE_MATRIX) {
+  const errors = [];
+  for (const row of Array.isArray(matrix) ? matrix : []) {
+    const diagnostic = (rule, message) => errors.push({ event: row?.event || null, id: row?.audio_id || null, locale: row?.locale || null, text: row?.text || null, rule, message });
+    if (!REQUEST_74_EVENT_INVENTORY.includes(row?.event)) diagnostic('event.unknown', 'evento fuera del incremento #74');
+    if (!AUTHORIZED_LOCALES.includes(row?.locale)) diagnostic('locale.incompatible', 'locale no autorizado');
+    if (!row?.key || !CONTRACT_INVENTORY_KEYS.includes(row.key)) diagnostic('key.unknown', 'clave i18n no inventariada');
+    if (!row?.text) diagnostic('text.missing', 'texto equivalente faltante');
+    if (!['associated', 'text-only'].includes(row?.status)) diagnostic('status.invalid', 'estado editorial inválido');
+    if (row?.status === 'text-only' && row?.audio_id) diagnostic('id.unexpected', 'evento text-only no puede inventar audio');
+  }
+  for (const locale of AUTHORIZED_LOCALES) for (const event of REQUEST_74_EVENT_INVENTORY) if (!matrix.some((row) => row.locale === locale && row.event === event)) errors.push({ event, id: null, locale, text: null, rule: 'row.missing', message: 'fila requerida ausente' });
+  return Object.freeze({ valid: errors.length === 0, errors: Object.freeze(errors), rows: Object.freeze(matrix) });
+}
+
 const EVENT_ALIASES = Object.freeze({
   bienvenida: 'greeting', bienvenidaRegreso: 'return', bienvenida_regreso: 'return',
   mostrarGrupos: 'template', aventura: 'phase', comenzarRonda: 'phase',
