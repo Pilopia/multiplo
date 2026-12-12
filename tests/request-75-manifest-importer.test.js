@@ -35,11 +35,25 @@ test('Request #75: no modifica originales y rechaza corrupción, hash, TSV e IDs
 });
 
 test('Request #75: preflight separado conserva error concreto y fixtures no certifican transporte real', async () => {
-  const preflight = await runPreflight({ tsv: { url: 'https://editorial.invalid/catalog.tsv', locale: 'es-419' }, mp3Samples: [{ url: 'https://editorial.invalid/es.mp3', locale: 'es-419', audio_id: 'evento_bienvenida' }], probe: async ({ type }) => { throw new Error(`${type}: 403 Forbidden`); } });
-  assert.deepEqual(preflight.map((item) => item.status), ['no confirmado', 'no confirmado']);
+  const samples = ['es-419', 'pt-BR', 'en-US'].map((locale) => ({ url: `https://editorial.invalid/${locale}.mp3`, locale, audio_id: 'evento_bienvenida' }));
+  const probed = [];
+  const preflight = await runPreflight({ tsv: { url: 'https://editorial.invalid/catalog.tsv', locale: 'es-419' }, mp3Samples: samples, probe: async ({ type, locale }) => { probed.push(`${type}:${locale}`); throw new Error(`${type}: 403 Forbidden`); } });
+  assert.deepEqual(preflight.map((item) => item.status), ['no confirmado', 'no confirmado', 'no confirmado', 'no confirmado']);
+  assert.deepEqual(probed, ['tsv:es-419', 'mp3:es-419', 'mp3:pt-BR', 'mp3:en-US']);
   const manifest = importEditorialManifest({ tsv: tsvFor(), audioDir: fixtureDir(), catalogVersion: 'v1' }).manifest;
   const evidence = fixtureEvidence({ preflight, manifest });
   assert.equal(evidence.provenance, 'fixture'); assert.equal(evidence.real_importation, 'no confirmada'); assert.match(evidence.transport_blocked[0].error, /403/);
+});
+
+test('Request #75: preflight rechaza muestras MP3 incompletas por locale', async () => {
+  assert.throws(
+    () => runPreflight({
+      tsv: { url: 'https://editorial.invalid/catalog.tsv' },
+      mp3Samples: [{ url: 'https://editorial.invalid/es.mp3', locale: 'es-419', audio_id: 'evento_bienvenida' }],
+      probe: async () => ({ ok: true })
+    }),
+    /falta al menos una muestra para: pt-BR, en-US/
+  );
 });
 
 test('Request #75: el mapeo consume solo manifiesto validado y conserva texto editorial independiente', () => {

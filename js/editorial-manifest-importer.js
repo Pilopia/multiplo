@@ -7,6 +7,7 @@ export const MANIFEST_STATUSES = Object.freeze(['validated', 'rejected', 'unconf
 export const MANIFEST_PROVENANCE = Object.freeze(['fixture', 'authorized-preflight', 'local']);
 const REQUIRED_COLUMNS = Object.freeze(['locale', 'audio_id', 'filename', 'context', 'event']);
 const LOCALES = Object.freeze(['es-419', 'pt-BR', 'en-US']);
+export const REQUIRED_PREFLIGHT_MP3_LOCALES = LOCALES;
 
 export function sha256(value) {
   return crypto.createHash('sha256').update(value).digest('hex');
@@ -123,6 +124,12 @@ export function serializeManifest(manifest) {
 
 export function runPreflight({ tsv, mp3Samples = [], probe } = {}) {
   if (typeof probe !== 'function') throw new TypeError('probe de preflight requerido.');
+  if (!Array.isArray(mp3Samples)) throw new TypeError('mp3Samples debe ser una lista.');
+  const suppliedLocales = new Set(mp3Samples.map((sample) => sample?.locale));
+  const missingLocales = REQUIRED_PREFLIGHT_MP3_LOCALES.filter((locale) => !suppliedLocales.has(locale));
+  if (missingLocales.length) {
+    throw new Error(`Preflight MP3 incompleto; falta al menos una muestra para: ${missingLocales.join(', ')}.`);
+  }
   const targets = [{ type: 'tsv', url: tsv?.url, locale: tsv?.locale ?? null, audio_id: null }, ...mp3Samples.map((sample) => ({ type: 'mp3', url: sample.url, locale: sample.locale, audio_id: sample.audio_id }))];
   return Promise.all(targets.map(async (target) => {
     try {
