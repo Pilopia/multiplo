@@ -2021,7 +2021,15 @@ import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-c
       progressSync,
       rewardStore,
       getRewards: () => rewardStore.read(),
-      processRewardEvent: (event) => { const result = rewardStore.process(event); renderAllAccessoryLayers(); return result; },
+      processRewardEvent: (event) => {
+        const result = rewardStore.process(event);
+        // A newly granted cosmetic is immediately visible on Fola. This keeps
+        // the normal reward flow useful without requiring the debug hook to
+        // equip the accessory first.
+        for (const reward of result.granted || []) accessoryStore.equip(reward.accessoryId);
+        renderAllAccessoryLayers();
+        return result;
+      },
       getAccessoryComposition: (state = 'normal') => accessoryStore.composition(state),
       equipAccessory: (id, state = 'normal') => { const result = accessoryStore.equip(id, state); renderAllAccessoryLayers(); return result; },
       unequipAccessory: (id) => { const result = accessoryStore.unequip(id); renderAllAccessoryLayers(); return result; },

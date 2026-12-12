@@ -13,6 +13,11 @@ const requiredFiles = [
   'css/styles.css',
   'js/app.js',
   'assets/icons/estrella-premio.svg',
+  'assets/accessories/glasses.svg',
+  'assets/accessories/hat.svg',
+  'assets/accessories/shoes.svg',
+  'assets/accessories/cape.svg',
+  'assets/accessories/suit.svg',
   'assets/audio/fola/manifest.json'
 ];
 

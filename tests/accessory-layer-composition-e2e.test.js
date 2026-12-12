@@ -28,7 +28,7 @@ test('Request #73 E2E local: cinco capas, rechazo seguro y responsive sin red ni
   await page.setRequestInterception(true);
   page.on('request', (request) => request.url().startsWith(base) ? request.continue() : (/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//.test(request.url()) ? request.abort() : (external.push(request.url()), request.abort())));
   await page.goto(base, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.__multiploApp?.equipAccessory);
+  await page.waitForFunction(() => window.__multiploApp?.processRewardEvent);
   await page.evaluate(() => {
     const events = [
       { id: 'e2e-first', type: 'cycle.completed', confirmed: true, cycleId: 'e2e-first', varied: true, representations: ['groups', 'sum', 'array'] },
@@ -38,7 +38,6 @@ test('Request #73 E2E local: cinco capas, rechazo seguro y responsive sin red ni
       ...Array.from({ length: 4 }, (_, index) => ({ id: `e2e-varied-${index}`, type: 'cycle.completed', confirmed: true, cycleId: `e2e-varied-${index}`, varied: true }))
     ];
     events.forEach((event) => window.__multiploApp.processRewardEvent(event));
-    ['accessory.glasses', 'accessory.hat', 'accessory.shoes', 'accessory.cape', 'accessory.suit'].forEach((id) => window.__multiploApp.equipAccessory(id));
   });
   const result = await page.evaluate(() => ({
     layers: [...document.querySelectorAll('[data-accessory-layer]')].map((node) => node.dataset.accessoryLayer),
@@ -52,6 +51,29 @@ test('Request #73 E2E local: cinco capas, rechazo seguro y responsive sin red ni
   assert.ok(result.layerLabels.every(({ alt, status }) => alt && status === 'equipped'));
   assert.equal(result.wardrobe, 0);
   assert.deepEqual(result.state.selectedAccessoryIds.sort(), [...new Set(result.layers)].sort());
+
+  const missingResource = await (async () => {
+    const missingPage = await browser.newPage();
+    await missingPage.setRequestInterception(true);
+    missingPage.on('request', (request) => {
+      if (request.url() === `${base}assets/accessories/glasses.svg`) request.abort();
+      else if (request.url().startsWith(base)) request.continue();
+      else request.abort();
+    });
+    await missingPage.goto(base, { waitUntil: 'domcontentloaded' });
+    await missingPage.evaluate(() => localStorage.clear());
+    await missingPage.reload({ waitUntil: 'domcontentloaded' });
+    await missingPage.evaluate(() => window.__multiploApp.processRewardEvent({ id: 'missing-resource-cycle', type: 'cycle.completed', confirmed: true, cycleId: 'missing-resource-cycle', varied: true, representations: ['groups'] }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const observed = await missingPage.evaluate(() => ({
+      layers: [...document.querySelectorAll('[data-accessory-layer]')].map((node) => node.dataset.accessoryLayer),
+      mascot: Boolean(document.querySelector('#mascot-img-inicio'))
+    }));
+    await missingPage.close();
+    return observed;
+  })();
+  assert.equal(missingResource.mascot, true);
+  assert.equal(missingResource.layers.includes('accessory.glasses'), false);
   for (const viewport of [{ width: 360, height: 800 }, { width: 768, height: 1024 }, { width: 1280, height: 800 }]) {
     await page.setViewport(viewport);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
@@ -68,8 +90,7 @@ test('Request #73 E2E local: cinco capas, rechazo seguro y responsive sin red ni
     const profileA = '11111111-1111-4111-8111-111111111111';
     const profileB = '22222222-2222-4222-8222-222222222222';
     window.__multiploApp.authSession.selectProfile(profileA);
-    window.__multiploApp.processRewardEvent({ id: 'profile-a-cycle', type: 'cycle.completed', confirmed: true, cycleId: 'profile-a-cycle', varied: true, representations: ['groups', 'sum', 'array'] });
-    window.__multiploApp.equipAccessory('accessory.glasses');
+    window.__multiploApp.processRewardEvent({ id: 'profile-a-cycle', type: 'cycle.completed', confirmed: true, cycleId: 'profile-a-cycle', varied: true, representations: ['groups'] });
     const layersForInicio = () => [...document.querySelectorAll('#mascot-img-inicio ~ [data-accessory-layer]')].map((node) => node.dataset.accessoryLayer);
     const profileALayers = layersForInicio();
     window.__multiploApp.authSession.selectProfile(profileB);

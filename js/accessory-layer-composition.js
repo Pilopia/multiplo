@@ -129,6 +129,7 @@ export function renderAccessoryLayers(image, composition, { documentRef = global
   for (const layer of composition?.layers || []) {
     const node = documentRef.createElement('img');
     node.className = 'accessory-layer'; node.dataset.accessoryLayer = layer.id; node.dataset.accessoryStatus = 'equipped'; node.src = layer.resource; node.alt = layer.title;
+    node.addEventListener('error', () => node.remove(), { once: true });
     node.style.left = `${layer.anchor.x * 100}%`; node.style.top = `${layer.anchor.y * 100}%`; node.style.width = `${layer.anchor.width * 100}%`; node.style.height = `${layer.anchor.height * 100}%`; node.style.zIndex = String(layer.order);
     wrapper.appendChild(node);
   }
