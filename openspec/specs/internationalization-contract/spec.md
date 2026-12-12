@@ -26,7 +26,8 @@ El contrato SHALL reconocer `es-419`, `pt-BR` y `en-US` como locales autorizados
 y SHALL declarar `es` como alias heredado explícito de `es-419`. El alias solo
 resuelve al catálogo `es-419` y no habilita un cuarto locale. Un locale sin
 catálogo completo SHALL permanecer no habilitado y el idioma operativo actual
-SHALL seguir resolviendo mensajes.
+SHALL seguir resolviendo mensajes; tras #68, `en-US` SHALL estar completo para
+el inventario exigible de #62.
 
 #### Scenario: Se carga el contrato base sin cambiar el idioma operativo
 - **Dado** el frontend autónomo de Pilopia/multiplo tras la integración de #53
@@ -42,11 +43,18 @@ SHALL seguir resolviendo mensajes.
 - **Entonces** se extiende esa infraestructura y no se crea una segunda fuente
   incompatible de resolución o validación
 
+#### Scenario: EN completo representa todas las entradas tipadas actuales
+- **Dado** el inventario real de #62 y los tres diccionarios actuales completos
+- **Cuando** se consulta la disponibilidad efectiva
+- **Entonces** `en-US` se marca completo solo si todas sus entradas tipadas,
+  parámetros, plurales y mapeos editoriales pasan validación
+
 ### Requirement: La validación rechaza catálogos inválidos con diagnóstico trazable
 La validación SHALL fallar ante claves duplicadas, claves con formato inválido,
 placeholders inválidos, plurales que no cumplen la sintaxis cerrada o parámetros
 incompatibles. Cada error SHALL identificar la clave, el locale y el origen del
-catálogo o fixture que lo produjo.
+catálogo o fixture que lo produjo; cuando provenga de una plantilla, SHALL
+identificar también la vista.
 
 #### Scenario: Se rechaza una clave duplicada
 - **Dado** un catálogo de prueba con la misma clave dos veces en un locale
@@ -68,6 +76,12 @@ catálogo o fixture que lo produjo.
 - **Cuando** se ejecuta la validación
 - **Entonces** se acepta la entrada sin normalizar ni modificar el catálogo
 
+#### Scenario: Un placeholder inválido identifica la vista
+- **Dado** un placeholder inválido en una plantilla de `en-US`
+- **Cuando** se ejecuta la validación
+- **Entonces** el diagnóstico incluye clave, locale, vista y origen además del
+  error concreto
+
 ### Requirement: El inventario cubre únicamente cadenas de vistas reales
 El inventario SHALL registrar para cada cadena real su clave, contexto y
 parámetros, y SHALL incluir las vistas existentes de aventura, adultos, PWA,
@@ -85,11 +99,17 @@ la existencia de una cadena inventariada en traducción masiva.
 - **Cuando** se valida el inventario de #58
 - **Entonces** no se exige incorporarlo para que este contrato sea válido
 
+#### Scenario: El recorrido EN no mezcla idiomas
+- **Dado** un recorrido `en-US` por las vistas y plantillas reales de #62
+- **Cuando** se muestran sus textos
+- **Entonces** cada clave resuelve una entrada inglesa disponible y no aparece
+  texto de otro locale ni una clave ausente
+
 ### Requirement: Los consumidores conservan el juego y el fallback textual
 La integración SHALL conservar el flujo del juego invitado, el progreso local y
 el acceso adulto vigente, incluido el enlace exacto
-`https://pilopia.com/familias/`. No SHALL crear un selector de idioma ni traducir
-masivamente en este incremento. Si falta un audio asociado, SHALL existir texto
+`https://pilopia.com/familias/`. No SHALL traducir masivamente fuera del
+inventario real. Si falta un audio asociado, SHALL existir texto
 equivalente y el juego SHALL permanecer funcional; este Change no produce ni
 comprueba transporte de MP3. La compatibilidad SHALL conservar `language: es`,
 `<html lang="es">`, `manifest.webmanifest` y el respaldo `audioFallback` de la
@@ -106,6 +126,12 @@ línea base.
 - **Dado** una entrada con `audio_id` ausente o no disponible
 - **Cuando** se muestra el mensaje en el juego
 - **Entonces** se presenta el texto equivalente y el juego continúa funcional
+
+#### Scenario: Se cambia a EN sin alterar el estado educativo
+- **Dado** un checkpoint y progreso sintéticos existentes
+- **Cuando** se cambia de ES o PT a `en-US`
+- **Entonces** solo cambia el texto visible y el atributo `lang`, sin alterar
+  progreso, checkpoint, sesión o identidad
 
 ### Requirement: La entrega incremental usa fixtures y bloquea red y locales incompletos
 La validación de #58 SHALL usar mocks, fixtures de contrato y datos sintéticos,
@@ -132,6 +158,12 @@ audio. No se producirán, sintetizarán ni transcribirán audios.
 - **Entonces** el locale no se marca habilitado y solo se comprueban los locales
   asignados o ya completos
 
+#### Scenario: EN usa fixtures locales durante QA
+- **Dado** que el TSV editorial no debe consultarse desde las pruebas
+- **Cuando** se ejecutan las validaciones de #68
+- **Entonces** se usan fixtures sintéticos del contrato, se bloquea la red
+  externa y se conserva el acceso editorial como responsabilidad independiente
+
 ### Requirement: El contrato respeta el alcance autónomo y los límites operativos
 El Change SHALL limitarse a Pilopia/multiplo como PWA autónoma; tratará
 `https://pilopia.com/multiplo/` como acceso externo, no como carpeta física ni
@@ -156,6 +188,12 @@ incompletos; SHALL conservar el fallback textual, `language: es`,
 - **Dado** un juego invitado con progreso local y flujo vigente
 - **Cuando** se integra la infraestructura i18n de este Change
 - **Entonces** el flujo y el progreso se conservan, se ofrece el selector en las superficies autorizadas, no se realiza traducción masiva y los valores heredados de idioma y fallback permanecen compatibles
+
+#### Scenario: EN habilitado aparece como opción operativa
+- **Dado** que `en-US` ha pasado la cobertura completa y ES y PT están completos
+- **Cuando** se presenta el selector
+- **Entonces** las tres opciones están disponibles y la selección inglesa
+  activa el catálogo `en-US`
 
 ### Requirement: La resolución pura prioriza preferencias y dispone de fallback estable
 La resolución SHALL ser una operación pura que priorice una preferencia explícita
@@ -206,6 +244,11 @@ fixtures de contrato sin declarar completos los diccionarios posteriores.
 - **Cuando** se prueban los escenarios del resolver
 - **Entonces** ES, PT y EN se validan con fixtures sin exigir diccionarios completos posteriores
 
+#### Scenario: EN conserva la selección frente al navegador ES
+- **Dado** una preferencia lógica `en-US` y un navegador ES
+- **Cuando** se recarga la aplicación
+- **Entonces** la preferencia efectiva sigue siendo EN si su catálogo está completo
+
 ### Requirement: Expone un selector accesible y emite el cambio de idioma
 El selector SHALL aparecer en el encabezado y en ajustes con los endónimos
 `Español`, `Português (Brasil)` y `English`. SHALL activar únicamente locales
@@ -233,6 +276,11 @@ cancelación en este Change.
 - **Dado** que el usuario cambia manualmente el idioma
 - **Cuando** el cambio se aplica
 - **Entonces** se emite un evento de cambio de idioma sin exigir audio real ni cancelación de narración
+
+#### Scenario: El cambio inglés actualiza lang
+- **Dado** que el usuario selecciona `English`
+- **Cuando** la selección se aplica
+- **Entonces** el texto se resuelve en `en-US` y el documento expone `lang="en-US"`
 
 ### Requirement: La entrega de idioma respeta privacidad, editorial y alcance
 La resolución SHALL no obtener ni almacenar datos de ubicación. El Change SHALL
