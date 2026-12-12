@@ -85,7 +85,7 @@ import {
   createTransitionCoordinator
 } from './optional-transition-challenges.js';
 import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector } from './i18n-contract.js';
-import { createRewardStore } from './achievements-rewards.js';
+import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rewards.js';
 
 (function () {
   'use strict';
@@ -533,14 +533,33 @@ import { createRewardStore } from './achievements-rewards.js';
         const cycle = sessionRecovery.current;
         if (!currentRound.rewardEventProcessed) {
           const cycleId = cycle?.plan?.cycleId || currentRound.questionRound.plan?.cycleId || `round-${currentRound.level}`;
-          const representations = [...new Set((currentRound.questionRound.questions || []).map((question) => question.modalidad || question.format).filter(Boolean))];
+          const rewardEvidence = deriveCycleRewardEvidence({
+            questions: currentRound.questionRound.questions,
+            session: cycle
+          });
+          if (rewardEvidence.reinforcement) {
+            rewardStore.process({
+              id: `reinforcement:${cycleId}`,
+              type: 'reinforcement.after-difficulty',
+              confirmed: true,
+              cycleId
+            });
+          }
+          if (rewardEvidence.pattern) {
+            rewardStore.process({
+              id: `pattern:${cycleId}`,
+              type: 'pattern.cycle.completed',
+              confirmed: true,
+              cycleId
+            });
+          }
           rewardStore.process({
             id: `cycle:${cycleId}`,
             type: 'cycle.completed',
             confirmed: true,
             cycleId,
-            varied: true,
-            representations
+            varied: rewardEvidence.varied,
+            representations: rewardEvidence.representations
           });
           currentRound.rewardEventProcessed = true;
         }
@@ -1346,7 +1365,10 @@ import { createRewardStore } from './achievements-rewards.js';
     const rewardStatus = document.getElementById('fin-reward-status');
     if (rewardStatus) {
       const rewardState = rewardStore.read();
-      rewardStatus.textContent = i18n.fallback('rewards.status', `${rewardState.badges.length} logro(s) guardado(s).`, { count: rewardState.badges.length });
+      const translatedStatus = i18n.t('rewards.status', { count: rewardState.badges.length });
+      rewardStatus.textContent = translatedStatus === undefined
+        ? `${rewardState.badges.length} logro(s) guardado(s).`
+        : translatedStatus;
       rewardStatus.hidden = false;
     }
 
@@ -1975,7 +1997,8 @@ import { createRewardStore } from './achievements-rewards.js';
       progressSync,
       rewardStore,
       getRewards: () => rewardStore.read(),
-      processRewardEvent: (event) => rewardStore.process(event)
+      processRewardEvent: (event) => rewardStore.process(event),
+      deriveCycleRewardEvidence
     };
   }
 })();

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ACHIEVEMENT_CATALOG, ACCESSORY_CATALOG, REWARD_CATALOG,
-  createEmptyRewardState, migrateRewardState, processRewardEvent,
+  createEmptyRewardState, migrateRewardState, processRewardEvent, deriveCycleRewardEvidence,
   createRewardStore, addCosmeticStars
 } from '../js/achievements-rewards.js';
 import { REWARD_FIXTURES } from './fixtures/achievements-rewards-fixtures.js';
@@ -46,6 +46,32 @@ test('procesamiento por evento estable es idempotente incluso si se re-renderiza
   assert.equal(first.granted.length, 1);
   assert.deepEqual(second.granted, []);
   assert.deepEqual(second.state, first.state);
+});
+
+test('la evidencia del ciclo usa representaciones, refuerzo y patrones reales', () => {
+  const evidence = deriveCycleRewardEvidence({
+    questions: [
+      { adaptive: { representation: 'groups' }, a: 2, b: 3 },
+      { adaptive: { representation: 'sum' }, a: 2, b: 4,
+        support: { consecutiveErrors: 2, reinforcement: { representation: { strategy: 'count' } }, returnedFromReinforcement: true } }
+    ],
+    session: { plan: { activities: [{ family: 'patrones', objective: 'patrones-1' }] } }
+  });
+  assert.deepEqual(evidence.representations, ['groups', 'sum', 'count']);
+  assert.equal(evidence.reinforcement, true);
+  assert.equal(evidence.pattern, true);
+  assert.equal(evidence.varied, true);
+});
+
+test('un ciclo sin variedad no se convierte en ciclo variado por defecto', () => {
+  const evidence = deriveCycleRewardEvidence({
+    questions: [
+      { adaptive: { representation: 'groups' }, a: 2, b: 3 },
+      { adaptive: { representation: 'groups' }, a: 2, b: 3 }
+    ],
+    session: { plan: { activities: [{ objective: '2x3' }, { objective: '2x3' }] } }
+  });
+  assert.equal(evidence.varied, false);
 });
 
 test('persistencia namespace y cambio de perfil permanecen aislados', () => {

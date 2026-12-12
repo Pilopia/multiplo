@@ -14,6 +14,48 @@ const clone = (value) => typeof structuredClone === 'function' ? structuredClone
 const isRecord = (value) => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const unique = (values) => [...new Set((Array.isArray(values) ? values : []).filter((value) => typeof value === 'string' && value))];
 
+const REWARD_REPRESENTATIONS = new Set(['groups', 'sum', 'count', 'array']);
+
+/**
+ * Deriva evidencia del ciclo desde decisiones y estados ya confirmados por la
+ * ronda/orquestador. No traduce modalidades editoriales a representaciones.
+ */
+export function deriveCycleRewardEvidence({ questions = [], session = null } = {}) {
+  const safeQuestions = Array.isArray(questions) ? questions : [];
+  const representations = new Set();
+  const addRepresentation = (value) => {
+    if (REWARD_REPRESENTATIONS.has(value)) representations.add(value);
+  };
+  for (const question of safeQuestions) {
+    addRepresentation(question?.adaptive?.representation);
+    addRepresentation(question?.adaptiveSupport?.representation);
+    addRepresentation(question?.support?.reinforcement?.representation?.strategy);
+    addRepresentation(question?.firstErrorFeedback?.correct?.strategy);
+  }
+
+  const activities = Array.isArray(session?.plan?.activities) ? session.plan.activities : [];
+  const patternActivities = activities.filter((activity) => activity?.family === 'patrones');
+  const objectives = new Set(activities.map((activity) => activity?.objective).filter(Boolean));
+  for (const question of safeQuestions) {
+    const objective = Number.isInteger(question?.a) && Number.isInteger(question?.b)
+      ? `${question.a}x${question.b}` : null;
+    if (objective) objectives.add(objective);
+  }
+
+  const reinforcement = safeQuestions.some((question) => (
+    question?.support?.consecutiveErrors >= 2
+    && question?.support?.reinforcement
+    && question?.support?.returnedFromReinforcement === true
+  ));
+
+  return Object.freeze({
+    representations: [...representations],
+    reinforcement,
+    pattern: patternActivities.length > 0,
+    varied: objectives.size > 1 || representations.size > 1
+  });
+}
+
 export const ACHIEVEMENT_CATALOG = Object.freeze([
   Object.freeze({ id: 'achievement.first-cycle', condition: 'first-cycle', accessoryId: 'accessory.glasses', accessory: 'gafas', title: 'Primer ciclo' }),
   Object.freeze({ id: 'achievement.three-representations', condition: 'three-representations', accessoryId: 'accessory.hat', accessory: 'sombrero', title: 'Tres representaciones' }),
