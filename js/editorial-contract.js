@@ -215,7 +215,15 @@ export function validateManifestVoiceMapping(matrix, manifest) {
     const entry = byKey.get(`${row.locale}:${id}`);
     if (!entry) errors.push(mappingDiagnostic(row, 'manifest.missing', 'audio_id/locale no está validado en el manifiesto local'));
     else if (entry.status !== 'validated') errors.push(mappingDiagnostic(row, 'manifest.unvalidated', 'la entrada local no está validada'));
-    else if (entry.texto_es_original && row.locale === 'es-419' && entry.texto_es_original !== row.text) errors.push(mappingDiagnostic(row, 'text.mismatch', 'texto_es_original no coincide con el texto de UI'));
+    else {
+      const entryText = row.locale === 'en-US'
+        ? (entry.en_US ?? entry.text_visible ?? entry.texto_en_US_tts_v4)
+        : row.locale === 'pt-BR'
+          ? (entry.pt_BR ?? entry.text_visible ?? entry.texto_pt_BR_tts_v4)
+          : (entry.texto_es_original ?? entry.text_visible ?? entry.texto_es_tts_v4);
+      if (entryText && entryText !== row.text) errors.push(mappingDiagnostic(row, 'text.mismatch', `texto ${row.locale} no coincide con el texto de UI`));
+      if (entry.context && row.context && entry.context !== row.context) errors.push(mappingDiagnostic(row, 'context.mismatch', 'contexto editorial no coincide con el manifiesto'));
+    }
   }
   return Object.freeze({ valid: errors.length === 0, errors: Object.freeze(errors), rows: Object.freeze(matrix || []) });
 }
