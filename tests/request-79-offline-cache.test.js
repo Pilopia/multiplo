@@ -23,6 +23,19 @@ test('Request #79 Cache API: respeta cuota total y límite de entradas', async (
   } finally { globalThis.caches = originalCaches; }
 });
 
+test('Request #79 Cache API: aplica cuota a metadata restaurada antes del primer put', async () => {
+  const originalCaches = globalThis.caches;
+  const stores = new Map();
+  globalThis.caches = { open: async (name) => { const store = stores.get(name) ?? new Map(); stores.set(name, store); return { match: async (key) => store.get(String(key)) ?? null, put: async (key, response) => { store.set(String(key), response); }, delete: async (key) => store.delete(String(key)) }; } };
+  try {
+    const initial = new CacheApiAudioCache({ cacheName: 'synthetic-restored-quota', maxBytes: 8, maxEntryBytes: 8, maxEntries: 1 });
+    assert.equal((await initial.put(identity({ audioId: 'persistida' }), { blob: blob('1234') })).ok, true);
+    const restored = new CacheApiAudioCache({ cacheName: 'synthetic-restored-quota', maxBytes: 8, maxEntryBytes: 8, maxEntries: 1 });
+    assert.equal((await restored.put(identity({ audioId: 'nueva' }), { blob: blob('5678') })).code, 'quota-exceeded');
+    assert.equal(restored.usage().entries, 1); assert.equal(restored.usage().bytes, 4);
+  } finally { globalThis.caches = originalCaches; }
+});
+
 test('Request #79 Cache API: normaliza metadata antes de invalidar entradas obsoletas', async () => {
   const originalCaches = globalThis.caches;
   const stores = new Map();
@@ -89,6 +102,21 @@ test('Request #79 player: cache hit offline, miss fallback textual y sin reinten
     assert.equal((await player.play({ audioId: 'evento', locale: 'es-419' })).ok, true); assert.deepEqual(played, ['blob:synthetic-cache-hit']);
   } finally { URL.createObjectURL = originalCreateObjectURL; }
   const missing = await player.play({ audioId: 'ausente', locale: 'es-419' }); assert.equal(missing.code, 'resource-missing'); assert.equal(missing.textFallback, true); assert.equal(missing.retry, false);
+});
+
+test('Request #79 player: miss offline obsoleto no emite callbacks', async () => {
+  const releases = [];
+  const cache = { get: () => new Promise((resolve) => { releases.push(resolve); }) };
+  const results = []; const diagnostics = [];
+  const player = new NarrationAudioPlayer({ cache, offline: true, resolver: () => null, onResult: (result) => results.push(result), onDiagnostic: (item) => diagnostics.push(item) });
+  const first = player.play({ audioId: 'primero', locale: 'es-419' });
+  await new Promise((resolve) => setImmediate(resolve));
+  const second = player.play({ audioId: 'segundo', locale: 'es-419' });
+  releases[0](null); releases[1](null);
+  assert.equal((await first).code, 'cancelled');
+  assert.equal((await second).code, 'resource-missing');
+  assert.deepEqual(results.map((item) => item.audio_id), ['segundo']);
+  assert.deepEqual(diagnostics.map((item) => item.audio_id), ['segundo']);
 });
 
 test('Request #79 matrix: text-only rows stay separate and exact audio ID wins', () => {

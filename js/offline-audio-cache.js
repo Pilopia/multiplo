@@ -149,10 +149,11 @@ export class CacheApiAudioCache extends MemoryAudioCache {
     let cache; let key; let storedInCache = false;
     try {
       const blob = await asBlob(resource.bytes ?? resource.blob ?? resource.body); const bytes = blob.size;
+      cache = await this._cache();
       key = this._entryKey(identity); const previous = this.entries.get(key); const currentBytes = this.usage().bytes - (previous?.bytes || 0);
       if (bytes > this.limits.maxEntryBytes || this.entries.size - (previous ? 1 : 0) >= this.limits.maxEntries || currentBytes + bytes > this.limits.maxBytes) return this._report(identity, 'quota-exceeded', 'cuota de cache insuficiente');
       const headers = new Headers({ 'content-type': blob.type || 'audio/mpeg', 'x-multiplo-bytes': String(bytes), 'x-multiplo-url': resource.url ?? '', 'x-multiplo-sha256': resource.sha256 ?? '' });
-      cache = await this._cache(); await cache.put(key, new Response(blob, { headers })); storedInCache = true;
+      await cache.put(key, new Response(blob, { headers })); storedInCache = true;
       this.entries.set(key, freeze({ ...identity, key, bytes, url: resource.url ?? null, sha256: resource.sha256 ?? null, cached_at: resource.cached_at ?? null }));
       await this._saveMetadata(cache);
       return freeze({ ok: true, code: 'stored', ...identity, bytes });
