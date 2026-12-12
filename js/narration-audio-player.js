@@ -47,6 +47,11 @@ function validUrl(value) {
   }
 }
 
+function revokeObjectUrl(url) {
+  if (typeof url !== 'string' || !url.startsWith('blob:') || typeof URL?.revokeObjectURL !== 'function') return;
+  try { URL.revokeObjectURL(url); } catch (_) {}
+}
+
 /**
  * Reproduce una narración sin dejar callbacks obsoletos tocar el estado actual.
  * `resolver` puede devolver un recurso o una promesa. El recurso debe tener
@@ -85,6 +90,7 @@ export class NarrationAudioPlayer {
         if ('currentTime' in current.audio) current.audio.currentTime = 0;
       } catch (_) {}
     }
+    revokeObjectUrl(current?.objectUrl);
     current?.settle?.(Object.freeze({ ok: false, code: 'cancelled', reason, audio_id: current.audioId, locale: current.locale, textFallback: true, retry: false }));
     return Boolean(current);
   }
@@ -98,6 +104,23 @@ export class NarrationAudioPlayer {
     if (!this.cache || typeof this.cache.put !== 'function') return Object.freeze({ ok: false, code: 'cache-unavailable', retry: false });
     try { return await this.cache.put({ catalogVersion: this.catalogVersion, locale, audioId, namespace: this.namespace }, resource); }
     catch (error) { this.onDiagnostic({ audio_id: audioId, locale, code: 'cache-error', error: normalizeError(error) }); return Object.freeze({ ok: false, code: 'cache-error', error: normalizeError(error), retry: false }); }
+  }
+
+  async cacheResolvedResource({ audioId, locale, resource } = {}) {
+    if (this.offline || !this.cache || typeof this.cache.put !== 'function' || !resource?.url) return null;
+    try {
+      let blob = resource.blob;
+      if (!blob && typeof fetch === 'function') {
+        const response = await fetch(resource.url, { cache: 'force-cache' });
+        if (!response.ok) throw new Error(`audio resource response ${response.status}`);
+        blob = await response.blob();
+      }
+      if (!blob) return null;
+      return await this.preload({ audioId, locale, resource: { ...resource, blob } });
+    } catch (error) {
+      this.onDiagnostic({ audio_id: audioId, locale, code: 'cache-error', url: resource.url, error: normalizeError(error) });
+      return Object.freeze({ ok: false, code: 'cache-error', error: normalizeError(error), retry: false });
+    }
   }
 
   async play({ audioId, locale, textFallback = true } = {}) {
@@ -148,6 +171,9 @@ export class NarrationAudioPlayer {
       return result;
     }
 
+    // Cache only the resource requested by this playback; never enumerate an inventory.
+    void this.cacheResolvedResource({ audioId, locale, resource: resolved });
+
     let audio;
     try { audio = this.audioFactory(url, { audioId, locale }); } catch (error) {
       const result = failure({ audioId, locale, url, code: 'factory-error', error, textFallback });
@@ -166,10 +192,12 @@ export class NarrationAudioPlayer {
         if (settled) return;
         settled = true;
         if (generation === this.generation && this.active?.generation === generation) this.active = null;
+        revokeObjectUrl(objectUrl);
         if (generation === this.generation) this.onResult(result);
         resolve(result);
       };
-      const current = { generation, audioId, locale, url, audio, settle };
+      const objectUrl = cached?.blob && url.startsWith('blob:') ? url : null;
+      const current = { generation, audioId, locale, url, audio, objectUrl, settle };
       this.active = current;
       const isCurrent = () => generation === this.generation && this.active?.generation === generation;
       audio.onended = () => isCurrent() && settle(success({ audioId, locale, url }));

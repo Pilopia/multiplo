@@ -137,13 +137,16 @@ test('Request #79 player: miss offline obsoleto no emite callbacks', async () =>
 test('Request #79 guía: el camino real StarGuide usa el clip cacheado al quedar offline', async () => {
   const cache = new MemoryAudioCache({ maxBytes: 1000, maxEntryBytes: 100, maxEntries: 2 });
   await cache.put({ catalogVersion: 'req-79-v1', locale: 'es-419', audioId: 'evento_bienvenida', namespace: 'guest' }, { blob: blob('cached-guide'), url: 'data:audio/mpeg;base64,network' });
-  const played = [];
-  const guide = new StarGuideCoordinator({ storage: null, audioCache: cache, catalogVersion: 'req-79-v1', online: false, audioFactory: (url) => ({ url, play() { played.push(url); queueMicrotask(() => this.onended?.()); return Promise.resolve(); }, pause() {} }) });
-  guide.notifyUserGesture();
-  guide.speakInstruction('¡Hola! Vamos a jugar', { event: 'bienvenida' });
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(played.length, 1);
-  assert.match(played[0], /^blob:/);
+  const played = []; const revoked = []; const originalRevoke = URL.revokeObjectURL; URL.revokeObjectURL = (url) => revoked.push(url);
+  try {
+    const guide = new StarGuideCoordinator({ storage: null, audioCache: cache, catalogVersion: 'req-79-v1', online: false, audioFactory: (url) => ({ url, play() { played.push(url); queueMicrotask(() => this.onended?.()); return Promise.resolve(); }, pause() {} }) });
+    guide.notifyUserGesture();
+    guide.speakInstruction('¡Hola! Vamos a jugar', { event: 'bienvenida' });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(played.length, 1);
+    assert.match(played[0], /^blob:/);
+    assert.deepEqual(revoked, played);
+  } finally { URL.revokeObjectURL = originalRevoke; }
 });
 
 test('Request #79 matrix: text-only rows stay separate and exact audio ID wins', () => {
@@ -169,6 +172,45 @@ test('Request #79 player: preload explícito permanece acotado a recursos solici
   const cache = new MemoryAudioCache({ maxBytes: 20, maxEntryBytes: 20, maxEntries: 1 }); const player = new NarrationAudioPlayer({ cache, catalogVersion: 'v1', resolver: () => null });
   assert.equal((await player.preload({ audioId: 'evento', locale: 'es-419', resource: { blob: blob('small') } })).ok, true);
   assert.equal(cache.usage().entries, 1); assert.equal(cache.usage().bytes, 5); assert.equal((await cache.get(identity({ catalogVersion: 'v1' }))).audio_id, 'evento');
+});
+
+test('Request #79 player: la reproducción online precarga el recurso resuelto con identidad completa', async () => {
+  const stored = [];
+  const cache = { put: async (identity, resource) => { stored.push({ identity, resource }); return { ok: true, code: 'stored' }; }, get: async () => null };
+  const revoked = [];
+  const originalRevoke = URL.revokeObjectURL;
+  URL.revokeObjectURL = (url) => revoked.push(url);
+  try {
+    let audio;
+    const player = new NarrationAudioPlayer({ catalogVersion: 'v-online', namespace: 'guest', cache, resolver: () => ({ url: 'fixture:online', blob: blob('online') }), audioFactory: (url) => {
+      audio = { url, play: () => Promise.resolve(), pause() {} }; return audio;
+    } });
+    const pending = player.play({ audioId: 'evento', locale: 'es-419' });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(stored[0].identity.catalogVersion, 'v-online');
+    assert.equal(stored[0].identity.locale, 'es-419');
+    assert.equal(stored[0].identity.audioId, 'evento');
+    assert.equal(stored[0].identity.namespace, 'guest');
+    assert.equal(player.cancel('test'), true);
+    assert.equal((await pending).code, 'cancelled');
+    assert.deepEqual(revoked, []);
+    assert.equal(audio.url, 'fixture:online');
+  } finally { URL.revokeObjectURL = originalRevoke; }
+});
+
+test('Request #79 player: object URL de un hit offline se revoca al finalizar', async () => {
+  const cache = new MemoryAudioCache({ maxBytes: 1000, maxEntryBytes: 100, maxEntries: 2 });
+  await cache.put(identity(), { blob: blob('cached') });
+  const revoked = [];
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = () => 'blob:offline-cache-hit';
+  URL.revokeObjectURL = (url) => revoked.push(url);
+  try {
+    const player = new NarrationAudioPlayer({ catalogVersion: 'catalog-v1', cache, offline: true, resolver: () => null, audioFactory: () => ({ play() { queueMicrotask(() => this.onended?.()); return Promise.resolve(); }, pause() {} }) });
+    assert.equal((await player.play({ audioId: 'evento', locale: 'es-419' })).ok, true);
+    assert.deepEqual(revoked, ['blob:offline-cache-hit']);
+  } finally { URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke; }
 });
 
 test('Request #79 matrix: only reachable contracts, three locales, discrepancy states and extras', () => {

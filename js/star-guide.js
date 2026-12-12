@@ -56,6 +56,11 @@ export const GUIDE_SCRIPT = {
 
 export const SOUND_STORAGE_KEY = 'multiplo_sound_enabled';
 
+function revokeObjectUrl(url) {
+  if (typeof url !== 'string' || !url.startsWith('blob:') || typeof URL?.revokeObjectURL !== 'function') return;
+  try { URL.revokeObjectURL(url); } catch (_) {}
+}
+
 /**
  * Lee la preferencia de sonido de forma tolerante a fallos de almacenamiento local.
  * Si localStorage está ausente, restringido o corrupto, retorna el valor seguro por defecto (true).
@@ -144,6 +149,7 @@ export class StarGuideCoordinator {
     this._autoplayBlocked = false;
     this._lastAttemptGestureEpoch = -1;
     this.currentSpeechAudio = null;
+    this.currentSpeechObjectUrl = null;
     this.currentEffectAudio = null;
   }
 
@@ -163,6 +169,23 @@ export class StarGuideCoordinator {
       return await this.audioCache.put({ catalogVersion: this.catalogVersion, locale, audioId, namespace: this.namespace }, resource);
     } catch (error) {
       this.onAudioStatusChange({ code: 'cache-error', audio_id: audioId, locale, error });
+      return Object.freeze({ ok: false, code: 'cache-error', retry: false });
+    }
+  }
+
+  async cacheOnlineNarration({ audioId, locale, resource } = {}) {
+    if (this.isOffline() || !this.audioCache?.put || !resource?.url) return null;
+    try {
+      let blob = resource.blob;
+      if (!blob && typeof fetch === 'function') {
+        const response = await fetch(resource.url, { cache: 'force-cache' });
+        if (!response.ok) throw new Error(`audio resource response ${response.status}`);
+        blob = await response.blob();
+      }
+      if (!blob) return null;
+      return await this.preloadNarration({ audioId, locale, resource: { ...resource, blob } });
+    } catch (error) {
+      this.onAudioStatusChange({ code: 'cache-error', audio_id: audioId, locale, url: resource.url, error });
       return Object.freeze({ ok: false, code: 'cache-error', retry: false });
     }
   }
@@ -220,7 +243,9 @@ export class StarGuideCoordinator {
         this.currentSpeechAudio.currentTime = 0;
       } catch (_e) {}
     }
+    revokeObjectUrl(this.currentSpeechObjectUrl);
     this.currentSpeechAudio = null;
+    this.currentSpeechObjectUrl = null;
   }
 
   stopCurrentEffectAudio() {
@@ -287,7 +312,7 @@ export class StarGuideCoordinator {
         if (cached.blob && typeof URL?.createObjectURL === 'function') {
           try { source = URL.createObjectURL(cached.blob); } catch (_) {}
         }
-        this._startNarrationAudio({ audio: createAudio(source), text, clip, narrationId, returnState, onComplete, url: source });
+        this._startNarrationAudio({ audio: createAudio(source), text, clip, narrationId, returnState, onComplete, url: source, objectUrl: cached.blob && source.startsWith('blob:') ? source : null });
       }).catch((error) => {
         if (this.activeNarrationId !== narrationId) return;
         this.onAudioStatusChange({ code: 'cache-error', text, audio_id: clip.id || null, error });
@@ -295,20 +320,25 @@ export class StarGuideCoordinator {
       });
       return null;
     }
+    const locale = this.localeProvider();
+    void this.cacheOnlineNarration({ audioId: clip.id, locale, resource: { url: clip.file } });
     const audio = createAudio(clip.file);
-    return this._startNarrationAudio({ audio, text, clip, narrationId, returnState, onComplete, url: clip.file });
+    return this._startNarrationAudio({ audio, text, clip, narrationId, returnState, onComplete, url: clip.file, objectUrl: null });
   }
 
-  _startNarrationAudio({ audio, text, clip, narrationId, returnState, onComplete, url }) {
+  _startNarrationAudio({ audio, text, clip, narrationId, returnState, onComplete, url, objectUrl = null }) {
     if (!audio || typeof audio.play !== 'function') {
       this.onAudioStatusChange({ code: 'invalid-player', text, audio_id: clip.id || null });
       return null;
     }
     this.currentAudio = audio;
+    this.currentSpeechObjectUrl = objectUrl;
     let completed = false;
     const finish = (result = 'ended') => {
       if (this.activeNarrationId !== narrationId || completed) return;
       completed = true;
+      revokeObjectUrl(objectUrl);
+      this.currentSpeechObjectUrl = null;
       this.currentAudio = null;
       this.setState(returnState);
       try { onComplete?.(result); } catch (_e) { /* Completion must not break audio cleanup. */ }
