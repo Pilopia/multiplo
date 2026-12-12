@@ -150,7 +150,7 @@ import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rew
   let rewardStore = createRewardStore({
     storage: globalThis.localStorage,
     namespace: 'guest',
-    onWarning: (message) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = message; } }
+    onWarning: (key) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = i18n.t(key) || key; } }
   });
   function renderLanguageControls() {
     const onSelect = (locale) => {
@@ -192,7 +192,7 @@ import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rew
     rewardStore = createRewardStore({
       storage: globalThis.localStorage,
       namespace: authContext.get().profileId || 'guest',
-      onWarning: (message) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = message; } }
+      onWarning: (key) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = i18n.t(key) || key; } }
     });
     const stored = languagePreference.read();
     if (stored) i18n.setLogicalPreference(stored);

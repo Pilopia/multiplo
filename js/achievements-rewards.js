@@ -8,6 +8,7 @@
 
 export const REWARDS_SCHEMA_VERSION = 1;
 export const REWARDS_STORAGE_PREFIX = 'multiplo_rewards_v1_';
+export const REWARD_PERSISTENCE_WARNING_KEY = 'rewards.persistence.warning';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const clone = (value) => typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value));
@@ -182,18 +183,22 @@ export function addCosmeticStars(state, stars, { source = 'cycle', now = () => n
 
 export function createRewardStore({ storage = globalThis.localStorage, namespace = 'guest', onWarning = () => {} } = {}) {
   const key = `${REWARDS_STORAGE_PREFIX}${namespaceKey(namespace)}`;
-  let memory = emptyState(namespace); let persistent = true;
+  let memory = emptyState(namespace);
+  let persistent = typeof storage?.getItem === 'function' && typeof storage?.setItem === 'function';
+  const warnPersistence = () => onWarning(REWARD_PERSISTENCE_WARNING_KEY);
+  if (!persistent) warnPersistence();
   const read = () => {
     try {
+      if (typeof storage?.getItem !== 'function') return clone(memory);
       const raw = storage?.getItem?.(key);
       if (!raw) return migrateRewardState(memory, namespace);
       memory = migrateRewardState(JSON.parse(raw), namespace); return clone(memory);
-    } catch (_) { persistent = false; onWarning('El progreso de recompensas no se puede guardar ahora; puedes seguir jugando, pero la persistencia no está garantizada.'); return clone(memory); }
+    } catch (_) { persistent = false; warnPersistence(); return clone(memory); }
   };
   const write = (next) => {
     memory = migrateRewardState(next, namespace);
-    if (!persistent) return false;
-    try { storage?.setItem?.(key, JSON.stringify(memory)); return true; } catch (_) { persistent = false; onWarning('El progreso de recompensas no se puede guardar ahora; puedes seguir jugando, pero la persistencia no está garantizada.'); return false; }
+    if (!persistent || typeof storage?.setItem !== 'function') { persistent = false; return false; }
+    try { storage.setItem(key, JSON.stringify(memory)); return true; } catch (_) { persistent = false; warnPersistence(); return false; }
   };
   read();
   return Object.freeze({ key, namespace, read, isPersistent: () => persistent, process: (event, options) => { const result = processRewardEvent(read(), event, options); write(result.state); return { ...result, state: clone(result.state), persistent }; }, addCosmeticStars: (stars, options) => { const next = addCosmeticStars(read(), stars, options); write(next); return { state: clone(next), persistent }; }, clear: () => { memory = emptyState(namespace); try { storage?.removeItem?.(key); } catch (_) { persistent = false; } } });

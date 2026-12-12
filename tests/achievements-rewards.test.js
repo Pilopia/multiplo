@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {
   ACHIEVEMENT_CATALOG, ACCESSORY_CATALOG, REWARD_CATALOG,
   createEmptyRewardState, migrateRewardState, processRewardEvent, deriveCycleRewardEvidence,
-  createRewardStore, addCosmeticStars
+  createRewardStore, addCosmeticStars, REWARD_PERSISTENCE_WARNING_KEY
 } from '../js/achievements-rewards.js';
+import { createI18nRuntime } from '../js/i18n-contract.js';
 import { REWARD_FIXTURES } from './fixtures/achievements-rewards-fixtures.js';
 
 function storage(initial = {}) {
@@ -100,10 +101,33 @@ test('ausencia, JSON corrupto, bloqueo y cuota mantienen continuidad honesta sin
   const result = store.process(confirmed('memory', 'cycle.completed', { cycleId: 'memory' }));
   assert.equal(result.granted.length, 1);
   assert.equal(result.persistent, false);
-  assert.match(warnings[0], /persistencia no está garantizada/);
+  assert.equal(warnings[0], REWARD_PERSISTENCE_WARNING_KEY);
   const quota = { getItem: () => null, setItem: () => { throw new DOMException('full', 'QuotaExceededError'); } };
   const quotaStore = createRewardStore({ storage: quota, onWarning: (message) => warnings.push(message) });
   assert.doesNotThrow(() => quotaStore.process(confirmed('quota', 'cycle.completed', { cycleId: 'quota' })));
   assert.equal(quotaStore.isPersistent(), false);
   assert.equal(warnings.length >= 2, true);
+});
+
+test('almacenamiento ausente no promete persistencia y write devuelve false', () => {
+  const warnings = [];
+  const store = createRewardStore({ storage: undefined, onWarning: (key) => warnings.push(key) });
+  assert.equal(store.isPersistent(), false);
+  assert.deepEqual(warnings, [REWARD_PERSISTENCE_WARNING_KEY]);
+  const result = store.process(confirmed('missing-storage', 'cycle.completed', { cycleId: 'missing-storage' }));
+  assert.equal(result.granted.length, 1);
+  assert.equal(result.persistent, false);
+  assert.equal(store.isPersistent(), false);
+});
+
+test('el aviso de persistencia tiene texto editorial en los tres locales', () => {
+  const expected = {
+    'es-419': 'persistencia no está garantizada',
+    'pt-BR': 'persistência não está garantida',
+    'en-US': 'persistence is not guaranteed'
+  };
+  for (const [locale, fragment] of Object.entries(expected)) {
+    const runtime = createI18nRuntime({ preference: locale });
+    assert.match(runtime.t(REWARD_PERSISTENCE_WARNING_KEY), new RegExp(fragment, 'i'));
+  }
 });
