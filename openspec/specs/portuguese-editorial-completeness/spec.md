@@ -6,6 +6,16 @@ Define la cobertura editorial completa y verificable de portugués brasileño (`
 
 ## Requirements
 
+### Requirement: Completa las cadenas pt-BR del Request #74
+
+El inventario `pt-BR` SHALL incluir las cadenas visibles, accesibles y de fallback de celebración, continuar, vestuario, equipar, quitar, mute y discrepancia editorial que este Change introduzca, con lenguaje infantil natural y sin exigir fases posteriores.
+
+#### Scenario: Recorrido portugués del incremento
+
+- **DADO** un perfil sintético con un accesorio desbloqueado y un logro nuevo
+- **CUANDO** se recorre celebrar, continuar, abrir vestuario, equipar y quitar
+- **ENTONCES** cada texto resuelve en `pt-BR`, conserva la marca Múltiplo y el juego sigue funcional sin audio
+
 ### Requirement: El inventario real queda cubierto en portugués brasileño
 
 El sistema SHALL mantener para `pt-BR` una entrada versionada por cada texto visible, plantilla, parámetro, plural, estado de error, accesibilidad y fallback de las vistas reales cubiertas por #62. No SHALL inventar pantallas, fases, plantillas ni cadenas de incrementos posteriores.

@@ -6,6 +6,16 @@ Define la cobertura editorial completa y verificable de español latinoamericano
 
 ## Requirements
 
+### Requirement: Completa las cadenas es-419 del Request #74
+
+El inventario `es-419` SHALL incluir las cadenas visibles, accesibles y de fallback de celebración, continuar, vestuario, equipar, quitar, mute y discrepancia editorial que este Change introduzca, sin exigir pantallas futuras.
+
+#### Scenario: Recorrido español del incremento
+
+- **DADO** un perfil sintético con un accesorio desbloqueado y un logro nuevo
+- **CUANDO** se recorre celebrar, continuar, abrir vestuario, equipar y quitar
+- **ENTONCES** cada texto resuelve en `es-419`, conserva la marca Múltiplo y el juego sigue funcional sin audio
+
 ### Requirement: El inventario editorial cubre todas las vistas reales alcanzables
 
 El sistema SHALL mantener un inventario versionado de las vistas y plantillas reales alcanzables de bienvenida, continuidad, fases, ayudas, retos, recompensas, vestuario, adultos, ajustes, autenticación, PWA/offline y accesibilidad. Cada texto visible SHALL tener una clave estable, locale, contexto y parámetros declarados; el inventario no SHALL exigir pantallas de fases posteriores que aún no existan.
