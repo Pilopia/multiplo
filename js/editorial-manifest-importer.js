@@ -8,6 +8,8 @@ export const MANIFEST_PROVENANCE = Object.freeze(['fixture', 'authorized-preflig
 const REQUIRED_COLUMNS = Object.freeze(['locale', 'audio_id', 'filename', 'context', 'event']);
 const LOCALES = Object.freeze(['es-419', 'pt-BR', 'en-US']);
 export const REQUIRED_PREFLIGHT_MP3_LOCALES = LOCALES;
+export const REQUEST_76_LOCALE = 'es-419';
+export const REQUEST_76_EXPECTED_RESOURCES = 641;
 
 export function sha256(value) {
   return crypto.createHash('sha256').update(value).digest('hex');
@@ -15,6 +17,7 @@ export function sha256(value) {
 
 function diagnostic(row, rule, message) {
   return Object.freeze({
+    url: row?.url ?? row?.source_url ?? null,
     locale: row?.locale ?? null,
     audio_id: row?.audio_id ?? null,
     filename: row?.filename ?? null,
@@ -90,14 +93,17 @@ function textFields(row) {
   return Object.fromEntries(values.map((field) => [field, row[field]]));
 }
 
-export function importEditorialManifest({ tsv, audioDir, catalogVersion, provenance = 'fixture', expectedTransport = null } = {}) {
+export function importEditorialManifest({ tsv, audioDir, catalogVersion, provenance = 'fixture', expectedTransport = null, locales = LOCALES, expectedRows = null } = {}) {
   if (!catalogVersion) throw new TypeError('catalogVersion requerido.');
   if (!MANIFEST_PROVENANCE.includes(provenance)) throw new TypeError(`provenance inválida: ${provenance}`);
   let rows;
   try { rows = Array.isArray(tsv) ? tsv : parseEditorialTsv(tsv); } catch (error) { return { manifest: null, diagnostics: [diagnostic(null, 'tsv.invalid', error.message)], transport: expectedTransport }; }
+  const allowedLocales = new Set(Array.isArray(locales) ? locales : LOCALES);
+  const expectedByKey = new Map((Array.isArray(expectedRows) ? expectedRows : []).map((row) => [`${row.locale}:${row.audio_id}`, row]));
   const seen = new Set(); const entries = []; const diagnostics = [];
   for (const row of rows) {
     const key = `${row.locale}:${row.audio_id}`;
+    if (!allowedLocales.has(row.locale)) continue;
     if (!LOCALES.includes(row.locale)) { diagnostics.push(diagnostic(row, 'locale.invalid', 'locale no autorizado.')); continue; }
     if (seen.has(key)) { diagnostics.push(diagnostic(row, 'audio_id.ambiguous', 'locale/audio_id duplicado o ambiguo.')); continue; }
     seen.add(key);
@@ -109,12 +115,21 @@ export function importEditorialManifest({ tsv, audioDir, catalogVersion, provena
     try { metadata = mp3Metadata(bytes); } catch (error) { diagnostics.push(diagnostic(row, 'audio.invalid', error.message)); continue; }
     try {
       const text = textFields(row);
-      entries.push({ locale: row.locale, audio_id: row.audio_id, filename: row.filename, ...text, context: row.context, event: row.event, sha256: actualHash, bytes: bytes.length, duration_ms: metadata.duration_ms, format: metadata.format, catalog_version: catalogVersion, provenance, status: 'validated' });
+      const expected = expectedByKey.get(key);
+      if (expected && expected.text !== undefined && expected.text !== (row.texto_es_original ?? row.text_visible)) throw new Error('texto español no coincide con la fila editorial.');
+      if (expected && expected.context !== undefined && expected.context !== row.context) throw new Error('contexto editorial no coincide con la fila editorial.');
+      entries.push({ locale: row.locale, audio_id: row.audio_id, filename: row.filename, ...(row.url ? { url: row.url } : {}), ...text, context: row.context, event: row.event, sha256: actualHash, bytes: bytes.length, duration_ms: metadata.duration_ms, format: metadata.format, catalog_version: catalogVersion, provenance, status: 'validated' });
     } catch (error) { diagnostics.push(diagnostic(row, 'tsv.invalid', error.message)); }
   }
+  for (const [key, expected] of expectedByKey) {
+    if (!entries.some((entry) => `${entry.locale}:${entry.audio_id}` === key)) {
+      diagnostics.push(diagnostic(expected, 'association.missing', 'recurso esperado no fue validado.'));
+    }
+  }
   entries.sort((a, b) => `${a.locale}\u0000${a.audio_id}`.localeCompare(`${b.locale}\u0000${b.audio_id}`));
-  const manifest = { schema_version: MANIFEST_SCHEMA_VERSION, catalog_version: catalogVersion, provenance, entries };
-  return Object.freeze({ manifest: Object.freeze(manifest), diagnostics: Object.freeze(diagnostics), transport: expectedTransport ?? null });
+  const pending = Object.freeze(diagnostics.map((item) => Object.freeze({ ...item, status: 'pending' })));
+  const manifest = { schema_version: MANIFEST_SCHEMA_VERSION, catalog_version: catalogVersion, provenance, scope: [...allowedLocales], entries, pending, certified: pending.length === 0 && entries.length > 0 };
+  return Object.freeze({ manifest: Object.freeze(manifest), diagnostics: Object.freeze(diagnostics), pending, certified: manifest.certified, transport: expectedTransport ?? null });
 }
 
 export function serializeManifest(manifest) {
@@ -122,11 +137,12 @@ export function serializeManifest(manifest) {
   return `${JSON.stringify({ ...manifest, entries: [...manifest.entries].sort((a, b) => `${a.locale}\u0000${a.audio_id}`.localeCompare(`${b.locale}\u0000${b.audio_id}`)) }, null, 2)}\n`;
 }
 
-export function runPreflight({ tsv, mp3Samples = [], probe } = {}) {
+export function runPreflight({ tsv, mp3Samples = [], probe, locales = REQUIRED_PREFLIGHT_MP3_LOCALES } = {}) {
   if (typeof probe !== 'function') throw new TypeError('probe de preflight requerido.');
   if (!Array.isArray(mp3Samples)) throw new TypeError('mp3Samples debe ser una lista.');
   const suppliedLocales = new Set(mp3Samples.map((sample) => sample?.locale));
-  const missingLocales = REQUIRED_PREFLIGHT_MP3_LOCALES.filter((locale) => !suppliedLocales.has(locale));
+  const requiredLocales = Array.isArray(locales) ? locales : REQUIRED_PREFLIGHT_MP3_LOCALES;
+  const missingLocales = requiredLocales.filter((locale) => !suppliedLocales.has(locale));
   if (missingLocales.length) {
     throw new Error(`Preflight MP3 incompleto; falta al menos una muestra para: ${missingLocales.join(', ')}.`);
   }
