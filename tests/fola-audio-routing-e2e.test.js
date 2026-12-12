@@ -67,8 +67,15 @@ test('E2E Fola: bienvenida, Aprende, ayuda y cierre solicitan los clips exactos 
   await page.waitForFunction(() => window.__multiploApp?.isSoundEnabled());
   const assertClipStarted = async (clip) => {
     const expectedPath = `/${clip.file}`;
+    const deadline = Date.now() + 8000;
     try {
-      await page.waitForFunction((file) => window.__folaStarted.includes(file) || window.__folaRequests.includes(file), {}, expectedPath);
+      while (Date.now() < deadline) {
+        if (folaRequests.includes(expectedPath)) return;
+        const observed = await page.evaluate((file) => window.__folaStarted.includes(file) || window.__folaRequests.includes(file), expectedPath);
+        if (observed) return;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      throw new Error(`Waiting failed: 8000ms exceeded for ${expectedPath}`);
     } catch (error) {
       const failures = await page.evaluate(() => window.__folaPlayFailures);
       throw new Error(`${error.message}; errores de play(): ${JSON.stringify(failures)}`);

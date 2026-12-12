@@ -14,6 +14,7 @@
  */
 
 import { selectFolaClip, isMathTextCompatible, FOLA_BASE_PATH } from './fola-catalog.js';
+import { resolveAdventureVoice } from './editorial-contract.js';
 
 export const MASCOT_ASSETS = {
   normal: 'assets/mascot/normal.svg',
@@ -225,7 +226,11 @@ export class StarGuideCoordinator {
 
     const returnState = options.returnState || GUIDE_STATES.NORMAL;
     const narrationId = ++this.activeNarrationId;
-    const clip = options.clip || selectFolaClip(options.event || 'custom', options.context || {}, { clipId: options.clipId });
+    const association = options.editorialAssociation || resolveAdventureVoice(options.event, options.locale || 'es-419');
+    const directClip = selectFolaClip(options.event || 'custom', options.context || {}, { clipId: options.clipId });
+    const clip = options.clip || directClip || (association?.audio_id
+      ? selectFolaClip(options.event || 'custom', options.context || {}, { clipId: association.audio_id })
+      : null);
     const { onComplete, ...replayOptions } = options;
     this.lastNarration = { text, options: replayOptions, clip, attemptGestureEpoch: this._gestureEpoch };
     if (!this.soundEnabled || !this._hasUserGesture || !clip?.file || !isMathTextCompatible(clip.expectedText || text, options.context || {})) {

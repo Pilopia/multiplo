@@ -364,3 +364,15 @@ La matriz y esta evidencia describen Apply del worktree; no certifican Verify in
 | Matriz portuguesa y TSV con columnas independientes | `js/editorial-contract.js`, `docs/EDITORIAL_VOICE_MATRIX.md` | test unitario PT con fixture sintético, red externa bloqueada |
 | Continuidad ES → PT → ES sin mutar identidad sintética | runtime i18n y namespaces existentes | test unitario de continuidad, E2E local |
 | Responsive 360 px, tablet, escritorio, foco y accesibilidad | `js/app.js`, selector existente | E2E local Request #67 |
+
+# Request #71 — asociación de eventos de aventura a locución
+
+| Requisito / escenario | Implementación | Evidencia local |
+|---|---|---|
+| Inventario observable posterior a #70 y matriz `event/template/locale/id/text/context/status` | `js/editorial-contract.js`, `docs/EDITORIAL_VOICE_MATRIX.md` | `tests/request-71-editorial-voice-mapping.test.js` |
+| Resolución contra contratos i18n, catálogo Fola y fixture TSV sintético | `validateAdventureVoiceMapping()`, `tests/fixtures/adventure-editorial-mapping.js` | unitarias Request #71, red externa bloqueada |
+| Discrepancias concretas, fallo TSV con URL exacta y extensión optativa de #74 | `recordAdventureDiscrepancy()`, `recordTsvAccess()`, `ADVENTURE_MAPPING_EXTENSION` | unitarias Request #71 |
+| Fallback textual, navegación invitada y reutilización del único consumidor Fola | `js/star-guide.js` | E2E local Request #71; regresiones de #69/#70 |
+| Teclado/toque/clic, viewports 360/768/1280 y ausencia de tráfico externo | executor browser local | `tests/request-71-editorial-voice-mapping-e2e.test.js` |
+
+La evidencia de Request #71 es de Apply local: no declara audio producido, transporte MP3, PR fusionado, publicación, despliegue ni implementación de #74/#75–78.
