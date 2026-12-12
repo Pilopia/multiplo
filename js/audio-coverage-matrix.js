@@ -23,6 +23,12 @@ export function enumerateReachableAudioEvents({ adventure = ADVENTURE_VOICE_MATR
 
 function entriesFor(manifest) { return Array.isArray(manifest) ? manifest : (Array.isArray(manifest?.entries) ? manifest.entries : []); }
 function pendingFor(manifest, audioId, locale, event = null) { return (Array.isArray(manifest?.pending) ? manifest.pending : []).find((item) => item.audio_id === audioId && item.locale === locale && (event === null || item.event === event)); }
+function visibleTextFor(entry, locale, fallback = '') {
+  if (!entry) return fallback;
+  if (locale === 'pt-BR') return entry.pt_BR ?? entry.text_visible ?? entry.texto_pt_BR_tts_v4 ?? fallback;
+  if (locale === 'en-US') return entry.en_US ?? entry.text_visible ?? entry.texto_en_US_tts_v4 ?? fallback;
+  return entry.texto_es_original ?? entry.text_visible ?? entry.texto_es_tts_v4 ?? fallback;
+}
 
 export function buildAudioCoverageMatrix({ events = enumerateReachableAudioEvents(), manifests = {}, catalogVersion = null, locales: requestedLocales = AUTHORIZED_LOCALES } = {}) {
   const requiredLocales = locales(requestedLocales); const rows = []; const expected = new Set();
@@ -31,7 +37,7 @@ export function buildAudioCoverageMatrix({ events = enumerateReachableAudioEvent
     const id = localized?.audio_id ?? null; expected.add(key(locale, event.event, id));
     const manifest = manifests[locale] ?? manifests;
     const candidates = id === null ? [] : entriesFor(manifest).filter((item) => item.locale === locale && (item.audio_id === id || item.event === event.event));
-    const entry = candidates.find((item) => item.audio_id === id) ?? candidates.find((item) => item.event === event.event); const text = localized?.text ?? '';
+    const entry = candidates.find((item) => item.audio_id === id) ?? candidates.find((item) => item.event === event.event); const text = visibleTextFor(entry, locale, localized?.text ?? '');
     const pending = id === null ? pendingFor(manifest, null, locale, event.event) : pendingFor(manifest, id, locale);
     let state = 'not-applicable'; let error = null;
     if (id !== null) {
@@ -45,7 +51,7 @@ export function buildAudioCoverageMatrix({ events = enumerateReachableAudioEvent
   }
   for (const locale of requiredLocales) for (const entry of entriesFor(manifests[locale] ?? manifests)) {
     if (!entry?.locale || entry.locale !== locale) continue;
-    const match = rows.some((row) => row.locale === locale && row.audio_id === entry.audio_id && (entry.event ? row.event === entry.event : true));
+    const match = rows.some((row) => row.locale === locale && row.audio_id === entry.audio_id);
     if (!match) rows.push(freeze({ event: entry.event ?? null, locale, audio_id: entry.audio_id ?? null, text: entry.text_visible ?? '', context: entry.context ?? null, url: entry.url ?? null, state: 'extra', error: 'entrada no asociada a un evento real', source: 'manifest' }));
   }
   rows.sort((a, b) => `${a.locale}:${a.event}:${a.audio_id ?? ''}`.localeCompare(`${b.locale}:${b.event}:${b.audio_id ?? ''}`));

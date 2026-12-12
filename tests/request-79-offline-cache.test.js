@@ -145,14 +145,26 @@ test('Request #79 player: preload explícito permanece acotado a recursos solici
 });
 
 test('Request #79 matrix: only reachable contracts, three locales, discrepancy states and extras', () => {
-  const events = [{ event: 'real', audio_id: 'real-id', text: 'Real', context: 'ctx' }, { event: 'text-only', audio_id: null, text: 'Texto', status: 'text-only' }];
-  const manifests = { 'es-419': { entries: [{ locale: 'es-419', audio_id: 'real-id', event: 'real', context: 'ctx', status: 'validated', url: 'fixture:real' }, { locale: 'es-419', audio_id: 'inventado', event: 'future', status: 'validated' }] }, 'pt-BR': { entries: [] }, 'en-US': { entries: [{ locale: 'en-US', audio_id: 'real-id', event: 'real', context: 'wrong', status: 'validated' }] } };
+  const events = [{ event: 'real', audio_id: 'real-id', text: 'Canonical', context: 'ctx' }, { event: 'text-only', audio_id: null, text: 'Texto', status: 'text-only' }];
+  const manifests = { 'es-419': { entries: [{ locale: 'es-419', audio_id: 'real-id', event: 'real', context: 'ctx', text_visible: 'Español', status: 'validated', url: 'fixture:real' }, { locale: 'es-419', audio_id: 'inventado', event: 'future', status: 'validated' }] }, 'pt-BR': { entries: [{ locale: 'pt-BR', audio_id: 'real-id', event: 'real', pt_BR: 'Português', status: 'validated' }] }, 'en-US': { entries: [{ locale: 'en-US', audio_id: 'real-id', event: 'real', en_US: 'English', context: 'wrong', status: 'validated' }] } };
   const matrix = buildAudioCoverageMatrix({ events, manifests });
   assert.equal(matrix.rows.find((row) => row.locale === 'es-419' && row.event === 'real').state, 'covered');
-  assert.equal(matrix.rows.find((row) => row.locale === 'pt-BR' && row.event === 'real').state, 'missing');
+  assert.equal(matrix.rows.find((row) => row.locale === 'es-419' && row.event === 'real').text, 'Español');
+  assert.equal(matrix.rows.find((row) => row.locale === 'pt-BR' && row.event === 'real').state, 'covered');
+  assert.equal(matrix.rows.find((row) => row.locale === 'pt-BR' && row.event === 'real').text, 'Português');
   assert.equal(matrix.rows.find((row) => row.locale === 'en-US' && row.event === 'real').state, 'invalid');
+  assert.equal(matrix.rows.find((row) => row.locale === 'en-US' && row.event === 'real').text, 'English');
   assert.equal(matrix.rows.find((row) => row.event === 'text-only' && row.locale === 'es-419').state, 'not-applicable');
   assert.equal(matrix.rows.find((row) => row.audio_id === 'inventado').state, 'extra'); assert.equal(matrix.certified, false); assert.equal(matrix.inventory, 'separate-approved-reference');
+});
+
+test('Request #79 matrix: una entrada inválida asociada no se duplica como extra', () => {
+  const matrix = buildAudioCoverageMatrix({
+    events: [{ event: 'real', audio_id: 'shared-id', text: 'Canonical' }],
+    locales: ['en-US'],
+    manifests: { 'en-US': { entries: [{ locale: 'en-US', audio_id: 'shared-id', event: 'different-event', status: 'validated', en_US: 'English' }] } }
+  });
+  assert.deepEqual(matrix.rows.map(({ state, event }) => ({ state, event })), [{ state: 'invalid', event: 'real' }]);
 });
 
 test('Request #79 matrix: default enumeration derives existing families/phases/rewards only', () => {
