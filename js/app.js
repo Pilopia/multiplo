@@ -87,6 +87,7 @@ import {
 import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector } from './i18n-contract.js';
 import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rewards.js';
 import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-composition.js';
+import { createCelebrationStore, createCelebrationPayload, renderWardrobe } from './wardrobe-celebration.js';
 
 (function () {
   'use strict';
@@ -159,6 +160,11 @@ import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-c
     rewardState: () => rewardStore.read(),
     onWarning: (key) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = i18n.t(key) || key; } }
   });
+  let celebrationStore = createCelebrationStore({
+    storage: globalThis.localStorage,
+    namespace: 'guest',
+    onWarning: (key) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = i18n.t(key) || key; } }
+  });
   function renderLanguageControls() {
     const onSelect = (locale) => {
       languagePreference.write(locale);
@@ -205,6 +211,11 @@ import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-c
       storage: globalThis.localStorage,
       namespace: authContext.get().profileId || 'guest',
       rewardState: () => rewardStore.read(),
+      onWarning: (key) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = i18n.t(key) || key; } }
+    });
+    celebrationStore = createCelebrationStore({
+      storage: globalThis.localStorage,
+      namespace: authContext.get().profileId || 'guest',
       onWarning: (key) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = i18n.t(key) || key; } }
     });
     renderAllAccessoryLayers();
@@ -469,9 +480,44 @@ import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-c
 
   function processRewardAndEquip(event) {
     const result = rewardStore.process(event);
-    for (const reward of result.granted || []) accessoryStore.equip(reward.accessoryId);
+    for (const reward of result.granted || []) {
+      accessoryStore.equip(reward.accessoryId);
+      celebrationStore.present(createCelebrationPayload({
+        eventId: `${event.id}:${reward.achievementId}`,
+        achievementId: reward.achievementId,
+        accessoryId: reward.accessoryId,
+        locale: i18n.effectiveLocale(),
+        text: i18n.fallback('celebration.title', '¡Nuevo logro!')
+      }));
+    }
     renderAllAccessoryLayers();
     return result;
+  }
+
+  function renderWardrobeSurface() {
+    const surface = document.getElementById(currentView === 'fin' ? 'wardrobe-surface-fin' : 'wardrobe-surface');
+    if (!surface) return;
+    surface.hidden = false;
+    renderWardrobe(surface, {
+      store: accessoryStore,
+      rewards: rewardStore.read(),
+      locale: i18n.effectiveLocale(),
+      onClose: () => { surface.hidden = true; document.getElementById(currentView === 'fin' ? 'btn-fin-open-wardrobe' : 'btn-open-wardrobe')?.focus(); },
+      onChange: () => renderAllAccessoryLayers()
+    });
+  }
+
+  function renderCelebrationSurface() {
+    const panel = document.getElementById('fin-celebration');
+    const latest = celebrationStore.read().last;
+    if (!panel) return;
+    panel.hidden = !latest;
+    if (latest) {
+      document.getElementById('fin-celebration-title').textContent = i18n.fallback('celebration.title', '¡Nuevo logro!');
+      document.getElementById('fin-celebration-text').textContent = latest.text;
+    }
+    const wardrobe = document.getElementById('wardrobe-surface-fin');
+    if (wardrobe) wardrobe.hidden = true;
   }
 
   /**
@@ -606,6 +652,7 @@ import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-c
         if (completed) captureMetrics(learningHistory.getActiveRoundMetricsEventId());
         updateLevelsView();
         const finInfo = renderFinView(currentRound.questionRound.summary, progressionResult);
+        renderCelebrationSurface();
         if (finInfo && finInfo.spokenText) {
           finSpoken = finInfo.spokenText;
         }
@@ -1802,6 +1849,15 @@ import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-c
       });
     }
 
+    document.getElementById('btn-open-wardrobe')?.addEventListener('click', () => { guide.notifyUserGesture(); renderWardrobeSurface(); });
+    document.getElementById('btn-fin-open-wardrobe')?.addEventListener('click', () => { guide.notifyUserGesture(); renderWardrobeSurface(); });
+    document.getElementById('btn-fin-continue')?.addEventListener('click', () => {
+      guide.notifyUserGesture();
+      document.getElementById('fin-celebration').hidden = true;
+      document.getElementById('wardrobe-surface-fin').hidden = true;
+      document.getElementById('btn-fin-repeat')?.focus();
+    });
+
     // 5. Logo de cabecera
     const headerLogo = document.getElementById('header-logo');
     if (headerLogo) {
@@ -2033,6 +2089,9 @@ import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-c
       equipAccessory: (id, state = 'normal') => { const result = accessoryStore.equip(id, state); renderAllAccessoryLayers(); return result; },
       unequipAccessory: (id) => { const result = accessoryStore.unequip(id); renderAllAccessoryLayers(); return result; },
       getAccessoryState: () => accessoryStore.read(),
+      celebrationStore,
+      getCelebration: () => celebrationStore.read(),
+      openWardrobe: renderWardrobeSurface,
       deriveCycleRewardEvidence
     };
   }

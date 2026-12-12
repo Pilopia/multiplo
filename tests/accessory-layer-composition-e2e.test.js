@@ -17,7 +17,7 @@ function server() {
   });
 }
 
-test('Request #73 E2E local: cinco capas, rechazo seguro y responsive sin red ni vestuario', async (t) => {
+test('Request #73/#74 E2E local: cinco capas, vestuario opcional y responsive sin red', async (t) => {
   const httpServer = server(); await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${httpServer.address().port}/`;
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
@@ -49,7 +49,7 @@ test('Request #73 E2E local: cinco capas, rechazo seguro y responsive sin red ni
   assert.deepEqual([...new Set(result.layers)].sort(), ['accessory.cape', 'accessory.glasses', 'accessory.hat', 'accessory.shoes', 'accessory.suit']);
   assert.match(result.alt, /Mascota estrella Múltiplo/);
   assert.ok(result.layerLabels.every(({ alt, status }) => alt && status === 'equipped'));
-  assert.equal(result.wardrobe, 0);
+  assert.ok(result.wardrobe >= 1, 'la entrada opcional de vestuario debe existir tras #74');
   assert.deepEqual(result.state.selectedAccessoryIds.sort(), [...new Set(result.layers)].sort());
 
   const alignment = await page.evaluate(() => {
@@ -124,4 +124,28 @@ test('Request #73 E2E local: cinco capas, rechazo seguro y responsive sin red ni
   assert.deepEqual(profileIsolation.profileBLayers, []);
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
+});
+
+test('Request #74 E2E local: vestuario opcional equipa/quita y persiste tras recarga', async (t) => {
+  const httpServer = server(); await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${httpServer.address().port}/`;
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
+  const external = []; const errors = [];
+  t.after(async () => { await browser.close(); await new Promise((resolve) => httpServer.close(resolve)); });
+  const page = await browser.newPage(); page.on('pageerror', (error) => errors.push(error.message));
+  await page.setRequestInterception(true);
+  page.on('request', (request) => request.url().startsWith(base) ? request.continue() : (/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//.test(request.url()) ? request.abort() : (external.push(request.url()), request.abort())));
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__multiploApp?.processRewardEvent);
+  await page.evaluate(() => window.__multiploApp.processRewardEvent({ id: 'wardrobe-e2e', type: 'cycle.completed', confirmed: true, cycleId: 'wardrobe-e2e' }));
+  await page.click('#btn-start-game'); await page.waitForSelector('#levels-section:not([hidden])');
+  await page.click('#btn-open-wardrobe'); await page.waitForSelector('#wardrobe-surface:not([hidden])');
+  assert.equal(await page.$$eval('#wardrobe-surface [data-accessory-id]', (nodes) => nodes.length), 1);
+  await page.evaluate(() => window.__multiploApp.unequipAccessory('accessory.glasses'));
+  await page.click('#btn-open-wardrobe');
+  await page.click('[data-accessory-id="accessory.glasses"]');
+  assert.deepEqual(await page.evaluate(() => window.__multiploApp.getAccessoryState().selectedAccessoryIds), ['accessory.glasses']);
+  await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__multiploApp?.getAccessoryState);
+  assert.deepEqual(await page.evaluate(() => window.__multiploApp.getAccessoryState().selectedAccessoryIds), ['accessory.glasses']);
+  assert.deepEqual(errors, []); assert.deepEqual(external, []);
 });

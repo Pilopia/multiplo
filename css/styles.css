@@ -275,6 +275,16 @@ html, body {
   object-fit: fill;
 }
 
+.celebration-panel, .wardrobe-surface {
+  margin: var(--space-md) 0;
+  padding: var(--space-md);
+  border: 2px solid var(--color-yellow-dark);
+  border-radius: var(--radius-md);
+  background: #fffbea;
+}
+.wardrobe-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-sm); margin: var(--space-sm) 0; }
+.wardrobe-item { min-height: var(--touch-target-min); }
+
 .mascot-status-tag {
   display: inline-flex;
   align-items: center;

@@ -2,13 +2,15 @@ import { BASE_CATALOG, CONTRACT_INVENTORY_KEYS } from './i18n-contract.js';
 
 const SURFACES = Object.freeze({
   adventure: ['adventure.welcome', 'adventure.continue', 'adventure.hint', 'game.questionprogress', 'game.items', 'game.groups', 'game.operation'],
-  rewards: ['rewards.status', 'rewards.persistence.warning'],
+  rewards: ['rewards.status', 'rewards.persistence.warning', 'celebration.title', 'celebration.continue'],
+  wardrobe: ['wardrobe.title', 'wardrobe.equip', 'wardrobe.remove', 'wardrobe.empty'],
   adults: ['adult.area', 'adult.chooseprofile', 'adult.familieslink'],
   identity: ['adult.guest', 'adult.selectprofile', 'adult.profile.selected', 'adult.profile.none', 'adult.session.expired', 'adult.access.denied', 'adult.access.locked', 'adult.access.ratelimited', 'adult.access.network'],
   pwa: ['pwa.install', 'pwa.offline'],
-  accessibility: ['accessibility.soundon', 'accessibility.soundoff', 'accessibility.sound.status.on', 'accessibility.sound.status.off', 'accessibility.repeat.explanation', 'accessibility.repeat.instruction', 'accessibility.audio.fallback', 'accessibility.focus'],
+  accessibility: ['accessibility.soundon', 'accessibility.soundoff', 'accessibility.sound.status.on', 'accessibility.sound.status.off', 'accessibility.repeat.explanation', 'accessibility.repeat.instruction', 'accessibility.audio.fallback', 'accessibility.focus', 'wardrobe.mute'],
   errors: ['errors.generic', 'errors.network', 'errors.unauthorized', 'errors.forbidden', 'errors.locked', 'errors.ratelimited'],
-  offline: ['offline.unavailable']
+  offline: ['offline.unavailable'],
+  editorial: ['editorial.audio.missing']
 });
 
 const surfaceFor = (key) => Object.freeze(Object.entries(SURFACES).filter(([, keys]) => keys.includes(key)).map(([surface]) => surface));

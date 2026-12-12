@@ -39,7 +39,19 @@ export const CONTRACT_INVENTORY_KEYS = Object.freeze([
   'accessibility.audio.fallback', 'accessibility.focus', 'errors.generic', 'errors.network', 'errors.unauthorized',
   'errors.forbidden', 'errors.locked', 'errors.ratelimited', 'offline.unavailable',
   'game.questionprogress', 'game.items', 'game.groups', 'game.operation', 'rewards.status', 'rewards.persistence.warning'
+  , 'celebration.title', 'celebration.continue', 'wardrobe.title', 'wardrobe.equip', 'wardrobe.remove', 'wardrobe.empty', 'wardrobe.mute', 'editorial.audio.missing'
 ]);
+
+const REQUEST_74_ES = [
+  { key: 'celebration.title', locale: 'es-419', text: '¡Nuevo logro!', context: 'celebración', parameters: {}, audio_id: 'evento_premio_estrella' },
+  { key: 'celebration.continue', locale: 'es-419', text: 'Continuar', context: 'celebración', parameters: {} },
+  { key: 'wardrobe.title', locale: 'es-419', text: 'Vestuario de Fola', context: 'vestuario', parameters: {} },
+  { key: 'wardrobe.equip', locale: 'es-419', text: 'Equipar', context: 'vestuario', parameters: {} },
+  { key: 'wardrobe.remove', locale: 'es-419', text: 'Quitar', context: 'vestuario', parameters: {} },
+  { key: 'wardrobe.empty', locale: 'es-419', text: 'Todavía no hay accesorios desbloqueados.', context: 'vestuario', parameters: {} },
+  { key: 'wardrobe.mute', locale: 'es-419', text: 'Silenciar celebración', context: 'accesibilidad', parameters: {} },
+  { key: 'editorial.audio.missing', locale: 'es-419', text: 'El audio no está disponible; puedes continuar leyendo.', context: 'diagnóstico', parameters: {} }
+].map((entry) => Object.freeze(entry));
 
 export const BASE_CATALOG = Object.freeze([
   { key: 'adventure.welcome', locale: 'es-419', text: '¡Hola! Soy Múltiplo', context: 'inicio', parameters: {} },
@@ -79,7 +91,8 @@ export const BASE_CATALOG = Object.freeze([
   { key: 'game.groups', locale: 'es-419', text: '{count} grupos de {size}', context: 'matemática', parameters: { count: 'number', size: 'number' } },
   { key: 'game.operation', locale: 'es-419', text: '{a} × {b} = {a} grupos de {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } },
   { key: 'rewards.status', locale: 'es-419', text: 'Logros guardados: {count}.', context: 'recompensas', parameters: { count: 'number' } },
-  { key: 'rewards.persistence.warning', locale: 'es-419', text: 'El progreso de recompensas no se puede guardar ahora; puedes seguir jugando, pero la persistencia no está garantizada.', context: 'recompensas', parameters: {} }
+  { key: 'rewards.persistence.warning', locale: 'es-419', text: 'El progreso de recompensas no se puede guardar ahora; puedes seguir jugando, pero la persistencia no está garantizada.', context: 'recompensas', parameters: {} },
+  ...REQUEST_74_ES
 ].map((entry) => Object.freeze(entry)));
 
 // Catálogo editorial completo de pt-BR para el inventario real de #62. Se
@@ -123,7 +136,8 @@ export const PT_BR_CATALOG = Object.freeze([
   { key: 'game.groups', locale: 'pt-BR', text: '{count} grupos de {size}', context: 'matemática', parameters: { count: 'number', size: 'number' } },
   { key: 'game.operation', locale: 'pt-BR', text: '{a} × {b} = {a} grupos de {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } },
   { key: 'rewards.status', locale: 'pt-BR', text: 'Conquistas salvas: {count}.', context: 'recompensas', parameters: { count: 'number' } },
-  { key: 'rewards.persistence.warning', locale: 'pt-BR', text: 'O progresso das conquistas não pode ser salvo agora; você pode continuar jogando, mas a persistência não está garantida.', context: 'recompensas', parameters: {} }
+  { key: 'rewards.persistence.warning', locale: 'pt-BR', text: 'O progresso das conquistas não pode ser salvo agora; você pode continuar jogando, mas a persistência não está garantida.', context: 'recompensas', parameters: {} },
+  ...REQUEST_74_ES.map((entry) => Object.freeze({ ...entry, locale: 'pt-BR', text: ({ 'celebration.title': 'Nova conquista!', 'celebration.continue': 'Continuar', 'wardrobe.title': 'Guarda-roupa da Fola', 'wardrobe.equip': 'Vestir', 'wardrobe.remove': 'Tirar', 'wardrobe.empty': 'Ainda não há acessórios desbloqueados.', 'wardrobe.mute': 'Silenciar celebração', 'editorial.audio.missing': 'O áudio não está disponível; você pode continuar lendo.' })[entry.key] }))
 ].map((entry) => Object.freeze(entry)));
 
 // Catálogo editorial completo de English (US) para el inventario congelado de
@@ -166,7 +180,8 @@ export const EN_US_CATALOG = Object.freeze([
   { key: 'game.groups', locale: 'en-US', text: '{count} groups of {size}', context: 'matemática', parameters: { count: 'number', size: 'number' } },
   { key: 'game.operation', locale: 'en-US', text: '{a} × {b} = {a} groups of {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } },
   { key: 'rewards.status', locale: 'en-US', text: 'Achievements saved: {count}.', context: 'rewards', parameters: { count: 'number' } },
-  { key: 'rewards.persistence.warning', locale: 'en-US', text: 'Reward progress cannot be saved right now; you can keep playing, but persistence is not guaranteed.', context: 'rewards', parameters: {} }
+  { key: 'rewards.persistence.warning', locale: 'en-US', text: 'Reward progress cannot be saved right now; you can keep playing, but persistence is not guaranteed.', context: 'rewards', parameters: {} },
+  ...REQUEST_74_ES.map((entry) => Object.freeze({ ...entry, locale: 'en-US', text: ({ 'celebration.title': 'New achievement!', 'celebration.continue': 'Continue', 'wardrobe.title': "Fola's wardrobe", 'wardrobe.equip': 'Equip', 'wardrobe.remove': 'Remove', 'wardrobe.empty': 'No accessories unlocked yet.', 'wardrobe.mute': 'Mute celebration', 'editorial.audio.missing': 'Audio is unavailable; you can continue reading.' })[entry.key] }))
 ].map((entry) => Object.freeze(entry)));
 
 export const CONTRACT_FIXTURES = Object.freeze({
