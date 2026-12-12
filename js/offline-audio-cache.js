@@ -11,6 +11,18 @@ const CACHE_METADATA_KEY = 'https://cache.invalid/__multiplo-audio-metadata__';
 const text = (value) => typeof value === 'string' ? value : String(value ?? '');
 const freeze = (value) => Object.freeze(value);
 
+function normalizeRestoredEntry(item) {
+  const identity = item?.identity;
+  if (!item?.key || !identity || !Number.isFinite(item.bytes)) return null;
+  const normalized = audioCacheIdentity({
+    catalogVersion: identity.catalog_version ?? identity.catalogVersion,
+    locale: identity.locale,
+    audioId: identity.audio_id ?? identity.audioId,
+    namespace: identity.namespace
+  });
+  return freeze({ ...item, ...normalized });
+}
+
 export function audioCacheIdentity({ catalogVersion, locale, audioId, namespace = 'guest' } = {}) {
   if (![catalogVersion, locale, audioId, namespace].every((value) => text(value).trim())) throw new TypeError('Identidad de cache incompleta.');
   return freeze({ catalog_version: text(catalogVersion), locale: text(locale), audio_id: text(audioId), namespace: text(namespace) });
@@ -104,7 +116,10 @@ export class CacheApiAudioCache extends MemoryAudioCache {
             const metadata = await response.json();
             if (metadata?.schema === AUDIO_CACHE_SCHEMA_VERSION && Array.isArray(metadata.entries)) {
               for (const item of metadata.entries) {
-                if (item?.key && item.identity && Number.isFinite(item.bytes)) this.entries.set(item.key, freeze(item));
+                try {
+                  const normalized = normalizeRestoredEntry(item);
+                  if (normalized) this.entries.set(normalized.key, normalized);
+                } catch (_) { /* ignore malformed entries while preserving valid metadata */ }
               }
             }
           } catch (_) { this.entries.clear(); }

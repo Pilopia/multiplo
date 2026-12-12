@@ -23,6 +23,22 @@ test('Request #79 Cache API: respeta cuota total y límite de entradas', async (
   } finally { globalThis.caches = originalCaches; }
 });
 
+test('Request #79 Cache API: normaliza metadata antes de invalidar entradas obsoletas', async () => {
+  const originalCaches = globalThis.caches;
+  const stores = new Map();
+  globalThis.caches = { open: async (name) => { const store = stores.get(name) ?? new Map(); stores.set(name, store); return { match: async (key) => store.get(String(key)) ?? null, put: async (key, response) => { store.set(String(key), response); }, delete: async (key) => store.delete(String(key)) }; } };
+  try {
+    const cache = new CacheApiAudioCache({ cacheName: 'synthetic-restore-invalidate', maxBytes: 100, maxEntryBytes: 100, maxEntries: 5 });
+    await cache.put(identity({ catalogVersion: 'catalog-v1' }), { blob: blob('old') });
+    await cache.put(identity({ catalogVersion: 'catalog-v1', locale: 'pt-BR', audioId: 'mantener' }), { blob: blob('keep') });
+
+    const restored = new CacheApiAudioCache({ cacheName: 'synthetic-restore-invalidate', maxBytes: 100, maxEntryBytes: 100, maxEntries: 5 });
+    assert.equal(await restored.invalidate({ catalogVersion: 'catalog-v2', namespace: 'guest', locale: 'es-419' }), 1);
+    assert.equal(await restored.get(identity({ catalogVersion: 'catalog-v1' })), null);
+    assert.equal((await restored.get(identity({ catalogVersion: 'catalog-v1', locale: 'pt-BR', audioId: 'mantener' }))).hit, true);
+  } finally { globalThis.caches = originalCaches; }
+});
+
 test('Request #79 Cache API: un miss del almacenamiento consulta el fallback en memoria', async () => {
   const originalCaches = globalThis.caches;
   globalThis.caches = { open: async () => ({ match: async () => null, put: async () => { throw Object.assign(new Error('synthetic quota'), { name: 'QuotaExceededError' }); }, delete: async () => false }) };
