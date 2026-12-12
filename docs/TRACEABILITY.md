@@ -1,5 +1,16 @@
 # Múltiplo — Trazabilidad de objetivos a requisitos, issues y activos
 
+## Request #78 — audio editorial inglés en-US
+
+| Comportamiento | Implementación | Prueba local |
+|---|---|---|
+| Fixture TSV local de 641 filas, integridad por entrada y transporte separado | `tests/fixtures/request-78-audio.js`, `js/editorial-manifest-importer.js` | `tests/request-78-audio.test.js` |
+| Cobertura completa/incompleta y mapping estricto por `en-US` + `audio_id`, con ES/PT intactos | `js/request-78-audio.js`, `js/editorial-contract.js` | `tests/request-78-audio.test.js`, regresiones #76/#77 |
+| Fallback inglés, URL inválida/corrupción/play rechazado, cancelación y callbacks obsoletos | `js/request-78-audio.js`, `js/narration-audio-player.js` | `tests/request-78-audio.test.js` |
+| Evento inglés observable, invitado, viewport 360px y red externa bloqueada | `tests/request-78-audio-e2e-local.test.js` | `npm run test:e2e` (53/53) |
+
+Evidencia Apply local del candidato: `npm run test:unit` (184/184, exit 0) y `npm run test:e2e` (53/53, exit 0). La suite usa fixtures sintéticos y bloquea red externa; no certifica acceso al TSV/Drive aprobado, importación editorial real, publicación ni despliegue. No se crean MP3 de reemplazo en el repositorio.
+
 ## Request #77 — audio editorial portugués pt-BR
 
 | Comportamiento | Implementación | Prueba local |
