@@ -1,5 +1,16 @@
 # Múltiplo — Trazabilidad de objetivos a requisitos, issues y activos
 
+## Request #80 — `pedagogical-adventure-qa`
+
+| Escenario | Implementación | Prueba local |
+|---|---|---|
+| Dependencia FIFO #79, cuatro perfiles sintéticos aislados y red externa bloqueada | `tests/fixtures/pedagogical-adventure-qa.js`, `tests/pedagogical-adventure-qa.js` | `tests/pedagogical-adventure-qa.test.js` |
+| Tres ciclos, fases, adaptación, repaso, trazas deterministas y comparación de rutas | `runPedagogicalQa()`, `compareProfiles()`, `verifyVariety()` | `tests/pedagogical-adventure-qa.test.js` |
+| Reto contextual omitible y fallback de audio con texto | `skipContextualChallenge()`, `audioFixture()` | `tests/pedagogical-adventure-qa.test.js` |
+| Inicio infantil, transición, omisión, responsive 360/768/1280 y cero solicitudes externas | ejecutor Chromium local | `tests/pedagogical-adventure-qa-e2e.test.js` |
+
+Evidencia Apply local: las pruebas específicas unitarias (6/6) y E2E Chromium (1/1) pasan con exit 0. La dependencia #79 se verifica contra el merge local `4be680cb33b0b1cfffb3e4da4fbed187592cc139` y esta sección. La entrega distingue QA técnica/pedagógica del recorrido de cualquier certificación de aprendizaje: no cubre QA lingüística integral, importación editorial, inventario/audio nuevo, producción, despliegue ni incrementos posteriores. Regresiones completas y validación OpenSpec quedan registradas en el artefacto Apply cuando se ejecuten. `[PUBLISHED_EVIDENCE source="none"; sha=unknown]`.
+
 ## Request #79 — cache offline y matriz de cobertura editorial
 
 | Comportamiento | Implementación | Prueba local |

@@ -1,0 +1,17 @@
+{
+  "version": "issue-80-qa-v1",
+  "profiles": {
+    "principiante": ["qa-principiante-80:cycle-1", "qa-principiante-80:cycle-2", "qa-principiante-80:cycle-3"],
+    "dificultad-repetida": ["qa-dificultad-80:cycle-1", "qa-dificultad-80:cycle-2", "qa-dificultad-80:cycle-3"],
+    "autonomo": ["qa-autonomo-80:cycle-1", "qa-autonomo-80:cycle-2", "qa-autonomo-80:cycle-3"],
+    "regreso": ["qa-regreso-80:cycle-1", "qa-regreso-80:cycle-2", "qa-regreso-80:cycle-3"]
+  },
+  "sampleTrace": [
+    {"profile":"principiante","cycle":1,"seed":"qa-principiante-80:cycle-1","phase":"warming","objective":"tabla-2","reason":"recuperacion-conocimiento-previo","family":"patrones","mechanics":["alternar","seleccionar"],"difficulty":"exploración visual","review":false},
+    {"profile":"principiante","cycle":1,"seed":"qa-principiante-80:cycle-1","phase":"practice","objective":"tabla-2","reason":"objetivo-vigente-variedad","family":"agrupaciones","mechanics":["seleccionar","añadir/quitar"],"difficulty":"exploración visual","review":false}
+  ],
+  "network": {"mode":"blocked","externalRequests":[]},
+  "realChildData": false,
+  "publicApi": false,
+  "editorialImport": false
+}
