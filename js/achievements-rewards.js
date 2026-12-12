@@ -44,8 +44,7 @@ export function deriveCycleRewardEvidence({ questions = [], session = null } = {
   }
 
   const reinforcement = safeQuestions.some((question) => (
-    question?.support?.consecutiveErrors >= 2
-    && question?.support?.reinforcement
+    question?.support?.reinforcement
     && question?.support?.returnedFromReinforcement === true
   ));
 

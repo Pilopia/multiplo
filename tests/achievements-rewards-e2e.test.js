@@ -63,3 +63,54 @@ test('Request #72 E2E local: almacenamiento fallido mantiene juego y aviso hones
   });
   assert.equal(result.persistent, false); assert.equal(result.badges, 1); assert.match(result.banner, /persistencia no está garantizada/);
 });
+
+test('Request #72 E2E local: refuerzo tras dos errores se otorga al cerrar el ciclo real', async (t) => {
+  const httpServer = server(); await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${httpServer.address().port}/`;
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => httpServer.close(resolve)); });
+  const page = await browser.newPage();
+  await page.setRequestInterception(true);
+  page.on('request', (request) => request.url().startsWith(base) ? request.continue() : request.abort());
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__multiploApp?.getCurrentQuestion);
+  await page.click('#btn-start-game');
+  await page.waitForSelector('#levels-section:not([hidden])');
+  await page.evaluate(() => window.__multiploApp.startNewRound(1, { bValues: [1, 2, 3, 4], modalities: [2, 3, 4, 5], randomFn: () => 0 }));
+  await page.evaluate(() => window.__multiploApp.navigateTo('aprende', { speak: false }));
+  await page.click('#btn-aprende-continue');
+
+  const wrong = await page.evaluate(() => window.__multiploApp.getCurrentQuestion().alternatives.findIndex((option) => !option.isCorrect));
+  await page.click(`.btn-option:nth-child(${wrong + 1})`);
+  await page.click(`.btn-option:nth-child(${wrong + 1})`);
+  await page.waitForSelector('#btn-juego-other-form:not([hidden])');
+  await page.click('#btn-juego-other-form');
+  await page.click('#btn-feedback-return');
+
+  await page.evaluate(() => {
+    const question = window.__multiploApp.getCurrentQuestion();
+    const correct = question.alternatives.find((option) => option.isCorrect || option.product === question.product);
+    const value = question.modalidad === 5 ? correct.product : correct.value;
+    document.querySelector(`[data-option="${value}"]`).click();
+  });
+  await page.click('#btn-juego-continue');
+  for (let index = 1; index < 4; index += 1) {
+    await page.evaluate(() => {
+      const question = window.__multiploApp.getCurrentQuestion();
+      const correct = question.alternatives.find((option) => option.isCorrect || option.product === question.product);
+      const value = question.modalidad === 5 ? correct.product : correct.value;
+      document.querySelector(`[data-option="${value}"]`).click();
+    });
+    await page.click('#btn-juego-continue');
+  }
+  await page.waitForSelector('#view-fin.view-active');
+  const result = await page.evaluate(() => ({
+    rewardStatus: document.querySelector('#fin-reward-status')?.textContent || '',
+    rewards: window.__multiploApp.getRewards(),
+    question: window.__multiploApp.getQuestionRound().questions[0]
+  }));
+  assert.match(result.rewardStatus, /logro/i);
+  assert.ok(result.rewards.achievements['achievement.reinforcement-after-difficulty']);
+  assert.ok(result.rewards.accessories['accessory.shoes']);
+  assert.equal(result.question.support.returnedFromReinforcement, true);
+});

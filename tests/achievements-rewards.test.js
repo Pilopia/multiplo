@@ -54,7 +54,7 @@ test('la evidencia del ciclo usa representaciones, refuerzo y patrones reales', 
     questions: [
       { adaptive: { representation: 'groups' }, a: 2, b: 3 },
       { adaptive: { representation: 'sum' }, a: 2, b: 4,
-        support: { consecutiveErrors: 2, reinforcement: { representation: { strategy: 'count' } }, returnedFromReinforcement: true } }
+        support: { consecutiveErrors: 0, reinforcement: { representation: { strategy: 'count' } }, returnedFromReinforcement: true } }
     ],
     session: { plan: { activities: [{ family: 'patrones', objective: 'patrones-1' }] } }
   });
