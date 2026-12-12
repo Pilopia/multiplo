@@ -92,11 +92,15 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
   // Una sola resolución i18n, compatible con `language: es`; la preferencia es
   // presentación local y nunca forma parte del checkpoint de aprendizaje.
   const initialLanguagePreference = createLocalePreferenceStore({ namespace: 'guest' });
+  let guide;
   const i18n = createI18nRuntime({
     language: document.documentElement.lang || 'es',
     preference: initialLanguagePreference.read(),
     browserLanguages: navigator.languages || [navigator.language],
     onLanguageChange: (change) => {
+      // La narración activa se invalida antes de cambiar el texto o el locale
+      // operativo; el evento no selecciona ni resuelve clips editoriales.
+      guide?.cancelSpeech();
       initialLanguagePreference.write(change.logical);
       document.documentElement.lang = change.effective === 'es-419' ? 'es' : change.effective;
       applyI18nToDocument();
@@ -390,7 +394,7 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
   }
 
   // Inicializar el coordinador de la guía
-  const guide = new StarGuideCoordinator({
+  guide = new StarGuideCoordinator({
     onStateChange: (state, info) => {
       updateMascotVisuals(currentView, state, info);
     },

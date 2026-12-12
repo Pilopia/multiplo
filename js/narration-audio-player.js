@@ -1,0 +1,161 @@
+/**
+ * Frontera local para una única narración.
+ *
+ * Este módulo no conoce eventos editoriales, catálogos, red ni rutas de
+ * infraestructura. El consumidor entrega audio_id + locale y un resolver
+ * local decide qué recurso (si alguno) corresponde.
+ */
+
+export const NARRATION_LOCALES = Object.freeze(['es-419', 'pt-BR', 'en-US']);
+
+function normalizeError(error, fallback = 'unknown-audio-error') {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === 'string' && error) return error;
+  return fallback;
+}
+
+function failure({ audioId, locale, url = null, error, code = 'playback-failed', textFallback = true }) {
+  return Object.freeze({
+    ok: false,
+    code,
+    audio_id: audioId,
+    locale,
+    ...(url ? { url } : {}),
+    error: normalizeError(error, code),
+    textFallback: textFallback !== false,
+    retry: false
+  });
+}
+
+function success({ audioId, locale, url }) {
+  return Object.freeze({ ok: true, audio_id: audioId, locale, url, textFallback: false });
+}
+
+function validRequest(audioId, locale) {
+  return typeof audioId === 'string' && audioId.trim() !== ''
+    && typeof locale === 'string' && locale.trim() !== '';
+}
+
+function validUrl(value) {
+  if (typeof value !== 'string' || value.trim() === '') return false;
+  try {
+    if (!/^[a-z][a-z\d+.-]*:/i.test(value)) return false;
+    const parsed = new URL(value);
+    return Boolean(parsed.protocol && (parsed.protocol === 'data:' || parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'blob:' || parsed.protocol === 'fixture:'));
+  } catch (_) {
+    return false;
+  }
+}
+
+/**
+ * Reproduce una narración sin dejar callbacks obsoletos tocar el estado actual.
+ * `resolver` puede devolver un recurso o una promesa. El recurso debe tener
+ * una propiedad `url`; no se fabrican URLs ni se sustituyen locales.
+ */
+export class NarrationAudioPlayer {
+  constructor({ resolver, audioFactory = (url) => new Audio(url), onResult = () => {} } = {}) {
+    if (typeof resolver !== 'function') throw new TypeError('resolver de narración requerido.');
+    this.resolver = resolver;
+    this.audioFactory = audioFactory;
+    this.onResult = onResult;
+    this.generation = 0;
+    this.active = null;
+  }
+
+  get activeRequest() {
+    return this.active ? Object.freeze({ audio_id: this.active.audioId, locale: this.active.locale, url: this.active.url }) : null;
+  }
+
+  isActive() {
+    return this.active !== null;
+  }
+
+  cancel(reason = 'cancelled') {
+    const current = this.active;
+    this.generation += 1;
+    this.active = null;
+    if (current?.audio && typeof current.audio.pause === 'function') {
+      try {
+        current.audio.pause();
+        if ('currentTime' in current.audio) current.audio.currentTime = 0;
+      } catch (_) {}
+    }
+    current?.settle?.(Object.freeze({ ok: false, code: 'cancelled', reason, audio_id: current.audioId, locale: current.locale, textFallback: true, retry: false }));
+    return Boolean(current);
+  }
+
+  cancelForEvent(event = 'event') { return this.cancel(event); }
+  cancelForRoute(route = 'route') { return this.cancel(route); }
+  cancelForLocale(locale = 'locale') { return this.cancel(locale); }
+
+  async play({ audioId, locale, textFallback = true } = {}) {
+    this.cancel('superseded');
+    const generation = ++this.generation;
+    if (!validRequest(audioId, locale)) {
+      const result = failure({ audioId, locale, code: 'invalid-request', error: 'audio_id y locale son obligatorios', textFallback });
+      this.onResult(result);
+      return result;
+    }
+
+    let resolved;
+    try {
+      const candidate = this.resolver(audioId, locale);
+      resolved = candidate && typeof candidate.then === 'function' ? await candidate : candidate;
+    } catch (error) {
+      const result = failure({ audioId, locale, code: 'resolver-error', error, textFallback });
+      if (generation === this.generation) this.onResult(result);
+      return result;
+    }
+    if (generation !== this.generation) return Object.freeze({ ok: false, code: 'cancelled', reason: 'superseded', audio_id: audioId, locale, textFallback: true, retry: false });
+    if (!resolved) {
+      const result = failure({ audioId, locale, code: 'resource-missing', error: 'recurso de narración ausente', textFallback });
+      this.onResult(result);
+      return result;
+    }
+
+    const url = resolved.url;
+    if (!validUrl(url)) {
+      const result = failure({ audioId, locale, url, code: 'invalid-url', error: 'URL de narración inválida', textFallback });
+      this.onResult(result);
+      return result;
+    }
+
+    let audio;
+    try { audio = this.audioFactory(url, { audioId, locale }); } catch (error) {
+      const result = failure({ audioId, locale, url, code: 'factory-error', error, textFallback });
+      this.onResult(result);
+      return result;
+    }
+    if (!audio || typeof audio.play !== 'function') {
+      const result = failure({ audioId, locale, url, code: 'invalid-player', error: 'la fábrica no devolvió un reproductor', textFallback });
+      this.onResult(result);
+      return result;
+    }
+
+    return await new Promise((resolve) => {
+      let settled = false;
+      const settle = (result) => {
+        if (settled) return;
+        settled = true;
+        if (generation === this.generation && this.active?.generation === generation) this.active = null;
+        if (generation === this.generation) this.onResult(result);
+        resolve(result);
+      };
+      const current = { generation, audioId, locale, url, audio, settle };
+      this.active = current;
+      const isCurrent = () => generation === this.generation && this.active?.generation === generation;
+      audio.onended = () => isCurrent() && settle(success({ audioId, locale, url }));
+      audio.onerror = (error) => isCurrent() && settle(failure({ audioId, locale, url, code: 'resource-corrupt', error: error?.error || error, textFallback }));
+      try {
+        const promise = audio.play();
+        promise?.catch?.((error) => isCurrent() && settle(failure({ audioId, locale, url, code: 'play-rejected', error, textFallback })));
+      } catch (error) {
+        settle(failure({ audioId, locale, url, code: 'play-rejected', error, textFallback }));
+      }
+    });
+  }
+}
+
+export function createNarrationAudioPlayer(options) {
+  return new NarrationAudioPlayer(options);
+}
