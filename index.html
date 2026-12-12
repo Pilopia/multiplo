@@ -50,9 +50,10 @@
           <span class="logo-mark" aria-hidden="true">★</span>
           <span class="logo-text">Múltiplo</span>
         </a>
-        <button id="btn-sound-toggle" class="btn-icon" aria-label="Silenciar sonido" title="Sonido activado" aria-pressed="true">
+        <button id="btn-sound-toggle" class="btn-icon" type="button" aria-label="Silenciar sonido" title="Sonido activado" aria-pressed="true" aria-describedby="sound-status">
           <span class="sound-icon" aria-hidden="true">🔊</span>
         </button>
+        <span id="sound-status" class="sr-only" role="status" aria-live="polite">Sonido activado</span>
         <div id="language-selector-header" class="language-selector-surface"></div>
       </div>
     </header>
@@ -63,6 +64,7 @@
       <!-- VISTA 1: Inicio y niveles -->
       <section id="view-inicio" class="view view-active" aria-labelledby="heading-inicio">
         <div class="view-card">
+          <p id="audio-status" class="audio-status" role="status" aria-live="polite" hidden></p>
           <div class="mascot-wrapper">
             <img id="mascot-img-inicio" src="assets/mascot/normal.svg" alt="Mascota estrella Múltiplo sonriendo alegremente" class="mascot-img mascot-normal" width="160" height="160">
             <div id="mascot-status-inicio" class="mascot-status-tag" data-state="normal" aria-live="polite" hidden>
@@ -238,9 +240,10 @@
         <div class="view-card">
           <div class="view-header-row">
             <span class="section-tag">Demostración inicial</span>
-            <button id="btn-aprende-sound" class="btn-icon-small" aria-label="Repetir explicación" title="Repetir explicación" type="button">
+            <button id="btn-aprende-sound" class="btn-icon-small" aria-label="Repetir explicación" title="Repetir explicación" type="button" aria-describedby="aprende-sound-status">
               <span aria-hidden="true">🔊</span>
             </button>
+            <span id="aprende-sound-status" class="sr-only" role="status" aria-live="polite">Repetir explicación</span>
           </div>
 
           <div class="mascot-wrapper-small">
@@ -272,9 +275,10 @@
         <div class="view-card">
           <div class="game-meta-row">
             <span class="progress-indicator" id="game-progress-text" aria-live="polite">Pregunta 1 de 4</span>
-            <button id="btn-juego-sound" class="btn-icon-small" aria-label="Repetir consigna" title="Repetir consigna" type="button">
+            <button id="btn-juego-sound" class="btn-icon-small" aria-label="Repetir consigna" title="Repetir consigna" type="button" aria-describedby="juego-sound-status">
               <span aria-hidden="true">🔊</span>
             </button>
+            <span id="juego-sound-status" class="sr-only" role="status" aria-live="polite">Repetir consigna</span>
           </div>
 
           <div class="mascot-wrapper-small">

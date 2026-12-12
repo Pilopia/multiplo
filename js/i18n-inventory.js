@@ -5,7 +5,7 @@ const SURFACES = Object.freeze({
   adults: ['adult.area', 'adult.chooseprofile', 'adult.familieslink'],
   identity: ['adult.guest', 'adult.selectprofile', 'adult.profile.selected', 'adult.profile.none', 'adult.session.expired', 'adult.access.denied', 'adult.access.locked', 'adult.access.ratelimited', 'adult.access.network'],
   pwa: ['pwa.install', 'pwa.offline'],
-  accessibility: ['accessibility.soundon', 'accessibility.soundoff', 'accessibility.focus'],
+  accessibility: ['accessibility.soundon', 'accessibility.soundoff', 'accessibility.sound.status.on', 'accessibility.sound.status.off', 'accessibility.repeat.explanation', 'accessibility.repeat.instruction', 'accessibility.audio.fallback', 'accessibility.focus'],
   errors: ['errors.generic', 'errors.network', 'errors.unauthorized', 'errors.forbidden', 'errors.locked', 'errors.ratelimited'],
   offline: ['offline.unavailable']
 });

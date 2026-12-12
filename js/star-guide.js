@@ -121,6 +121,7 @@ export class StarGuideCoordinator {
     
     this.onStateChange = options.onStateChange || (() => {});
     this.onInstructionChange = options.onInstructionChange || (() => {});
+    this.onAudioStatusChange = options.onAudioStatusChange || (() => {});
 
     this.soundEnabled = getStoredSoundPreference(this.storage);
     this.currentState = GUIDE_STATES.NORMAL;
@@ -128,6 +129,9 @@ export class StarGuideCoordinator {
     this.activeNarrationId = 0;
     this.lastNarration = null;
     this._hasUserGesture = false;
+    this._gestureEpoch = 0;
+    this._autoplayBlocked = false;
+    this._lastAttemptGestureEpoch = -1;
     this.currentSpeechAudio = null;
     this.currentEffectAudio = null;
   }
@@ -142,6 +146,8 @@ export class StarGuideCoordinator {
 
   notifyUserGesture() {
     this._hasUserGesture = true;
+    this._gestureEpoch += 1;
+    return this._gestureEpoch;
   }
 
   hasUserGesture() {
@@ -221,7 +227,7 @@ export class StarGuideCoordinator {
     const narrationId = ++this.activeNarrationId;
     const clip = options.clip || selectFolaClip(options.event || 'custom', options.context || {}, { clipId: options.clipId });
     const { onComplete, ...replayOptions } = options;
-    this.lastNarration = { text, options: replayOptions, clip };
+    this.lastNarration = { text, options: replayOptions, clip, attemptGestureEpoch: this._gestureEpoch };
     if (!this.soundEnabled || !this._hasUserGesture || !clip?.file || !isMathTextCompatible(clip.expectedText || text, options.context || {})) {
       // El fallback textual conserva el estado semántico del evento sin fingir audio.
       this.setState(returnState);
@@ -229,7 +235,10 @@ export class StarGuideCoordinator {
     }
     let audio;
     try { audio = this.audioFactory?.(clip.file); } catch (_e) { audio = null; }
-    if (!audio || typeof audio.play !== 'function') return null;
+    if (!audio || typeof audio.play !== 'function') {
+      this.onAudioStatusChange({ code: 'invalid-player', text, audio_id: clip.id || null });
+      return null;
+    }
     this.currentAudio = audio;
     let completed = false;
     const finish = (result = 'ended') => {
@@ -240,11 +249,32 @@ export class StarGuideCoordinator {
       try { onComplete?.(result); } catch (_e) { /* Completion must not break audio cleanup. */ }
     };
     audio.onended = finish;
-    audio.onerror = () => finish('error');
+    audio.onerror = () => {
+      this.onAudioStatusChange({ code: 'resource-corrupt', text, audio_id: clip.id || null });
+      finish('error');
+    };
     if (returnState === GUIDE_STATES.NORMAL) {
-      audio.onplay = () => { if (this.activeNarrationId === narrationId) this.setState(GUIDE_STATES.HABLANDO); };
+      audio.onplay = () => {
+        if (this.activeNarrationId === narrationId) {
+          this._autoplayBlocked = false;
+          this.setState(GUIDE_STATES.HABLANDO);
+        }
+      };
     }
-    try { const result = audio.play(); result?.catch?.(() => finish('error')); } catch (_e) { finish('error'); }
+    try {
+      const result = audio.play();
+      result?.catch?.((error) => {
+        this._autoplayBlocked = true;
+        this._lastAttemptGestureEpoch = this._gestureEpoch;
+        this.onAudioStatusChange({ code: 'play-rejected', error, text, audio_id: clip.id || null });
+        finish('error');
+      });
+    } catch (error) {
+      this._autoplayBlocked = true;
+      this._lastAttemptGestureEpoch = this._gestureEpoch;
+      this.onAudioStatusChange({ code: 'play-rejected', error, text, audio_id: clip.id || null });
+      finish('error');
+    }
     return audio;
   }
 
@@ -252,8 +282,9 @@ export class StarGuideCoordinator {
    * Repite la última instrucción emitida sin alterar progreso ni preguntas.
    */
   repeatLastInstruction() {
-    if (this.lastNarration) return this.speakInstruction(this.lastNarration.text, this.lastNarration.options);
-    return null;
+    if (!this.lastNarration) return null;
+    if (this._autoplayBlocked && this._gestureEpoch <= this._lastAttemptGestureEpoch) return null;
+    return this.speakInstruction(this.lastNarration.text, this.lastNarration.options);
   }
 
   getLastInstruction() {

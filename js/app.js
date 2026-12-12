@@ -105,6 +105,7 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
       document.documentElement.lang = change.effective === 'es-419' ? 'es' : change.effective;
       applyI18nToDocument();
       renderLanguageControls();
+      syncSoundControls();
       document.dispatchEvent(new CustomEvent('multiplo:languagechange', { detail: change }));
     }
   });
@@ -400,6 +401,14 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
     },
     onInstructionChange: (text) => {
       updateInstructionDisplay(currentView, text);
+    },
+    onAudioStatusChange: ({ code }) => {
+      const status = document.getElementById('audio-status');
+      if (!status) return;
+      status.textContent = code === 'play-rejected' || code === 'resource-corrupt' || code === 'invalid-player'
+        ? i18n.fallback('accessibility.audio.fallback', 'Puedes continuar leyendo el texto; el audio no está disponible.')
+        : '';
+      status.hidden = !status.textContent;
     }
   });
 
@@ -1460,8 +1469,8 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
     if (!btn) return;
 
     btn.setAttribute('aria-pressed', String(isEnabled));
-    const label = isEnabled ? 'Silenciar sonido' : 'Activar sonido';
-    const title = isEnabled ? 'Sonido activado' : 'Sonido silenciado';
+    const label = i18n.fallback(isEnabled ? 'accessibility.soundon' : 'accessibility.soundoff', isEnabled ? 'Silenciar sonido' : 'Activar sonido');
+    const title = i18n.fallback(isEnabled ? 'accessibility.sound.status.on' : 'accessibility.sound.status.off', isEnabled ? 'Sonido activado' : 'Sonido silenciado');
     btn.setAttribute('aria-label', label);
     btn.setAttribute('title', title);
 
@@ -1469,6 +1478,25 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
     if (iconSpan) {
       iconSpan.textContent = isEnabled ? '🔊' : '🔇';
     }
+    const status = document.getElementById('sound-status');
+    if (status) status.textContent = title;
+  }
+
+  function syncRepeatButton(id, key) {
+    const button = document.getElementById(id);
+    if (!button) return;
+    const label = i18n.fallback(key, key.endsWith('explanation') ? 'Repetir explicación' : 'Repetir consigna');
+    button.setAttribute('aria-label', label);
+    button.setAttribute('title', label);
+    const described = button.getAttribute('aria-describedby');
+    const status = described ? document.getElementById(described) : null;
+    if (status) status.textContent = label;
+  }
+
+  function syncSoundControls(isEnabled = guide.isSoundEnabled()) {
+    syncSoundToggleButton(isEnabled);
+    syncRepeatButton('btn-aprende-sound', 'accessibility.repeat.explanation');
+    syncRepeatButton('btn-juego-sound', 'accessibility.repeat.instruction');
   }
 
   /**
@@ -1485,7 +1513,7 @@ import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector 
 
     // Sincronizar estado inicial del botón de sonido según preferencia persistida
     guide.setSoundEnabled(progressionState.soundEnabled);
-    syncSoundToggleButton(guide.isSoundEnabled());
+    syncSoundControls(guide.isSoundEnabled());
 
     // Actualizar visualmente la disponibilidad de los niveles
     updateLevelsView();
