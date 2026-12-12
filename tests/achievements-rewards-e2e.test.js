@@ -107,10 +107,16 @@ test('Request #72 E2E local: refuerzo tras dos errores se otorga al cerrar el ci
   const result = await page.evaluate(() => ({
     rewardStatus: document.querySelector('#fin-reward-status')?.textContent || '',
     rewards: window.__multiploApp.getRewards(),
+    accessoryState: window.__multiploApp.getAccessoryState(),
+    composition: window.__multiploApp.getAccessoryComposition('celebrando'),
     question: window.__multiploApp.getQuestionRound().questions[0]
   }));
   assert.match(result.rewardStatus, /logro/i);
   assert.ok(result.rewards.achievements['achievement.reinforcement-after-difficulty']);
   assert.ok(result.rewards.accessories['accessory.shoes']);
   assert.equal(result.question.support.returnedFromReinforcement, true);
+  const visibleLayers = await page.evaluate(() => [...document.querySelectorAll('[data-accessory-layer]')].map((node) => node.dataset.accessoryLayer));
+  const grantedAccessories = Object.keys(result.rewards.accessories);
+  const composedAccessories = result.composition.layers.map(({ id }) => id);
+  assert.ok(grantedAccessories.every((id) => composedAccessories.includes(id)), JSON.stringify({ visibleLayers, composedAccessories, accessoryState: result.accessoryState, grantedAccessories }));
 });

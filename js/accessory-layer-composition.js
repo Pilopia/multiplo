@@ -12,7 +12,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const clone = (value) => typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value));
 const isRecord = (value) => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const ACCESSORY_IDS = Object.freeze(['accessory.glasses', 'accessory.hat', 'accessory.shoes', 'accessory.cape', 'accessory.suit']);
-const SLOT_ORDER = Object.freeze({ back: 10, body: 20, feet: 30, face: 40, head: 50 });
+// The cape is a background layer. Keep it below the base mascot so it cannot
+// cover Fola's expression or essential outline; all other slots stay above it.
+const SLOT_ORDER = Object.freeze({ back: 0, body: 20, feet: 30, face: 40, head: 50 });
 const RESOURCE_ROOT = 'assets/accessories/';
 
 const anchor = (x, y, width, height) => Object.freeze({ x, y, width, height });

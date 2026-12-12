@@ -23,6 +23,8 @@ test('composición determinista conserva la base y ordena las cinco capas por sl
   assert.deepEqual(second.layers, first.layers);
   assert.equal(first.basePreserved, true);
   assert.equal(first.rejected.length, 0);
+  assert.equal(first.layers.find(({ id }) => id === 'accessory.cape').order, 0);
+  assert.ok(first.layers.find(({ id }) => id === 'accessory.cape').order < 1, 'la capa trasera queda detrás de la mascota base');
 });
 
 test('recurso ausente, corrupto o incompatible se omite sin sustituto ficticio', () => {

@@ -467,6 +467,13 @@ import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-c
     }
   }
 
+  function processRewardAndEquip(event) {
+    const result = rewardStore.process(event);
+    for (const reward of result.granted || []) accessoryStore.equip(reward.accessoryId);
+    renderAllAccessoryLayers();
+    return result;
+  }
+
   /**
    * Actualiza el texto de instrucción si la vista lo requiere.
    * En la vista Juego, el encabezado conserva la notación matemática exigida ('¿Cuánto es a × b?'
@@ -561,7 +568,7 @@ import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-c
             session: cycle
           });
           if (rewardEvidence.reinforcement) {
-            rewardStore.process({
+            processRewardAndEquip({
               id: `reinforcement:${cycleId}`,
               type: 'reinforcement.after-difficulty',
               confirmed: true,
@@ -569,14 +576,14 @@ import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-c
             });
           }
           if (rewardEvidence.pattern) {
-            rewardStore.process({
+            processRewardAndEquip({
               id: `pattern:${cycleId}`,
               type: 'pattern.cycle.completed',
               confirmed: true,
               cycleId
             });
           }
-          rewardStore.process({
+          processRewardAndEquip({
             id: `cycle:${cycleId}`,
             type: 'cycle.completed',
             confirmed: true,
@@ -2021,15 +2028,7 @@ import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-c
       progressSync,
       rewardStore,
       getRewards: () => rewardStore.read(),
-      processRewardEvent: (event) => {
-        const result = rewardStore.process(event);
-        // A newly granted cosmetic is immediately visible on Fola. This keeps
-        // the normal reward flow useful without requiring the debug hook to
-        // equip the accessory first.
-        for (const reward of result.granted || []) accessoryStore.equip(reward.accessoryId);
-        renderAllAccessoryLayers();
-        return result;
-      },
+      processRewardEvent: processRewardAndEquip,
       getAccessoryComposition: (state = 'normal') => accessoryStore.composition(state),
       equipAccessory: (id, state = 'normal') => { const result = accessoryStore.equip(id, state); renderAllAccessoryLayers(); return result; },
       unequipAccessory: (id) => { const result = accessoryStore.unequip(id); renderAllAccessoryLayers(); return result; },
