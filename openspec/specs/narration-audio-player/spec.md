@@ -24,7 +24,7 @@ El reproductor SHALL aceptar la solicitud de celebración por `audio_id` y local
 
 ### Requirement: Resuelve y reproduce únicamente el recurso solicitado
 
-El reproductor SHALL aceptar un `audio_id` y un locale, y SHALL obtener el recurso mediante una resolución inyectable local. Para `es-419`, SHALL resolver mediante el manifiesto local importado sin consultar red, crear rutas, mapear otro ID ni sustituir el locale. Una solicitud válida SHALL intentar reproducir únicamente el recurso que corresponde a esos dos valores; no SHALL mapear eventos, fabricar rutas, sustituir locales ni consultar servicios externos.
+El reproductor SHALL aceptar un `audio_id` y un locale, y SHALL obtener el recurso mediante una resolución inyectable local. Para `es-419` y `pt-BR`, SHALL resolver mediante el manifiesto local importado sin consultar red, crear rutas, mapear otro ID ni sustituir el locale. Una solicitud válida SHALL intentar reproducir únicamente el recurso que corresponde a esos dos valores; no SHALL mapear eventos, fabricar rutas, sustituir locales ni consultar servicios externos.
 
 #### Scenario: Reproduce el recurso del identificador y locale
 - **DADO** un `audio_id` y un locale con un fixture local resoluble
@@ -41,6 +41,12 @@ El reproductor SHALL aceptar un `audio_id` y un locale, y SHALL obtener el recur
 - **DADO** que el recurso `es-419` no está disponible
 - **CUANDO** se solicita su reproducción
 - **ENTONCES** el resolver devuelve ausencia controlada y no intenta un recurso `pt-BR`, `en-US` ni otro locale
+
+#### Scenario: Ausencia portuguesa sin fallback de locale
+
+- **DADO** que el recurso `pt-BR` no está disponible
+- **CUANDO** se solicita su reproducción
+- **ENTONCES** el resolver devuelve ausencia controlada y no intenta un recurso `es-419`, `en-US` ni otro locale
 
 ### Requirement: Mantiene una sola voz activa y cancela transiciones obsoletas
 
@@ -98,7 +104,7 @@ El reproductor SHALL convertir un recurso ausente, corrupto, una URL inválida o
 
 ### Requirement: Se valida con fixtures locales y respeta los límites del incremento
 
-La validación SHALL usar fixtures locales, mocks, datos sintéticos y red externa bloqueada. Este Change no SHALL importar MP3, exigir MP3 reales, preparar transporte o integridad, usar TTS/STT en runtime, modificar infraestructura o desplegar; el juego invitado gratuito y el fallback textual SHALL permanecer disponibles.
+La validación SHALL usar fixtures locales, mocks, datos sintéticos y red externa bloqueada. Este Change SHALL poder verificar el manifiesto y la integridad de MP3 concretos `pt-BR` ya aprobados por #77, pero no SHALL recontar el inventario, producir, sintetizar, transcribir ni usar TTS/STT en runtime, modificar infraestructura o desplegar; el juego invitado gratuito y el fallback textual SHALL permanecer disponibles.
 
 #### Scenario: QA local sin red
 - **DADO** un conjunto de fixtures sintéticos para los tres locales contractuales
