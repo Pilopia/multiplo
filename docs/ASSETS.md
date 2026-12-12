@@ -46,6 +46,17 @@ Cada estado se entrega como SVG autónomo; no depende de una hoja de sprites, li
 - Recompensas: celebrando.svg, acierto.wav y celebracion.wav.
 - QA: todos los recursos y guías anteriores.
 
+## Capas gráficas AI-05 (Request #73)
+
+Los cinco recursos locales de accesorios de Fola están versionados en
+`assets/accessories/` y son SVG autónomos, sin dependencias externas ni
+generadores en runtime: `glasses.svg`, `hat.svg`, `shoes.svg`, `cape.svg` y
+`suit.svg` (procedencia y hashes en `assets/accessories/README.md`). El catálogo declarativo y sus anclas por estado viven en
+`js/accessory-layer-composition.js`; los IDs son los producidos por #72 y no
+se duplican en los recursos. Si un SVG no carga, el compositor conserva la
+mascota base y usa el texto existente. Estos recursos no introducen audio,
+red, pantalla de vestuario ni compra.
+
 Los issues deben enlazar a los archivos del repositorio, no depender de archivos privados adjuntos en un chat.
 
 ## Locuciones Fola v1.1.0 (Request #20)

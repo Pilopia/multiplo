@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Gafas de Fola">
+  <g fill="none" stroke="#2D6CDF" stroke-width="7">
+    <rect x="77" y="105" width="47" height="31" rx="12" fill="#E6F5FF" fill-opacity=".9"/>
+    <rect x="132" y="105" width="47" height="31" rx="12" fill="#E6F5FF" fill-opacity=".9"/>
+    <path d="M124 115h8M77 115l-13-5M179 115l13-5" stroke-linecap="round"/>
+  </g>
+</svg>

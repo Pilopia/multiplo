@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+import { chromeExecutablePath } from './chrome-executable.js';
+
+const root = process.cwd();
+function server() {
+  return http.createServer((request, response) => {
+    const file = path.resolve(root, decodeURIComponent((request.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html');
+    if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; }
+    const ext = path.extname(file);
+    const type = ext === '.js' ? 'application/javascript' : ext === '.css' ? 'text/css' : ext === '.svg' ? 'image/svg+xml' : 'text/html';
+    response.writeHead(200, { 'content-type': type }); fs.createReadStream(file).pipe(response);
+  });
+}
+
+test('Request #73 E2E local: cinco capas, rechazo seguro y responsive sin red ni vestuario', async (t) => {
+  const httpServer = server(); await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${httpServer.address().port}/`;
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
+  const external = []; const errors = [];
+  t.after(async () => { await browser.close(); await new Promise((resolve) => httpServer.close(resolve)); });
+  const page = await browser.newPage();
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.setRequestInterception(true);
+  page.on('request', (request) => request.url().startsWith(base) ? request.continue() : (/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//.test(request.url()) ? request.abort() : (external.push(request.url()), request.abort())));
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__multiploApp?.equipAccessory);
+  await page.evaluate(() => {
+    const events = [
+      { id: 'e2e-first', type: 'cycle.completed', confirmed: true, cycleId: 'e2e-first', varied: true, representations: ['groups', 'sum', 'array'] },
+      { id: 'e2e-reinforce', type: 'reinforcement.after-difficulty', confirmed: true, cycleId: 'e2e-first' },
+      { id: 'e2e-pattern-a', type: 'pattern.cycle.completed', confirmed: true, cycleId: 'e2e-pattern-a' },
+      { id: 'e2e-pattern-b', type: 'pattern.cycle.completed', confirmed: true, cycleId: 'e2e-pattern-b' },
+      ...Array.from({ length: 4 }, (_, index) => ({ id: `e2e-varied-${index}`, type: 'cycle.completed', confirmed: true, cycleId: `e2e-varied-${index}`, varied: true }))
+    ];
+    events.forEach((event) => window.__multiploApp.processRewardEvent(event));
+    ['accessory.glasses', 'accessory.hat', 'accessory.shoes', 'accessory.cape', 'accessory.suit'].forEach((id) => window.__multiploApp.equipAccessory(id));
+  });
+  const result = await page.evaluate(() => ({
+    layers: [...document.querySelectorAll('[data-accessory-layer]')].map((node) => node.dataset.accessoryLayer),
+    layerLabels: [...document.querySelectorAll('[data-accessory-layer]')].map((node) => ({ alt: node.alt, status: node.dataset.accessoryStatus })),
+    alt: document.querySelector('#mascot-img-inicio')?.alt,
+    wardrobe: [...document.querySelectorAll('[id*=wardrobe], [id*=vestuario], [id*=tienda]')].length,
+    state: window.__multiploApp.getAccessoryState()
+  }));
+  assert.deepEqual([...new Set(result.layers)].sort(), ['accessory.cape', 'accessory.glasses', 'accessory.hat', 'accessory.shoes', 'accessory.suit']);
+  assert.match(result.alt, /Mascota estrella Múltiplo/);
+  assert.ok(result.layerLabels.every(({ alt, status }) => alt && status === 'equipped'));
+  assert.equal(result.wardrobe, 0);
+  assert.deepEqual(result.state.selectedAccessoryIds.sort(), [...new Set(result.layers)].sort());
+  for (const viewport of [{ width: 360, height: 800 }, { width: 768, height: 1024 }, { width: 1280, height: 800 }]) {
+    await page.setViewport(viewport);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    assert.ok(await page.$eval('#mascot-img-inicio', (image) => image.getBoundingClientRect().width > 0));
+  }
+  const rejected = await page.evaluate(() => {
+    const before = window.__multiploApp.getAccessoryState();
+    const result = window.__multiploApp.equipAccessory('accessory.unknown');
+    return { reason: result.reason, before, after: window.__multiploApp.getAccessoryState() };
+  });
+  assert.equal(rejected.reason, 'unknown-accessory');
+  assert.deepEqual(rejected.after, rejected.before);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(external, []);
+});
