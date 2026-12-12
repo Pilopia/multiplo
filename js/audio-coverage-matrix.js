@@ -22,7 +22,7 @@ export function enumerateReachableAudioEvents({ adventure = ADVENTURE_VOICE_MATR
 }
 
 function entriesFor(manifest) { return Array.isArray(manifest) ? manifest : (Array.isArray(manifest?.entries) ? manifest.entries : []); }
-function pendingFor(manifest, audioId, locale) { return (Array.isArray(manifest?.pending) ? manifest.pending : []).find((item) => item.audio_id === audioId && item.locale === locale); }
+function pendingFor(manifest, audioId, locale, event = null) { return (Array.isArray(manifest?.pending) ? manifest.pending : []).find((item) => item.audio_id === audioId && item.locale === locale && (event === null || item.event === event)); }
 
 export function buildAudioCoverageMatrix({ events = enumerateReachableAudioEvents(), manifests = {}, catalogVersion = null, locales: requestedLocales = AUTHORIZED_LOCALES } = {}) {
   const requiredLocales = locales(requestedLocales); const rows = []; const expected = new Set();
@@ -30,17 +30,18 @@ export function buildAudioCoverageMatrix({ events = enumerateReachableAudioEvent
     const localized = event.locale && event.locale !== locale ? null : event;
     const id = localized?.audio_id ?? null; expected.add(key(locale, event.event, id));
     const manifest = manifests[locale] ?? manifests;
-    const candidates = entriesFor(manifest).filter((item) => item.locale === locale && (id === null || item.audio_id === id || item.event === event.event));
-    const entry = candidates[0]; const text = localized?.text ?? '';
+    const candidates = id === null ? [] : entriesFor(manifest).filter((item) => item.locale === locale && (item.audio_id === id || item.event === event.event));
+    const entry = candidates.find((item) => item.audio_id === id) ?? candidates.find((item) => item.event === event.event); const text = localized?.text ?? '';
+    const pending = id === null ? pendingFor(manifest, null, locale, event.event) : pendingFor(manifest, id, locale);
     let state = 'not-applicable'; let error = null;
     if (id !== null) {
-      if (!entry) { state = 'missing'; error = pendingFor(manifest, id, locale)?.message ?? 'recurso no validado en el manifiesto local'; }
+      if (!entry) { state = 'missing'; error = pending?.message ?? 'recurso no validado en el manifiesto local'; }
       else if (entry.status !== 'validated') { state = 'invalid'; error = `estado de manifiesto no válido: ${entry.status}`; }
       else if (entry.audio_id !== id || (entry.event && entry.event !== event.event)) { state = 'invalid'; error = 'ID o evento discrepante'; }
       else if (entry.context && event.context && entry.context !== event.context) { state = 'invalid'; error = 'contexto editorial no coincide'; }
       else state = 'covered';
     }
-    rows.push(freeze({ event: event.event, locale, audio_id: id, text, context: event.context, url: entry?.url ?? pendingFor(manifest, id, locale)?.url ?? null, state, error, source: event.source }));
+    rows.push(freeze({ event: event.event, locale, audio_id: id, text, context: event.context, url: entry?.url ?? pending?.url ?? null, state, error, source: event.source }));
   }
   for (const locale of requiredLocales) for (const entry of entriesFor(manifests[locale] ?? manifests)) {
     if (!entry?.locale || entry.locale !== locale) continue;

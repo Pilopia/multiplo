@@ -122,7 +122,7 @@ export class CacheApiAudioCache extends MemoryAudioCache {
     let identity; try { identity = audioCacheIdentity(identityInput); } catch (_) { return null; }
     try {
       const key = this._entryKey(identity); const response = await (await this._cache()).match(key);
-      if (!response) return null;
+      if (!response) return super.get({ catalogVersion: identity.catalog_version, locale: identity.locale, audioId: identity.audio_id, namespace: identity.namespace });
       const blob = await response.blob(); const bytes = Number(response.headers.get('x-multiplo-bytes') || blob.size);
       if (blob.size !== bytes) throw new Error('bytes cacheados inconsistentes.');
       this.entries.set(key, freeze({ ...identity, key, bytes, url: response.headers.get('x-multiplo-url') || null, sha256: response.headers.get('x-multiplo-sha256') || null }));
@@ -143,7 +143,7 @@ export class CacheApiAudioCache extends MemoryAudioCache {
       return freeze({ ok: true, code: 'stored', ...identity, bytes });
     } catch (error) {
       if (storedInCache && cache && key) { try { await cache.delete(key); } catch (_) {} this.entries.delete(key); try { await this._saveMetadata(cache); } catch (_) {} }
-      this._report(identity, error.name === 'SecurityError' ? 'security-error' : error.name === 'QuotaExceededError' ? 'quota-exceeded' : 'storage-error', error.message); return super.put(identity, resource);
+      this._report(identity, error.name === 'SecurityError' ? 'security-error' : error.name === 'QuotaExceededError' ? 'quota-exceeded' : 'storage-error', error.message); return super.put({ catalogVersion: identity.catalog_version, locale: identity.locale, audioId: identity.audio_id, namespace: identity.namespace }, resource);
     }
   }
   async delete(identityInput) {

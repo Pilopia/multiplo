@@ -114,7 +114,7 @@ export class NarrationAudioPlayer {
     if (this.cache && typeof this.cache.get === 'function') {
       try { cached = await this.cache.get({ catalogVersion: this.catalogVersion, locale, audioId, namespace: this.namespace }); }
       catch (error) { this.onDiagnostic({ audio_id: audioId, locale, code: 'cache-error', error: normalizeError(error) }); }
-      if (cached?.blob && typeof URL?.createObjectURL === 'function' && !cached.url) { try { cached = { ...cached, url: URL.createObjectURL(cached.blob) }; } catch (_) {} }
+      if (cached?.blob && typeof URL?.createObjectURL === 'function') { try { cached = { ...cached, url: URL.createObjectURL(cached.blob) }; } catch (_) {} }
       if (cached) resolved = { url: cached.url, audio_id: audioId, locale, catalog_version: this.catalogVersion, cache: 'hit' };
       else if (this.offline) { const result = failure({ audioId, locale, code: 'resource-missing', error: 'recurso no está cacheado sin conexión', textFallback }); this.onDiagnostic({ audio_id: audioId, locale, code: 'cache-miss', error: result.error }); this.onResult(result); return result; }
     }

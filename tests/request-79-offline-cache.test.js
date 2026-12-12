@@ -23,6 +23,19 @@ test('Request #79 Cache API: respeta cuota total y límite de entradas', async (
   } finally { globalThis.caches = originalCaches; }
 });
 
+test('Request #79 Cache API: un miss del almacenamiento consulta el fallback en memoria', async () => {
+  const originalCaches = globalThis.caches;
+  globalThis.caches = { open: async () => ({ match: async () => null, put: async () => { throw Object.assign(new Error('synthetic quota'), { name: 'QuotaExceededError' }); }, delete: async () => false }) };
+  try {
+    const cache = new CacheApiAudioCache({ cacheName: 'synthetic-fallback', maxBytes: 100, maxEntryBytes: 100, maxEntries: 2 });
+    const stored = await cache.put(identity(), { blob: blob('fallback') });
+    assert.equal(stored.ok, true);
+    const hit = await cache.get(identity());
+    assert.equal(hit?.hit, true);
+    assert.equal(await hit.blob.text(), 'fallback');
+  } finally { globalThis.caches = originalCaches; }
+});
+
 test('Request #79 cache: identity is deterministic and isolates locale/version/namespace', async () => {
   const cache = new MemoryAudioCache({ maxBytes: 1000, maxEntryBytes: 100, maxEntries: 5 });
   assert.equal(serializeAudioCacheIdentity(audioCacheIdentity(identity())), serializeAudioCacheIdentity(identity()));
@@ -54,8 +67,31 @@ test('Request #79 player: cache hit offline, miss fallback textual y sin reinten
   const cache = new MemoryAudioCache({ maxBytes: 1000, maxEntryBytes: 100, maxEntries: 5 });
   await cache.put(identity(), { blob: blob(), url: 'data:audio/mpeg;base64,cached' });
   const played = []; const player = new NarrationAudioPlayer({ catalogVersion: 'catalog-v1', cache, offline: true, resolver: () => ({ url: 'data:audio/mpeg;base64,manifest', catalog_version: 'catalog-v1' }), audioFactory: (url) => ({ url, play() { played.push(url); queueMicrotask(() => this.onended?.()); return Promise.resolve(); }, pause() {} }) });
-  assert.equal((await player.play({ audioId: 'evento', locale: 'es-419' })).ok, true); assert.deepEqual(played, ['data:audio/mpeg;base64,cached']);
+  const originalCreateObjectURL = URL.createObjectURL;
+  URL.createObjectURL = () => 'blob:synthetic-cache-hit';
+  try {
+    assert.equal((await player.play({ audioId: 'evento', locale: 'es-419' })).ok, true); assert.deepEqual(played, ['blob:synthetic-cache-hit']);
+  } finally { URL.createObjectURL = originalCreateObjectURL; }
   const missing = await player.play({ audioId: 'ausente', locale: 'es-419' }); assert.equal(missing.code, 'resource-missing'); assert.equal(missing.textFallback, true); assert.equal(missing.retry, false);
+});
+
+test('Request #79 matrix: text-only rows stay separate and exact audio ID wins', () => {
+  const events = [
+    { event: 'text-only', audio_id: null, text: 'Texto', status: 'text-only' },
+    { event: 'same-event', audio_id: 'exact-id', text: 'Exacto', context: 'ctx' }
+  ];
+  const manifests = { 'es-419': { entries: [
+    { locale: 'es-419', audio_id: 'wrong-id', event: 'same-event', status: 'validated', url: 'fixture:wrong' },
+    { locale: 'es-419', audio_id: 'exact-id', event: 'other-event', status: 'validated', context: 'ctx', url: 'fixture:exact' },
+    { locale: 'es-419', audio_id: 'text-audio', event: 'text-only', status: 'validated', url: 'fixture:extra' }
+  ], pending: [{ locale: 'es-419', audio_id: null, event: 'text-only', url: 'fixture:pending', message: 'pendiente explícito' }] } };
+  const matrix = buildAudioCoverageMatrix({ events, manifests, locales: ['es-419'] });
+  const textOnly = matrix.rows.find((row) => row.event === 'text-only');
+  const exact = matrix.rows.find((row) => row.event === 'same-event');
+  assert.equal(textOnly.state, 'not-applicable');
+  assert.equal(textOnly.url, 'fixture:pending');
+  assert.equal(exact.state, 'invalid');
+  assert.equal(exact.url, 'fixture:exact');
 });
 
 test('Request #79 player: preload explícito permanece acotado a recursos solicitados', async () => {
