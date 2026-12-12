@@ -1,5 +1,16 @@
 # Múltiplo — Trazabilidad de objetivos a requisitos, issues y activos
 
+## Request #79 — cache offline y matriz de cobertura editorial
+
+| Comportamiento | Implementación | Prueba local |
+|---|---|---|
+| Identidad versionada por catálogo, locale, `audio_id` y namespace; bytes, cuota, corrupción, invalidación y fallback memoria | `js/offline-audio-cache.js` | `tests/request-79-offline-cache.test.js` |
+| Reproductor cache-first, hit/miss offline, fallback textual, una voz y precarga explícita acotada | `js/narration-audio-player.js` | `tests/request-79-offline-cache.test.js`, `tests/request-79-offline-cache-e2e.test.js`, regresiones #69 y #76–78 |
+| Matriz determinista de eventos reales y tres locales con `covered`, `missing`, `extra`, `invalid`, `not-applicable` | `js/audio-coverage-matrix.js` | `tests/request-79-offline-cache.test.js` |
+| Chromium local online→offline, locale, accesibilidad, overflow y cero red externa | `tests/request-79-offline-cache-e2e.test.js` | `npm run test:e2e` |
+
+Evidencia Apply local: `npm run test:unit` terminó con 192/192 pruebas y exit 0; el E2E específico de Request #79 terminó con 1/1 y exit 0. La validación usa fixtures, mocks, servidor Chromium local y bloqueo de red externa. La matriz mantiene separado el inventario aprobado de 1.923 MP3 y no accede al TSV remoto, no descarga ni produce audio, no certifica cobertura incompleta y no declara publicación, PR, despliegue ni transporte real. La dependencia FIFO integrada es #78; se sustituye únicamente el fragmento autorizado de #60. `[PUBLISHED_EVIDENCE source="none"; sha=unknown]`.
+
 ## Request #78 — audio editorial inglés en-US
 
 | Comportamiento | Implementación | Prueba local |

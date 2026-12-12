@@ -53,11 +53,16 @@ function validUrl(value) {
  * una propiedad `url`; no se fabrican URLs ni se sustituyen locales.
  */
 export class NarrationAudioPlayer {
-  constructor({ resolver, audioFactory = (url) => new Audio(url), onResult = () => {} } = {}) {
+  constructor({ resolver, audioFactory = (url) => new Audio(url), onResult = () => {}, cache = null, catalogVersion = 'unknown', namespace = 'guest', offline = false, onDiagnostic = () => {} } = {}) {
     if (typeof resolver !== 'function') throw new TypeError('resolver de narración requerido.');
     this.resolver = resolver;
     this.audioFactory = audioFactory;
     this.onResult = onResult;
+    this.cache = cache;
+    this.catalogVersion = catalogVersion;
+    this.namespace = namespace;
+    this.offline = offline;
+    this.onDiagnostic = onDiagnostic;
     this.generation = 0;
     this.active = null;
   }
@@ -88,6 +93,13 @@ export class NarrationAudioPlayer {
   cancelForRoute(route = 'route') { return this.cancel(route); }
   cancelForLocale(locale = 'locale') { return this.cancel(locale); }
 
+  /** Preload is explicit and bounded by the injected cache; it never enumerates or fetches an inventory. */
+  async preload({ audioId, locale, resource } = {}) {
+    if (!this.cache || typeof this.cache.put !== 'function') return Object.freeze({ ok: false, code: 'cache-unavailable', retry: false });
+    try { return await this.cache.put({ catalogVersion: this.catalogVersion, locale, audioId, namespace: this.namespace }, resource); }
+    catch (error) { this.onDiagnostic({ audio_id: audioId, locale, code: 'cache-error', error: normalizeError(error) }); return Object.freeze({ ok: false, code: 'cache-error', error: normalizeError(error), retry: false }); }
+  }
+
   async play({ audioId, locale, textFallback = true } = {}) {
     this.cancel('superseded');
     const generation = ++this.generation;
@@ -98,7 +110,15 @@ export class NarrationAudioPlayer {
     }
 
     let resolved;
-    try {
+    let cached = null;
+    if (this.cache && typeof this.cache.get === 'function') {
+      try { cached = await this.cache.get({ catalogVersion: this.catalogVersion, locale, audioId, namespace: this.namespace }); }
+      catch (error) { this.onDiagnostic({ audio_id: audioId, locale, code: 'cache-error', error: normalizeError(error) }); }
+      if (cached?.blob && typeof URL?.createObjectURL === 'function' && !cached.url) { try { cached = { ...cached, url: URL.createObjectURL(cached.blob) }; } catch (_) {} }
+      if (cached) resolved = { url: cached.url, audio_id: audioId, locale, catalog_version: this.catalogVersion, cache: 'hit' };
+      else if (this.offline) { const result = failure({ audioId, locale, code: 'resource-missing', error: 'recurso no está cacheado sin conexión', textFallback }); this.onDiagnostic({ audio_id: audioId, locale, code: 'cache-miss', error: result.error }); this.onResult(result); return result; }
+    }
+    if (!resolved) try {
       const candidate = this.resolver(audioId, locale);
       resolved = candidate && typeof candidate.then === 'function' ? await candidate : candidate;
     } catch (error) {

@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { MemoryAudioCache, audioCacheIdentity, serializeAudioCacheIdentity } from '../js/offline-audio-cache.js';
+import { NarrationAudioPlayer } from '../js/narration-audio-player.js';
+import { buildAudioCoverageMatrix, enumerateReachableAudioEvents } from '../js/audio-coverage-matrix.js';
+
+const identity = (overrides = {}) => ({ catalogVersion: 'catalog-v1', locale: 'es-419', audioId: 'evento', namespace: 'guest', ...overrides });
+const blob = (value = 'synthetic-audio') => new Blob([value], { type: 'audio/mpeg' });
+
+test('Request #79 cache: identity is deterministic and isolates locale/version/namespace', async () => {
+  const cache = new MemoryAudioCache({ maxBytes: 1000, maxEntryBytes: 100, maxEntries: 5 });
+  assert.equal(serializeAudioCacheIdentity(audioCacheIdentity(identity())), serializeAudioCacheIdentity(identity()));
+  await cache.put(identity(), { blob: blob() });
+  assert.equal((await cache.get(identity())).hit, true);
+  assert.equal(await cache.get(identity({ locale: 'pt-BR' })), null);
+  assert.equal(await cache.get(identity({ catalogVersion: 'catalog-v2' })), null);
+  assert.equal(await cache.get(identity({ namespace: 'profile-synthetic' })), null);
+});
+
+test('Request #79 cache: cuota, corrupción y recuperación son observables sin bloquear', async () => {
+  const diagnostics = []; const cache = new MemoryAudioCache({ maxBytes: 5, maxEntryBytes: 5, maxEntries: 1, onDiagnostic: (item) => diagnostics.push(item) });
+  const stored = await cache.put(identity(), { blob: blob('123456') });
+  assert.equal(stored.code, 'entry-too-large');
+  assert.equal(diagnostics.at(-1).code, 'entry-too-large');
+  const ok = await cache.put(identity(), { blob: blob('1234') }); assert.equal(ok.ok, true);
+  const entry = cache.entries.get(serializeAudioCacheIdentity(identity())); cache.entries.set(serializeAudioCacheIdentity(identity()), { ...entry, blob: blob('corrupt') });
+  assert.equal(await cache.get(identity()), null); assert.equal(diagnostics.at(-1).code, 'corrupt');
+});
+
+test('Request #79 cache: invalidación selectiva conserva otros locales e IDs', async () => {
+  const cache = new MemoryAudioCache({ maxBytes: 1000, maxEntryBytes: 100, maxEntries: 10 });
+  await cache.put(identity(), { blob: blob() }); await cache.put(identity({ audioId: 'otro' }), { blob: blob() }); await cache.put(identity({ locale: 'pt-BR' }), { blob: blob() });
+  assert.equal(await cache.invalidate({ catalogVersion: 'catalog-v2', namespace: 'guest', locale: 'es-419', audioId: 'evento' }), 1);
+  assert.equal(await cache.get(identity()), null); assert.ok(await cache.get(identity({ audioId: 'otro' }))); assert.ok(await cache.get(identity({ locale: 'pt-BR' })));
+});
+
+test('Request #79 player: cache hit offline, miss fallback textual y sin reintento', async () => {
+  const cache = new MemoryAudioCache({ maxBytes: 1000, maxEntryBytes: 100, maxEntries: 5 });
+  await cache.put(identity(), { blob: blob(), url: 'data:audio/mpeg;base64,cached' });
+  const played = []; const player = new NarrationAudioPlayer({ catalogVersion: 'catalog-v1', cache, offline: true, resolver: () => ({ url: 'data:audio/mpeg;base64,manifest', catalog_version: 'catalog-v1' }), audioFactory: (url) => ({ url, play() { played.push(url); queueMicrotask(() => this.onended?.()); return Promise.resolve(); }, pause() {} }) });
+  assert.equal((await player.play({ audioId: 'evento', locale: 'es-419' })).ok, true); assert.deepEqual(played, ['data:audio/mpeg;base64,cached']);
+  const missing = await player.play({ audioId: 'ausente', locale: 'es-419' }); assert.equal(missing.code, 'resource-missing'); assert.equal(missing.textFallback, true); assert.equal(missing.retry, false);
+});
+
+test('Request #79 player: preload explícito permanece acotado a recursos solicitados', async () => {
+  const cache = new MemoryAudioCache({ maxBytes: 20, maxEntryBytes: 20, maxEntries: 1 }); const player = new NarrationAudioPlayer({ cache, catalogVersion: 'v1', resolver: () => null });
+  assert.equal((await player.preload({ audioId: 'evento', locale: 'es-419', resource: { blob: blob('small') } })).ok, true);
+  assert.equal(cache.usage().entries, 1); assert.equal(cache.usage().bytes, 5); assert.equal((await cache.get(identity({ catalogVersion: 'v1' }))).audio_id, 'evento');
+});
+
+test('Request #79 matrix: only reachable contracts, three locales, discrepancy states and extras', () => {
+  const events = [{ event: 'real', audio_id: 'real-id', text: 'Real', context: 'ctx' }, { event: 'text-only', audio_id: null, text: 'Texto', status: 'text-only' }];
+  const manifests = { 'es-419': { entries: [{ locale: 'es-419', audio_id: 'real-id', event: 'real', context: 'ctx', status: 'validated', url: 'fixture:real' }, { locale: 'es-419', audio_id: 'inventado', event: 'future', status: 'validated' }] }, 'pt-BR': { entries: [] }, 'en-US': { entries: [{ locale: 'en-US', audio_id: 'real-id', event: 'real', context: 'wrong', status: 'validated' }] } };
+  const matrix = buildAudioCoverageMatrix({ events, manifests });
+  assert.equal(matrix.rows.find((row) => row.locale === 'es-419' && row.event === 'real').state, 'covered');
+  assert.equal(matrix.rows.find((row) => row.locale === 'pt-BR' && row.event === 'real').state, 'missing');
+  assert.equal(matrix.rows.find((row) => row.locale === 'en-US' && row.event === 'real').state, 'invalid');
+  assert.equal(matrix.rows.find((row) => row.event === 'text-only' && row.locale === 'es-419').state, 'not-applicable');
+  assert.equal(matrix.rows.find((row) => row.audio_id === 'inventado').state, 'extra'); assert.equal(matrix.certified, false); assert.equal(matrix.inventory, 'separate-approved-reference');
+});
+
+test('Request #79 matrix: default enumeration derives existing families/phases/rewards only', () => {
+  const events = enumerateReachableAudioEvents(); assert.ok(events.some((item) => item.event === 'family:agrupaciones')); assert.ok(events.some((item) => item.event === 'phase:calentamiento')); assert.ok(events.some((item) => item.event.startsWith('achievement:'))); assert.ok(events.some((item) => item.event.startsWith('wardrobe:'))); assert.equal(events.some((item) => item.event.includes('future')), false);
+});
