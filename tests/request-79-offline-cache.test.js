@@ -213,6 +213,36 @@ test('Request #79 player: object URL de un hit offline se revoca al finalizar', 
   } finally { URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke; }
 });
 
+test('Request #79 player: object URL de un hit offline se revoca si la fábrica falla', async () => {
+  const cache = new MemoryAudioCache({ maxBytes: 1000, maxEntryBytes: 100, maxEntries: 2 });
+  await cache.put(identity(), { blob: blob('cached') });
+  const revoked = [];
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = () => 'blob:offline-factory-error';
+  URL.revokeObjectURL = (url) => revoked.push(url);
+  try {
+    const player = new NarrationAudioPlayer({ catalogVersion: 'catalog-v1', cache, offline: true, resolver: () => null, audioFactory: () => { throw new Error('synthetic factory failure'); } });
+    assert.equal((await player.play({ audioId: 'evento', locale: 'es-419' })).code, 'factory-error');
+    assert.deepEqual(revoked, ['blob:offline-factory-error']);
+  } finally { URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke; }
+});
+
+test('Request #79 player: object URL de un hit offline se revoca si la fábrica devuelve un reproductor inválido', async () => {
+  const cache = new MemoryAudioCache({ maxBytes: 1000, maxEntryBytes: 100, maxEntries: 2 });
+  await cache.put(identity(), { blob: blob('cached') });
+  const revoked = [];
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = () => 'blob:offline-invalid-player';
+  URL.revokeObjectURL = (url) => revoked.push(url);
+  try {
+    const player = new NarrationAudioPlayer({ catalogVersion: 'catalog-v1', cache, offline: true, resolver: () => null, audioFactory: () => ({}) });
+    assert.equal((await player.play({ audioId: 'evento', locale: 'es-419' })).code, 'invalid-player');
+    assert.deepEqual(revoked, ['blob:offline-invalid-player']);
+  } finally { URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke; }
+});
+
 test('Request #79 matrix: only reachable contracts, three locales, discrepancy states and extras', () => {
   const events = [{ event: 'real', audio_id: 'real-id', text: 'Canonical', context: 'ctx' }, { event: 'text-only', audio_id: null, text: 'Texto', status: 'text-only' }];
   const manifests = { 'es-419': { entries: [{ locale: 'es-419', audio_id: 'real-id', event: 'real', context: 'ctx', text_visible: 'Español', status: 'validated', url: 'fixture:real' }, { locale: 'es-419', audio_id: 'inventado', event: 'future', status: 'validated' }] }, 'pt-BR': { entries: [{ locale: 'pt-BR', audio_id: 'real-id', event: 'real', pt_BR: 'Português', status: 'validated' }] }, 'en-US': { entries: [{ locale: 'en-US', audio_id: 'real-id', event: 'real', en_US: 'English', context: 'wrong', status: 'validated' }] } };

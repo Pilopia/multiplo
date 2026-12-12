@@ -165,7 +165,9 @@ export class NarrationAudioPlayer {
     }
 
     const url = resolved.url;
+    const objectUrl = cached?.blob && typeof url === 'string' && url.startsWith('blob:') ? url : null;
     if (!validUrl(url)) {
+      revokeObjectUrl(objectUrl);
       const result = failure({ audioId, locale, url, code: 'invalid-url', error: 'URL de narración inválida', textFallback });
       this.onResult(result);
       return result;
@@ -176,11 +178,13 @@ export class NarrationAudioPlayer {
 
     let audio;
     try { audio = this.audioFactory(url, { audioId, locale }); } catch (error) {
+      revokeObjectUrl(objectUrl);
       const result = failure({ audioId, locale, url, code: 'factory-error', error, textFallback });
       this.onResult(result);
       return result;
     }
     if (!audio || typeof audio.play !== 'function') {
+      revokeObjectUrl(objectUrl);
       const result = failure({ audioId, locale, url, code: 'invalid-player', error: 'la fábrica no devolvió un reproductor', textFallback });
       this.onResult(result);
       return result;
@@ -196,7 +200,6 @@ export class NarrationAudioPlayer {
         if (generation === this.generation) this.onResult(result);
         resolve(result);
       };
-      const objectUrl = cached?.blob && url.startsWith('blob:') ? url : null;
       const current = { generation, audioId, locale, url, audio, objectUrl, settle };
       this.active = current;
       const isCurrent = () => generation === this.generation && this.active?.generation === generation;

@@ -433,6 +433,9 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
 
   // Inicializar el coordinador de la guía
   const audioCache = createAudioCacheAdapter({ cacheName: 'multiplo-audio-req-79', maxBytes: 5 * 1024 * 1024, maxEntryBytes: 512 * 1024, maxEntries: 32 });
+  // Descarta entradas de catálogos anteriores antes de habilitar cualquier uso
+  // interactivo de la guía; un fallo de almacenamiento no debe bloquear el juego.
+  void audioCache.clearIncompatible({ catalogVersion: 'req-79-v1', namespace: 'guest' }).catch(() => null);
   guide = new StarGuideCoordinator({
     audioCache,
     catalogVersion: 'req-79-v1',
