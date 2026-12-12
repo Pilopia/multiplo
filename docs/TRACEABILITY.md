@@ -1,5 +1,17 @@
 # Múltiplo — Trazabilidad de objetivos a requisitos, issues y activos
 
+## Request #75 — importador local y esquema de manifiesto
+
+| Comportamiento | Implementación | Prueba local |
+|---|---|---|
+| Manifiesto JSON determinista por `locale`/`audio_id`, provenance, estado, SHA-256, bytes, duración y formato | `js/editorial-manifest-importer.js`, fixture sintético `tests/fixtures/request-75-manifest.js` | `tests/request-75-manifest-importer.test.js` |
+| TSV/MP3 local, asociaciones ambiguas o ausentes, hash y decodificación rechazados sin sustitutos ni mutación de originales | `parseEditorialTsv()`, `importEditorialManifest()` | prueba unitaria de corrupción, hash, TSV, duplicado y bytes |
+| Preflight independiente y evidencia `no confirmado` ante fallo de transporte; fixtures no certifican importación real | `runPreflight()`, `fixtureEvidence()` | prueba con mock 403 y red bloqueada |
+| Matriz editorial consume solo entradas validadas y conserva texto UI/TTS separado | `validateManifestVoiceMapping()`, `resolveValidatedManifestVoice()` | prueba de integración de manifiesto y regresión #71/#74 |
+| Fallback textual, invitado, navegación y responsive sin red ni importador en runtime | PWA existente; E2E local | `tests/request-75-manifest-importer-e2e.test.js` |
+
+La dependencia FIFO inmediata es Request #74, integrada en `HEAD` `7820cdf15bbda4a96390d3ab4f9ecde02140b120` (PR #110). Este Change no ejecuta #60 completo ni #76–#78, no descarga el lote aprobado y no modifica Pages, DNS, Cloudflare, workflows, base path, API común o infraestructura. La evidencia es local del candidato Apply: no declara transporte editorial real, publicación ni despliegue.
+
 ## Request #68 — diccionario e integración de textos EN
 
 | Comportamiento | Implementación | Prueba local |
