@@ -1,4 +1,6 @@
-/** Contratos editoriales locales de #62. No accede a red, TSV remoto ni audio. */
+/** Contratos editoriales locales de #62/#71. No accede a red, TSV remoto ni audio. */
+import { AUTHORIZED_LOCALES, CONTRACT_INVENTORY_KEYS } from './i18n-contract.js';
+import { FOLA_APPLICATION_IDS } from './fola-catalog.js';
 export const EDITORIAL_GLOSSARY_ES_419 = Object.freeze({
   brand: 'Múltiplo', mascotTechnicalId: 'Fola', freeAction: 'Jugar gratis', groups: 'grupos',
   groupMeaning: 'a grupos de b', hint: 'Pista', adultArea: 'Área para adultos', offline: 'sin conexión',
@@ -31,6 +33,118 @@ export const EDITORIAL_VOICE_MATRIX = Object.freeze([
 export const EDITORIAL_VOICE_MATRIX_PT_BR = Object.freeze(EDITORIAL_VOICE_MATRIX.map((row) => Object.freeze({ ...row, locale: 'pt-BR' })));
 export const EDITORIAL_VOICE_MATRIX_EN_US = Object.freeze(EDITORIAL_VOICE_MATRIX.map((row) => Object.freeze({ ...row, locale: 'en-US' })));
 export const EDITORIAL_EVENTS = Object.freeze(['welcome', 'continue', 'hint', 'area', 'access-error', 'offline', 'sound-toggle']);
+
+const ADVENTURE_ROWS = Object.freeze([
+  { event: 'greeting', template: 'welcome', canonical_id: 'evento_bienvenida', key: 'adventure.welcome', text: '¡Hola! Vamos a descubrir cómo se multiplican las cosas.', context: 'aventura/inicio', status: 'associated' },
+  { event: 'return', template: 'welcome-return', canonical_id: 'evento_bienvenida_regreso', key: 'adventure.welcome', text: '¡Qué alegría verte otra vez! Sigamos nuestra aventura.', context: 'aventura/regreso', status: 'associated' },
+  { event: 'phase', template: 'adventure-phase', canonical_id: 'evento_comenzar_ronda', key: 'adventure.continue', text: 'Empecemos contando los objetos.', context: 'aventura/fase', status: 'associated' },
+  { event: 'template', template: 'template-52-groups', canonical_id: 'evento_mostrar_grupos', key: 'game.groups', text: 'Mira cómo se forman grupos iguales.', context: 'aventura/plantilla', status: 'associated' },
+  { event: 'hint', template: 'guided-hint', canonical_id: 'evento_ofrecer_pista', key: 'adventure.hint', text: 'Pista para seguir pensando.', context: 'aventura/pista', status: 'associated' },
+  { event: 'correct', template: 'positive-feedback', canonical_id: 'evento_acierto_01', key: 'adventure.continue', text: '¡Muy bien!', context: 'aventura/acierto', status: 'associated' },
+  { event: 'error', template: 'retry-feedback', canonical_id: 'evento_ayuda_reintentar', key: 'errors.generic', text: 'Probemos otra vez.', context: 'aventura/error', status: 'associated' },
+  { event: 'strategy', template: 'repeated-sum', canonical_id: 'evento_suma_repetida', key: 'game.operation', text: 'Podemos sumar los grupos para encontrar el total.', context: 'aventura/estrategia', status: 'associated' },
+  { event: 'challenge', template: 'optional-challenge', canonical_id: null, key: 'adventure.continue', text: '¡Encontramos un reto! Puedes probarlo o seguir jugando.', context: 'aventura/reto', status: 'text-only' },
+  { event: 'omission', template: 'skip-challenge', canonical_id: null, key: 'adventure.continue', text: 'Puedes saltar este reto y seguir jugando.', context: 'aventura/omisión', status: 'text-only' },
+  { event: 'closing', template: 'adventure-closing', canonical_id: 'evento_fin_ronda', key: 'adventure.continue', text: 'Terminamos este recorrido. ¡Nuestra aventura continúa!', context: 'aventura/cierre', status: 'associated' }
+]);
+
+const ADVENTURE_TRANSLATIONS = Object.freeze({
+  'pt-BR': Object.freeze({
+    greeting: 'Olá! Vamos descobrir como as coisas se multiplicam.', return: 'Que alegria ver você de novo! Vamos continuar nossa aventura.', phase: 'Vamos começar contando os objetos.', template: 'Veja como se formam grupos iguais.', hint: 'Dica para continuar pensando.', correct: 'Muito bem!', error: 'Vamos tentar outra vez.', strategy: 'Podemos somar os grupos para encontrar o total.', challenge: 'Encontramos um desafio! Você pode tentar ou continuar jogando.', omission: 'Você pode pular este desafio e continuar jogando.', closing: 'Terminamos este percurso. Nossa aventura continua!'
+  }),
+  'en-US': Object.freeze({
+    greeting: 'Hi! Let us discover how things multiply.', return: 'It is great to see you again! Let us continue our adventure.', phase: 'Let us start by counting the objects.', template: 'Look at how equal groups are formed.', hint: 'Hint to keep thinking.', correct: 'Very good!', error: 'Let us try again.', strategy: 'We can add the groups to find the total.', challenge: 'We found a challenge! You can try it or keep playing.', omission: 'You can skip this challenge and keep playing.', closing: 'We finished this journey. Our adventure continues!'
+  })
+});
+
+export const ADVENTURE_EVENT_INVENTORY = Object.freeze(ADVENTURE_ROWS.map(({ event }) => event));
+export const ADVENTURE_TEMPLATES = Object.freeze(ADVENTURE_ROWS.map(({ template }) => template));
+export const ADVENTURE_VOICE_MATRIX_VERSION = 'req-71-v1';
+export const ADVENTURE_VOICE_MATRIX = Object.freeze(AUTHORIZED_LOCALES.flatMap((locale) => ADVENTURE_ROWS.map((row) => Object.freeze({
+  ...row,
+  locale,
+  audio_id: row.canonical_id,
+  ui_text: row.text,
+  text: locale === 'es-419' ? row.text : ADVENTURE_TRANSLATIONS[locale][row.event]
+}))));
+
+export const ADVENTURE_MAPPING_EXTENSION = Object.freeze({
+  version: 1,
+  optional: true,
+  families: Object.freeze(['achievement', 'reward']),
+  rowShape: Object.freeze(['event', 'template', 'locale', 'canonical_id', 'text', 'context', 'status']),
+  implemented: false
+});
+
+const EVENT_ALIASES = Object.freeze({
+  bienvenida: 'greeting', bienvenidaRegreso: 'return', bienvenida_regreso: 'return',
+  mostrarGrupos: 'template', aventura: 'phase', comenzarRonda: 'phase',
+  pista: 'hint', pistaPasoPaso: 'hint', ofrecerPista: 'hint', acierto: 'correct',
+  respuestaCorrecta: 'correct', error: 'error', ayudaReintentar: 'error',
+  estrategia: 'strategy', sumaRepetida: 'strategy', reto: 'challenge', retoTransicion: 'challenge',
+  omision: 'omission', omitirReto: 'omission', cierre: 'closing', finRonda: 'closing'
+});
+
+function mappingDiagnostic(row, rule, message) {
+  return Object.freeze({ event: row?.event ?? null, id: row?.canonical_id ?? row?.audio_id ?? null, locale: row?.locale ?? null, text: row?.text ?? null, rule, message });
+}
+
+function tsvText(row) {
+  if (!row) return null;
+  return row.text_visible ?? row.texto_visible ?? row.texto_es_original ?? row.pt_BR ?? row.en_US ?? null;
+}
+
+export function recordAdventureDiscrepancy(row, error) {
+  return mappingDiagnostic(row, 'mapping.discrepancy', String(error));
+}
+
+export function validateAdventureVoiceMapping(matrix = ADVENTURE_VOICE_MATRIX, { tsvRows = [], requiredLocales = AUTHORIZED_LOCALES } = {}) {
+  const errors = [];
+  const rows = Array.isArray(matrix) ? matrix : [];
+  const knownEvents = new Set(ADVENTURE_EVENT_INVENTORY);
+  const knownTemplates = new Set(ADVENTURE_TEMPLATES);
+  const expected = new Set();
+  const tsvByKey = new Map();
+  for (const raw of Array.isArray(tsvRows) ? tsvRows : []) {
+    try {
+      const normalized = normalizeTsvRow(raw);
+      tsvByKey.set(`${normalized.locale || 'es-419'}:${normalized.id}`, { ...raw, ...normalized });
+    } catch (error) {
+      errors.push(recordAdventureDiscrepancy(raw, error.message));
+    }
+  }
+  for (const row of rows) {
+    const id = row?.canonical_id ?? row?.audio_id ?? null;
+    const validLocale = requiredLocales.includes(row?.locale);
+    const validId = id === null || (typeof id === 'string' && FOLA_APPLICATION_IDS.includes(id));
+    const validStatus = row?.status === 'associated' || row?.status === 'text-only';
+    if (!row?.event || !knownEvents.has(row.event)) errors.push(mappingDiagnostic(row, 'event.unknown', 'evento fuera del inventario observable'));
+    if (!row?.template || !knownTemplates.has(row.template)) errors.push(mappingDiagnostic(row, 'template.unknown', 'plantilla fuera del contrato'));
+    if (!row?.key || !CONTRACT_INVENTORY_KEYS.includes(row.key)) errors.push(mappingDiagnostic(row, 'key.unknown', 'clave i18n fuera del contrato'));
+    if (!validLocale) errors.push(mappingDiagnostic(row, 'locale.incompatible', 'locale no exigible o incompatible'));
+    if (!validId) errors.push(mappingDiagnostic(row, 'id.unassociated', 'ID canónico no asociado'));
+    if (!row?.text || typeof row.text !== 'string' || !row.text.trim()) errors.push(mappingDiagnostic(row, 'text.missing', 'texto equivalente faltante'));
+    if (!validStatus) errors.push(mappingDiagnostic(row, 'status.invalid', 'estado de asociación inválido'));
+    if (row?.status === 'associated' && !id) errors.push(mappingDiagnostic(row, 'id.missing', 'ID canónico ausente'));
+    if (row?.status === 'text-only' && id) errors.push(mappingDiagnostic(row, 'id.unexpected', 'un evento text-only no puede inventar audio'));
+    if (row?.event && validLocale) expected.add(`${row.locale}:${row.event}`);
+    const tsv = tsvByKey.get(`${row?.locale}:${id}`);
+    if (row?.status === 'associated' && !tsv) errors.push(mappingDiagnostic(row, 'tsv.missing', 'ID/locale ausente en el fixture TSV'));
+    if (tsv && tsvText(tsv) && row.text !== tsvText(tsv)) errors.push(mappingDiagnostic(row, 'text.mismatch', 'texto visible/equivalente no coincide con el fixture'));
+  }
+  for (const locale of requiredLocales) for (const event of ADVENTURE_EVENT_INVENTORY) if (!expected.has(`${locale}:${event}`)) errors.push(mappingDiagnostic({ event, locale }, 'row.missing', 'fila requerida ausente'));
+  return Object.freeze({ valid: errors.length === 0, errors: Object.freeze(errors), rows: Object.freeze(rows) });
+}
+
+export function exportAdventureVoiceMatrix(matrix = ADVENTURE_VOICE_MATRIX) {
+  return `${JSON.stringify([...matrix].sort((a, b) => `${a.locale}:${a.event}`.localeCompare(`${b.locale}:${b.event}`)), null, 2)}\n`;
+}
+
+export function resolveAdventureVoice(event, locale = 'es-419') {
+  const canonicalEvent = EVENT_ALIASES[event] || event;
+  return ADVENTURE_VOICE_MATRIX.find((row) => row.locale === locale && row.event === canonicalEvent) || null;
+}
+
 export function validateVoiceMatrix(matrix = EDITORIAL_VOICE_MATRIX, { knownKeys = [], knownEvents = EDITORIAL_EVENTS } = {}) {
   const errors = []; const keys = new Set(knownKeys); const events = new Set(knownEvents);
   for (const row of matrix) {
