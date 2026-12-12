@@ -5,6 +5,32 @@ Define una guía de estrella accesible para acompañar las actividades del MVP c
 
 ## Requirements
 
+### Requirement: Ofrece celebración breve y Continuar
+
+La guía SHALL presentar texto visible y, cuando exista un fixture autorizado y el sonido esté activo, voz o efecto breve para un logro nuevo. SHALL ofrecer Continuar de inmediato, permitir no abrir el vestuario y no SHALL repetir felicitaciones por re-renderizado o por el mismo evento.
+
+#### Scenario: Celebración de logro nuevo
+
+- **DADO** un logro nuevo confirmado
+- **CUANDO** se muestra la celebración
+- **ENTONCES** aparece un texto breve, se intenta el recurso autorizado sin bloquear y el control Continuar permite seguir sin vestuario
+
+#### Scenario: Repetición sin duplicado
+
+- **DADO** el mismo logro confirmado y una celebración ya presentada
+- **CUANDO** se vuelve a renderizar o se recarga
+- **ENTONCES** se conserva una sola celebración lógica y no se repite una felicitación hablada ni se altera el estado educativo
+
+### Requirement: Respeta mute, locale y accesibilidad en celebración
+
+El control de celebración, Continuar, equipar y quitar SHALL tener nombres accesibles, foco visible y operación por teclado y toque. El texto SHALL estar disponible en `es-419`, `pt-BR` y `en-US`, y mute SHALL detener voz y efectos sin detener la navegación.
+
+#### Scenario: Celebración con mute
+
+- **DADO** mute activo y un logro nuevo
+- **CUANDO** se presenta la celebración
+- **ENTONCES** no se reproduce audio, el texto localizado permanece visible y Continuar funciona
+
 ### Requirement: La estrella presenta instrucciones en español con texto y voz opcional
 
 La experiencia SHALL seleccionar el clip Fola preparado apropiado para la bienvenida según sea primera visita o regreso, y para introducción de tabla, Aprende, pregunta, pista, acierto, error y cierre según el evento y la operación real `a×b`, incluyendo tablas 1–10. Las frases visibles y habladas de Aprende y sus pistas SHALL concordar con la operación: `a=1` usa «Un grupo de …», `a>1` usa «[n] grupos de …», `b=1` usa «una manzana» y `b>1` usa «N manzanas». Al pulsar Jugar, SHALL mostrar inmediatamente el saludo textual y mantenerlo visible durante la bienvenida; el gesto SHALL habilitar el intento de reproducción de audio. No SHALL intentar una reproducción audible automática al cargar Inicio. No SHALL generar audio nuevo, usar TTS/IA ni describir una orientación distinta. El texto, la navegación y las imágenes equivalentes SHALL permanecer disponibles y el audio no SHALL bloquear.
