@@ -254,6 +254,27 @@ html, body {
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.08));
 }
 
+.mascot-composition {
+  position: relative;
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  line-height: 0;
+}
+
+.mascot-composition > .mascot-img {
+  position: relative;
+  z-index: 1;
+}
+
+.accessory-layer {
+  position: absolute;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+  object-fit: fill;
+}
+
 .mascot-status-tag {
   display: inline-flex;
   align-items: center;

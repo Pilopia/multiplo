@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Armadura o traje de Fola">
+  <path d="M67 105c17-12 34-17 61-17s44 5 61 17l-9 79c-19 10-35 14-52 14s-33-4-52-14z" fill="#A66DFF" fill-opacity=".62" stroke="#6334A8" stroke-width="6"/>
+  <path d="M128 91v104M76 126h104" stroke="#FFD83D" stroke-width="6"/>
+  <circle cx="128" cy="126" r="10" fill="#FFF9A2" stroke="#B37D00" stroke-width="4"/>
+</svg>

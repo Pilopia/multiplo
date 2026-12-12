@@ -86,6 +86,7 @@ import {
 } from './optional-transition-challenges.js';
 import { createI18nRuntime, createLocalePreferenceStore, renderLanguageSelector } from './i18n-contract.js';
 import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rewards.js';
+import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-composition.js';
 
 (function () {
   'use strict';
@@ -152,6 +153,12 @@ import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rew
     namespace: 'guest',
     onWarning: (key) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = i18n.t(key) || key; } }
   });
+  let accessoryStore = createAccessoryStore({
+    storage: globalThis.localStorage,
+    namespace: 'guest',
+    rewardState: () => rewardStore.read(),
+    onWarning: (key) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = i18n.t(key) || key; } }
+  });
   function renderLanguageControls() {
     const onSelect = (locale) => {
       languagePreference.write(locale);
@@ -194,6 +201,13 @@ import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rew
       namespace: authContext.get().profileId || 'guest',
       onWarning: (key) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = i18n.t(key) || key; } }
     });
+    accessoryStore = createAccessoryStore({
+      storage: globalThis.localStorage,
+      namespace: authContext.get().profileId || 'guest',
+      rewardState: () => rewardStore.read(),
+      onWarning: (key) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = i18n.t(key) || key; } }
+    });
+    renderAllAccessoryLayers();
     const stored = languagePreference.read();
     if (stored) i18n.setLogicalPreference(stored);
     renderLanguageControls();
@@ -432,6 +446,7 @@ import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rew
       const assetPath = MASCOT_ASSETS[state] || MASCOT_ASSETS.normal;
       mascotImg.src = assetPath;
       mascotImg.alt = `Mascota estrella Múltiplo: ${info ? info.label : state}`;
+      renderAccessoryLayers(mascotImg, accessoryStore.composition(state));
     }
 
     const statusBadge = document.getElementById(`mascot-status-${viewId}`);
@@ -442,6 +457,21 @@ import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rew
       const textSpan = statusBadge.querySelector('.status-text');
       if (textSpan) textSpan.textContent = info.text;
     }
+  }
+
+  function renderAllAccessoryLayers() {
+    const states = { inicio: 'normal', aventura: 'normal', aprende: 'normal', juego: 'normal', fin: 'celebrando' };
+    for (const [viewId, state] of Object.entries(states)) {
+      const image = document.getElementById(`mascot-img-${viewId}`);
+      if (image) renderAccessoryLayers(image, accessoryStore.composition(state));
+    }
+  }
+
+  function processRewardAndEquip(event) {
+    const result = rewardStore.process(event);
+    for (const reward of result.granted || []) accessoryStore.equip(reward.accessoryId);
+    renderAllAccessoryLayers();
+    return result;
   }
 
   /**
@@ -538,7 +568,7 @@ import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rew
             session: cycle
           });
           if (rewardEvidence.reinforcement) {
-            rewardStore.process({
+            processRewardAndEquip({
               id: `reinforcement:${cycleId}`,
               type: 'reinforcement.after-difficulty',
               confirmed: true,
@@ -546,14 +576,14 @@ import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rew
             });
           }
           if (rewardEvidence.pattern) {
-            rewardStore.process({
+            processRewardAndEquip({
               id: `pattern:${cycleId}`,
               type: 'pattern.cycle.completed',
               confirmed: true,
               cycleId
             });
           }
-          rewardStore.process({
+          processRewardAndEquip({
             id: `cycle:${cycleId}`,
             type: 'cycle.completed',
             confirmed: true,
@@ -1799,6 +1829,7 @@ import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rew
     const startButton = document.getElementById('btn-start-game');
     if (startButton) startButton.hidden = false;
     navigateTo('inicio');
+    renderAllAccessoryLayers();
   }
 
   function setIdentityStatus(message) {
@@ -1997,7 +2028,11 @@ import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rew
       progressSync,
       rewardStore,
       getRewards: () => rewardStore.read(),
-      processRewardEvent: (event) => rewardStore.process(event),
+      processRewardEvent: processRewardAndEquip,
+      getAccessoryComposition: (state = 'normal') => accessoryStore.composition(state),
+      equipAccessory: (id, state = 'normal') => { const result = accessoryStore.equip(id, state); renderAllAccessoryLayers(); return result; },
+      unequipAccessory: (id) => { const result = accessoryStore.unequip(id); renderAllAccessoryLayers(); return result; },
+      getAccessoryState: () => accessoryStore.read(),
       deriveCycleRewardEvidence
     };
   }
