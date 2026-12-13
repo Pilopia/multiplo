@@ -178,3 +178,11 @@ Las validaciones SHALL ejecutarse solo con activos versionados, mocks locales, d
 - **DADO** que existe la caché local o se proporciona una ruta local al ZIP autorizado
 - **CUANDO** se ejecuta `npm run prepare:fola`
 - **ENTONCES** se valida el SHA-256 y manifiesto de 490 clips sin inventar audios, inspeccionar el repositorio histórico ni convertir la preparación en una prueba contra sitios públicos.
+
+### Requirement: La QA recupera cada fase sin duplicar evidencia
+La QA SHALL interrumpir y recargar ciclos sintéticos en cada fase vigente, verificar que se retoma el checkpoint correspondiente y demostrar que historial, evidencia y cierre no se duplican.
+
+#### Scenario: Recuperar un ciclo interrumpido en cada fase
+- **DADO** un ciclo sintético interrumpido en calentamiento, entrenamiento o estiramiento
+- **CUANDO** se recarga la aplicación
+- **ENTONCES** se retoma el mismo checkpoint, fase y actividad, sin duplicar evidencia ni cierre
