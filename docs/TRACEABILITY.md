@@ -464,3 +464,30 @@ La red externa queda bloqueada en los harnesses; TSV y MP3 son fixtures independ
 - **DADO** un clip ausente, inválido, corrupto, rechazado o una red bloqueada
   **CUANDO** se reproduce o repite con gesto explícito
   **ENTONCES** el texto equivalente y la navegación continúan, sin reintentos agresivos ni sustitución de locale, registrando `audio_id`, locale, URL cuando exista y error.
+
+# Request #84 — QA independiente trilingüe `pt-BR`
+
+El Change `req-84-21-qa-trilingue-portugues-pt-br` depende del merge local de #83 (`e5ec39f`) y su merge de cierre (`146155b`). Ejecuta únicamente el fragmento autorizado de QA de #61 para `pt-BR`; no reabre #53, no repite el QA `es-419` y no declara incrementos futuros.
+
+| Requisito / escenario | Implementación | Evidencia local |
+|---|---|---|
+| Dependencia FIFO, vistas, eventos, fases, familias, perfiles y gestos | `tests/fixtures/request-84-qa.js` | `tests/request-84-qa.test.js` |
+| Claves, parámetros, `lang`, texto portugués y rechazo de mezcla/audio cruzado | fixture y validadores Request #84 | unitarias Request #84 |
+| Invitado, matemática `a×b`, accesibilidad y continuidad | contratos existentes y fixture sintética | unitarias + E2E Request #84 |
+| Responsive 360/768/1280, teclado, toque, árbol DOM accesible y overflow | `tests/request-84-qa-e2e.test.js` | Chromium local |
+| Mute, offline, autoplay, clip ausente y diagnóstico sin reintentos agresivos | `NarrationAudioPlayer` + mocks locales | unitarias + E2E Request #84 |
+| TSV/MP3 independientes e inventario aprobado | fixtures locales de un registro; inventario no recontado | assertions y dictamen |
+
+## Gherkin de #84
+
+- **DADO** #83 integrado y fixtures locales sintéticos
+  **CUANDO** se ejecuta la matriz en Chromium local para `pt-BR`
+  **ENTONCES** solo se valida ese locale en 360 px, tablet y escritorio, con invitado, teclado/toque, foco, `lang` y sin solicitudes externas.
+- **DADO** una clave ausente, una cadena mezclada o un `audio_id` de otro locale
+  **CUANDO** se valida el recorrido portugués
+  **ENTONCES** falla cerrado con vista, clave/ID, locale y error, sin sustitución silenciosa.
+- **DADO** un clip ausente, inválido, rechazado, offline o una red bloqueada
+  **CUANDO** el jugador continúa
+  **ENTONCES** conserva texto portugués, controles y navegación, registra el diagnóstico exacto y no reintenta agresivamente.
+
+La evidencia de #84 es local, sintética y con red externa bloqueada. No descarga, reimporta, produce, sintetiza, transcribe, sustituye ni vuelve a contar los 1.923 MP3; no audita transporte real, no usa TSV/Drive/API pública, no despliega y no certifica producción, aprendizaje, audio audible completo, lector físico u observación infantil.
