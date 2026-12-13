@@ -290,6 +290,9 @@ export class StarGuideCoordinator {
     this.lastNarration = { text, options: replayOptions, clip, attemptGestureEpoch: this._gestureEpoch };
     if (!this.soundEnabled || !this._hasUserGesture || !clip?.file || !isMathTextCompatible(clip.expectedText || text, options.context || {})) {
       // El fallback textual conserva el estado semántico del evento sin fingir audio.
+      if (this.soundEnabled && this._hasUserGesture && (!clip?.file || !isMathTextCompatible(clip.expectedText || text, options.context || {}))) {
+        this.onAudioStatusChange({ code: 'resource-missing', text, audio_id: clip?.id || null, locale: this.localeProvider() });
+      }
       this.setState(returnState);
       return null;
     }

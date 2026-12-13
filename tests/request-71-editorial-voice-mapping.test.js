@@ -70,3 +70,21 @@ test('Request #71: texto-only y audio ausente no bloquean navegación ni reinten
   assert.equal(missingAudio.speakInstruction('¡Hola! Vamos a descubrirlo.', { event: 'bienvenida' }), null);
   assert.equal(missingAudio.getLastInstruction(), '¡Hola! Vamos a descubrirlo.');
 });
+
+test('Request #70: fallo de reproducción y recurso ausente publican fallback accesible', async () => {
+  const statuses = [];
+  const rejected = new StarGuideCoordinator({
+    audioFactory: () => ({ play: () => Promise.reject(new Error('autoplay blocked')), pause() {} }),
+    onAudioStatusChange: (status) => statuses.push(status)
+  });
+  rejected.notifyUserGesture();
+  rejected.speakInstruction('¡Hola! Vamos a descubrirlo.', { event: 'bienvenida' });
+  await new Promise((resolve) => queueMicrotask(resolve));
+  assert.equal(statuses.at(-1).code, 'play-rejected');
+
+  const missingStatuses = [];
+  const missing = new StarGuideCoordinator({ onAudioStatusChange: (status) => missingStatuses.push(status) });
+  missing.notifyUserGesture();
+  missing.speakInstruction('Puedes saltar este reto y seguir jugando.', { event: 'retoTransicion' });
+  assert.equal(missingStatuses.at(-1).code, 'resource-missing');
+});
