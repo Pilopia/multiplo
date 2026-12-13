@@ -31,6 +31,7 @@ context: |
   según contrato real; no inventar GET histórico ni idempotencia de creación de sesión.
   Métricas anónimas separadas; no activar tratamiento real de datos infantiles.
   QA local con mocks y datos sintéticos; bloquear red externa y no navegar sitios públicos.
+  Para e2e-staging contra http://192.168.0.194:8101 y http://192.168.0.194:8104, consultar docs/staging-test-accounts.md (cuentas sintéticas staging_familia y staging_colegio via GitHub Secrets MULTIPLO_STAGING_FAMILY_* y MULTIPLO_STAGING_SCHOOL_*).
   Resolución jurídica no es gate técnico; activación real y despliegue están fuera del alcance.
   No modificar infraestructura, mini me, otros repositorios ni ejecutar #11.
   Gherkin Given / When / Then en español; un Change por issue, pruebas reales y PR.
