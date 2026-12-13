@@ -432,3 +432,18 @@ La matriz y esta evidencia describen Apply del worktree; no certifican Verify in
 | Teclado/toque/clic, viewports 360/768/1280 y ausencia de tráfico externo | executor browser local | `tests/request-71-editorial-voice-mapping-e2e.test.js` |
 
 La evidencia de Request #71 es de Apply local: no declara audio producido, transporte MP3, PR fusionado, publicación, despliegue ni implementación de #74/#75–78.
+
+# Request #82 — QA de accesibilidad, experiencia y regresiones
+
+| Escenario | Implementación/evidencia local | Estado |
+|---|---|---|
+| Dependencia #81 integrada y alcance limitado | `tests/fixtures/request-82-qa.js`, historial `ac9be6f` | Cubierto |
+| Inicio, actividad, transición, vestuario y responsive 360/768/1280 | `tests/request-82-qa-e2e.test.js` | Cubierto |
+| Teclado, toque equivalente, foco, overflow y controles visibles | `tests/request-82-qa-e2e.test.js` | Cubierto |
+| Mute, ausencia, URL inválida, rechazo y repetición explícita | `tests/request-82-qa.test.js`, `tests/request-82-qa-e2e.test.js` | Cubierto |
+| Recuperación, invitado, perfiles y recompensas idempotentes | `tests/request-81-persistence-privacy.test.js`, `tests/request-82-qa.test.js` | Cubierto |
+| `es-419`, `pt-BR`, `en-US` y texto equivalente | `tests/request-82-qa.test.js` | Cubierto |
+| Certificación audible con clips reales | No hay clips reales en el worktree; no se fabrican | Pendiente |
+| Observación infantil consentida | Seguimiento humano posterior, fuera del gate técnico | Pendiente |
+
+La evidencia es local, sintética y con red externa bloqueada. No incluye #83–#85, #11, inventario de 1.923 MP3, TSV/Drive, producción, despliegue o infraestructura.
