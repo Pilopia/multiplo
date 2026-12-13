@@ -281,3 +281,11 @@ La persistencia SHALL conservar el estado de la práctica solo como estado efím
 - **GIVEN** una tabla ya está desbloqueada
 - **WHEN** el jugador abandona o reinicia una práctica con errores
 - **THEN** la tabla permanece desbloqueada y las estrellas y requisitos previos no retroceden
+
+### Requirement: La QA verifica aislamiento, reset contractual y migración de progreso
+La QA SHALL ejercitar dos perfiles locales sintéticos, sus cambios o reinicios permitidos por el contrato vigente y la migración de progreso, verificando que no se mezclan progreso, preferencias ni desbloqueos.
+
+#### Scenario: Aislar dos perfiles locales
+- **DADO** dos perfiles locales sintéticos con progreso y preferencias distintas
+- **CUANDO** alternan o reinician sus datos según el contrato vigente
+- **ENTONCES** cada perfil conserva únicamente su progreso y preferencias, sin mezclar ni retroceder desbloqueos
