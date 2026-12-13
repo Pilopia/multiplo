@@ -105,7 +105,9 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       // La narración activa se invalida antes de cambiar el texto o el locale
       // operativo; el evento no selecciona ni resuelve clips editoriales.
       guide?.cancelSpeech();
-      initialLanguagePreference.write(change.logical);
+      // La preferencia pertenece al namespace activo, no siempre al invitado.
+      // Esto conserva el idioma de cada perfil aislado tras una recarga.
+      languagePreference?.write(change.logical);
       document.documentElement.lang = change.effective === 'es-419' ? 'es' : change.effective;
       applyI18nToDocument();
       renderLanguageControls();
