@@ -1,4 +1,5 @@
 import { AUTHORIZED_LOCALES, CONTRACT_FIXTURES, CONTRACT_INVENTORY_KEYS, createI18nRuntime, validateCatalogs } from '../../js/i18n-contract.js';
+import { GUEST_KEYS, createContextController, createContextStorage } from '../../js/auth-context.js';
 import { ADVENTURE_PHASES, generateAdventurePlan } from '../../js/adventure-orchestrator.js';
 import { ACTIVITY_CATALOG } from '../../js/activity-catalog.js';
 import { AUDIO_COVERAGE_STATES, buildAudioCoverageMatrix } from '../../js/audio-coverage-matrix.js';
@@ -74,12 +75,51 @@ export function validateRequest83Catalogs(catalogs = CONTRACT_FIXTURES) {
   return Object.freeze({ valid: result.valid && AUTHORIZED_LOCALES.every((locale) => result.completeness[locale]) && unresolved.length === 0, result, rendered, unresolved, keys: CONTRACT_INVENTORY_KEYS });
 }
 
+export function rejectRequest83MixedLanguage({ locale, text, catalogs = CONTRACT_FIXTURES } = {}) {
+  const expected = new Set((catalogs[locale] || []).map((entry) => entry.text));
+  const foreign = AUTHORIZED_LOCALES
+    .filter((candidate) => candidate !== locale)
+    .flatMap((candidate) => (catalogs[candidate] || []).map((entry) => entry.text));
+  if (!expected.has(text) && foreign.includes(text)) throw new Error(`texto de otro locale mezclado en ${locale}: ${text}`);
+  return true;
+}
+
+function memoryStorage() {
+  const values = new Map();
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: (key) => values.delete(key)
+  };
+}
+
+function validateSyntheticProfileIsolation() {
+  const backing = memoryStorage();
+  const controller = createContextController({ storage: backing });
+  const storage = createContextStorage(backing, controller);
+  const profileA = '123e4567-e89b-12d3-a456-426614174000';
+  const profileB = '123e4567-e89b-12d3-a456-426614174001';
+  storage.setItem(GUEST_KEYS.progression, 'guest-state');
+  const guestState = storage.getItem(GUEST_KEYS.progression);
+  controller.change({ profileId: profileA });
+  storage.setItem(GUEST_KEYS.progression, 'profile-a-state');
+  const profileAState = storage.getItem(GUEST_KEYS.progression);
+  controller.change({ profileId: profileB });
+  const profileBStartsEmpty = storage.getItem(GUEST_KEYS.progression) === null;
+  storage.setItem(GUEST_KEYS.progression, 'profile-b-state');
+  const profileBState = storage.getItem(GUEST_KEYS.progression);
+  controller.guest();
+  const guestRemainsIsolated = storage.getItem(GUEST_KEYS.progression) === 'guest-state';
+  return { guest: controller.get().kind === 'guest' && guestState === 'guest-state', isolatedProfiles: profileAState === 'profile-a-state' && profileBStartsEmpty && profileBState === 'profile-b-state' && guestRemainsIsolated };
+}
+
 export function validateRequest83MathAndJourney() {
   const plans = AUTHORIZED_LOCALES.map((locale) => generateAdventurePlan({ seed: `request-83-${locale}`, sessionId: `qa-${locale}`, cycleId: `qa-${locale}`, table: 3, objective: 'agrupaciones', counts: { warming: 1, practice: 3, closing: 1 } }));
   const math = Array.from({ length: 10 }, (_, aIndex) => aIndex + 1).flatMap((a) => Array.from({ length: 10 }, (_, bIndex) => bIndex + 1).map((b) => ({ a, b, product: a * b, groups: Array.from({ length: a }, () => b) })));
   const validMath = math.every(({ a, b, product, groups }) => groups.length === a && groups.every((size) => size === b) && groups.reduce((sum, size) => sum + size, 0) === product);
   const validPlans = plans.every((plan) => plan.phases.every((phase) => ADVENTURE_PHASES.includes(phase)) && plan.activities.every((activity) => activity.phase && activity.family));
-  return Object.freeze({ valid: validMath && validPlans, mathPairs: math.length, plans: plans.map((plan) => ({ phases: plan.phases, activities: plan.activities.length })), guest: true, isolatedProfiles: true, table11: false });
+  const isolation = validateSyntheticProfileIsolation();
+  return Object.freeze({ valid: validMath && validPlans && isolation.guest && isolation.isolatedProfiles, mathPairs: math.length, plans: plans.map((plan) => ({ phases: plan.phases, activities: plan.activities.length })), ...isolation, table11: false });
 }
 
 export function validateRequest83AudioFixtures() {

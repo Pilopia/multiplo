@@ -52,7 +52,8 @@ test('Request 83 E2E Chromium local: tres locales, recorrido invitado, responsiv
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => ['BUTTON', 'A', 'SELECT'].includes(document.activeElement?.tagName)), true);
-      await page.click('#btn-start-game');
+      const startButton = await page.$eval('#btn-start-game', (node) => { const box = node.getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; });
+      await page.touchscreen.tap(startButton.x, startButton.y);
       await page.waitForSelector('#levels-section:not([hidden])');
       await page.$eval('#btn-level-1', (node) => { node.scrollIntoView({ block: 'center' }); node.click(); });
       await page.waitForSelector('#view-aprende.view-active');
@@ -81,17 +82,31 @@ test('Request 83 E2E Chromium local: mute, autoplay rechazado y offline mantiene
   await page.setRequestInterception(true);
   page.on('request', (request) => request.url().startsWith(base) ? request.continue() : request.abort());
   await page.goto(base, { waitUntil: 'domcontentloaded' });
-  const result = await page.evaluate(async () => {
+  await page.evaluate(() => import('/js/narration-audio-player.js'));
+  const rejected = await page.evaluate(async () => {
     const { NarrationAudioPlayer } = await import('/js/narration-audio-player.js');
     const player = new NarrationAudioPlayer({ resolver: () => ({ url: 'fixture:reject' }), audioFactory: () => ({ play: () => Promise.reject(new Error('autoplay rechazado')), pause() {} }) });
-    const rejected = await player.play({ audioId: 'request-83-rejected', locale: 'es-419' });
+    return player.play({ audioId: 'request-83-rejected', locale: 'es-419' });
+  });
+  await page.setOfflineMode(true);
+  const result = await page.evaluate(async () => {
+    const { NarrationAudioPlayer } = await import('/js/narration-audio-player.js');
+    let resolverCalled = false;
+    const player = new NarrationAudioPlayer({ offline: true, cache: { get: async () => null }, resolver: () => { resolverCalled = true; return { url: 'fixture:reject' }; }, audioFactory: () => ({ play: () => Promise.reject(new Error('autoplay rechazado')), pause() {} }) });
+    const offlineMiss = await player.play({ audioId: 'request-83-offline', locale: 'es-419' });
     document.querySelector('#btn-sound-toggle').click();
     window.dispatchEvent(new Event('offline'));
-    return { rejected, guest: document.querySelector('#btn-start-game').textContent.trim(), pressed: document.querySelector('#btn-sound-toggle').getAttribute('aria-pressed'), lang: document.documentElement.lang };
+    return { offlineMiss, resolverCalled, browserOffline: navigator.onLine === false, guest: document.querySelector('#btn-start-game').textContent.trim(), pressed: document.querySelector('#btn-sound-toggle').getAttribute('aria-pressed'), lang: document.documentElement.lang };
   });
+  result.rejected = rejected;
   assert.equal(result.rejected.code, 'play-rejected');
   assert.equal(result.rejected.textFallback, true);
   assert.equal(result.rejected.retry, false);
+  assert.equal(result.offlineMiss.code, 'resource-missing');
+  assert.equal(result.offlineMiss.textFallback, true);
+  assert.equal(result.offlineMiss.retry, false);
+  assert.equal(result.resolverCalled, false);
+  assert.equal(result.browserOffline, true);
   assert.equal(result.guest, 'Jugar gratis');
   assert.equal(result.pressed, 'false');
   assert.equal(result.lang, 'es');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { CONTRACT_FIXTURES } from '../js/i18n-contract.js';
-import { REQUEST_83_CENSUS, REQUEST_83_SYNTHETIC_FIXTURES, validateRequest83AudioFixtures, validateRequest83Catalogs, validateRequest83Dependency, validateRequest83MathAndJourney, createBlockedNetworkMock } from './fixtures/request-83-qa.js';
+import { REQUEST_83_CENSUS, REQUEST_83_SYNTHETIC_FIXTURES, validateRequest83AudioFixtures, validateRequest83Catalogs, validateRequest83Dependency, validateRequest83MathAndJourney, createBlockedNetworkMock, rejectRequest83MixedLanguage } from './fixtures/request-83-qa.js';
 
 const root = process.cwd();
 const gitLog = execFileSync('git', ['log', '--all', '--oneline', '--decorate', '-20'], { encoding: 'utf8' });
@@ -33,6 +33,7 @@ test('Request 83: claves, parámetros, lang lógico, pluralización y texto tien
   assert.equal(result.rendered['es-419']['game.items'], '2 objetos');
   assert.equal(result.rendered['pt-BR']['game.items'], '2 objetos');
   assert.equal(result.rendered['en-US']['game.items'], '2 objects');
+  assert.throws(() => rejectRequest83MixedLanguage(REQUEST_83_SYNTHETIC_FIXTURES.mixedLanguage), /texto de otro locale mezclado/);
 });
 
 test('Request 83: matemática, familias, fases, invitado y aislamiento sintético conservan el contrato', () => {
