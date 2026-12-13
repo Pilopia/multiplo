@@ -79,6 +79,25 @@ function hash(seed) { let state = 2166136261; for (const char of String(seed)) {
 function random(seed) { let state = hash(seed) || 1; return () => { state = Math.imul(state ^ state >>> 16, 2246822519); state = Math.imul(state ^ state >>> 13, 3266489917); return ((state ^= state >>> 16) >>> 0) / 4294967296; }; }
 const pick = (rng, values) => values[Math.floor(rng() * values.length)];
 
+export function generateMultiplicationChoiceActivity({ table, seed = 'multiplication-choice' } = {}) {
+  if (!in10(table)) throw new RangeError('La tabla debe estar entre 1 y 10.');
+  const rng = random(`${ACTIVITY_CATALOG_VERSION}:multiplication-choice:${table}:${seed}`);
+  const b = 1 + Math.floor(rng() * 10);
+  const product = table * b;
+  const distractors = [];
+  for (let offset = 1; distractors.length < 2; offset += 1) {
+    const candidates = [product - offset, product + offset];
+    for (const candidate of candidates) {
+      if (in100(candidate) && candidate !== product && !distractors.includes(candidate)) distractors.push(candidate);
+      if (distractors.length === 2) break;
+    }
+  }
+  const values = [product, ...distractors];
+  const first = Math.floor(rng() * values.length);
+  const options = values.slice(first).concat(values.slice(0, first));
+  return Object.freeze({ a: table, b, product, expression: `${table} × ${b}`, options: Object.freeze(options) });
+}
+
 function createPayload(family, template, grade, seed) {
   const rng = random(`${ACTIVITY_CATALOG_VERSION}:${family}:${template.id}:${grade}:${seed}`);
   const a = 1 + Math.floor(rng() * 10); const b = 1 + Math.floor(rng() * 10); const product = a * b;

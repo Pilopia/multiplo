@@ -46,6 +46,8 @@ test('Request 82 E2E local: recorrido responsive, teclado/toque, vestuario y red
     await page.waitForSelector('#view-aventura.view-active');
     const phaseBefore = await page.$eval('#adventure-phase-label', (node) => node.textContent);
     const activityBefore = await page.$eval('#adventure-activity', (node) => node.textContent);
+    const firstAdventure = await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[0]);
+    await page.click(`[data-answer="${firstAdventure.payload.product}"]`);
     for (let step = 0; step < 5 && await page.$eval('#adventure-phase-label', (node) => node.textContent) === phaseBefore; step += 1) await page.click('#btn-adventure-next');
     const phaseAfter = await page.$eval('#adventure-phase-label', (node) => node.textContent);
     const activityAfter = await page.$eval('#adventure-activity', (node) => node.textContent);

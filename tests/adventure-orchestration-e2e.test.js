@@ -32,7 +32,7 @@ test('AI-02 E2E local: plan v2, tres fases, recarga, responsive y red externa bl
   assert.deepEqual(external, []);
 });
 
-test('AI-02 E2E local: Jugar/Continuar abre la ruta infantil y omite retos sin penalidad', async (t) => {
+test('Aventura E2E local: bloquea, reintenta, acierta y avanza una sola vez', async (t) => {
   const httpServer = server(); await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${httpServer.address().port}/`;
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
@@ -51,10 +51,33 @@ test('AI-02 E2E local: Jugar/Continuar abre la ruta infantil y omite retos sin p
   assert.equal(initial.plan.version, 2);
   assert.equal(initial.state.phase, 'warming');
   assert.equal(await page.$eval('#view-aprende', (node) => node.hidden), true);
-  while (await page.$eval('#btn-adventure-skip', (node) => !node.hidden)) await page.click('#btn-adventure-skip');
+  assert.equal(await page.$eval('#btn-adventure-skip', (node) => node.hidden), true);
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
+  await page.screenshot({ path: '/tmp/req-135-adventure-initial.png', fullPage: true });
+  await page.click('#btn-adventure-next');
+  assert.equal((await page.evaluate(() => window.__multiploApp.getSessionRecovery())).state.activityIndex, 0);
+  const first = await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[0]);
+  const wrong = first.payload.options.find((value) => value !== first.payload.product);
+  await page.focus(`[data-answer="${wrong}"]`);
+  await page.keyboard.press('Enter');
+  assert.match(await page.$eval('.adventure-feedback', (node) => node.textContent), /Inténtalo|Try|Tente/);
+  assert.doesNotMatch(await page.$eval('.adventure-feedback', (node) => node.textContent), new RegExp(String(first.payload.product)));
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
+  await page.screenshot({ path: '/tmp/req-135-adventure-retry.png', fullPage: true });
+  await page.focus(`[data-answer="${first.payload.product}"]`);
+  await page.keyboard.press('Space');
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
+  assert.equal(await page.$eval('.adventure-feedback', (node, product) => node.textContent.includes(String(product)), first.payload.product), true);
+  await page.screenshot({ path: '/tmp/req-135-adventure-correct.png', fullPage: true });
+  await page.click(`[data-answer="${wrong}"]`);
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
   await page.click('#btn-adventure-next');
   const progressed = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
-  assert.ok(progressed.state.activityIndex > initial.state.activityIndex);
-  assert.equal(await page.$eval('#adventure-phase-label', (node) => node.textContent), 'Entrenamiento');
+  assert.equal(progressed.state.activityIndex, 1);
+  assert.equal(await page.$eval('#adventure-activity', (node, product) => node.querySelector('.adventure-feedback')?.textContent.includes(String(product)) || false, first.payload.product), false);
+  for (const viewport of [{ width: 360, height: 800 }, { width: 768, height: 1024 }, { width: 1280, height: 800 }]) {
+    await page.setViewport(viewport);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+  }
   await page.close();
 });

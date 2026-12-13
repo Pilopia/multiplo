@@ -355,6 +355,14 @@ html, body {
 }
 
 .feedback-contextual { text-align: left; }
+.adventure-prompt, .adventure-operation, .adventure-feedback { margin: var(--space-sm) 0; }
+.adventure-prompt { font-weight: 800; }
+.adventure-operation { font-family: var(--font-title); font-size: clamp(1.5rem, 8vw, 2.2rem); color: var(--color-primary-blue-dark); }
+.adventure-options { width: 100%; margin: var(--space-md) 0; }
+.adventure-options .btn-option { min-width: 0; }
+.adventure-feedback { padding: var(--space-sm); border-radius: var(--radius-md); font-weight: 800; }
+.adventure-feedback.feedback-retry { background: #FFF4E5; color: #8A5300; }
+.adventure-feedback.feedback-success { background: #E8F8EE; color: #1E6B32; }
 .feedback-contextual > p { margin: 0; }
 .feedback-representation { margin-top: var(--space-sm); padding: var(--space-sm); border-radius: var(--radius-md); background: rgba(255,255,255,.7); }
 .feedback-representation-label { margin: 0 0 var(--space-xs); font-weight: 800; color: var(--color-primary-blue-dark); }

@@ -252,9 +252,38 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   let optionalMode = false;
   let transitionChallenge = null;
   let transitionCoordinator = null;
+  const adventureAnswerStates = new Map();
+  let lastAdventureAdvance = null;
   const optionalStore = createOptionalPracticeStore({ storage: globalThis.localStorage });
   const BASE_VIEWS = [...VALID_VIEWS];
   const ADVENTURE_PHASE_LABELS = Object.freeze({ warming: 'Calentamiento', practice: 'Entrenamiento', closing: 'Estiramiento' });
+
+  const adventureText = (key, parameters, fallback) => i18n.t(key, parameters) || fallback;
+
+  function isFirstMultiplication(activity) {
+    return activity?.interaction === 'multiplication-choice-v1' && activity.phase === 'warming' && activity.index === 0;
+  }
+
+  function getAdventureAnswerState(activity) {
+    if (!isFirstMultiplication(activity)) return null;
+    const existing = adventureAnswerStates.get(activity.id);
+    if (existing) return existing;
+    const state = { status: 'pending', selected: null };
+    adventureAnswerStates.set(activity.id, state);
+    return state;
+  }
+
+  function answerAdventure(value) {
+    const session = sessionRecovery.current;
+    const current = session?.plan.activities[session.state.activityIndex];
+    if (!isFirstMultiplication(current)) return false;
+    const state = getAdventureAnswerState(current);
+    if (state.status === 'correct') return false;
+    state.selected = Number(value);
+    state.status = state.selected === current.payload.product ? 'correct' : 'error';
+    renderAdventureView();
+    return state.status === 'correct';
+  }
 
   function renderAdventureView() {
     const session = sessionRecovery.current;
@@ -263,10 +292,44 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const skip = document.getElementById('btn-adventure-skip');
     const current = session?.plan.activities[session.state.activityIndex];
     if (phaseLabel) phaseLabel.textContent = ADVENTURE_PHASE_LABELS[session?.state.phase] || ADVENTURE_PHASE_LABELS.warming;
-    if (activity) activity.textContent = current
-      ? `${current.kind === 'contextual-challenge' ? 'Reto opcional' : 'Actividad'}: ${current.objective}. ${current.reason}.`
-      : 'Preparamos una aventura nueva.';
+    const answerState = getAdventureAnswerState(current);
+    if (activity) {
+      activity.replaceChildren();
+      if (!current) activity.textContent = 'Preparamos una aventura nueva.';
+      else if (isFirstMultiplication(current)) {
+        const prompt = document.createElement('p');
+        prompt.className = 'adventure-prompt';
+        prompt.textContent = adventureText('adventure.multiplication.prompt', { a: current.payload.a, b: current.payload.b }, `Resuelve ${current.payload.expression}.`);
+        const operation = document.createElement('p');
+        operation.className = 'adventure-operation';
+        operation.textContent = current.payload.expression;
+        const options = document.createElement('div');
+        options.className = 'options-grid adventure-options';
+        options.setAttribute('role', 'group');
+        options.setAttribute('aria-label', adventureText('adventure.multiplication.options', {}, 'Opciones de respuesta'));
+        for (const value of current.payload.options) {
+          const button = document.createElement('button');
+          button.type = 'button'; button.className = 'btn-option'; button.dataset.answer = String(value);
+          button.textContent = String(value); button.setAttribute('aria-label', String(value));
+          button.disabled = answerState.status === 'correct';
+          button.addEventListener('click', () => answerAdventure(value));
+          options.append(button);
+        }
+        const feedback = document.createElement('div');
+        feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
+        if (answerState.status === 'error') {
+          feedback.classList.add('feedback-retry');
+          feedback.textContent = adventureText('adventure.multiplication.retry', {}, 'Inténtalo de nuevo.');
+        } else if (answerState.status === 'correct') {
+          feedback.classList.add('feedback-success');
+          feedback.textContent = adventureText('adventure.multiplication.correct', { answer: current.payload.product }, '¡Correcto! Puedes continuar.');
+        } else feedback.textContent = adventureText('adventure.multiplication.pending', {}, 'Elige una respuesta para continuar.');
+        activity.append(prompt, operation, options, feedback);
+      } else activity.textContent = `${current.kind === 'contextual-challenge' ? 'Reto opcional' : 'Actividad'}: ${current.objective}. ${current.reason}.`;
+    }
     if (skip) skip.hidden = current?.kind !== 'contextual-challenge';
+    const next = document.getElementById('btn-adventure-next');
+    if (next) next.disabled = Boolean(isFirstMultiplication(current) && answerState?.status !== 'correct');
   }
 
   function startAdventure(level = 1, options = {}) {
@@ -278,14 +341,23 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   function advanceAdventure() {
     const session = sessionRecovery.current;
     if (!session) return startAdventure();
+    const current = session.plan.activities[session.state.activityIndex];
+    if (lastAdventureAdvance === current?.id) return false;
+    if (isFirstMultiplication(current) && getAdventureAnswerState(current).status !== 'correct') {
+      renderAdventureView();
+      return false;
+    }
     const nextIndex = session.state.activityIndex + 1;
     if (nextIndex >= session.plan.activities.length) {
+      lastAdventureAdvance = current?.id || null;
       sessionRecovery.complete();
       navigateTo('fin', { speak: true });
       return;
     }
+    lastAdventureAdvance = current?.id || null;
     sessionRecovery.transition(session.plan.activities[nextIndex].phase, { activityIndex: nextIndex });
     renderAdventureView();
+    return true;
   }
 
   /**
@@ -293,6 +365,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
    * La demostración es no evaluable y las estrellas permanecen intactas en 0.
    */
   function startNewRound(level = 1, options = {}) {
+    adventureAnswerStates.clear();
+    lastAdventureAdvance = null;
     const requestedLevel = Number(level) || MIN_LEVEL;
     const validatedLevel = isLevelUnlocked(requestedLevel, progressionState.highestUnlockedLevel)
       ? requestedLevel
@@ -2054,6 +2128,12 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       getSessionRecovery: () => sessionRecovery.current,
       startAdventure,
       advanceAdventure,
+      answerAdventure,
+      getAdventureAnswerState: () => {
+        const session = sessionRecovery.current;
+        const activity = session?.plan.activities[session.state.activityIndex];
+        return getAdventureAnswerState(activity);
+      },
       setHighestUnlockedLevel: (lvl) => {
         progressionState.highestUnlockedLevel = normalizeHighestUnlockedLevel(lvl);
         saveProgressionState(progressionState, contextStorage);
