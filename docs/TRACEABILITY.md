@@ -447,3 +447,20 @@ La evidencia de Request #71 es de Apply local: no declara audio producido, trans
 | Observación infantil consentida | Seguimiento humano posterior, fuera del gate técnico | Pendiente |
 
 La evidencia es local, sintética y con red externa bloqueada. No incluye #83–#85, #11, inventario de 1.923 MP3, TSV/Drive, producción, despliegue o infraestructura.
+
+# Request #83 — QA trilingüe es-419
+
+El Change `req-83-20-qa-trilingue-espanol-es-419` sustituye únicamente el fragmento de QA de #61 posterior a la integración de #82. La dependencia local queda fijada por el merge de implementación `9681ecc`, el merge de cierre `3330f9f` y la documentación `2740984`; no reabre #53 ni ejecuta incrementos posteriores.
+
+La cobertura de #83 está implementada en `tests/fixtures/request-83-qa.js`, `tests/request-83-qa.test.js` y `tests/request-83-qa-e2e.test.js`, con `npm run test:req83:unit` y `npm run test:req83:e2e`. Comprueba los tres locales autorizados (`es-419`, `pt-BR`, `en-US`), claves/parámetros/pluralización, `lang`, matemática dirigida `a×b`, fases/familias, invitado/perfiles sintéticos, responsive/foco/teclado/toque, mute/autoplay/offline y diagnóstico de audio.
+
+La red externa queda bloqueada en los harnesses; TSV y MP3 son fixtures independientes. La evidencia de audio es local y negativa/diagnóstica: no descarga, produce, sintetiza, transcribe, reimporta ni vuelve a contar los 1.923 MP3. Transporte real, producción, lector físico, dispositivo físico y observación infantil no se ejecutan y no se certifican.
+
+## Gherkin de #83
+
+- **DADO** el merge local de #82 y fixtures sintéticos de los tres locales
+  **CUANDO** se recorre la aplicación en Chromium local a 360 px, tablet y escritorio
+  **ENTONCES** `lang`, textos, foco, controles, fases y juego invitado permanecen funcionales sin solicitudes externas.
+- **DADO** un clip ausente, inválido, corrupto, rechazado o una red bloqueada
+  **CUANDO** se reproduce o repite con gesto explícito
+  **ENTONCES** el texto equivalente y la navegación continúan, sin reintentos agresivos ni sustitución de locale, registrando `audio_id`, locale, URL cuando exista y error.

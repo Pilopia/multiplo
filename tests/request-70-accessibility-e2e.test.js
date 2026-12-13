@@ -49,11 +49,14 @@ test('Request #70 E2E local: controles localizados, mute persistente y fallback 
     window.__multiploApp.guide.setSoundEnabled(true);
     window.__multiploApp.guide.audioFactory = () => ({ play: () => Promise.reject(new Error('autoplay blocked')), pause() {} });
     window.__multiploApp.guide.notifyUserGesture();
-    window.__multiploApp.guide.speakInstruction('Mira: tres grupos de dos.', { event: 'aprende', context: { a: 3, b: 2 } });
+    window.__multiploApp.guide.speakInstruction('Mira: tres grupos de dos.', {
+      event: 'aprende',
+      context: { a: 3, b: 2 },
+    });
   });
-  await new Promise((resolve) => setTimeout(resolve, 0));
   const before = await page.evaluate(() => ({ question: window.__multiploApp.getCurrentQuestion().index, text: document.querySelector('#juego-instruction-text').textContent }));
   await page.click('#btn-juego-sound');
+  await new Promise((resolve) => setTimeout(resolve, 0));
   const after = await page.evaluate(() => ({ question: window.__multiploApp.getCurrentQuestion().index, text: document.querySelector('#juego-instruction-text').textContent, status: document.querySelector('#audio-status').textContent }));
   assert.equal(after.question, before.question);
   assert.equal(after.text, before.text);
