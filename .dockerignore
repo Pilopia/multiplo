@@ -1,0 +1,6 @@
+**
+!deploy/
+!deploy/nginx-staging.conf
+!dist/
+!dist/pages/
+!dist/pages/**
