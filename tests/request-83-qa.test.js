@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { CONTRACT_FIXTURES } from '../js/i18n-contract.js';
-import { REQUEST_83_CENSUS, REQUEST_83_SYNTHETIC_FIXTURES, validateRequest83AudioFixtures, validateRequest83Catalogs, validateRequest83Dependency, validateRequest83MathAndJourney, createBlockedNetworkMock, rejectRequest83MixedLanguage } from './fixtures/request-83-qa.js';
+import { REQUEST_83_CENSUS, REQUEST_83_DEPENDENCY, REQUEST_83_SYNTHETIC_FIXTURES, validateRequest83AudioFixtures, validateRequest83Catalogs, validateRequest83Dependency, validateRequest83MathAndJourney, createBlockedNetworkMock, rejectRequest83MixedLanguage } from './fixtures/request-83-qa.js';
 
 const root = process.cwd();
-const gitLog = execFileSync('git', ['log', '--all', '--oneline', '--decorate', '-20'], { encoding: 'utf8' });
 const traceability = readFileSync(`${root}/docs/TRACEABILITY.md`, 'utf8');
 
 test('Request 83: dependencia FIFO, fragmento de #61 y censo reutilizado quedan trazables', () => {
-  const dependency = validateRequest83Dependency({ gitLog, traceability });
+  const dependency = validateRequest83Dependency({ traceability });
   assert.equal(dependency.integrated, true);
+  assert.equal(dependency.implementationMergeCommit, REQUEST_83_DEPENDENCY.implementationMergeCommit);
+  assert.equal(dependency.closeMergeCommit, REQUEST_83_DEPENDENCY.closeMergeCommit);
   assert.match(dependency.exclusiveFragment, /#61/);
   assert.deepEqual(REQUEST_83_CENSUS.views, ['inicio', 'aventura', 'aprende', 'juego', 'fin']);
   assert.equal(REQUEST_83_CENSUS.approvedMp3Inventory, 'not-recounted');

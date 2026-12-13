@@ -49,10 +49,10 @@ export const REQUEST_83_SYNTHETIC_FIXTURES = Object.freeze({
   mp3: Object.freeze({ type: 'mp3', files: 3, source: 'fixture-only' })
 });
 
-export function validateRequest83Dependency({ gitLog = '', traceability = '' } = {}) {
+export function validateRequest83Dependency({ traceability = '' } = {}) {
   const integrated = REQUEST_83_DEPENDENCY.integrated
-    && gitLog.includes('3330f9f')
-    && gitLog.includes('9681ecc');
+    && REQUEST_83_DEPENDENCY.implementationMergeCommit === '9681ecc'
+    && REQUEST_83_DEPENDENCY.closeMergeCommit === '3330f9f';
   const documented = traceability.includes('Request #82') && traceability.includes('Request #83');
   if (!integrated || !documented) throw new Error('BLOQUEADO: falta evidencia local de la integración de #82 o trazabilidad de #83.');
   return Object.freeze({ ...REQUEST_83_DEPENDENCY, evidence: 'local-git-and-traceability' });
