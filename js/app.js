@@ -451,6 +451,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       const status = document.getElementById('audio-status');
       if (!status) return;
       status.textContent = code === 'play-rejected' || code === 'resource-corrupt' || code === 'invalid-player'
+        || code === 'resource-missing' || code === 'cache-miss' || code === 'cache-error' || code === 'factory-error'
         ? i18n.fallback('accessibility.audio.fallback', 'Puedes continuar leyendo el texto; el audio no está disponible.')
         : '';
       status.hidden = !status.textContent;
