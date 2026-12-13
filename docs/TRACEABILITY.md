@@ -491,3 +491,24 @@ El Change `req-84-21-qa-trilingue-portugues-pt-br` depende del merge local de #8
   **ENTONCES** conserva texto portugués, controles y navegación, registra el diagnóstico exacto y no reintenta agresivamente.
 
 La evidencia de #84 es local, sintética y con red externa bloqueada. No descarga, reimporta, produce, sintetiza, transcribe, sustituye ni vuelve a contar los 1.923 MP3; no audita transporte real, no usa TSV/Drive/API pública, no despliega y no certifica producción, aprendizaje, audio audible completo, lector físico u observación infantil.
+
+## Request #85 — QA independiente inglesa `en-US`
+
+El Change `req-85-22-qa-trilingue-ingles-en-us` depende del merge de implementación de #84 (`968f97d`) y su merge de cierre/documentación (`c431da3`). Ejecuta únicamente el fragmento autorizado de QA de #61 para `en-US`; no repite `es-419`/`pt-BR`, no reabre #53 ni ejecuta incrementos posteriores.
+
+| Requisito / escenario | Implementación | Evidencia local |
+|---|---|---|
+| Dependencia FIFO, vistas, eventos, fases, familias, perfiles y gestos | `tests/fixtures/request-85-qa.js` | `tests/request-85-qa.test.js` |
+| Claves, parámetros, `lang`, texto inglés y rechazo de mezcla/audio cruzado | fixture y validadores Request #85 | unitarias Request #85 |
+| Invitado, matemática `a×b`, accesibilidad y continuidad | contratos existentes y fixture sintética | unitarias + E2E Request #85 |
+| Responsive 360/768/1280, teclado, toque, árbol accesible y overflow | `tests/request-85-qa-e2e.test.js` | Chromium local |
+| Mute, offline, autoplay, clip ausente y diagnóstico sin reintentos agresivos | `NarrationAudioPlayer` + mocks locales | unitarias + E2E Request #85 |
+| TSV/MP3 independientes e inventario aprobado | fixtures locales de un registro; inventario no recontado | assertions y dictamen |
+
+## Gherkin de #85
+
+- **DADO** #84 integrado y fixtures locales sintéticos **CUANDO** se ejecuta la matriz en Chromium local para `en-US` **ENTONCES** solo se valida ese locale en 360 px, tablet y escritorio, con invitado, teclado/toque, foco, `lang` y sin solicitudes externas.
+- **DADO** una clave ausente, una cadena mezclada o un `audio_id` de otro locale **CUANDO** se valida el recorrido inglés **ENTONCES** falla cerrado con vista, clave/ID, locale y error, sin sustitución silenciosa.
+- **DADO** un clip ausente, inválido, rechazado, offline o una red bloqueada **CUANDO** el jugador continúa **ENTONCES** conserva texto inglés, controles y navegación, registra el diagnóstico exacto y no reintenta agresivamente.
+
+La evidencia de #85 es local, sintética y con red externa bloqueada. No descarga, reimporta, produce, sintetiza, transcribe, sustituye ni vuelve a contar los 1.923 MP3; no audita transporte real, no usa TSV/Drive/API pública, no despliega y no certifica producción, aprendizaje, audio audible completo, lector físico u observación infantil.
