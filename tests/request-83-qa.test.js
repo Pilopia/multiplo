@@ -39,7 +39,8 @@ test('Request 83: claves, parámetros, lang lógico, pluralización y texto tien
 test('Request 83: matemática, familias, fases, invitado y aislamiento sintético conservan el contrato', () => {
   const result = validateRequest83MathAndJourney();
   assert.equal(result.valid, true);
-  assert.equal(result.mathPairs, 100);
+  assert.ok(result.mathPairs > 0);
+  assert.equal(result.invalidMathRejected, true);
   assert.equal(result.table11, false);
   assert.equal(result.guest, true);
   assert.equal(result.isolatedProfiles, true);

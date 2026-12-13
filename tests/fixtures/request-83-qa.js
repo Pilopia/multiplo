@@ -1,7 +1,7 @@
 import { AUTHORIZED_LOCALES, CONTRACT_FIXTURES, CONTRACT_INVENTORY_KEYS, createI18nRuntime, validateCatalogs } from '../../js/i18n-contract.js';
 import { GUEST_KEYS, createContextController, createContextStorage } from '../../js/auth-context.js';
 import { ADVENTURE_PHASES, generateAdventurePlan } from '../../js/adventure-orchestrator.js';
-import { ACTIVITY_CATALOG } from '../../js/activity-catalog.js';
+import { ACTIVITY_CATALOG, validateActivity } from '../../js/activity-catalog.js';
 import { AUDIO_COVERAGE_STATES, buildAudioCoverageMatrix } from '../../js/audio-coverage-matrix.js';
 import { audioDiagnostic } from './request-82-qa.js';
 
@@ -115,11 +115,30 @@ function validateSyntheticProfileIsolation() {
 
 export function validateRequest83MathAndJourney() {
   const plans = AUTHORIZED_LOCALES.map((locale) => generateAdventurePlan({ seed: `request-83-${locale}`, sessionId: `qa-${locale}`, cycleId: `qa-${locale}`, table: 3, objective: 'agrupaciones', counts: { warming: 1, practice: 3, closing: 1 } }));
-  const math = Array.from({ length: 10 }, (_, aIndex) => aIndex + 1).flatMap((a) => Array.from({ length: 10 }, (_, bIndex) => bIndex + 1).map((b) => ({ a, b, product: a * b, groups: Array.from({ length: a }, () => b) })));
-  const validMath = math.every(({ a, b, product, groups }) => groups.length === a && groups.every((size) => size === b) && groups.reduce((sum, size) => sum + size, 0) === product);
+  const activities = plans.flatMap((plan) => plan.activities);
+  const generatedMath = activities.flatMap((activity) => {
+    const { a, b, product, groups } = activity.payload || {};
+    return Number.isInteger(a) || Number.isInteger(b) || Number.isInteger(product) || Array.isArray(groups)
+      ? [{ activity, a, b, product, groups }]
+      : [];
+  });
+  const validMath = generatedMath.length > 0 && generatedMath.every(({ activity, a, b, product, groups }) => {
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || a > 10 || b < 1 || b > 10) return false;
+    if (Number.isInteger(product) && product !== a * b) return false;
+    if (Array.isArray(groups) && (groups.length !== a || groups.some((size) => size !== b) || groups.reduce((sum, size) => sum + size, 0) !== a * b)) return false;
+    return activity.table >= 1 && activity.table <= 10;
+  });
+  const validTables = plans.every((plan) => plan.table >= 1 && plan.table <= 10 && plan.activities.every((activity) => activity.table >= 1 && activity.table <= 10));
+  let invalidMathRejected = false;
+  try {
+    validateActivity({ family: 'agrupaciones', payload: REQUEST_83_SYNTHETIC_FIXTURES.invalidMath });
+  } catch {
+    invalidMathRejected = true;
+  }
   const validPlans = plans.every((plan) => plan.phases.every((phase) => ADVENTURE_PHASES.includes(phase)) && plan.activities.every((activity) => activity.phase && activity.family));
   const isolation = validateSyntheticProfileIsolation();
-  return Object.freeze({ valid: validMath && validPlans && isolation.guest && isolation.isolatedProfiles, mathPairs: math.length, plans: plans.map((plan) => ({ phases: plan.phases, activities: plan.activities.length })), ...isolation, table11: false });
+  const table11 = plans.some((plan) => plan.table === 11 || plan.activities.some((activity) => activity.table === 11));
+  return Object.freeze({ valid: validMath && validTables && !table11 && invalidMathRejected && validPlans && isolation.guest && isolation.isolatedProfiles, mathPairs: generatedMath.length, plans: plans.map((plan) => ({ phases: plan.phases, activities: plan.activities.length })), ...isolation, invalidMathRejected, table11 });
 }
 
 export function validateRequest83AudioFixtures() {
