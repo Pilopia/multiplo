@@ -3,16 +3,6 @@ name: Múltiplo | staging LAN
 on:
   push:
     branches: [main]
-    paths:
-      - "index.html"
-      - "manifest.webmanifest"
-      - "css/**"
-      - "js/**"
-      - "assets/**"
-      - "Dockerfile.staging"
-      - "deploy/**"
-      - "tests/staging-smoke-e2e.test.js"
-      - ".github/workflows/deploy.yaml"
   workflow_dispatch:
 
 permissions:
@@ -24,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy-and-e2e:
+  e2e-staging:
     # This runner is installed on the LAN host. It accepts trusted pushes to main only.
     runs-on: [self-hosted, linux, x64, multiplo-staging]
     timeout-minutes: 30
