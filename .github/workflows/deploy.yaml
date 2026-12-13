@@ -1,56 +1,55 @@
-    name: Desplegar Múltiplo a GitHub Pages
+name: Múltiplo | staging LAN
 
-    on:
-      push:
-        branches: ["main"]
-        paths:
-          - "index.html"
-          - "manifest.webmanifest"
-          - "css/**"
-          - "js/**"
-          - "assets/**"
-      workflow_dispatch:
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
+permissions:
+  contents: read
+  actions: read
 
-    concurrency:
-      group: "pages"
-      cancel-in-progress: false
+concurrency:
+  group: multiplo-staging
+  cancel-in-progress: false
 
-    jobs:
-      deploy:
-        environment:
-          name: github-pages
-          url: ${{ steps.deployment.outputs.page_url }}
-        runs-on: ubuntu-latest
-        steps:
-          - name: Checkout
-            uses: actions/checkout@v4
-
-          - name: Instalar Node.js
-            uses: actions/setup-node@v4
-            with:
-              node-version: 22
-
-          - name: Preparar audios Fola
-            run: |
-              npm ci
-              npm run prepare:fola
-
-          - name: Construir artefacto Pages allowlisted
-            run: npm run build:pages
-
-          - name: Configurar Pages
-            uses: actions/configure-pages@v5
-
-          - name: Subir artefacto estático
-            uses: actions/upload-pages-artifact@v3
-            with:
-              path: 'dist/pages'
-
-          - name: Desplegar a GitHub Pages
-            id: deployment
-            uses: actions/deploy-pages@v4
+jobs:
+  e2e-staging:
+    # This runner is installed on the LAN host. It accepts trusted pushes to main only.
+    runs-on: [self-hosted, linux, x64, multiplo-staging]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build static app
+        run: |
+          npm ci
+          npm run prepare:fola
+          npm run build:pages
+      - name: Build and start LAN-only container
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          docker build --pull -t multiplo-staging:${SOURCE_SHA} -f Dockerfile.staging .
+          docker rm -f multiplo-staging >/dev/null 2>&1 || true
+          docker run -d --name multiplo-staging --restart unless-stopped \
+            --read-only --cap-drop ALL --cap-add CHOWN --cap-add SETGID --cap-add SETUID --security-opt no-new-privileges \
+            --tmpfs /var/cache/nginx:rw,noexec,nosuid,size=16m \
+            --tmpfs /var/run:rw,noexec,nosuid,size=1m \
+            --publish 192.168.0.194:8101:8080 multiplo-staging:${SOURCE_SHA}
+          for i in $(seq 1 30); do curl --fail --silent http://192.168.0.194:8101/ >/dev/null && break; sleep 2; done
+          curl --fail --silent http://192.168.0.194:8101/ >/dev/null
+      - name: E2E Chromium contra staging
+        env:
+          MULTIPLO_STAGING_URL: http://192.168.0.194:8101
+        run: |
+          node --test --test-concurrency=1 tests/staging-smoke-e2e.test.js
+      - name: Guardar artefacto exacto para promoción
+        uses: actions/upload-artifact@v4
+        with:
+          name: multiplo-pages-${{ github.sha }}
+          path: dist/pages
+          if-no-files-found: error
+          retention-days: 90
