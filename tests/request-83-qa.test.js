@@ -50,8 +50,8 @@ test('Request 83: matemática, familias, fases, invitado y aislamiento sintétic
 test('Request 83: audio ausente/corrupto/red conserva ID, locale, error y cobertura separada', () => {
   const result = validateRequest83AudioFixtures();
   assert.equal(result.valid, true);
-  assert.equal(result.diagnostics.length, 5);
-  assert.ok(result.diagnostics.every(({ audio_id, locale, error }) => audio_id && locale === 'es-419' && error));
+  assert.equal(result.diagnostics.length, 15);
+  assert.ok(result.diagnostics.every(({ audio_id, locale, error }) => audio_id && ['es-419', 'pt-BR', 'en-US'].includes(locale) && error));
   assert.equal(result.tsvSeparate, true);
   assert.equal(result.mp3Separate, true);
   assert.equal(result.inventory, 'not-recounted');

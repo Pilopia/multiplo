@@ -4,7 +4,7 @@
 
 ### Requirement: La QA trilingüe es-419 emite evidencia local completa sin reimportación
 
-La QA del issue #83 SHALL ejecutarse después de integrar el PR de #82 y SHALL sustituir exclusivamente el fragmento correspondiente de #61, sin ejecutar el issue original completo, reabrir #53 ni sus predecesores, ni anticipar incrementos posteriores. SHALL recorrer vistas, eventos, fases, familias, perfiles, gestos y estados offline, mute y autoplay con la matriz real, el manifiesto y los recursos locales ya importados. SHALL validar claves, parámetros, matemática, lenguaje infantil, `lang`, accesibilidad, responsive y audio `ID`/locale/hash/decodificación para `es-419`, `pt-BR` y `en-US` cuando el contrato trilingüe aplique. SHALL usar mocks, datos sintéticos y red externa bloqueada; no SHALL recontar, producir, sintetizar, transcribir, descargar ni reimportar el inventario aprobado de 1.923 MP3, y solo SHALL comprobar transporte o integridad de MP3 en los incrementos #75–78. Todo error concreto SHALL conservar URL cuando exista, `audio_id`, locale y error. La entrega SHALL emitir un dictamen español APTO o NO APTO basado en evidencia real, sin certificar lo no ejecutado.
+La QA del issue #83 SHALL ejecutarse después de integrar el PR de #82 y SHALL sustituir exclusivamente el fragmento correspondiente de #61, sin ejecutar el issue original completo, reabrir #53 ni sus predecesores, ni anticipar incrementos posteriores. SHALL recorrer vistas, eventos, fases, familias, perfiles, gestos y estados offline, mute y autoplay con la matriz real, el manifiesto y los recursos locales ya importados. SHALL validar claves, parámetros, matemática, lenguaje infantil, `lang`, accesibilidad, responsive y audio `ID`/locale/error/fallback para `es-419`, `pt-BR` y `en-US` cuando el contrato trilingüe aplique; hash, bytes, formato y decodificación quedan delegados a los incrementos #75–78. SHALL usar mocks, datos sintéticos y red externa bloqueada; no SHALL recontar, producir, sintetizar, transcribir, descargar ni reimportar el inventario aprobado de 1.923 MP3, y solo SHALL comprobar transporte o integridad de MP3 en los incrementos #75–78. Todo error concreto SHALL conservar URL cuando exista, `audio_id`, locale y error. La entrega SHALL emitir un dictamen español APTO o NO APTO basado en evidencia real, sin certificar lo no ejecutado.
 
 #### Scenario: Se respeta la dependencia y la secuencia FIFO
 
@@ -33,8 +33,8 @@ La QA del issue #83 SHALL ejecutarse después de integrar el PR de #82 y SHALL s
 #### Scenario: Recursos locales se validan sin reimportar el lote
 
 - **DADO** el manifiesto y los archivos locales ya importados, junto con fixtures sintéticos y red externa bloqueada
-- **CUANDO** se comprueba reproducción, hash y decodificación de los recursos aplicables
-- **ENTONCES** no se descargan ni reimportan recursos, no se vuelve a contar el inventario de 1.923 MP3, se mantiene separada cualquier fuente TSV, y la QA posterior reutiliza los recursos locales sin reabrir la aprobación del lote
+- **CUANDO** se comprueba el ID, locale, error y fallback de los recursos aplicables
+- **ENTONCES** no se descargan ni reimportan recursos, no se vuelve a contar el inventario de 1.923 MP3, se mantiene separada cualquier fuente TSV, la QA posterior reutiliza los recursos locales sin reabrir la aprobación del lote, y hash, bytes, formato y decodificación permanecen bajo #75–78
 
 #### Scenario: Se conservan las fronteras del contrato transversal
 

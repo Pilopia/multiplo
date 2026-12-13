@@ -39,7 +39,7 @@ test('Request 83 E2E Chromium local: tres locales, recorrido invitado, responsiv
     else { external.push(request.url()); request.abort(); }
   });
 
-  for (const viewport of [{ width: 360, height: 800 }, { width: 768, height: 1024 }, { width: 1280, height: 800 }]) {
+  for (const viewport of [{ width: 360, height: 800, isMobile: true, hasTouch: true }, { width: 768, height: 1024 }, { width: 1280, height: 800 }]) {
     await page.setViewport(viewport);
     for (const locale of locales) {
       await page.goto(base, { waitUntil: 'domcontentloaded' });

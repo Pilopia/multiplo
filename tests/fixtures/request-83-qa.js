@@ -142,9 +142,9 @@ export function validateRequest83MathAndJourney() {
 }
 
 export function validateRequest83AudioFixtures() {
-  const diagnostics = REQUEST_83_AUDIO_CASES.map((item) => audioDiagnostic({ audioId: `request-83-${item.name}`, locale: 'es-419', url: item.url, error: item.error, code: item.code }));
-  const coverage = buildAudioCoverageMatrix({ events: [{ event: 'qa-audio', audio_id: 'request-83-missing', text: 'Puedes continuar leyendo.', context: 'qa' }], manifests: { entries: [], pending: [{ audio_id: 'request-83-missing', locale: 'es-419', message: 'clip ausente' }] }, locales: ['es-419'], catalogVersion: 'request-83-fixture' });
-  return Object.freeze({ diagnostics, coverage, valid: diagnostics.every((item) => item.locale === 'es-419' && 'audio_id' in item && 'error' in item) && AUDIO_COVERAGE_STATES.includes(coverage.rows[0].state), inventory: 'not-recounted', tsvSeparate: true, mp3Separate: true, transport: 'not-tested' });
+  const diagnostics = AUTHORIZED_LOCALES.flatMap((locale) => REQUEST_83_AUDIO_CASES.map((item) => audioDiagnostic({ audioId: `request-83-${locale}-${item.name}`, locale, url: item.url, error: item.error, code: item.code })));
+  const coverage = buildAudioCoverageMatrix({ events: AUTHORIZED_LOCALES.map((locale) => ({ event: 'qa-audio', audio_id: `request-83-${locale}-missing`, text: 'Puedes continuar leyendo.', context: 'qa' })), manifests: { entries: [], pending: AUTHORIZED_LOCALES.map((locale) => ({ audio_id: `request-83-${locale}-missing`, locale, message: 'clip ausente' })) }, locales: AUTHORIZED_LOCALES, catalogVersion: 'request-83-fixture' });
+  return Object.freeze({ diagnostics, coverage, valid: diagnostics.length === AUTHORIZED_LOCALES.length * REQUEST_83_AUDIO_CASES.length && diagnostics.every((item) => AUTHORIZED_LOCALES.includes(item.locale) && 'audio_id' in item && 'error' in item) && coverage.rows.length === AUTHORIZED_LOCALES.length ** 2 && coverage.rows.every((row) => AUDIO_COVERAGE_STATES.includes(row.state)), inventory: 'not-recounted', tsvSeparate: true, mp3Separate: true, transport: 'not-tested', integrity: 'delegated-to-75-78' });
 }
 
 export function createBlockedNetworkMock() {

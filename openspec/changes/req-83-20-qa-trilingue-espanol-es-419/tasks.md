@@ -20,7 +20,7 @@
 
 ## 4. Audio local y diagnóstico
 
-- [x] 4.1 Validar únicamente los manifiestos, fixtures y archivos locales ya importados para `audio_id`, locale, hash, bytes, formato y decodificación; verificar que no se descargan, producen, sintetizan, transcriben, reimportan ni reauditan los 1.923 MP3.
+- [x] 4.1 Validar únicamente los manifiestos, fixtures y archivos locales ya importados para `audio_id`, locale, error y fallback en `es-419`, `pt-BR` y `en-US`; delegar hash, bytes, formato y decodificación a #75–78 y verificar que no se descargan, producen, sintetizan, transcriben, reimportan ni reauditan los 1.923 MP3.
 - [x] 4.2 Ejecutar casos negativos de clip ausente, URL inválida, corrupción, rechazo de reproducción y fallo de red; verificar texto español equivalente, continuidad, no sustitución de locale y diagnóstico con URL cuando exista, ID, locale y error.
 - [x] 4.3 Separar en la evidencia cualquier resultado del TSV editorial de cualquier resultado MP3 y limitar las comprobaciones de transporte/integridad de MP3 a los incrementos #75–78; verificar que no se navega a Drive, API pública o sitios externos.
 
