@@ -512,3 +512,22 @@ El Change `req-85-22-qa-trilingue-ingles-en-us` depende del merge de implementac
 - **DADO** un clip ausente, inválido, rechazado, offline o una red bloqueada **CUANDO** el jugador continúa **ENTONCES** conserva texto inglés, controles y navegación, registra el diagnóstico exacto y no reintenta agresivamente.
 
 La evidencia de #85 es local, sintética y con red externa bloqueada. No descarga, reimporta, produce, sintetiza, transcribe, sustituye ni vuelve a contar los 1.923 MP3; no audita transporte real, no usa TSV/Drive/API pública, no despliega y no certifica producción, aprendizaje, audio audible completo, lector físico u observación infantil.
+
+## Request #86 — aceptación integral y cambio de idioma
+
+| Escenario | Implementación/evidencia local |
+|---|---|
+| #85 integrado, fixtures sintéticos aislados y sin red | `tests/fixtures/request-86-qa.js`, `tests/request-86-qa.test.js` |
+| Preferencia manual, navegador, locales autorizados y fallback `en-US` | `resolveRequest86Locale()`, `tests/request-86-qa.test.js` |
+| Cambio dinámico, recarga y conservación de progreso/evaluación | `js/app.js`, `tests/request-86-qa-e2e.test.js` |
+| Cancelación de audio, ausencia/rechazo, texto equivalente y no reintento | `NarrationAudioPlayer`, fixture controlable y E2E local |
+| Dictámenes por locale, propagación `NO APTO` y cobertura insuficiente | `consolidateRequest86Verdicts()`, `buildRequest86Report()` |
+| Defectos separados por acceso, catálogo y TSV independiente | `recordRequest86Defect()`, `recordRequest86TsvEvidence()` |
+
+### Gherkin de #86
+
+- **DADO** el mismo perfil sintético con progreso, evaluación y preferencia **CUANDO** cambia el idioma y se recarga en Chromium local **ENTONCES** el namespace, el progreso, la evaluación y la preferencia permanecen idénticos, y solo cambia el contenido localizado.
+- **DADO** un audio anterior en reproducción o pendiente **CUANDO** cambia el locale o se inicia otra reproducción **ENTONCES** la solicitud anterior se cancela, no se solapan audios y el texto del locale activo mantiene la navegación.
+- **DADO** dictámenes independientes de #83, #84 y #85 **CUANDO** se consolida #86 **ENTONCES** se conserva un resultado por locale, cualquier `NO APTO` propaga la conclusión global y los faltantes no se presentan como cobertura.
+
+La evidencia de #86 usa solo servidor Chromium local, mocks, fixtures sintéticos y bloqueo de solicitudes externas. No reimporta ni reaudita el lote aprobado de 1.923 MP3, no descarga TSV/MP3, no despliega, no usa datos infantiles reales y no declara eficacia clínica/pedagógica.
