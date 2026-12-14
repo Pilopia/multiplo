@@ -81,7 +81,8 @@ export function normalizeAdventureInput(input = {}) {
     evidence: record(input.evidence) ? clone(input.evidence) : {}, history: Array.isArray(input.history) ? clone(input.history) : [], previousActivities: Array.isArray(input.previousActivities) ? clone(input.previousActivities) : [],
     catalogVersion: input.catalogVersion || ACTIVITY_CATALOG_VERSION,
     includeGrouping: input.includeGrouping === true,
-    includeRepeatedSums: input.includeRepeatedSums === true
+    includeRepeatedSums: input.includeRepeatedSums === true,
+    includePatterns: input.includePatterns === true
   });
 }
 
@@ -122,6 +123,14 @@ export function generateAdventurePlan(input = {}) {
     for (const [variantIndex, index] of slots.entries()) {
       const generated = generateCatalogActivity({ family: 'sumas-repetidas', templateId: `sumas-repetidas-template-${variantIndex + 1}`, grade: 'exploración visual', phase: 'entrenamiento', seed: `${normalized.seed}:b04:${variantIndex}` });
       activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: true, reason: 'b04-sumas-repetidas', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b04-sumas-repetidas' }) });
+    }
+  }
+  if (normalized.includePatterns) {
+    const practiceIndexes = activities.map((item, index) => item.phase === 'practice' ? index : -1).filter((index) => index >= 0);
+    const slots = practiceIndexes.slice(-3);
+    for (const [variantIndex, index] of slots.entries()) {
+      const generated = generateCatalogActivity({ family: 'patrones', templateId: `patrones-template-${variantIndex + 1}`, grade: variantIndex === 0 ? 'exploración visual' : variantIndex === 1 ? 'resolución con apoyo' : 'autónoma', phase: 'entrenamiento', seed: `${normalized.seed}:b05:${variantIndex}` });
+      activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: false, reason: 'b05-patrones', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b05-patrones' }) });
     }
   }
   const plan = { version: ADVENTURE_PLAN_VERSION, sessionId: input.sessionId || `cycle-${normalized.seed}`, cycleId: input.cycleId || input.sessionId || `cycle-${normalized.seed}`, seed: normalized.seed, table: normalized.table, namespace: normalized.namespace, objective: normalized.objective, catalogVersion: normalized.catalogVersion, phases: ADVENTURE_PHASES, activities, counts: normalized.counts, orientation: `${normalized.table} grupos de b`, durationGuidance: '5–10 minutos orientativos; sin cronómetro' };

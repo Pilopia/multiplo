@@ -75,9 +75,10 @@ test('Request #137: patrones y familias existentes conservan payload, determinis
   const pattern = generateCatalogActivity({ family: 'patrones', templateId: 'patrones-template-2', grade: 'autónoma', seed: 'same' });
   const patternAgain = generateCatalogActivity({ family: 'patrones', templateId: 'patrones-template-2', grade: 'autónoma', seed: 'same' });
   assert.deepEqual(pattern, patternAgain);
-  assert.equal(pattern.payload.rule, `+${pattern.payload.step}`);
+  assert.equal(pattern.payload.variant, 'continue-pattern');
+  assert.equal(pattern.payload.terms.at(-1), null);
+  assert.equal(pattern.payload.gapIndex, pattern.payload.terms.length - 1);
   assert.equal(Object.hasOwn(pattern.payload, 'direction'), false);
-  assert.equal(Object.hasOwn(pattern.payload, 'gapIndex'), false);
   for (const family of ['agrupaciones', 'sumas-repetidas', 'multiplicacion', 'memoria-asociacion']) {
     const first = generateCatalogActivity({ family, seed: `request-137:${family}` });
     const second = generateCatalogActivity({ family, seed: `request-137:${family}` });
