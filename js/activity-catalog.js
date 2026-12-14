@@ -60,10 +60,16 @@ export function validateRepeatedSumActivity(data) {
 }
 export function validateSeriesActivity(data) {
   const terms = data.terms || [];
+  const gaps = terms.reduce((indexes, term, index) => term === null ? indexes.concat(index) : indexes, []);
   const known = terms.filter((term) => term !== null);
-  if (known.length < 2 || !known.every(in100) || !in10(data.step)) return false;
+  if (terms.length < 3 || gaps.length !== 1 || !known.every(in100) || !Number.isInteger(data.step) || !in10(Math.abs(data.step))) return false;
   const complete = terms.map((term) => term === null ? data.answer : term);
-  return complete.every(in100) && complete.every((term, index) => index === 0 || term - complete[index - 1] === data.step);
+  if (!complete.every(in100) || !Number.isInteger(data.answer) || data.answer !== complete[gaps[0]]) return false;
+  if (data.gapIndex !== undefined && data.gapIndex !== gaps[0]) return false;
+  const direction = data.direction || (data.step > 0 ? 'ascendente' : 'descendente');
+  if (!['ascendente', 'descendente'].includes(direction)) return false;
+  if ((direction === 'ascendente' && data.step <= 0) || (direction === 'descendente' && data.step >= 0)) return false;
+  return complete.every((term, index) => index === 0 || term - complete[index - 1] === data.step);
 }
 export function validatePatternActivity(data) { return validateSeriesActivity(data) && data.rule === `+${data.step}`; }
 export function validateMultiplicationActivity(data) { return in10(data.a) && in10(data.b) && data.expression === `${data.a} × ${data.b}` && data.product === data.a * data.b; }
@@ -78,6 +84,18 @@ export const FAMILY_VALIDATORS = Object.freeze({
 function hash(seed) { let state = 2166136261; for (const char of String(seed)) { state ^= char.codePointAt(0); state = Math.imul(state, 16777619); } return state >>> 0; }
 function random(seed) { let state = hash(seed) || 1; return () => { state = Math.imul(state ^ state >>> 16, 2246822519); state = Math.imul(state ^ state >>> 13, 3266489917); return ((state ^= state >>> 16) >>> 0) / 4294967296; }; }
 const pick = (rng, values) => values[Math.floor(rng() * values.length)];
+
+const SERIES_GRADE_CONFIG = Object.freeze({
+  'exploración visual': Object.freeze({ step: [1, 2], support: 'guia', guidance: true, hintAvailable: false, initialHint: true }),
+  'resolución con apoyo': Object.freeze({ step: [2, 5], support: 'pista', guidance: false, hintAvailable: true, initialHint: false }),
+  autónoma: Object.freeze({ step: [3, 10], support: 'ninguno', guidance: false, hintAvailable: true, initialHint: false })
+});
+
+const SERIES_TEMPLATES = Object.freeze({
+  'series-conteo-template-1': Object.freeze({ direction: 'ascendente', gapIndex: 3 }),
+  'series-conteo-template-2': Object.freeze({ direction: 'descendente', gapIndex: 1 }),
+  'series-conteo-template-3': Object.freeze({ direction: 'ascendente', gapIndex: 1 })
+});
 
 export function generateMultiplicationChoiceActivity({ table, seed = 'multiplication-choice' } = {}) {
   if (!in10(table)) throw new RangeError('La tabla debe estar entre 1 y 10.');
@@ -98,12 +116,32 @@ export function generateMultiplicationChoiceActivity({ table, seed = 'multiplica
   return Object.freeze({ a: table, b, product, expression: `${table} × ${b}`, options: Object.freeze(options) });
 }
 
+function createSeriesPayload(template, grade, seed) {
+  const rng = random(`${ACTIVITY_CATALOG_VERSION}:series-conteo:${template.id}:${grade}:${seed}`);
+  const config = SERIES_GRADE_CONFIG[grade];
+  const absoluteStep = config.step[0] + Math.floor(rng() * (config.step[1] - config.step[0] + 1));
+  const { direction, gapIndex } = SERIES_TEMPLATES[template.id];
+  const step = direction === 'descendente' ? -absoluteStep : absoluteStep;
+  const length = 4;
+  const minimumStart = direction === 'descendente' ? 1 + absoluteStep * (length - 1) : 1;
+  const maximumStart = direction === 'descendente' ? 100 : 100 - absoluteStep * (length - 1);
+  const start = minimumStart + Math.floor(rng() * (maximumStart - minimumStart + 1));
+  const complete = Array.from({ length }, (_, index) => start + step * index);
+  const terms = complete.map((value, index) => index === gapIndex ? null : value);
+  return {
+    terms, answer: complete[gapIndex], step, direction, gapIndex,
+    guidance: config.guidance, hintAvailable: config.hintAvailable, initialHint: config.initialHint,
+    support: config.support
+  };
+}
+
 function createPayload(family, template, grade, seed) {
   const rng = random(`${ACTIVITY_CATALOG_VERSION}:${family}:${template.id}:${grade}:${seed}`);
   const a = 1 + Math.floor(rng() * 10); const b = 1 + Math.floor(rng() * 10); const product = a * b;
   if (family === 'agrupaciones') return { a, b, groups: Array.from({ length: a }, () => b), orientation: `${a} grupos de ${b}` };
   if (family === 'sumas-repetidas') { const groups = 2 + Math.floor(rng() * 9); const value = 1 + Math.floor(rng() * Math.min(10, Math.floor(100 / groups))); return { terms: Array.from({ length: groups }, () => value), answer: value }; }
-  if (family === 'series-conteo' || family === 'patrones') { const step = b; const start = 1 + Math.floor(rng() * Math.max(1, 100 - step * 3)); const terms = [start, start + step, null, start + step * 3]; return { terms, answer: start + step * 2, step, ...(family === 'patrones' ? { rule: `+${step}` } : {}) }; }
+  if (family === 'series-conteo') return createSeriesPayload(template, grade, seed);
+  if (family === 'patrones') { const step = b; const start = 1 + Math.floor(rng() * Math.max(1, 100 - step * 3)); const terms = [start, start + step, null, start + step * 3]; return { terms, answer: start + step * 2, step, rule: `+${step}` }; }
   if (family === 'multiplicacion') return { a, b, product, expression: `${a} × ${b}` };
   return { left: `${a} grupos de ${b}`, right: `${b} + `.repeat(a).replace(/ \+ $/, `= ${product}`), leftMeaning: product, rightMeaning: product };
 }
@@ -119,7 +157,7 @@ export function generateCatalogActivity({ family, templateId, grade = ACTIVITY_G
   const familyEntry = byFamily(family); const template = familyEntry.templates.find((item) => item.id === templateId) || familyEntry.templates[0];
   if (!ACTIVITY_GRADES.includes(grade) || !ACTIVITY_PHASES.includes(phase)) throw new RangeError('Grado o fase no habilitado.');
   const payload = createPayload(family, template, grade, String(seed));
-  const activity = { catalogVersion: ACTIVITY_CATALOG_VERSION, id: `${template.id}:${grade}:${seed}`, family, templateId: template.id, grade, phase, seed: String(seed), mechanics: template.mechanics, payload, text: template.text, audio_id: template.audio_id, solution: payload.answer ?? payload.product ?? payload.leftMeaning ?? (Array.isArray(payload.groups) ? payload.groups.reduce((sum, value) => sum + value, 0) : null) };
+  const activity = { catalogVersion: ACTIVITY_CATALOG_VERSION, id: `${template.id}:${grade}:${seed}`, family, templateId: template.id, grade, phase, seed: String(seed), mechanics: template.mechanics, payload, text: template.text, audio_id: template.audio_id, solution: payload.answer ?? payload.product ?? payload.leftMeaning ?? (Array.isArray(payload.groups) ? payload.groups.reduce((sum, value) => sum + value, 0) : null), ...(family === 'series-conteo' ? { support: payload.support, guidance: payload.guidance, hintAvailable: payload.hintAvailable, initialHint: payload.initialHint } : {}) };
   validateActivity(activity); return freeze(activity);
 }
 
