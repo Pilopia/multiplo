@@ -56,6 +56,22 @@ async function advanceVisibleActivity(page) {
     await page.click('#adventure-grouping-check');
     if (await nextEnabled(page)) { await page.click('#btn-adventure-next'); await waitForAdventureAdvance(page, previousIndex); return; }
   }
+  if (await page.$('.adventure-pattern-card')) {
+    const correct = await page.evaluate(() => {
+      const index = window.__multiploApp.getSessionRecovery().state.activityIndex;
+      const activity = window.__multiploApp.getSessionRecovery().plan.activities[index];
+      return activity.payload.variant === 'recognize-rule' ? activity.payload.rule : String(activity.payload.answer);
+    });
+    const attribute = await page.$eval('.adventure-pattern-card', (node) => node.dataset.variant === 'recognize-rule' ? 'patternRule' : 'patternAnswer');
+    const selector = attribute === 'patternRule' ? '[data-pattern-rule]' : '[data-pattern-answer]';
+    const values = await page.$$eval(selector, (nodes) => nodes.map((node) => node.dataset.patternRule || node.dataset.patternAnswer));
+    for (const value of [correct, ...values.filter((value) => value !== correct)]) {
+      await page.click(`[data-${attribute === 'patternRule' ? 'pattern-rule' : 'pattern-answer'}="${value}"]`);
+      if (await nextEnabled(page)) break;
+    }
+    assert.equal(await nextEnabled(page), true, 'La variante de patrón debe aceptar la solución visible');
+    await page.click('#btn-adventure-next'); await waitForAdventureAdvance(page, previousIndex); return;
+  }
   if (await page.$('#btn-adventure-skip:not([hidden])')) { await page.click('#btn-adventure-skip'); await waitForAdventureAdvance(page, previousIndex); return; }
   if (await nextEnabled(page)) { await page.click('#btn-adventure-next'); await waitForAdventureAdvance(page, previousIndex); return; }
   const answerButtons = await page.$$('[data-answer], [data-series-answer]');
@@ -67,13 +83,23 @@ async function advanceVisibleActivity(page) {
   if (!(await nextEnabled(page)) && await page.$('.adventure-series-check')) {
     const expected = await page.evaluate(() => {
       const index = window.__multiploApp.getSessionRecovery().state.activityIndex;
-      return window.__multiploApp.getSessionRecovery().plan.activities[index].payload.terms.filter((term) => term !== null).sort((a, b) => b - a);
+      const payload = window.__multiploApp.getSessionRecovery().plan.activities[index].payload;
+      return payload.terms.map((term) => term ?? payload.answer);
     });
     for (let target = 0; target < expected.length; target += 1) {
-      const current = await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent)));
-      const currentIndex = current.indexOf(expected[target]);
-      for (let position = currentIndex; position > target; position -= 1) {
-        await page.click(`[data-series-index="${position}"]`); await page.keyboard.press('ArrowLeft');
+      let current = await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent)));
+      let from = current.indexOf(expected[target]);
+      while (from > target) {
+        await page.click(`[data-series-index="${from}"]`);
+        await page.click(`.adventure-series-item:nth-child(${from + 1}) .btn-series-move:first-child`);
+        current = await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent)));
+        from = current.indexOf(expected[target]);
+      }
+      while (from < target) {
+        await page.click(`[data-series-index="${from}"]`);
+        await page.click(`.adventure-series-item:nth-child(${from + 1}) .btn-series-move:last-child`);
+        current = await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent)));
+        from = current.indexOf(expected[target]);
       }
     }
     await page.click('.adventure-series-check');
