@@ -1,14 +1,18 @@
 # Apply evidence — Request #146 / B10
 
-Candidate identity: `CANDIDATE_SHA_PENDING_COORDINATOR` (Apply does not create or await the immutable consolidation SHA). Current worktree HEAD at evidence capture: `00f8ee0bde6d0299c58aa1b6f2e63319aff20ea9`.
+Candidate identity: `CANDIDATE_SHA_PENDING_COORDINATOR` (Apply does not create or await the immutable consolidation SHA). Current worktree HEAD at evidence capture: `ab1a6d9c17843fbdd0d3dfc6fd936330e3b3cb57`.
 
 ## Commands and results
 
-- `npm run test:req146:unit` — PASS, 11 tests, exit 0.
-- `node --test --test-concurrency=1 tests/request-146-b10-e2e.test.js` — PASS, 1 test, exit 0. Chromium local, 360 px/touch, external requests blocked; screenshot `/tmp/request-146-b10.png`.
+- `npm run test:req146:unit` — PASS, 13 tests, exit 0.
+- `npm run test:req146:e2e` — PASS, 2 tests, exit 0. Chromium local, 360 px/touch, external requests blocked; screenshot `/tmp/request-146-b10.png`.
 - `npm run test:unit` — PASS, 251/251 tests, exit 0.
 - `node --test tests/request-144-b08.test.js` — PASS, 4 tests, exit 0.
-- `node --test --test-concurrency=1 tests/request-139-grouping-e2e.test.js tests/request-140-b04-e2e.test.js tests/request-142-b06-e2e.test.js tests/request-143-b07-e2e.test.js tests/request-144-b08-e2e.test.js` — PASS, 5/5 tests, exit 0.
+- `npm run test:req139:e2e` — PASS, 1/1 test, exit 0.
+- `npm run test:req140:e2e` — PASS, 1/1 test, exit 0.
+- `npm run test:req143:e2e` — PASS, 1/1 test, exit 0.
+- `node --test --test-concurrency=1 tests/request-142-b06-e2e.test.js` — PASS, 1/1 test, exit 0.
+- `node --test --test-concurrency=1 tests/request-144-b08-e2e.test.js` — PASS, 1/1 test, exit 0.
 - `npm run test:e2e` — PASS, 66/66 tests, exit 0. Request #142 B06 also passes without changing B10 behavior.
 - `openspec validate --changes --strict` — PASS, 1/1.
 

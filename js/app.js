@@ -553,9 +553,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         const prompt = document.createElement('p'); prompt.className = 'adventure-prompt';
         prompt.textContent = current.templateId === 'multiplicacion-template-2'
           ? b10Text('b10_multiplication_product_prompt', { product: payload.product }, 'Encuentra la operación que representa {product}.')
-          : current.grade === 'autónoma'
-            ? `¿Qué expresión representa ${payload.a} grupos de ${payload.b}?`
-            : b10Text('b10_multiplication_groups_prompt', {}, 'Relaciona los grupos con su expresión.');
+          : b10Text('b10_multiplication_groups_prompt', {}, 'Relaciona los grupos con su expresión.');
         const representation = document.createElement('p'); representation.className = 'adventure-operation adventure-groups-representation';
         if (payload.representation?.mode === 'none') {
           representation.hidden = true;
@@ -678,17 +676,17 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         const heading = document.createElement('p'); heading.className = 'adventure-prompt';
         heading.textContent = payload.variant === 'completar' ? 'Completa el sumando que falta.' : payload.variant === 'construir' ? `Construye una suma con ${payload.groups} términos iguales.` : 'Asocia la suma repetida con su producto.';
         repeated.append(heading);
-        if (payload.representation?.mode !== 'none') {
-          const representation = document.createElement('p'); representation.className = 'adventure-operation';
-          const terms = Array.isArray(payload.terms) ? payload.terms : Array.from({ length: payload.groups }, () => payload.value);
-          if (payload.variant === 'construir') {
-            representation.textContent = answerState.terms.length > 0 ? answerState.terms.join(' + ') : 'Construye aquí';
-          } else {
-            const visibleTerms = terms.map((term) => term === null ? '___' : term).join(' + ');
-            representation.textContent = payload.variant === 'asociar' ? `${visibleTerms} = ${payload.total}` : visibleTerms;
-          }
-          repeated.append(representation);
+        const representation = document.createElement('p'); representation.className = 'adventure-operation';
+        const terms = Array.isArray(payload.terms) ? payload.terms : Array.from({ length: payload.groups }, () => payload.value);
+        if (payload.variant === 'construir') {
+          representation.textContent = answerState.terms.length > 0
+            ? `${answerState.terms.join(' + ')} = ${payload.total}`
+            : `Construye una suma de ${payload.groups} términos iguales que dé ${payload.total}.`;
+        } else {
+          const visibleTerms = terms.map((term) => term === null ? '___' : term).join(' + ');
+          representation.textContent = `${visibleTerms} = ${payload.total}`;
         }
+        repeated.append(representation);
         const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de suma repetida');
         if (payload.variant === 'construir') {
           payload.options.forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-option'; button.dataset.repeatedSumTerm = String(value); button.textContent = `Añadir ${value}`; button.disabled = answerState.status === 'correct'; button.addEventListener('click', () => addAdventureRepeatedSumTerm(value)); options.append(button); });
@@ -2199,7 +2197,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
 
     document.getElementById('btn-adventure-start')?.addEventListener('click', () => {
       guide.notifyUserGesture(); guide.playEffect('clic');
-      startAdventure(3, { includeB10: true, counts: { warming: 1, practice: 6, closing: 1 } });
+      startAdventure(1, { includeB10: true, counts: { warming: 1, practice: 6, closing: 1 } });
     });
     document.getElementById('btn-adventure-next')?.addEventListener('click', () => {
       guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure();

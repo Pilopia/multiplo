@@ -4,6 +4,7 @@ import { ACTIVITY_CATALOG_VERSION, B10_GRADE_POLICY, B10_GRADE_POLICY_VERSION, c
 import { evaluateAdventureProgression, generateAdventurePlan, isAdventureActivityCompatibleWithObjective, recordAdventureEvidence } from '../js/adventure-orchestrator.js';
 import { createGroupingState, isGroupingStateValid } from '../js/agrupaciones.js';
 import { createRepeatedSumVariantState, evaluateRepeatedSumVariant } from '../js/optional-practice.js';
+import { createSessionOrchestrator } from '../js/session-recovery.js';
 
 const grades = ['exploración visual', 'resolución con apoyo', 'autónoma'];
 const families = [['agrupaciones', 'agrupaciones-template-1'], ['sumas-repetidas', 'sumas-repetidas-template-1'], ['multiplicacion', 'multiplicacion-template-2']];
@@ -55,6 +56,8 @@ test('Request #146 B10: error/reintento y pista voluntaria no acreditan autonom�
 test('Request #146 B10: la evidencia de pista se actualiza con el resultado final', () => {
   const activity = activityForEvidence();
   const id = 'cycle:b10:evidence';
+  const control = recordAdventureEvidence([], { id: `${id}:control`, activity, table: 3, objective: 'tabla-3', cycleId: 'cycle-control', attempt: 1, correct: true, result: 'correct' });
+  assert.equal(control[0].accredited, true);
   const withHint = recordAdventureEvidence([], { id, activity, objective: activity.objective, cycleId: 'cycle', attempt: 1, hintsUsed: 1, representation: { mode: 'incomplete', helped: true }, representationHelped: true, correct: false, result: 'incorrect' });
   const completed = recordAdventureEvidence(withHint, { id, activity, objective: activity.objective, cycleId: 'cycle', attempt: 1, hintsUsed: 1, representation: { mode: 'incomplete', helped: true }, representationHelped: true, correct: true, result: 'correct' });
   assert.equal(completed.length, 1);
@@ -77,7 +80,14 @@ test('Request #146 B10: la entrada normal de Aventura conecta las tres familias 
   const plan = generateAdventurePlan({ seed: 'b10-adventure', table: 3, includeB10: true, counts: { warming: 1, practice: 3, closing: 1 } });
   const b10 = plan.activities.filter((item) => item.payload?.b10Version === B10_GRADE_POLICY_VERSION);
   assert.deepEqual(b10.map((item) => item.family), families.map(([family]) => family)); assert.deepEqual(b10.map((item) => item.grade), grades);
-  const historical = { version: 2, family: 'agrupaciones', payload: { a: 2, b: 3, groups: [3, 3] } }; assert.deepEqual(historical.payload, { a: 2, b: 3, groups: [3, 3] });
+  const historicalPayload = { a: 2, b: 3, groups: [3, 3], legacyLabel: 'plan-v2' };
+  const backing = { values: new Map(), getItem(key) { return this.values.get(key) ?? null; }, setItem(key, value) { this.values.set(key, String(value)); }, removeItem(key) { this.values.delete(key); } };
+  const historicalPlan = { version: 1, sessionId: 'legacy-b10-plan', seed: 'legacy-b10', table: 3, activities: Array.from({ length: 4 }, (_, index) => ({ index, family: 'agrupaciones', payload: historicalPayload })), phases: ['warming', 'practice', 'reinforcement', 'closing'] };
+  const first = createSessionOrchestrator({ storage: backing, namespace: 'guest', uuid: () => 'legacy-b10-plan' });
+  first.start(historicalPlan);
+  const recovered = createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover();
+  assert.equal(recovered.status, 'recovered');
+  assert.deepEqual(recovered.session.plan.activities[0].payload, historicalPayload);
 });
 
 test('Request #146 B10: tabla 1 sustituye la suma repetida incompatible por otra familia válida', () => {
@@ -133,12 +143,17 @@ test('Request #146 B10: autonomía de agrupaciones inicia construible sin contex
 
 test('Request #146 B10: ayuda y representación asistida no forman racha autónoma', () => {
   const evidence = [
-    { objective: 'tabla-3', firstAttemptCorrect: true, hintsUsed: 0, result: 'correct', accredited: false, representation: { helped: true }, cycleId: 'one' },
+    { objective: 'tabla-3', firstAttemptCorrect: true, hintsUsed: 0, result: 'correct', accredited: true, representation: { helped: true }, cycleId: 'one' },
     { objective: 'tabla-3', firstAttemptCorrect: true, hintsUsed: 0, result: 'correct', accredited: true, representation: { helped: false }, cycleId: 'two' }
   ];
   assert.equal(evaluateAdventureProgression({ evidence, table: 3, grade: 1 }).autonomousStreak, 0);
+  const clean = [
+    { objective: 'tabla-3', firstAttemptCorrect: true, hintsUsed: 0, result: 'correct', accredited: true, representation: { helped: false }, cycleId: 'clean-one' },
+    { objective: 'tabla-3', firstAttemptCorrect: true, hintsUsed: 0, result: 'correct', accredited: true, representation: { helped: false }, cycleId: 'clean-two' }
+  ];
+  assert.equal(evaluateAdventureProgression({ evidence: clean, table: 3, grade: 1 }).autonomousStreak, 2);
 });
 
 function activityForEvidence() {
-  return activity('sumas-repetidas', 'sumas-repetidas-template-1', 'resolución con apoyo', 'b10-evidence');
+  return { ...activity('sumas-repetidas', 'sumas-repetidas-template-1', 'resolución con apoyo', 'b10-evidence'), table: 3, objective: 'tabla-3' };
 }
