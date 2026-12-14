@@ -320,6 +320,40 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     return state;
   }
 
+  function appendB10Support(container, payload, answerState) {
+    if (!container || payload?.b10Version !== 'b10.grade-policy.v1') return;
+    container.dataset.b10Grade = payload.grade;
+    container.dataset.b10Representation = payload.representation?.mode || 'none';
+    container.dataset.b10HintAvailable = String(payload.hintAvailable === true);
+    container.dataset.b10Distractors = String(payload.distractors?.length || 0);
+    const support = document.createElement('div');
+    support.className = 'b10-support';
+    support.dataset.b10Support = payload.representation?.mode || 'none';
+    const status = document.createElement('p');
+    status.className = 'adventure-guidance';
+    status.textContent = `Grado: ${payload.grade}. ${payload.guidance}`;
+    support.append(status);
+    const representation = document.createElement('p');
+    representation.className = 'b10-representation-status';
+    representation.setAttribute('aria-live', 'polite');
+    representation.textContent = payload.representation?.visible
+      ? (payload.representation.mode === 'complete' ? 'Representación visible completa.' : 'Representación visible incompleta.')
+      : 'Sin representación ni pista inicial.';
+    support.append(representation);
+    if (payload.hintAvailable) {
+      const hint = document.createElement('button');
+      hint.type = 'button'; hint.className = 'btn btn-secondary'; hint.dataset.b10Hint = 'true';
+      hint.textContent = 'Pedir pista'; hint.setAttribute('aria-label', 'Pedir pista voluntaria');
+      hint.disabled = answerState?.status === 'correct';
+      hint.addEventListener('click', () => { answerState.hintShown = true; answerState.hintsUsed = (answerState.hintsUsed || 0) + 1; renderAdventureView(); });
+      support.append(hint);
+    }
+    if (answerState?.hintShown) {
+      const hintText = document.createElement('p'); hintText.className = 'b10-hint'; hintText.dataset.b10HintShown = 'true'; hintText.textContent = payload.hintText || 'Puedes mirar una representación de apoyo.'; support.append(hintText);
+    }
+    container.append(support);
+  }
+
   function checkAdventureGrouping() {
     const session = sessionRecovery.current;
     const current = session?.plan.activities[session.state.activityIndex];
@@ -479,7 +513,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         if (answerState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = payload.feedback.incorrect; }
         else if (answerState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = payload.feedback.correct; }
         else feedback.textContent = payload.accessibleAlternative;
-        card.append(prompt, representation, guidance, options, feedback); activity.append(card);
+        card.append(prompt, representation, guidance, options, feedback); appendB10Support(card, payload, answerState); activity.append(card);
       } else if (isSeriesActivity(current, session?.plan?.version)) {
         const payload = current.payload;
         const operation = document.createElement('p');
@@ -597,6 +631,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         if (answerState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = payload.variant === 'construir' ? `Necesitas ${payload.groups} términos iguales de ${payload.value}.` : 'Aún no. Conservamos tu representación para que puedas corregirla.'; }
         else if (answerState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = `¡Correcto! ${payload.explanation}`; }
         else feedback.textContent = 'Elige o construye la representación y compruébala.';
+        appendB10Support(repeated, payload, answerState);
         activity.append(feedback);
       } else if (isGroupingActivity(current)) {
         const grouping = document.createElement('div'); grouping.className = 'adventure-grouping-card'; grouping.dataset.variant = current.payload.variant;
@@ -607,6 +642,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         if (groupingState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = 'Los grupos deben ser iguales. Conservamos tus elementos para que puedas corregirlos.'; }
         else if (groupingState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = `¡Correcto! Hay ${current.payload.product} elementos. Puedes continuar.`; }
         else feedback.textContent = current.payload.variant === 'redistribuir' ? 'Traslada elementos sin cambiar el total.' : 'Puedes probar sin afectar tus estrellas.';
+        appendB10Support(grouping, current.payload, answerState);
         activity.append(grouping, check, feedback);
       } else if (isMemoryActivity(current)) {
         const payload = current.payload;
@@ -749,6 +785,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         includePatterns: options.includePatterns === true,
         includeMemory: options.includeMemory === true,
         includeB07: options.includeB07 === true,
+        includeB10: options.includeB10 === true,
         counts: options.includePatterns === true
           ? { ...options.counts, practice: Math.max(6, options.counts?.practice || 0) }
           : options.counts

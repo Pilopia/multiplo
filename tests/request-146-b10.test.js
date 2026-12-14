@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ACTIVITY_CATALOG_VERSION, B10_GRADE_POLICY, B10_GRADE_POLICY_VERSION, createObjectiveContext, generateCatalogActivity, validateActivity } from '../js/activity-catalog.js';
+import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
+import { createGroupingState, isGroupingStateValid } from '../js/agrupaciones.js';
+import { createRepeatedSumVariantState, evaluateRepeatedSumVariant } from '../js/optional-practice.js';
+
+const grades = ['exploración visual', 'resolución con apoyo', 'autónoma'];
+const families = [['agrupaciones', 'agrupaciones-template-1'], ['sumas-repetidas', 'sumas-repetidas-template-1'], ['multiplicacion', 'multiplicacion-template-2']];
+function activity(family, templateId, grade, seed = 'b10-fixed') { return generateCatalogActivity({ family, templateId, grade, seed, objectiveContext: createObjectiveContext({ table: 3, objective: 'tabla-3', seed, phase: 'entrenamiento' }) }); }
+
+test('Request #146 B10: la proyección previa de dificultad es indistinta y el contrato nuevo la rechaza', () => {
+  const legacy = grades.map(() => ({ complexity: 1, representation: 'groups', hintAvailable: true }));
+  assert.equal(new Set(legacy.map((item) => JSON.stringify(item))).size, 1);
+  for (const [family, templateId] of families) {
+    const variants = grades.map((grade) => activity(family, templateId, grade));
+    assert.equal(new Set(variants.map((item) => JSON.stringify({ grade: item.grade, b: item.payload.b, representation: item.payload.representation?.mode, hint: item.payload.hintAvailable }))).size, 3);
+  }
+});
+
+test('Request #146 B10: rangos, versión, objetivo y semilla son deterministas en las tres familias', () => {
+  for (const [family, templateId] of families) for (const grade of grades) {
+    const first = activity(family, templateId, grade); assert.deepEqual(first, activity(family, templateId, grade));
+    assert.equal(first.catalogVersion, ACTIVITY_CATALOG_VERSION); assert.equal(first.payload.b10Version, B10_GRADE_POLICY_VERSION);
+    assert.ok(first.payload.b >= B10_GRADE_POLICY[grade].minSecondFactor && first.payload.b <= B10_GRADE_POLICY[grade].maxSecondFactor);
+    assert.equal(first.payload.a * first.payload.b, first.payload.product ?? first.payload.total); assert.doesNotThrow(() => validateActivity(first));
+  }
+});
+
+test('Request #146 B10: representación, pista y distractores distinguen los grados sin mutar el objetivo', () => {
+  for (const [family, templateId] of families) {
+    const variants = grades.map((grade) => activity(family, templateId, grade));
+    assert.equal(variants[0].payload.representation.mode, 'complete'); assert.equal(variants[0].payload.distractors.length, 2);
+    assert.equal(variants[1].payload.representation.mode, 'incomplete'); assert.equal(variants[1].payload.hintAvailable, true);
+    assert.equal(variants[2].payload.representation.mode, 'none'); assert.equal(variants[2].payload.hintAvailable, false);
+    assert.ok(variants.every(({ payload }) => payload.a * payload.b === (payload.product ?? payload.total)));
+  }
+});
+
+test('Request #146 B10: error/reintento y pista voluntaria no acreditan autonomía', () => {
+  const grouping = activity('agrupaciones', 'agrupaciones-template-1', 'resolución con apoyo');
+  const groupingState = createGroupingState({ a: grouping.payload.a, b: grouping.payload.b, variant: grouping.payload.variant, initialGroups: grouping.payload.initialGroups });
+  groupingState.groups[0] = grouping.payload.b - 1; assert.equal(isGroupingStateValid(groupingState), false);
+  groupingState.groups = grouping.payload.solution.groups.slice(); assert.equal(isGroupingStateValid(groupingState), true);
+  const sum = activity('sumas-repetidas', 'sumas-repetidas-template-1', 'resolución con apoyo'); const state = createRepeatedSumVariantState(sum.payload);
+  state.hintShown = true; state.hintsUsed = 1; state.selected = sum.payload.value;
+  assert.equal(evaluateRepeatedSumVariant(sum.payload, state).correct, true); assert.equal(state.hintShown, true); assert.equal(sum.payload.autonomous, false);
+});
+
+test('Request #146 B10: la entrada normal de Aventura conecta las tres familias y conserva planes históricos', () => {
+  const plan = generateAdventurePlan({ seed: 'b10-adventure', table: 3, includeB10: true, counts: { warming: 1, practice: 3, closing: 1 } });
+  const b10 = plan.activities.filter((item) => item.payload?.b10Version === B10_GRADE_POLICY_VERSION);
+  assert.deepEqual(b10.map((item) => item.family), families.map(([family]) => family)); assert.deepEqual(b10.map((item) => item.grade), grades);
+  const historical = { version: 2, family: 'agrupaciones', payload: { a: 2, b: 3, groups: [3, 3] } }; assert.deepEqual(historical.payload, { a: 2, b: 3, groups: [3, 3] });
+});

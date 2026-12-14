@@ -39,6 +39,8 @@
     "test:req142:unit": "node --test tests/request-142-b06.test.js",
     "test:req142:e2e": "env -u MULTIPLO_STAGING_URL node --test --test-concurrency=1 tests/request-142-b06-e2e.test.js",
     "test:req142:e2e:staging": "MULTIPLO_STAGING_URL=${MULTIPLO_STAGING_URL:?set MULTIPLO_STAGING_URL in CI} node --test --test-concurrency=1 tests/request-142-b06-e2e.test.js",
+    "test:req146:unit": "node --test tests/request-146-b10.test.js",
+    "test:req146:e2e": "node --test --test-concurrency=1 tests/request-146-b10-e2e.test.js",
     "prepare:fola": "node scripts/validate-fola-assets.mjs && node scripts/build-fola-runtime.mjs",
     "build:fola-runtime": "node scripts/build-fola-runtime.mjs",
     "build:pages": "node scripts/build-pages-artifact.mjs",

@@ -112,6 +112,7 @@ export function normalizeAdventureInput(input = {}) {
     includePatterns: input.includePatterns === true
     , includeMemory: input.includeMemory === true
     , includeB07: input.includeB07 === true
+    , includeB10: input.includeB10 === true
   });
 }
 
@@ -185,6 +186,17 @@ export function generateAdventurePlan(input = {}) {
       const templateId = `multiplicacion-template-${templateIndex + 2}`;
       const generated = generateCatalogActivity({ family: 'multiplicacion', templateId, grade: templateIndex === 0 ? 'exploración visual' : 'resolución con apoyo', phase: 'entrenamiento', seed: `${normalized.seed}:b07:${templateIndex}`, table: normalized.table, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:b07:${templateIndex}` }) });
       activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: false, reason: 'b07-representacion-multiplicacion', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b07-representacion-multiplicacion' }) });
+    }
+  }
+  if (normalized.includeB10) {
+    const practiceIndexes = activities.map((item, index) => item.phase === 'practice' ? index : -1).filter((index) => index >= 0).slice(0, 3);
+    const b10Families = ['agrupaciones', 'sumas-repetidas', 'multiplicacion'];
+    const b10Grades = ['exploración visual', 'resolución con apoyo', 'autónoma'];
+    const b10Templates = ['agrupaciones-template-1', 'sumas-repetidas-template-1', 'multiplicacion-template-2'];
+    for (const [slot, index] of practiceIndexes.entries()) {
+      const family = b10Families[slot];
+      const generated = generateCatalogActivity({ family, templateId: b10Templates[slot], grade: b10Grades[slot], phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}`, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}` }) });
+      activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: false, reason: 'b10-grado-representacion', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b10-grado-representacion' }) });
     }
   }
   const finalizedActivities = activities.map((item) => Object.freeze({ ...item, evaluable: item.evaluable ?? !item.optional, provenance: item.provenance || 'practice' }));

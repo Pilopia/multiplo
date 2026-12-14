@@ -6,6 +6,7 @@ import { createMemoryAssociationActivity, validateMemoryAssociationPayload } fro
 import { createMultiplicationRepresentationActivity, validateMultiplicationRepresentationPayload } from './multiplication-representation-activity.js';
 
 export const ACTIVITY_CATALOG_VERSION = 'ai03.1';
+export const B10_GRADE_POLICY_VERSION = 'b10.grade-policy.v1';
 export const ACTIVITY_GRADES = Object.freeze(['exploración visual', 'resolución con apoyo', 'autónoma']);
 export const ACTIVITY_PHASES = Object.freeze(['calentamiento', 'entrenamiento', 'cierre']);
 
@@ -22,6 +23,62 @@ const TEXT_KEYS = Object.freeze({
   instruction: 'adv_mechanic_keyboard', hint: 'adv_mechanic_guided', feedback: 'adv_mechanic_retry_move',
   check: 'adv_mechanic_independent'
 });
+
+export const B10_GRADE_POLICY = Object.freeze({
+  'exploración visual': Object.freeze({ minSecondFactor: 1, maxSecondFactor: 3, representation: 'complete', representationVisible: true, hintAvailable: false, distractorCount: 2, guidance: 'Mira la representación completa y descubre el objetivo.' }),
+  'resolución con apoyo': Object.freeze({ minSecondFactor: 2, maxSecondFactor: 6, representation: 'incomplete', representationVisible: true, hintAvailable: true, distractorCount: 1, guidance: 'Puedes pedir una pista para completar la representación.' }),
+  autónoma: Object.freeze({ minSecondFactor: 4, maxSecondFactor: 10, representation: 'none', representationVisible: false, hintAvailable: false, distractorCount: 0, guidance: 'Resuelve el objetivo con tus propias estrategias.' })
+});
+export const B10_FAMILIES = Object.freeze(['agrupaciones', 'sumas-repetidas', 'multiplicacion']);
+
+export function getB10GradePolicy(grade) {
+  const policy = B10_GRADE_POLICY[grade];
+  if (!policy) throw new RangeError(`Grado B10 inválido: ${grade}`);
+  return policy;
+}
+
+function b10Factor({ family, grade, seed, requested = null, table = null }) {
+  if (!B10_FAMILIES.includes(family)) return requested;
+  const policy = getB10GradePolicy(grade);
+  const lower = policy.minSecondFactor;
+  const upper = policy.maxSecondFactor;
+  if (in10(requested) && requested >= lower && requested <= upper) return requested;
+  const rng = random(`${B10_GRADE_POLICY_VERSION}:${family}:${grade}:${seed}:${table ?? ''}`);
+  return lower + Math.floor(rng() * (upper - lower + 1));
+}
+
+function b10Distractors(product, count, seed) {
+  if (!count) return [];
+  const values = [];
+  for (let offset = 1; values.length < count && offset <= 100; offset += 1) {
+    for (const candidate of [product - offset, product + offset]) {
+      if (in100(candidate) && candidate !== product && !values.includes(candidate)) values.push(candidate);
+      if (values.length === count) break;
+    }
+  }
+  return values;
+}
+
+function withB10Payload(payload, { family, grade, seed, a, b }) {
+  if (!B10_FAMILIES.includes(family)) return payload;
+  const policy = getB10GradePolicy(grade);
+  const factorA = Number.isInteger(a) ? a : payload.a;
+  const factorB = Number.isInteger(b) ? b : payload.b;
+  const product = Number.isInteger(factorA) && Number.isInteger(factorB) ? factorA * factorB : payload.product ?? payload.total;
+  return {
+    ...payload,
+    b10Version: B10_GRADE_POLICY_VERSION,
+    grade,
+    secondFactorRange: Object.freeze([policy.minSecondFactor, policy.maxSecondFactor]),
+    representation: Object.freeze({ mode: policy.representation, visible: policy.representationVisible, complete: policy.representation === 'complete', groups: factorA, groupSize: factorB, items: policy.representation === 'complete' ? Array.from({ length: factorA }, () => factorB) : policy.representation === 'incomplete' ? Array.from({ length: factorA }, (_, index) => index === 0 ? Math.max(0, factorB - 1) : factorB) : [] }),
+    guidance: policy.guidance,
+    hintAvailable: policy.hintAvailable,
+    hintText: policy.hintAvailable ? `Pista: piensa en ${factorA} grupos de ${factorB}.` : null,
+    hintShown: false,
+    distractors: Object.freeze(b10Distractors(product, policy.distractorCount, seed)),
+    autonomous: policy.representation === 'none'
+  };
+}
 
 const freeze = (value) => Object.freeze(value);
 const id = (family, index) => `${family}-template-${index + 1}`;
@@ -161,18 +218,18 @@ function createPayload(family, template, grade, seed, context = null) {
   const rng = random(`${ACTIVITY_CATALOG_VERSION}:${family}:${template.id}:${grade}:${seed}`);
   const directed = context && createObjectiveContext(context);
   const a = directed ? directed.a : (family === 'agrupaciones' ? 2 + Math.floor(rng() * 9) : 1 + Math.floor(rng() * 10));
-  const b = directed ? directed.b : (family === 'agrupaciones' ? 1 + Math.floor(rng() * 9) : 1 + Math.floor(rng() * 10));
+  const b = b10Factor({ family, grade, seed, requested: directed?.b, table: a }) ?? (family === 'agrupaciones' ? 1 + Math.floor(rng() * 9) : 1 + Math.floor(rng() * 10));
   const product = a * b;
   if (family === 'agrupaciones') {
     const variants = ['construir', 'redistribuir', 'completar'];
     let variant = variants[Math.floor(rng() * variants.length)];
     if (variant === 'redistribuir' && (a < 2 || b >= 10)) variant = 'construir';
-    return { ...createGroupingActivity({ a, b, variant, seed }), mechanics: GROUPING_VARIANT_MECHANICS[variant] };
+    return withB10Payload({ ...createGroupingActivity({ a, b, variant, seed }), mechanics: GROUPING_VARIANT_MECHANICS[variant] }, { family, grade, seed, a, b });
   }
   if (family === 'sumas-repetidas') {
     const variant = ['completar', 'construir', 'asociar'][Number(template.id.slice(-1)) - 1] || 'completar';
-    const groups = directed ? directed.groups : 2 + Math.floor(rng() * 3); const value = directed ? directed.value : 1 + Math.floor(rng() * Math.min(10, Math.floor(100 / groups)));
-    return createRepeatedSumVariantActivity({ groups, value, variant, seed });
+    const groups = directed ? Math.max(2, directed.a) : 2 + Math.floor(rng() * 3); const value = b;
+    return withB10Payload(createRepeatedSumVariantActivity({ groups, value, variant, seed }), { family, grade, seed, a: groups, b: value });
   }
   if (family === 'series-conteo') return createSeriesPayload(template, grade, seed, directed?.step);
   if (family === 'patrones') {
@@ -180,8 +237,8 @@ function createPayload(family, template, grade, seed, context = null) {
     const variant = variants[(Number(template.id.slice(-1)) - 1) % variants.length];
     return generatePatternPayload({ variant, grade, seed, step: directed?.step });
   }
-  if (family === 'multiplicacion' && ['multiplicacion-template-2', 'multiplicacion-template-3'].includes(template.id)) return createMultiplicationRepresentationActivity({ templateId: template.id, grade, seed, a, b });
-  if (family === 'multiplicacion') return { a, b, product, expression: `${a} × ${b}` };
+  if (family === 'multiplicacion' && ['multiplicacion-template-2', 'multiplicacion-template-3'].includes(template.id)) return withB10Payload(createMultiplicationRepresentationActivity({ templateId: template.id, grade, seed, a, b }), { family, grade, seed, a, b });
+  if (family === 'multiplicacion') return withB10Payload({ a, b, product, expression: `${a} × ${b}` }, { family, grade, seed, a, b });
   return createMemoryAssociationActivity({ relation: ['group-sum', 'sum-product', 'operation-product'][(Number(template.id.slice(-1)) - 1) % 3], grade, seed, table: directed?.table, a: directed?.a, b: directed?.b });
 }
 
@@ -196,8 +253,10 @@ export function generateCatalogActivity({ family, templateId, grade = ACTIVITY_G
   const familyEntry = byFamily(family); const template = familyEntry.templates.find((item) => item.id === templateId) || familyEntry.templates[0];
   if (!ACTIVITY_GRADES.includes(grade) || !ACTIVITY_PHASES.includes(phase)) throw new RangeError('Grado o fase no habilitado.');
   const context = objectiveContext ? createObjectiveContext(objectiveContext) : null;
+  const multiplicationB = family === 'multiplicacion' && ['multiplicacion-template-2', 'multiplicacion-template-3'].includes(template.id)
+    ? b10Factor({ family, grade, seed: String(seed), requested: context?.b ?? b, table: context?.table ?? table }) : null;
   const payload = family === 'multiplicacion' && ['multiplicacion-template-2', 'multiplicacion-template-3'].includes(template.id)
-    ? createMultiplicationRepresentationActivity({ templateId: template.id, grade, seed: String(seed), table: context?.table ?? table, a: context?.a ?? a, b: context?.b ?? b })
+    ? withB10Payload(createMultiplicationRepresentationActivity({ templateId: template.id, grade, seed: String(seed), table: context?.table ?? table, a: context?.a ?? a, b: multiplicationB }), { family, grade, seed: String(seed), a: context?.a ?? a, b: multiplicationB })
     : createPayload(family, template, grade, String(seed), context);
   const activity = { catalogVersion: ACTIVITY_CATALOG_VERSION, id: `${template.id}:${grade}:${seed}`, family, templateId: template.id, grade, phase, seed: String(seed), mechanics: family === 'agrupaciones' ? [payload.mechanics, 'seleccionar'] : template.mechanics, payload: family === 'multiplicacion' && payload.version === 'b07.multiplication-representation.v1' ? { ...payload, templateId: template.id } : payload, text: template.text, audio_id: template.audio_id, solution: payload.answer ?? payload.product ?? payload.leftMeaning ?? (Array.isArray(payload.groups) ? (payload.a * payload.b) : null), ...(family === 'agrupaciones' ? { interaction: 'grouping-practice-v2', source: 'agrupaciones-manipulable' } : {}), ...(family === 'multiplicacion' && template.id === 'multiplicacion-template-2' ? { interaction: 'multiplication-operation-choice-v1' } : {}), ...(family === 'multiplicacion' && template.id === 'multiplicacion-template-3' ? { interaction: 'multiplication-expression-choice-v1' } : {}), ...(family === 'series-conteo' ? { support: payload.support, guidance: payload.guidance, hintAvailable: payload.hintAvailable, initialHint: payload.initialHint } : {}) };
   validateActivity(activity); return freeze(activity);

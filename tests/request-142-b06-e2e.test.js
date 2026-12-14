@@ -55,7 +55,11 @@ test('Request #142 B06 E2E local: incompatible antes de compatible, teclado/toqu
   const details = await page.evaluate(() => { const session = window.__multiploApp.getSessionRecovery(); const activity = session.plan.activities[session.state.activityIndex]; return { pairs: activity.payload.pairs.map((pair) => pair.cards.map((card) => card.id)), cards: activity.payload.cards.map((card) => card.id) }; });
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
   const first = details.pairs[0][0]; const incompatible = details.cards.find((id) => !details.pairs[0].includes(id));
-  await tap(page, `[data-memory-card="${first}"]`); await tap(page, `[data-memory-card="${incompatible}"]`);
+  await tap(page, `[data-memory-card="${first}"]`);
+  await page.waitForFunction(() => window.__multiploApp.getAdventureAnswerState()?.selected?.length === 1);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  await page.click(`[data-memory-card="${incompatible}"]`);
+  await page.waitForFunction(() => window.__multiploApp.getAdventureAnswerState()?.lastAttempt?.compatible === false);
   assert.match(await page.$eval('.adventure-feedback', (node) => node.textContent), /No forman pareja/);
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
   const stateAfterNegative = await page.evaluate(() => window.__multiploApp.getAdventureAnswerState());
