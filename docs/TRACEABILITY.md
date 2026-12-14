@@ -119,6 +119,18 @@ La práctica no modifica Pages, base path, DNS, proxy, workflows, API ni otros r
 
 La práctica no modifica Pages, base path, DNS, proxy, workflows, API, assets ni otros repositorios. Esta evidencia es Apply del candidato activo; no certifica Verify, revisión independiente o despliegue.
 
+## Request #140 — B04 sumas repetidas en Aventura
+
+| Escenario Gherkin | Implementación | Evidencia Apply |
+|---|---|---|
+| Given `4 + □ + 4`, When el niño elige `3`, Then se rechaza; When elige `4`, Then completa la suma | `js/optional-practice.js`, `js/app.js` | `tests/request-140-b04.test.js`, `tests/request-140-b04-e2e.test.js` |
+| Given tres grupos de cuatro, When construye `4 + 4 + 4`, Then exige tres términos iguales y total doce | `js/optional-practice.js`, `js/app.js` | prueba contractual positiva/negativa + E2E local |
+| Given `4 + 4 + 4`, When elige `8`, Then rechaza; When elige `12`, Then asocia el producto | `js/optional-practice.js`, `js/app.js` | prueba de payload manipulado + E2E local |
+| Given Aventura invitada, When omite o completa la práctica, Then retorna al ciclo sin dominio, estrellas ni desbloqueos | `js/app.js`, `js/adventure-orchestrator.js` existente | E2E local y regresión de orquestación |
+| Given red externa o audio/almacenamiento no disponible, Then conserva controles/texto y continuidad local | `js/app.js`, `js/optional-practice.js` | suite unitaria de fallback + E2E con red bloqueada |
+
+La evidencia es local del Apply; no implica despliegue, revisión independiente, PR mergeado ni Verify post-PR1.
+
 ## Request #14 — pistas progresivas
 
 | Escenario / requisito | Implementación | Evidencia Apply |

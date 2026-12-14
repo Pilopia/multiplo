@@ -85,6 +85,8 @@ import {
   OPTIONAL_TYPES,
   generateOptionalActivity,
   evaluateOptionalActivity,
+  createRepeatedSumVariantState,
+  evaluateRepeatedSumVariant,
   createOptionalPracticeStore,
   renderOptionalCatalog
 } from './optional-practice.js';
@@ -278,16 +280,22 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     return isSupportedSeriesActivity(activity, planVersion);
   }
 
+  function isRepeatedSumActivity(activity) {
+    return Boolean(adventureGroupingEnabled && activity?.family === 'sumas-repetidas' && activity?.payload?.variant);
+  }
+
   function isGroupingActivity(activity) {
     return Boolean(adventureGroupingEnabled
       && activity?.family === 'agrupaciones' && activity?.interaction === 'grouping-practice-v2' && activity?.payload?.variant);
   }
 
   function getAdventureAnswerState(activity) {
-    if (!isProductActivity(activity) && !isSeriesActivity(activity) && !isGroupingActivity(activity)) return null;
+    if (!isProductActivity(activity) && !isSeriesActivity(activity) && !isGroupingActivity(activity) && !isRepeatedSumActivity(activity)) return null;
     const existing = adventureAnswerStates.get(activity.id);
     if (existing) return existing;
-    const state = isGroupingActivity(activity)
+    const state = isRepeatedSumActivity(activity)
+      ? createRepeatedSumVariantState(activity.payload)
+      : isGroupingActivity(activity)
       ? { ...createGroupingState({ a: activity.payload.a, b: activity.payload.b, variant: activity.payload.variant, initialGroups: activity.payload.initialGroups, totalFixed: activity.payload.variant === 'redistribuir' ? activity.payload.product : null }), status: 'pending', selected: null }
       : isSeriesActivity(activity) ? createSeriesAnswerState(activity) : { status: 'pending', selected: null };
     adventureAnswerStates.set(activity.id, state);
@@ -304,6 +312,28 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     state.accepted = state.status === 'correct';
     renderAdventureView();
     return state.status === 'correct';
+  }
+
+  function checkAdventureRepeatedSum(value = null) {
+    const session = sessionRecovery.current;
+    const current = session?.plan.activities[session.state.activityIndex];
+    if (!isRepeatedSumActivity(current)) return false;
+    const state = getAdventureAnswerState(current);
+    if (state.status === 'correct') return true;
+    if (value !== null) state.selected = Number(value);
+    const result = evaluateRepeatedSumVariant(current.payload, state);
+    state.status = result.correct ? 'correct' : 'error';
+    state.accepted = result.correct;
+    renderAdventureView();
+    return result.correct;
+  }
+
+  function addAdventureRepeatedSumTerm(value) {
+    const session = sessionRecovery.current;
+    const current = session?.plan.activities[session.state.activityIndex];
+    const state = getAdventureAnswerState(current);
+    if (!isRepeatedSumActivity(current) || current.payload.variant !== 'construir' || state.status === 'correct') return false;
+    state.terms.push(Number(value)); renderAdventureView(); return true;
   }
 
   function answerAdventure(value) {
@@ -449,6 +479,30 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         else if (seriesState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = '¡Correcto! Puedes continuar.'; }
         else feedback.textContent = 'Completa o ordena la serie y compruébala.';
         activity.append(operation, series, feedback);
+      } else if (isRepeatedSumActivity(current)) {
+        const payload = current.payload;
+        const repeated = document.createElement('div'); repeated.className = 'adventure-repeated-sum-card'; repeated.dataset.variant = payload.variant;
+        const heading = document.createElement('p'); heading.className = 'adventure-prompt';
+        heading.textContent = payload.variant === 'completar' ? 'Completa el sumando que falta.' : payload.variant === 'construir' ? `Construye una suma con ${payload.groups} términos iguales.` : 'Asocia la suma repetida con su producto.';
+        repeated.append(heading);
+        const representation = document.createElement('p'); representation.className = 'adventure-operation';
+        representation.textContent = payload.variant === 'completar' ? payload.terms.map((term) => term === null ? '□' : term).join(' + ') + ` = ${payload.total}` : payload.variant === 'construir' ? (answerState.terms.length ? answerState.terms.join(' + ') : 'Construye aquí') : payload.terms.join(' + ') + ` = ${payload.total}`;
+        repeated.append(representation);
+        const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de suma repetida');
+        if (payload.variant === 'construir') {
+          payload.options.forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-option'; button.dataset.repeatedSumTerm = String(value); button.textContent = `Añadir ${value}`; button.disabled = answerState.status === 'correct'; button.addEventListener('click', () => addAdventureRepeatedSumTerm(value)); options.append(button); });
+          const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-secondary'; remove.textContent = 'Quitar último'; remove.disabled = answerState.status === 'correct' || !answerState.terms.length; remove.addEventListener('click', () => { answerState.terms.pop(); renderAdventureView(); }); options.append(remove);
+        } else {
+          const values = payload.variant === 'completar' ? payload.options : payload.productOptions;
+          values.forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-option'; button.dataset.repeatedSumAnswer = String(value); button.textContent = String(value); button.setAttribute('aria-label', `Elegir ${value}`); button.disabled = answerState.status === 'correct'; button.addEventListener('click', () => checkAdventureRepeatedSum(value)); options.append(button); });
+        }
+        repeated.append(options); activity.append(repeated);
+        if (payload.variant === 'construir') { const check = document.createElement('button'); check.type = 'button'; check.id = 'adventure-repeated-sum-check'; check.className = 'btn btn-primary'; check.textContent = 'Comprobar suma'; check.disabled = answerState.status === 'correct'; check.addEventListener('click', () => checkAdventureRepeatedSum()); activity.append(check); }
+        const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
+        if (answerState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = payload.variant === 'construir' ? `Necesitas ${payload.groups} términos iguales de ${payload.value}.` : 'Aún no. Conservamos tu representación para que puedas corregirla.'; }
+        else if (answerState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = `¡Correcto! ${payload.explanation}`; }
+        else feedback.textContent = 'Elige o construye la representación y compruébala.';
+        activity.append(feedback);
       } else if (isGroupingActivity(current)) {
         const grouping = document.createElement('div'); grouping.className = 'adventure-grouping-card'; grouping.dataset.variant = current.payload.variant;
         const groupingState = answerState;
@@ -461,9 +515,9 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         activity.append(grouping, check, feedback);
       } else activity.textContent = `${current.kind === 'contextual-challenge' ? 'Reto opcional' : 'Actividad'}: ${current.objective}. ${current.reason}.`;
     }
-    if (skip) skip.hidden = !(current?.kind === 'contextual-challenge' || isGroupingActivity(current));
+    if (skip) skip.hidden = !(current?.kind === 'contextual-challenge' || isGroupingActivity(current) || isRepeatedSumActivity(current));
     const next = document.getElementById('btn-adventure-next');
-    if (next) next.disabled = Boolean((isProductActivity(current, session?.plan?.version) || isSeriesActivity(current, session?.plan?.version) || isGroupingActivity(current)) && answerState?.status !== 'correct');
+    if (next) next.disabled = Boolean((isProductActivity(current, session?.plan?.version) || isSeriesActivity(current, session?.plan?.version) || isGroupingActivity(current) || isRepeatedSumActivity(current)) && answerState?.status !== 'correct');
   }
 
   function startAdventure(level = 1, options = {}) {
@@ -473,12 +527,13 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     return sessionRecovery.current;
   }
 
-  function advanceAdventure() {
+  function advanceAdventure({ skip = false } = {}) {
     const session = sessionRecovery.current;
     if (!session) return startAdventure();
     const current = session.plan.activities[session.state.activityIndex];
-    if (lastAdventureAdvance === current?.id) return false;
-    if ((isProductActivity(current, session.plan.version) || isSeriesActivity(current, session.plan.version)) && getAdventureAnswerState(current).status !== 'correct') {
+    if (!skip && lastAdventureAdvance === current?.id) return false;
+    const skippable = current?.optional === true && (isGroupingActivity(current) || isRepeatedSumActivity(current) || current?.kind === 'contextual-challenge');
+    if (!(skip && skippable) && (isProductActivity(current, session.plan.version) || isSeriesActivity(current, session.plan.version) || isGroupingActivity(current) || isRepeatedSumActivity(current)) && getAdventureAnswerState(current).status !== 'correct') {
       renderAdventureView();
       return false;
     }
@@ -568,7 +623,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         evidence: roundOptions.adaptationEvidence,
         history: qRound.plan.history,
         counts: options.counts,
-        includeGrouping: true
+        includeGrouping: true,
+        includeRepeatedSums: true
       });
       sessionRecovery.start(adventurePlan);
     }
@@ -1912,7 +1968,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure();
     });
     document.getElementById('btn-adventure-skip')?.addEventListener('click', () => {
-      guide.notifyUserGesture(); advanceAdventure();
+      guide.notifyUserGesture(); advanceAdventure({ skip: true });
     });
     document.getElementById('btn-adventure-exit')?.addEventListener('click', () => {
       guide.notifyUserGesture(); sessionRecovery.handleVisibility(false); navigateTo('inicio', { preserveSession: true });
@@ -2276,6 +2332,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       advanceAdventure,
       answerAdventure,
       checkAdventureGrouping,
+      checkAdventureRepeatedSum,
+      addAdventureRepeatedSumTerm,
       moveAdventureSeriesTerm,
       getAdventureAnswerState: () => {
         const session = sessionRecovery.current;

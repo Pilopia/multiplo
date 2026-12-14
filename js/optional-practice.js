@@ -11,6 +11,7 @@ export const OPTIONAL_CATALOG = Object.freeze([
   Object.freeze({ type: OPTIONAL_TYPES.SKIP_COUNTING, title: 'Conteo por intervalos', objective: 'Cuenta avanzando siempre lo mismo.', difficulty: 'Fácil' }),
   Object.freeze({ type: OPTIONAL_TYPES.ARITHMETIC_PATTERN, title: 'Patrones aritméticos', objective: 'Descubre el paso del patrón.', difficulty: 'Fácil' })
 ]);
+export const REPEATED_SUM_VARIANTS = Object.freeze(['completar', 'construir', 'asociar']);
 
 const integer = (value, name) => {
   if (!Number.isInteger(value)) throw new TypeError(`${name} debe ser entero.`);
@@ -87,6 +88,64 @@ export function createRepeatedSum(template = {}, options = {}) {
   const total = complete.reduce((sum, term) => sum + term, 0);
   if (!complete.every(inRange) || !inRange(total) || complete.some((term) => term !== complete[0])) throw new RangeError('Suma repetida insuficiente o inválida.');
   return base(OPTIONAL_TYPES.REPEATED_SUM, terms, gapIndex, answer, `Son ${complete.length} grupos de ${answer}. ${complete.join(' + ')} = ${total}.`, { seed, random, objective: 'Completa una suma de grupos iguales.', difficulty: options.difficulty || 'Fácil' });
+}
+
+const repeatedSumVariantOf = (value) => REPEATED_SUM_VARIANTS.includes(value) ? value : null;
+const repeatedSumNumbers = (value) => Number.isInteger(value) && value >= 1 && value <= 10;
+const distinctChoices = (answer, min, max) => {
+  const values = [answer];
+  for (let offset = 1; values.length < 3; offset += 1) for (const candidate of [answer - offset, answer + offset]) if (candidate >= min && candidate <= max && !values.includes(candidate)) values.push(candidate);
+  return values;
+};
+const productChoices = (product, step) => {
+  const values = [product - step, product, product + step].filter((candidate) => candidate >= 1 && candidate <= 100);
+  for (let candidate = 1; values.length < 3; candidate += 1) if (!values.includes(candidate)) values.push(candidate);
+  return values;
+};
+
+/** B04: payload explícito para las tres acciones observables de sumas repetidas. */
+export function createRepeatedSumVariantActivity({ groups = 3, value = 4, variant = 'completar', seed = 'repeated-sum-variant' } = {}) {
+  if (!repeatedSumVariantOf(variant) || !Number.isInteger(groups) || groups < 2 || groups > 10 || !repeatedSumNumbers(value) || groups * value > 100) throw new RangeError('Objetivo de suma repetida inválido.');
+  const completeTerms = Array.from({ length: groups }, () => value);
+  const terms = variant === 'completar' ? completeTerms.map((term, index) => index === 1 ? null : term) : completeTerms;
+  return Object.freeze({
+    variant, groups, value, a: groups, b: value, terms: Object.freeze(terms), gapIndex: variant === 'completar' ? 1 : null,
+    total: groups * value, product: groups * value, expression: `${completeTerms.join(' + ')} = ${groups * value}`,
+    options: Object.freeze(distinctChoices(value, 1, 10)),
+    productOptions: Object.freeze(productChoices(groups * value, value)),
+    seed: String(seed),
+    explanation: `Son ${groups} grupos de ${value}. ${completeTerms.join(' + ')} = ${groups * value}.`
+  });
+}
+
+export function validateRepeatedSumVariantActivity(activity) {
+  if (!activity || !repeatedSumVariantOf(activity.variant) || !Number.isInteger(activity.groups) || !repeatedSumNumbers(activity.value) || activity.groups < 2 || activity.groups > 10) return false;
+  const expected = Array(activity.groups).fill(activity.value);
+  if (activity.total !== activity.groups * activity.value || activity.product !== activity.total || !Array.isArray(activity.terms)) return false;
+  if (activity.variant === 'completar') return activity.terms.length === activity.groups && activity.terms.filter((term) => term === null).length === 1 && activity.terms.every((term) => term === null || term === activity.value);
+  return activity.terms.length === activity.groups && activity.terms.every((term, index) => term === expected[index]);
+}
+
+export function createRepeatedSumVariantState(activity) {
+  if (!validateRepeatedSumVariantActivity(activity)) throw new TypeError('Actividad de suma repetida inválida.');
+  return { variant: activity.variant, selected: null, terms: activity.variant === 'construir' ? [] : activity.terms.map((term) => term), status: 'pending' };
+}
+
+export function validateRepeatedSumCompletion(activity, state) {
+  return validateRepeatedSumVariantActivity(activity) && activity.variant === 'completar' && Number(state?.selected) === activity.value;
+}
+
+export function validateRepeatedSumConstruction(activity, state) {
+  return validateRepeatedSumVariantActivity(activity) && activity.variant === 'construir' && Array.isArray(state?.terms) && state.terms.length === activity.groups && state.terms.every((term) => term === activity.value) && state.terms.reduce((sum, term) => sum + term, 0) === activity.total;
+}
+
+export function validateRepeatedSumAssociation(activity, state) {
+  return validateRepeatedSumVariantActivity(activity) && activity.variant === 'asociar' && Number(state?.selected) === activity.product;
+}
+
+export function evaluateRepeatedSumVariant(activity, state) {
+  const valid = activity?.variant === 'completar' ? validateRepeatedSumCompletion(activity, state) : activity?.variant === 'construir' ? validateRepeatedSumConstruction(activity, state) : validateRepeatedSumAssociation(activity, state);
+  return { correct: valid, answer: activity?.variant === 'asociar' ? activity?.product : activity?.value, explanation: activity?.explanation || '' };
 }
 
 export function createSkipCounting(template = {}, options = {}) {
