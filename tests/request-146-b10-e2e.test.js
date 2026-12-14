@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
@@ -104,7 +105,7 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
   assert.ok(evidence.error, 'Debe existir evidencia de la actividad con error');
   assert.equal(evidence.error.accredited, false);
   assert.equal(evidence.error.firstAttemptCorrect, false);
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true); await page.screenshot({ path: '/tmp/request-146-b10.png', fullPage: true }); assert.deepEqual(external, []);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true); await page.screenshot({ path: path.join(os.tmpdir(), `request-146-b10-${process.pid}.png`), fullPage: true }); assert.deepEqual(external, []);
 });
 
 test('Request #146 B10 E2E local: sumas repetidas autónomas ocultan el apoyo visual inicial y conservan la matemática', async (t) => {
