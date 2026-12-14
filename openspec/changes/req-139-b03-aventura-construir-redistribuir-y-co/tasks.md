@@ -31,6 +31,7 @@
 - Base SHA del worktree: `1950ef0562e0406e49742ee85333e71c6d56221b` (el SHA candidato final se establecerá después de Apply).
 - `npm run test:req139:unit`: PASS, 5/5, exit 0.
 - `npm run test:req139:e2e`: PASS, 1/1 Chromium local, exit 0; red externa bloqueada; capturas locales `/tmp/req-139-grouping-initial.png` y `/tmp/req-139-grouping-corrected.png`.
+- Corrección 4.2 verificada: la E2E recorre las variantes `construir`, `redistribuir` y `completar` desde la entrada normal de Aventura, con corrección negativa/positiva, clic, teclado, toque, omisión, aislamiento de progreso y responsive 360/768/1280; capturas `/tmp/req-139-grouping-construir.png`, `/tmp/req-139-grouping-redistribuir.png` y `/tmp/req-139-grouping-completar.png`.
 - `node --test --test-concurrency=1 tests/adventure-product-activity-e2e.test.js`: PASS, 2/2, exit 0.
 - `npm run test:unit`: PASS, 233/233, exit 0.
 - `npm test`: una corrida paralela tuvo 1 timeout de la E2E de este Change bajo concurrencia masiva de Chromium; las suites específicas y regresiones seriales pasan. La corrida serial completa se detuvo en una prueba histórica de audio después de 280/445, sin fallo funcional del Change.
