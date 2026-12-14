@@ -9,12 +9,15 @@ import { createObjectiveContext, generateCatalogActivity } from '../js/activity-
 import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
 
 const root = process.cwd();
+const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
 function server() { return http.createServer((request, response) => { const file = path.resolve(root, decodeURIComponent((request.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html'); if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; } response.writeHead(200, { 'content-type': path.extname(file) === '.js' ? 'application/javascript' : path.extname(file) === '.css' ? 'text/css' : 'text/html' }); fs.createReadStream(file).pipe(response); }); }
 
 test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error y red bloqueada', async (t) => {
-  const httpServer = server(); await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve)); const base = `http://127.0.0.1:${httpServer.address().port}/`;
+  const httpServer = stagingUrl ? null : server();
+  if (httpServer) await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+  const base = stagingUrl ? `${stagingUrl}/` : `http://127.0.0.1:${httpServer.address().port}/`;
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
-  t.after(async () => { await browser.close(); await new Promise((resolve) => httpServer.close(resolve)); });
+  t.after(async () => { await browser.close(); if (httpServer) await new Promise((resolve) => httpServer.close(resolve)); });
   const page = await browser.newPage(); const external = []; await page.setRequestInterception(true);
   page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else if (request.url().startsWith('https://fonts.googleapis.com/') || request.url().startsWith('https://fonts.gstatic.com/')) request.abort(); else { external.push(request.url()); request.abort(); } });
   await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true }); await page.goto(`${base}?b10=1`, { waitUntil: 'domcontentloaded' });
@@ -105,9 +108,11 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
 });
 
 test('Request #146 B10 E2E local: sumas repetidas autónomas ocultan el apoyo visual inicial y conservan la matemática', async (t) => {
-  const httpServer = server(); await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve)); const base = `http://127.0.0.1:${httpServer.address().port}/`;
+  const httpServer = stagingUrl ? null : server();
+  if (httpServer) await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+  const base = stagingUrl ? `${stagingUrl}/` : `http://127.0.0.1:${httpServer.address().port}/`;
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
-  t.after(async () => { await browser.close(); await new Promise((resolve) => httpServer.close(resolve)); });
+  t.after(async () => { await browser.close(); if (httpServer) await new Promise((resolve) => httpServer.close(resolve)); });
   const page = await browser.newPage(); const external = [];
   await page.setRequestInterception(true);
   page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else { external.push(request.url()); request.abort(); } });
