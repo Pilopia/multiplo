@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
+import { createObjectiveContext, generateCatalogActivity } from '../js/activity-catalog.js';
+import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
 
 const root = process.cwd();
 function server() { return http.createServer((request, response) => { const file = path.resolve(root, decodeURIComponent((request.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html'); if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; } response.writeHead(200, { 'content-type': path.extname(file) === '.js' ? 'application/javascript' : path.extname(file) === '.css' ? 'text/css' : 'text/html' }); fs.createReadStream(file).pipe(response); }); }
@@ -50,11 +52,12 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
       const activity = session.plan.activities[session.state.activityIndex];
       return { templateId: activity.templateId, a: activity.payload.a, b: activity.payload.b };
     });
-    if (observed.at(-1).grade === 'autónoma' && currentB07.templateId === 'multiplicacion-template-3') {
-      assert.match(await page.$eval('.adventure-prompt', (node) => node.textContent), new RegExp(`${currentB07.a} grupos de ${currentB07.b}`));
+    if (observed.at(-1).grade === 'autónoma') {
+      assert.doesNotMatch(await page.$eval('.adventure-prompt', (node) => node.textContent), new RegExp(`${currentB07.a} grupos de ${currentB07.b}`));
+      assert.doesNotMatch(await page.$eval('.adventure-guidance', (node) => node.textContent), /grupos de/);
     }
     if (observed.at(-1).grade === 'exploración visual') assert.equal(await page.$$eval('.b10-distractor', (nodes) => nodes.filter((node) => node.getBoundingClientRect().width > 0 && node.getBoundingClientRect().height > 0).length), 2);
-    const wrong = await page.$('[data-b07-option]:not([data-b07-option="valid"]), [data-answer]'); if (wrong) { await wrong.click(); assert.equal(await page.$('.feedback-retry') !== null, true); }
+    const wrong = await page.$('[data-b07-option]:not([data-b07-option="valid"])'); if (wrong) { await wrong.click(); assert.equal(await page.$('.feedback-retry') !== null, true); }
     if (await page.$('.adventure-grouping-card')) {
       const target = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); const p = s.plan.activities[s.state.activityIndex].payload; return { groups: p.a, value: p.b }; });
       if (observed.at(-1).grade === 'autónoma') assert.deepEqual(await page.$$eval('.grouping-group .object-img', (nodes) => nodes.length), 0);
@@ -84,4 +87,32 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
   assert.deepEqual(observed.map(({ grade }) => grade), ['exploración visual', 'resolución con apoyo', 'autónoma']); assert.equal(observed[0].representation, 'complete'); assert.equal(observed[1].representation, 'incomplete'); assert.equal(observed[2].representation, 'none');
   assert.ok(await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence.some((item) => item.hintsUsed > 0 || item.accredited === false)));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true); await page.screenshot({ path: '/tmp/request-146-b10.png', fullPage: true }); assert.deepEqual(external, []);
+});
+
+test('Request #146 B10 E2E local: sumas repetidas autónomas ocultan la representación inicial', async (t) => {
+  const httpServer = server(); await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve)); const base = `http://127.0.0.1:${httpServer.address().port}/`;
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => httpServer.close(resolve)); });
+  const page = await browser.newPage(); const external = [];
+  await page.setRequestInterception(true);
+  page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else { external.push(request.url()); request.abort(); } });
+  await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true }); await page.goto(base, { waitUntil: 'domcontentloaded' });
+  const plan = generateAdventurePlan({ seed: 'b10-autonomous-sums', table: 3, includeB10: true, counts: { warming: 1, practice: 3, closing: 1 } });
+  const sumActivity = generateCatalogActivity({
+    family: 'sumas-repetidas', templateId: 'sumas-repetidas-template-1', grade: 'autónoma', seed: 'b10-autonomous-sums',
+    objectiveContext: createObjectiveContext({ table: 3, objective: 'tabla-3', seed: 'b10-autonomous-sums', phase: 'entrenamiento' })
+  });
+  const replacement = { ...sumActivity, index: 1, phase: 'practice', objective: 'tabla-3', table: 3, kind: 'practice', optional: false, reason: 'b10-autonomous-sums', selection: { seed: 'b10-autonomous-sums', version: plan.version, phase: 'practice', objective: 'tabla-3', reason: 'b10-autonomous-sums' } };
+  plan.activities[1] = replacement;
+  await page.evaluate((candidate) => { window.__multiploApp.startAdventureWithPlan(candidate); window.__multiploApp.startAdventure(); }, plan);
+  await page.waitForSelector('#view-aventura.view-active');
+  const answer = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); return s.plan.activities[s.state.activityIndex].payload.product; });
+  await page.click(`[data-answer="${answer}"]`); await page.click('#btn-adventure-next');
+  await page.waitForSelector('.adventure-repeated-sum-card');
+  assert.equal(await page.$('.adventure-repeated-sum-card .adventure-operation'), null);
+  assert.match(await page.$eval('.adventure-repeated-sum-card .adventure-prompt', (node) => node.textContent), /Completa/);
+  assert.equal(await page.$eval('[data-b10-representation]', (node) => node.dataset.b10Representation), 'none');
+  assert.equal(await page.$eval('.b10-representation-status', (node) => node.textContent), 'Sin representación ni pista inicial.');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  assert.deepEqual(external.filter((url) => !url.startsWith('https://fonts.googleapis.com/') && !url.startsWith('https://fonts.gstatic.com/')), []);
 });

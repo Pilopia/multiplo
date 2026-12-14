@@ -569,7 +569,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         const guidance = document.createElement('p'); guidance.className = 'adventure-guidance'; guidance.textContent = payload.guidance;
         const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de representación');
         for (const option of payload.options) {
-          const button = document.createElement('button'); button.type = 'button'; button.className = 'btn-option'; button.dataset.b07Option = option.id;
+          const button = document.createElement('button'); button.type = 'button'; button.className = 'btn-option'; button.dataset.b07Option = option.id; button.dataset.answer = option.id;
           button.textContent = option.expression; button.setAttribute('aria-label', `Elegir ${option.expression}`); button.disabled = answerState.status === 'correct';
           button.addEventListener('click', () => answerAdventure(option.id)); options.append(button);
         }
@@ -678,15 +678,17 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         const heading = document.createElement('p'); heading.className = 'adventure-prompt';
         heading.textContent = payload.variant === 'completar' ? 'Completa el sumando que falta.' : payload.variant === 'construir' ? `Construye una suma con ${payload.groups} términos iguales.` : 'Asocia la suma repetida con su producto.';
         repeated.append(heading);
-        const representation = document.createElement('p'); representation.className = 'adventure-operation';
-        const terms = Array.isArray(payload.terms) ? payload.terms : Array.from({ length: payload.groups }, () => payload.value);
-        if (payload.variant === 'construir') {
-          representation.textContent = answerState.terms.length > 0 ? answerState.terms.join(' + ') : 'Construye aquí';
-        } else {
-          const visibleTerms = terms.map((term) => term === null ? '___' : term).join(' + ');
-          representation.textContent = payload.variant === 'asociar' ? `${visibleTerms} = ${payload.total}` : visibleTerms;
+        if (payload.representation?.mode !== 'none') {
+          const representation = document.createElement('p'); representation.className = 'adventure-operation';
+          const terms = Array.isArray(payload.terms) ? payload.terms : Array.from({ length: payload.groups }, () => payload.value);
+          if (payload.variant === 'construir') {
+            representation.textContent = answerState.terms.length > 0 ? answerState.terms.join(' + ') : 'Construye aquí';
+          } else {
+            const visibleTerms = terms.map((term) => term === null ? '___' : term).join(' + ');
+            representation.textContent = payload.variant === 'asociar' ? `${visibleTerms} = ${payload.total}` : visibleTerms;
+          }
+          repeated.append(representation);
         }
-        repeated.append(representation);
         const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de suma repetida');
         if (payload.variant === 'construir') {
           payload.options.forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-option'; button.dataset.repeatedSumTerm = String(value); button.textContent = `Añadir ${value}`; button.disabled = answerState.status === 'correct'; button.addEventListener('click', () => addAdventureRepeatedSumTerm(value)); options.append(button); });
@@ -2197,8 +2199,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
 
     document.getElementById('btn-adventure-start')?.addEventListener('click', () => {
       guide.notifyUserGesture(); guide.playEffect('clic');
-      const b10Mode = new URLSearchParams(globalThis.location?.search || '').get('b10') === '1';
-      startAdventure(b10Mode ? 3 : 1, b10Mode ? { includeB10: true, counts: { warming: 1, practice: 3, closing: 1 } } : {});
+      startAdventure(3, { includeB10: true, counts: { warming: 1, practice: 6, closing: 1 } });
     });
     document.getElementById('btn-adventure-next')?.addEventListener('click', () => {
       guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure();

@@ -70,9 +70,7 @@ export function createMultiplicationRepresentationActivity({ templateId = 'multi
   }
   if (templateId === 'multiplicacion-template-3' && left === right && !strictFactors) right = left === 10 ? 9 : left + 1;
   const target = targetFor(left, right);
-  const guidance = grade === 'autónoma'
-    ? `Elige la expresión dirigida: ${left} grupos de ${right}.`
-    : details.guidance;
+  const guidance = details.guidance;
   const payload = {
     version: MULTIPLICATION_REPRESENTATION_VERSION, templateId, seed: String(seed), ...target,
     orientation: `${left} grupos de ${right}`, grade, guidance, complexity: details.complexity,

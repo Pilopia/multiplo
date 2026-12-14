@@ -120,7 +120,8 @@ test('Request #146 B10: plantilla de multiplicación 3 ofrece autonomía determi
   assert.equal(activity.payload.b, activity.payload.representation.groupSize);
   assert.ok(activity.payload.b >= 4 && activity.payload.b <= 10);
   assert.equal(activity.payload.representation.mode, 'none');
-  assert.match(activity.payload.guidance, new RegExp(`${activity.payload.a} grupos de ${activity.payload.b}`));
+  assert.doesNotMatch(activity.payload.guidance, /grupos de/);
+  assert.doesNotMatch(activity.payload.guidance, new RegExp(`${activity.payload.a}.*${activity.payload.b}`));
 });
 
 test('Request #146 B10: autonomía de agrupaciones inicia construible sin contexto dirigido', () => {
