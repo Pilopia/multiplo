@@ -72,6 +72,7 @@ import { navigateToAuthorization } from './auth-navigation.js';
 import { createProgressApi, createProgressController } from './progress-sync.js';
 import { createSessionOrchestrator, SESSION_PHASES } from './session-recovery.js';
 import { generateAdventurePlan } from './adventure-orchestrator.js';
+import { evaluateProductAnswer, isSupportedProductActivity } from './adventure-product-activity.js';
 import {
   OPTIONAL_TYPES,
   generateOptionalActivity,
@@ -260,12 +261,12 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
 
   const adventureText = (key, parameters, fallback) => i18n.t(key, parameters) || fallback;
 
-  function isFirstMultiplication(activity) {
-    return activity?.interaction === 'multiplication-choice-v1' && activity.phase === 'warming' && activity.index === 0;
+  function isProductActivity(activity, planVersion = sessionRecovery.current?.plan?.version) {
+    return isSupportedProductActivity(activity, planVersion);
   }
 
   function getAdventureAnswerState(activity) {
-    if (!isFirstMultiplication(activity)) return null;
+    if (!isProductActivity(activity)) return null;
     const existing = adventureAnswerStates.get(activity.id);
     if (existing) return existing;
     const state = { status: 'pending', selected: null };
@@ -276,11 +277,12 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   function answerAdventure(value) {
     const session = sessionRecovery.current;
     const current = session?.plan.activities[session.state.activityIndex];
-    if (!isFirstMultiplication(current)) return false;
+    const result = evaluateProductAnswer(current, value, session?.plan?.version);
+    if (!result.applicable) return false;
     const state = getAdventureAnswerState(current);
     if (state.status === 'correct') return false;
     state.selected = Number(value);
-    state.status = state.selected === current.payload.product ? 'correct' : 'error';
+    state.status = result.correct ? 'correct' : 'error';
     renderAdventureView();
     return state.status === 'correct';
   }
@@ -296,7 +298,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (activity) {
       activity.replaceChildren();
       if (!current) activity.textContent = 'Preparamos una aventura nueva.';
-      else if (isFirstMultiplication(current)) {
+      else if (isProductActivity(current, session?.plan?.version)) {
         const prompt = document.createElement('p');
         prompt.className = 'adventure-prompt';
         prompt.textContent = adventureText('adventure.multiplication.prompt', { a: current.payload.a, b: current.payload.b }, `Resuelve ${current.payload.expression}.`);
@@ -329,7 +331,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     }
     if (skip) skip.hidden = current?.kind !== 'contextual-challenge';
     const next = document.getElementById('btn-adventure-next');
-    if (next) next.disabled = Boolean(isFirstMultiplication(current) && answerState?.status !== 'correct');
+    if (next) next.disabled = Boolean(isProductActivity(current, session?.plan?.version) && answerState?.status !== 'correct');
   }
 
   function startAdventure(level = 1, options = {}) {
@@ -343,7 +345,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (!session) return startAdventure();
     const current = session.plan.activities[session.state.activityIndex];
     if (lastAdventureAdvance === current?.id) return false;
-    if (isFirstMultiplication(current) && getAdventureAnswerState(current).status !== 'correct') {
+    if (isProductActivity(current, session.plan.version) && getAdventureAnswerState(current).status !== 'correct') {
       renderAdventureView();
       return false;
     }
@@ -358,6 +360,14 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     sessionRecovery.transition(session.plan.activities[nextIndex].phase, { activityIndex: nextIndex });
     renderAdventureView();
     return true;
+  }
+
+  function startAdventureWithPlan(plan) {
+    adventureAnswerStates.clear();
+    lastAdventureAdvance = null;
+    sessionRecovery.start(plan);
+    navigateTo('aventura', { speak: true });
+    return sessionRecovery.current;
   }
 
   /**
@@ -2127,6 +2137,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       getLearningMetrics: (range) => calculateLearningMetrics(learningHistory.getState(), range),
       getSessionRecovery: () => sessionRecovery.current,
       startAdventure,
+      startAdventureWithPlan,
       advanceAdventure,
       answerAdventure,
       getAdventureAnswerState: () => {
