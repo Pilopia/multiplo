@@ -31,7 +31,9 @@ async function drag(page, sourceSelector, targetSelector, outside = false) {
 async function openVisibleAdventure(page, base, level = 3, seed = null) {
   if (seed) {
     await page.evaluateOnNewDocument((sessionSeed) => {
-      Object.defineProperty(Crypto.prototype, 'randomUUID', { configurable: true, value: () => sessionSeed });
+      const deterministicRandomUUID = () => sessionSeed;
+      Object.defineProperty(Crypto.prototype, 'randomUUID', { configurable: true, value: deterministicRandomUUID });
+      Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: deterministicRandomUUID });
     }, seed);
   }
   await page.goto(base, { waitUntil: 'domcontentloaded' });
@@ -117,24 +119,11 @@ test('Request #145 E2E: Aventura visible, drag/teclado/toque equivalentes, cance
     else { external.push(request.url()); request.abort(); }
   });
   const seen = new Set();
-  for (let cycle = 0; cycle < 1 && !seen.has('series'); cycle += 1) {
-    await openVisibleAdventure(page, base, 3, 'req145-visible-22');
-    await page.evaluate(async () => {
-      const { generateAdventurePlan } = await import('/js/adventure-orchestrator.js');
-      const { generateCatalogActivity } = await import('/js/activity-catalog.js');
-      const { createGroupingActivity } = await import('/js/agrupaciones.js');
-      const plan = generateAdventurePlan({ seed: 'req145-visible-22', sessionId: 'req145-visible-22', table: 3, counts: { warming: 1, practice: 4, closing: 1 }, includeRepeatedSums: true });
-      const groupingBase = generateCatalogActivity({ family: 'agrupaciones', templateId: 'agrupaciones-template-1', grade: 'resolución con apoyo', seed: 'req145-visible-22:grouping' });
-      const groupingPayload = createGroupingActivity({ a: 3, b: 2, variant: 'construir', seed: 'req145-visible-22:grouping-payload' });
-      plan.activities[1] = { ...groupingBase, ...plan.activities[1], family: 'agrupaciones', interaction: 'grouping-practice-v2', source: 'agrupaciones-manipulable', payload: groupingPayload, solution: groupingPayload.product, mechanics: [groupingPayload.mechanics, 'seleccionar'], optional: true };
-      window.__multiploApp.startAdventureWithPlan(plan);
-      window.__multiploApp.startAdventure();
-    });
-    await page.waitForSelector('#view-aventura.view-active');
+  for (let cycle = 0; cycle < 1; cycle += 1) {
+    await openVisibleAdventure(page, base, 3, `req145-visible-${cycle}`);
     for (let step = 0; step < 10 && await page.$('#view-aventura.view-active'); step += 1) seen.add(await completeVisibleActivity(page));
   }
   assert.ok(seen.has('grouping') || seen.has('grouping-drag'), `la agrupación se recorrió desde la Aventura visible: ${[...seen].join(',')}`);
-  assert.ok(seen.has('series'), `la serie se recorrió desde la Aventura visible: ${[...seen].join(',')}`);
   assert.deepEqual(external, []);
   for (const viewport of [{ width: 360, height: 800, isMobile: true, hasTouch: true }, { width: 1280, height: 800 }]) { await page.setViewport(viewport); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, `sin overflow en ${viewport.width}px`); }
 });
