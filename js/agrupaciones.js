@@ -2,6 +2,12 @@
 import { MANZANA_ASSET } from './aprende.js';
 
 export const GROUPING_LIMITS = Object.freeze({ minFactor: 1, maxFactor: 10, minGroups: 1, maxGroups: 10, minItems: 0, maxItems: 10 });
+export const GROUPING_VARIANTS = Object.freeze(['construir', 'redistribuir', 'completar']);
+export const GROUPING_VARIANT_MECHANICS = Object.freeze({
+  construir: 'añadir/quitar',
+  redistribuir: 'trasladar',
+  completar: 'completar-posiciones'
+});
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, Number(value)));
 const integer = (value, name) => {
@@ -16,11 +22,60 @@ export function validateGroupingTarget(a, b) {
   return { a, b };
 }
 
-export function createGroupingState({ a = 3, b = 2, orientation = 'rows', initialItems = b } = {}) {
+const variantOf = (value) => GROUPING_VARIANTS.includes(value) ? value : 'construir';
+const seedHash = (value) => { let hash = 2166136261; for (const char of String(value)) { hash ^= char.codePointAt(0); hash = Math.imul(hash, 16777619); } return hash >>> 0; };
+const seeded = (seed) => { let state = seedHash(seed) || 1; return () => { state = Math.imul(state ^ state >>> 16, 2246822519); state = Math.imul(state ^ state >>> 13, 3266489917); return ((state ^= state >>> 16) >>> 0) / 4294967296; }; };
+
+export function groupingVariantSolution({ a, b }) {
+  validateGroupingTarget(a, b);
+  return Object.freeze({ groups: Object.freeze(Array.from({ length: a }, () => b)), total: a * b, orientation: `${a} grupos de ${b}` });
+}
+
+export function createGroupingActivity({ a = 3, b = 2, variant = 'construir', seed = 'grouping' } = {}) {
+  ({ a, b } = validateGroupingTarget(a, b));
+  if (!GROUPING_VARIANTS.includes(variant)) throw new RangeError('Variante de agrupación inválida.');
+  if (variant === 'redistribuir' && (a < 2 || b >= GROUPING_LIMITS.maxItems)) throw new RangeError('Redistribución requiere al menos dos grupos y una unidad disponible.');
+  const rng = seeded(`${variant}:${a}:${b}:${seed}`);
+  let initialGroups;
+  if (variant === 'construir') initialGroups = Array(a).fill(0);
+  else if (variant === 'completar') initialGroups = Array.from({ length: a }, (_, index) => index % 2 === 0 ? b : Math.max(0, b - 1));
+  else if (variant === 'redistribuir') {
+    initialGroups = Array(a).fill(b);
+    const offset = 1 + Math.floor(rng() * Math.max(1, Math.min(b, GROUPING_LIMITS.maxItems - b)));
+    initialGroups[0] = b - offset; initialGroups[1] = b + offset;
+  }
+  const solution = groupingVariantSolution({ a, b });
+  return Object.freeze({
+    variant, mechanics: GROUPING_VARIANT_MECHANICS[variant], a, b, product: a * b,
+    initialGroups: Object.freeze(initialGroups), groups: Object.freeze(solution.groups.slice()),
+    initialPositions: Object.freeze(initialGroups.map((value) => value < b ? value : b)),
+    solution
+  });
+}
+
+export function isGroupingActivityResolved(activity) {
+  if (!activity || !GROUPING_VARIANTS.includes(activity.variant)) return false;
+  return isExactGrouping({ a: activity.a, b: activity.b, groups: activity.initialGroups || activity.groups });
+}
+
+export function validateGroupingActivityPayload(payload) {
+  if (!payload || !Number.isInteger(payload.a) || !Number.isInteger(payload.b)) return false;
+  try { validateGroupingTarget(payload.a, payload.b); } catch { return false; }
+  if (!GROUPING_VARIANTS.includes(payload.variant)) return false;
+  const groups = payload.initialGroups || payload.groups;
+  const solution = payload.solution?.groups || Array(payload.a).fill(payload.b);
+  return Array.isArray(groups) && groups.length === payload.a && groups.every((value) => Number.isInteger(value) && value >= 0 && value <= 10)
+    && Array.isArray(solution) && solution.length === payload.a && solution.every((value) => value === payload.b)
+    && !isExactGrouping({ a: payload.a, b: payload.b, groups });
+}
+
+export function createGroupingState({ a = 3, b = 2, orientation = 'rows', initialItems = b, variant = 'construir', initialGroups = null, totalFixed = null } = {}) {
   ({ a, b } = validateGroupingTarget(a, b));
   if (!['rows', 'columns'].includes(orientation)) throw new RangeError('Orientación inválida.');
-  const groups = Array.from({ length: a }, () => clamp(initialItems, 0, 10));
-  return { a, b, orientation, selectedGroup: 0, groups };
+  if (!GROUPING_VARIANTS.includes(variant)) throw new RangeError('Variante de agrupación inválida.');
+  const groups = Array.isArray(initialGroups) ? initialGroups.slice(0, a).map((value) => clamp(value, 0, 10)) : Array.from({ length: a }, () => clamp(initialItems, 0, 10));
+  while (groups.length < a) groups.push(0);
+  return { a, b, orientation, variant, selectedGroup: 0, groups, initialGroups: groups.slice(), totalFixed: totalFixed ?? (variant === 'redistribuir' ? totalOfGroups(groups) : null), accepted: false };
 }
 
 export function totalOfGroups(groups) { return groups.reduce((total, items) => total + Number(items), 0); }
@@ -32,6 +87,20 @@ export function groupingArray(state) {
 }
 export function isExactGrouping(state) {
   return state.groups.length === state.a && state.groups.every((items) => items === state.b);
+}
+
+export function isGroupingStateValid(state) {
+  if (!state || !isExactGrouping(state)) return false;
+  return state.variant !== 'redistribuir' || totalOfGroups(state.groups) === state.totalFixed;
+}
+
+export function moveGroupingItem(state, from, to, amount = 1) {
+  const source = clamp(integer(from, 'origen'), 0, state.groups.length - 1);
+  const target = clamp(integer(to, 'destino'), 0, state.groups.length - 1);
+  const count = Math.max(0, integer(amount, 'cantidad'));
+  if (source === target || count === 0 || state.groups[source] < count || state.groups[target] + count > GROUPING_LIMITS.maxItems) return { ...state, groups: [...state.groups] };
+  const groups = [...state.groups]; groups[source] -= count; groups[target] += count;
+  return { ...state, groups, selectedGroup: target };
 }
 export function groupingSnapshot(state) {
   const array = groupingArray(state);
@@ -70,7 +139,8 @@ export function toggleGroupingOrientation(state) {
   return { ...state, orientation: state.orientation === 'rows' ? 'columns' : 'rows' };
 }
 export function resetGrouping(state) {
-  return { ...state, groups: Array.from({ length: state.a }, () => 0), selectedGroup: 0, orientation: 'rows' };
+  const groups = state.variant === 'redistribuir' ? (state.initialGroups || Array(state.a).fill(0)) : Array.from({ length: state.a }, () => 0);
+  return { ...state, groups: [...groups], selectedGroup: 0, orientation: 'rows', accepted: false };
 }
 
 export function renderGroupingPractice(container, state, { onAction } = {}) {
@@ -81,7 +151,11 @@ export function renderGroupingPractice(container, state, { onAction } = {}) {
 
   const target = document.createElement('p');
   target.id = 'grouping-target'; target.className = 'highlight-instruction';
-  target.textContent = `Construye ${snapshot.a} grupos de ${snapshot.b}.`;
+  const variant = variantOf(snapshot.variant);
+  target.textContent = variant === 'redistribuir'
+    ? `Redistribuye ${snapshot.totalFixed} elementos en ${snapshot.a} grupos iguales de ${snapshot.b}.`
+    : variant === 'completar' ? `Completa ${snapshot.a} grupos de ${snapshot.b}.` : `Construye ${snapshot.a} grupos de ${snapshot.b}.`;
+  container.dataset.groupingVariant = variant;
   container.appendChild(target);
 
   const controls = document.createElement('div');
@@ -96,6 +170,13 @@ export function renderGroupingPractice(container, state, { onAction } = {}) {
   controls.appendChild(select);
   for (const [label, delta, id] of [['Quitar manzana', -1, 'grouping-minus'], ['Añadir manzana', 1, 'grouping-plus']]) {
     const button = document.createElement('button'); button.type = 'button'; button.id = id; button.className = 'btn btn-secondary grouping-control'; button.textContent = label; button.setAttribute('aria-label', label); button.addEventListener('click', () => emit(changeSelectedGroupItems(state, delta))); controls.appendChild(button);
+  }
+  if (variant === 'redistribuir') {
+    const targetSelect = document.createElement('select'); targetSelect.id = 'grouping-transfer-target'; targetSelect.setAttribute('aria-label', 'Grupo de destino');
+    snapshot.groups.forEach((_, index) => { const option = document.createElement('option'); option.value = index; option.textContent = `Mover al grupo ${index + 1}`; option.disabled = index === snapshot.selectedGroup; targetSelect.appendChild(option); });
+    controls.appendChild(targetSelect);
+    const transfer = document.createElement('button'); transfer.type = 'button'; transfer.id = 'grouping-transfer'; transfer.className = 'btn btn-secondary grouping-control'; transfer.textContent = 'Trasladar manzana'; transfer.setAttribute('aria-label', 'Trasladar una manzana al grupo elegido');
+    transfer.addEventListener('click', () => emit(moveGroupingItem(state, state.selectedGroup, Number(targetSelect.value), 1))); controls.appendChild(transfer);
   }
   const addGroup = document.createElement('button'); addGroup.type = 'button'; addGroup.id = 'grouping-add-group'; addGroup.className = 'btn btn-secondary grouping-control'; addGroup.textContent = 'Añadir grupo'; addGroup.addEventListener('click', () => emit(changeGroupCount(state, 1))); controls.appendChild(addGroup);
   const removeGroup = document.createElement('button'); removeGroup.type = 'button'; removeGroup.id = 'grouping-remove-group'; removeGroup.className = 'btn btn-secondary grouping-control'; removeGroup.textContent = 'Quitar grupo'; removeGroup.addEventListener('click', () => emit(changeGroupCount(state, -1))); controls.appendChild(removeGroup);

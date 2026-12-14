@@ -79,7 +79,8 @@ export function normalizeAdventureInput(input = {}) {
     seed: input.seed.trim(), table, namespace: input.namespace || 'guest', objective: input.objective || `tabla-${table}`,
     counts: Object.freeze({ warming: clamp(counts.warming, ADVENTURE_PHASE_RANGES.warming), practice: clamp(counts.practice, ADVENTURE_PHASE_RANGES.practice), closing: clamp(counts.closing, ADVENTURE_PHASE_RANGES.closing) }),
     evidence: record(input.evidence) ? clone(input.evidence) : {}, history: Array.isArray(input.history) ? clone(input.history) : [], previousActivities: Array.isArray(input.previousActivities) ? clone(input.previousActivities) : [],
-    catalogVersion: input.catalogVersion || ACTIVITY_CATALOG_VERSION
+    catalogVersion: input.catalogVersion || ACTIVITY_CATALOG_VERSION,
+    includeGrouping: input.includeGrouping === true
   });
 }
 
@@ -100,6 +101,13 @@ export function generateAdventurePlan(input = {}) {
   const normalized = normalizeAdventureInput(input);
   const activities = [];
   for (const phase of ADVENTURE_PHASES) for (let index = 0; index < normalized.counts[phase]; index += 1) activities.push(activity({ phase, seed: normalized.seed, index: activities.length, table: normalized.table, objective: normalized.objective, previous: [...normalized.previousActivities, ...activities], evidence: normalized.evidence, history: normalized.history }));
+  if (normalized.includeGrouping && !activities.some((item) => item.family === 'agrupaciones')) {
+    const index = activities.findIndex((item) => item.phase === 'practice');
+    if (index >= 0) {
+      const generated = generateCatalogActivity({ family: 'agrupaciones', templateId: 'agrupaciones-template-1', grade: 'exploración visual', phase: 'entrenamiento', seed: `${normalized.seed}:grouping-opportunity` });
+      activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: true, reason: 'oportunidad-manipulable', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'oportunidad-manipulable' }) });
+    }
+  }
   const plan = { version: ADVENTURE_PLAN_VERSION, sessionId: input.sessionId || `cycle-${normalized.seed}`, cycleId: input.cycleId || input.sessionId || `cycle-${normalized.seed}`, seed: normalized.seed, table: normalized.table, namespace: normalized.namespace, objective: normalized.objective, catalogVersion: normalized.catalogVersion, phases: ADVENTURE_PHASES, activities, counts: normalized.counts, orientation: `${normalized.table} grupos de b`, durationGuidance: '5–10 minutos orientativos; sin cronómetro' };
   validateAdventurePlan(plan);
   return Object.freeze(clone(plan));

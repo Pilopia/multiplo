@@ -1,4 +1,5 @@
 /** Catálogo local de AI-03. Declarativo, determinista y sin persistencia de progreso. */
+import { createGroupingActivity, validateGroupingActivityPayload, GROUPING_VARIANT_MECHANICS } from './agrupaciones.js';
 
 export const ACTIVITY_CATALOG_VERSION = 'ai03.1';
 export const ACTIVITY_GRADES = Object.freeze(['exploración visual', 'resolución con apoyo', 'autónoma']);
@@ -50,6 +51,7 @@ const in10 = (value) => Number.isInteger(value) && value >= 1 && value <= 10;
 const in100 = (value) => Number.isInteger(value) && value >= 1 && value <= 100;
 
 export function validateGroupingActivity(data) {
+  if (data?.variant) return validateGroupingActivityPayload(data);
   const { a, b, groups = [] } = data;
   if (!in10(a) || !in10(b) || groups.length !== a || !groups.every((value) => value === b)) return false;
   return data.orientation === `${a} grupos de ${b}` || data.orientation === undefined || data.orientation === 'rows';
@@ -137,8 +139,12 @@ function createSeriesPayload(template, grade, seed) {
 
 function createPayload(family, template, grade, seed) {
   const rng = random(`${ACTIVITY_CATALOG_VERSION}:${family}:${template.id}:${grade}:${seed}`);
-  const a = 1 + Math.floor(rng() * 10); const b = 1 + Math.floor(rng() * 10); const product = a * b;
-  if (family === 'agrupaciones') return { a, b, groups: Array.from({ length: a }, () => b), orientation: `${a} grupos de ${b}` };
+  const a = family === 'agrupaciones' ? 2 + Math.floor(rng() * 9) : 1 + Math.floor(rng() * 10); const b = family === 'agrupaciones' ? 1 + Math.floor(rng() * 9) : 1 + Math.floor(rng() * 10); const product = a * b;
+  if (family === 'agrupaciones') {
+    const variants = ['construir', 'redistribuir', 'completar'];
+    const variant = variants[Math.floor(rng() * variants.length)];
+    return { ...createGroupingActivity({ a, b, variant, seed }), mechanics: GROUPING_VARIANT_MECHANICS[variant] };
+  }
   if (family === 'sumas-repetidas') { const groups = 2 + Math.floor(rng() * 9); const value = 1 + Math.floor(rng() * Math.min(10, Math.floor(100 / groups))); return { terms: Array.from({ length: groups }, () => value), answer: value }; }
   if (family === 'series-conteo') return createSeriesPayload(template, grade, seed);
   if (family === 'patrones') { const step = b; const start = 1 + Math.floor(rng() * Math.max(1, 100 - step * 3)); const terms = [start, start + step, null, start + step * 3]; return { terms, answer: start + step * 2, step, rule: `+${step}` }; }
@@ -157,7 +163,7 @@ export function generateCatalogActivity({ family, templateId, grade = ACTIVITY_G
   const familyEntry = byFamily(family); const template = familyEntry.templates.find((item) => item.id === templateId) || familyEntry.templates[0];
   if (!ACTIVITY_GRADES.includes(grade) || !ACTIVITY_PHASES.includes(phase)) throw new RangeError('Grado o fase no habilitado.');
   const payload = createPayload(family, template, grade, String(seed));
-  const activity = { catalogVersion: ACTIVITY_CATALOG_VERSION, id: `${template.id}:${grade}:${seed}`, family, templateId: template.id, grade, phase, seed: String(seed), mechanics: template.mechanics, payload, text: template.text, audio_id: template.audio_id, solution: payload.answer ?? payload.product ?? payload.leftMeaning ?? (Array.isArray(payload.groups) ? payload.groups.reduce((sum, value) => sum + value, 0) : null), ...(family === 'series-conteo' ? { support: payload.support, guidance: payload.guidance, hintAvailable: payload.hintAvailable, initialHint: payload.initialHint } : {}) };
+  const activity = { catalogVersion: ACTIVITY_CATALOG_VERSION, id: `${template.id}:${grade}:${seed}`, family, templateId: template.id, grade, phase, seed: String(seed), mechanics: family === 'agrupaciones' ? [payload.mechanics, 'seleccionar'] : template.mechanics, payload, text: template.text, audio_id: template.audio_id, solution: payload.answer ?? payload.product ?? payload.leftMeaning ?? (Array.isArray(payload.groups) ? (payload.a * payload.b) : null), ...(family === 'agrupaciones' ? { interaction: 'grouping-practice-v2', source: 'agrupaciones-manipulable' } : {}), ...(family === 'series-conteo' ? { support: payload.support, guidance: payload.guidance, hintAvailable: payload.hintAvailable, initialHint: payload.initialHint } : {}) };
   validateActivity(activity); return freeze(activity);
 }
 
