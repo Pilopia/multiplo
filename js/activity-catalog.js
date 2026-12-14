@@ -229,8 +229,10 @@ function createPayload(family, template, grade, seed, context = null) {
   if (family === 'sumas-repetidas') {
     const variant = ['completar', 'construir', 'asociar'][Number(template.id.slice(-1)) - 1] || 'completar';
     if (directed?.b10 !== false && directed?.table < 2) throw new RangeError('Sumas repetidas no puede representar la tabla 1 con grupos dirigidos.');
-    const groups = directed ? (directed.b10 === false ? Math.max(2, directed.a) : directed.a) : 2 + Math.floor(rng() * 3); const value = b;
-    return withB10Payload(createRepeatedSumVariantActivity({ groups, value, variant, seed }), { family, grade, seed, a: groups, b: value });
+    const groups = directed ? (directed.b10 === false ? directed.groups : directed.a) : 2 + Math.floor(rng() * 3);
+    const value = directed?.b10 === false ? directed.value : b;
+    const payload = createRepeatedSumVariantActivity({ groups, value, variant, seed });
+    return directed?.b10 === false ? payload : withB10Payload(payload, { family, grade, seed, a: groups, b: value });
   }
   if (family === 'series-conteo') return createSeriesPayload(template, grade, seed, directed?.step);
   if (family === 'patrones') {
@@ -254,6 +256,7 @@ export function generateCatalogActivity({ family, templateId, grade = ACTIVITY_G
   const familyEntry = byFamily(family); const template = familyEntry.templates.find((item) => item.id === templateId) || familyEntry.templates[0];
   if (!ACTIVITY_GRADES.includes(grade) || !ACTIVITY_PHASES.includes(phase)) throw new RangeError('Grado o fase no habilitado.');
   const context = objectiveContext ? createObjectiveContext(objectiveContext) : null;
+  if (family === 'multiplicacion' && template.id === 'multiplicacion-template-3' && grade === 'autónoma' && context?.b10 === true) throw new RangeError('La plantilla 3 no está habilitada para el grado autónoma B10.');
   const isB07Representation = family === 'multiplicacion' && ['multiplicacion-template-2', 'multiplicacion-template-3'].includes(template.id);
   let payload;
   if (isB07Representation) {

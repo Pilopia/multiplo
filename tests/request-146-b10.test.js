@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ACTIVITY_CATALOG_VERSION, B10_GRADE_POLICY, B10_GRADE_POLICY_VERSION, createObjectiveContext, generateCatalogActivity, validateActivity } from '../js/activity-catalog.js';
-import { evaluateAdventureProgression, generateAdventurePlan, recordAdventureEvidence } from '../js/adventure-orchestrator.js';
+import { evaluateAdventureProgression, generateAdventurePlan, isAdventureActivityCompatibleWithObjective, recordAdventureEvidence } from '../js/adventure-orchestrator.js';
 import { createGroupingState, isGroupingStateValid } from '../js/agrupaciones.js';
 import { createRepeatedSumVariantState, evaluateRepeatedSumVariant } from '../js/optional-practice.js';
 
@@ -86,6 +86,21 @@ test('Request #146 B10: tabla 1 sustituye la suma repetida incompatible por otra
   assert.deepEqual(b10.map((item) => item.family), ['agrupaciones', 'agrupaciones', 'multiplicacion']);
   assert.equal(plan.table, 1);
   assert.equal(plan.objective, 'tabla-1');
+});
+
+test('Request #146 B10: conserva B04 legacy y acepta su objetivo de tabla 1', () => {
+  const legacyContext = createObjectiveContext({ table: 1, objective: 'tabla-1', seed: 'b04-legacy', b10: false });
+  const legacy = generateCatalogActivity({ family: 'sumas-repetidas', templateId: 'sumas-repetidas-template-1', grade: 'exploración visual', seed: 'b04-legacy', objectiveContext: legacyContext });
+  assert.equal(legacy.payload.b10Version, undefined);
+  assert.equal(legacy.payload.a, 2);
+  assert.equal(legacy.payload.b, 1);
+  assert.equal(legacy.payload.value, 1);
+  assert.equal(legacy.payload.total, 2);
+  assert.equal(isAdventureActivityCompatibleWithObjective({ ...legacy, table: 1, objective: 'tabla-1' }, { table: 1, objective: 'tabla-1' }), true);
+});
+
+test('Request #146 B10: plantilla de multiplicación 3 falla cerrado en autónoma B10', () => {
+  assert.throws(() => generateCatalogActivity({ family: 'multiplicacion', templateId: 'multiplicacion-template-3', grade: 'autónoma', seed: 'b10-closed', objectiveContext: { table: 3, objective: 'tabla-3', seed: 'b10-closed', b10: true } }), RangeError);
 });
 
 test('Request #146 B10: ayuda y representación asistida no forman racha autónoma', () => {

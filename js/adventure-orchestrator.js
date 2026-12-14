@@ -47,7 +47,7 @@ export function isAdventureActivityCompatibleWithObjective(activity, { table, ob
   const payload = activity.payload || {};
   if (activity.family === 'multiplicacion') return payload.a === Number(table) && payload.b >= 1 && payload.b <= 10 && payload.product === payload.a * payload.b;
   if (activity.family === 'agrupaciones') return payload.a === Number(table) && payload.b >= 1 && payload.b <= 10;
-  if (activity.family === 'sumas-repetidas') return payload.a === Number(table) && Number(table) >= 2;
+  if (activity.family === 'sumas-repetidas') return (payload.a === Number(table) && Number(table) >= 2) || (payload.b10Version === undefined && payload.b === Number(table));
   if (activity.family === 'series-conteo' || activity.family === 'patrones') return Math.abs(payload.step) === Number(table);
   if (activity.family === 'memoria-asociacion') return Array.isArray(payload.pairs) && payload.pairs.length > 0 && payload.pairs.every((pair) => pair.a === Number(table));
   return false;
