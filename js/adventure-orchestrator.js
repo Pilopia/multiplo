@@ -205,10 +205,25 @@ export function generateAdventurePlan(input = {}) {
       try {
         generated = generateCatalogActivity({ family, templateId: b10Templates[slot], grade: b10Grades[slot], phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}`, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}`, b10: true }) });
       } catch (cause) {
-        // Sumas repetidas no tiene una instancia dirigida válida para tabla 1.
-        // Omitir solo ese slot mantiene el resto del objetivo y la selección determinista.
-        if (cause instanceof RangeError && family === 'sumas-repetidas') continue;
-        throw cause;
+        // En tabla 1 la suma repetida no puede conservar su objetivo dirigido.
+        // Sustituir el slot por otra familia válida evita dejar una actividad
+        // previa o ambigua en el plan, manteniendo selección y objetivo estables.
+        if (cause instanceof RangeError && family === 'sumas-repetidas') {
+          const fallbackFamilies = ['agrupaciones', 'multiplicacion'];
+          const fallbackTemplates = ['agrupaciones-template-1', 'multiplicacion-template-2'];
+          const fallback = fallbackFamilies.map((fallbackFamily, fallbackIndex) => {
+            try {
+              return generateCatalogActivity({ family: fallbackFamily, templateId: fallbackTemplates[fallbackIndex], grade: b10Grades[slot], phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}:fallback:${fallbackIndex}`, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}:fallback:${fallbackIndex}`, b10: true }) });
+            } catch (fallbackCause) {
+              if (fallbackCause instanceof RangeError) return null;
+              throw fallbackCause;
+            }
+          }).find(Boolean);
+          if (!fallback) throw cause;
+          generated = fallback;
+        } else {
+          throw cause;
+        }
       }
       activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: false, reason: 'b10-grado-representacion', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b10-grado-representacion' }) });
     }
@@ -252,7 +267,7 @@ export function chooseAdventureSupport({ consecutiveErrors = 0, helpRequested = 
 }
 
 export function evaluateAdventureProgression({ table = 1, grade = 1, evidence = [], prerequisitesSatisfied = true } = {}) {
-  const recent = evidence.filter((item) => item?.objective && item.firstAttemptCorrect === true && item.hintsUsed === 0 && item.result === 'correct').slice(-2);
+  const recent = evidence.filter((item) => item?.objective && item.accredited !== false && item.representation?.helped !== true && item.firstAttemptCorrect === true && item.hintsUsed === 0 && item.result === 'correct').slice(-2);
   const autonomousStreak = recent.length === 2 && recent.every((item, index) => index === 0 || item.cycleId !== recent[index - 1].cycleId) ? 2 : 0;
   const mastery = evaluateAdventureMastery(evidence, evidence.at(-1)?.objective);
   const canAdvance = prerequisitesSatisfied === true && autonomousStreak >= 2 && (mastery.eligible || evidence.length === 0);

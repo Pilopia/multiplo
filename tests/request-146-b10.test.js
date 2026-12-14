@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ACTIVITY_CATALOG_VERSION, B10_GRADE_POLICY, B10_GRADE_POLICY_VERSION, createObjectiveContext, generateCatalogActivity, validateActivity } from '../js/activity-catalog.js';
-import { generateAdventurePlan, recordAdventureEvidence } from '../js/adventure-orchestrator.js';
+import { evaluateAdventureProgression, generateAdventurePlan, recordAdventureEvidence } from '../js/adventure-orchestrator.js';
 import { createGroupingState, isGroupingStateValid } from '../js/agrupaciones.js';
 import { createRepeatedSumVariantState, evaluateRepeatedSumVariant } from '../js/optional-practice.js';
 
@@ -80,12 +80,20 @@ test('Request #146 B10: la entrada normal de Aventura conecta las tres familias 
   const historical = { version: 2, family: 'agrupaciones', payload: { a: 2, b: 3, groups: [3, 3] } }; assert.deepEqual(historical.payload, { a: 2, b: 3, groups: [3, 3] });
 });
 
-test('Request #146 B10: tabla 1 omite solo la suma repetida incompatible', () => {
+test('Request #146 B10: tabla 1 sustituye la suma repetida incompatible por otra familia válida', () => {
   const plan = generateAdventurePlan({ seed: 'b10-table-1', table: 1, includeB10: true, counts: { warming: 1, practice: 3, closing: 1 } });
   const b10 = plan.activities.filter((item) => item.payload?.b10Version === B10_GRADE_POLICY_VERSION);
-  assert.deepEqual(b10.map((item) => item.family), ['agrupaciones', 'multiplicacion']);
+  assert.deepEqual(b10.map((item) => item.family), ['agrupaciones', 'agrupaciones', 'multiplicacion']);
   assert.equal(plan.table, 1);
   assert.equal(plan.objective, 'tabla-1');
+});
+
+test('Request #146 B10: ayuda y representación asistida no forman racha autónoma', () => {
+  const evidence = [
+    { objective: 'tabla-3', firstAttemptCorrect: true, hintsUsed: 0, result: 'correct', accredited: false, representation: { helped: true }, cycleId: 'one' },
+    { objective: 'tabla-3', firstAttemptCorrect: true, hintsUsed: 0, result: 'correct', accredited: true, representation: { helped: false }, cycleId: 'two' }
+  ];
+  assert.equal(evaluateAdventureProgression({ evidence, table: 3, grade: 1 }).autonomousStreak, 0);
 });
 
 function activityForEvidence() {
