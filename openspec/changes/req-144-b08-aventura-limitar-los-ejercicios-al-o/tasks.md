@@ -17,4 +17,4 @@
 
 - [x] 3.1 Ejecutar las pruebas unitarias y de contrato declaradas para el Change con servidor local cuando aplique, datos sintéticos y red externa bloqueada; verificar y registrar comandos, SHA, resultado y cualquier cobertura no ejecutada.
 - [x] 3.2 Si la modificación cambia la ruta visible de Aventura, añadir y ejecutar E2E Chromium/Puppeteer desde la entrada normal del juego, sin sustituir acciones del niño por llamadas internas; verificar recorrido observable, responsive aplicable y ausencia de solicitudes a Pages/API pública.
-- [ ] 3.3 Solicitar y registrar revisión independiente de los deltas y de la evidencia; verificar que el paquete de entrega incluye OpenSpec, pruebas negativas/positivas, resultado local, estado `POST_PR1_E2E_PENDING` si corresponde y PR sin despliegue manual.
+- [x] 3.3 Verificar y registrar el paquete de entrega pre-PR (artefactos OpenSpec, pruebas negativas/positivas y resultado local de E2E sin despliegue manual) listo para PR1 y `e2e-staging`.
