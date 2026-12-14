@@ -72,7 +72,7 @@ import { identityErrorMessage, recoveryErrorMessage } from './auth-feedback.js';
 import { navigateToAuthorization } from './auth-navigation.js';
 import { createProgressApi, createProgressController } from './progress-sync.js';
 import { createSessionOrchestrator, SESSION_PHASES } from './session-recovery.js';
-import { generateAdventurePlan } from './adventure-orchestrator.js';
+import { generateAdventurePlan, recordAdventureEvidence } from './adventure-orchestrator.js';
 import { evaluateProductAnswer, isSupportedProductActivity } from './adventure-product-activity.js';
 import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresentationActivity } from './multiplication-representation-activity.js';
 import {
@@ -320,6 +320,24 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     return state;
   }
 
+  function currentAdventureActivity() {
+    const session = sessionRecovery.current;
+    return session?.plan.activities[session.state.activityIndex] || null;
+  }
+
+  function persistB10Evidence(activity, answerState, result = null) {
+    const session = sessionRecovery.current;
+    if (!session || activity?.payload?.b10Version !== 'b10.grade-policy.v1') return;
+    const representationHelped = answerState?.hintShown === true || answerState?.hintsUsed > 0 || activity.payload.representation?.mode !== 'none';
+    const evidence = recordAdventureEvidence(session.state.evidence || [], {
+      id: `${session.sessionId}:${activity.id}:b10`, activity, objective: activity.objective, cycleId: session.plan.cycleId,
+      attempt: 1, correct: result?.correct === true || answerState?.status === 'correct', firstAttemptCorrect: result?.correct === true || answerState?.status === 'correct',
+      hintsUsed: answerState?.hintsUsed || 0, representation: { mode: activity.payload.representation?.mode || 'none', helped: representationHelped },
+      representationHelped, format: activity.family, result: result?.correct === true || answerState?.status === 'correct' ? 'correct' : 'incorrect'
+    });
+    sessionRecovery.transition(session.state.phase, { evidence });
+  }
+
   function appendB10Support(container, payload, answerState) {
     if (!container || payload?.b10Version !== 'b10.grade-policy.v1') return;
     container.dataset.b10Grade = payload.grade;
@@ -340,12 +358,18 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       ? (payload.representation.mode === 'complete' ? 'Representación visible completa.' : 'Representación visible incompleta.')
       : 'Sin representación ni pista inicial.';
     support.append(representation);
+    if (payload.representation?.mode === 'none') {
+      container.querySelectorAll('.grouping-array, .grouping-status, .math-relation-box, .adventure-operation').forEach((node) => { node.hidden = true; });
+      container.querySelectorAll('#adventure-grouping-target, .adventure-prompt').forEach((node) => {
+        if (node.textContent.includes('grupos') || node.textContent.includes('términos')) node.textContent = 'Construye tu respuesta con calma.';
+      });
+    }
     if (payload.hintAvailable) {
       const hint = document.createElement('button');
       hint.type = 'button'; hint.className = 'btn btn-secondary'; hint.dataset.b10Hint = 'true';
       hint.textContent = 'Pedir pista'; hint.setAttribute('aria-label', 'Pedir pista voluntaria');
       hint.disabled = answerState?.status === 'correct';
-      hint.addEventListener('click', () => { answerState.hintShown = true; answerState.hintsUsed = (answerState.hintsUsed || 0) + 1; renderAdventureView(); });
+      hint.addEventListener('click', () => { answerState.hintShown = true; answerState.hintsUsed = (answerState.hintsUsed || 0) + 1; persistB10Evidence(currentAdventureActivity(), answerState); renderAdventureView(); });
       support.append(hint);
     }
     if (answerState?.hintShown) {
@@ -362,6 +386,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (state.status === 'correct') return true;
     state.status = isGroupingStateValid(state) ? 'correct' : 'error';
     state.accepted = state.status === 'correct';
+    persistB10Evidence(current, state, { correct: state.status === 'correct' });
     renderAdventureView();
     return state.status === 'correct';
   }
@@ -376,6 +401,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const result = evaluateRepeatedSumVariant(current.payload, state);
     state.status = result.correct ? 'correct' : 'error';
     state.accepted = result.correct;
+    persistB10Evidence(current, state, result);
     renderAdventureView();
     return result.correct;
   }
@@ -403,6 +429,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (state.status === 'correct') return false;
     state.selected = typeof value === 'string' ? value : (Number.isFinite(Number(value)) ? Number(value) : state.selected);
     state.status = result.correct ? 'correct' : 'error';
+    persistB10Evidence(current, state, result);
     renderAdventureView();
     if (isSeriesActivity(current)) {
       const selector = current.payload.direction === 'descendente'
@@ -500,8 +527,11 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         const prompt = document.createElement('p'); prompt.className = 'adventure-prompt';
         prompt.textContent = current.templateId === 'multiplicacion-template-2' ? `Encuentra la operación que representa ${payload.product}.` : 'Relaciona los grupos con su expresión.';
         const representation = document.createElement('p'); representation.className = 'adventure-operation adventure-groups-representation';
-        representation.textContent = `${payload.a} grupos de ${payload.b}`;
-        representation.setAttribute('aria-label', `${payload.a} grupos de ${payload.b}`);
+        if (payload.b10Version === 'b10.grade-policy.v1' && payload.representation?.mode === 'none') representation.hidden = true;
+        representation.textContent = payload.representation?.mode === 'incomplete'
+          ? `${payload.representation.items.map((items, index) => `Grupo ${index + 1}: ${items}`).join(' · ')}`
+          : `${payload.a} grupos de ${payload.b}`;
+        representation.setAttribute('aria-label', representation.hidden ? 'Representación no visible al inicio' : representation.textContent);
         const guidance = document.createElement('p'); guidance.className = 'adventure-guidance'; guidance.textContent = payload.guidance;
         const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de representación');
         for (const option of payload.options) {
@@ -775,7 +805,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         sessionId,
         cycleId: sessionId,
         seed: qRound.plan.seed,
-        table: qRound.plan.config.table,
+        table: options.includeB10 ? validatedLevel : qRound.plan.config.table,
         namespace: authContext.get().profileId || 'guest',
         evidence: roundOptions.adaptationEvidence,
         history: qRound.plan.history,
@@ -2126,7 +2156,9 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     }
 
     document.getElementById('btn-adventure-start')?.addEventListener('click', () => {
-      guide.notifyUserGesture(); guide.playEffect('clic'); startAdventure();
+      guide.notifyUserGesture(); guide.playEffect('clic');
+      const b10Mode = new URLSearchParams(globalThis.location?.search || '').get('b10') === '1';
+      startAdventure(b10Mode ? 3 : 1, b10Mode ? { includeB10: true, counts: { warming: 1, practice: 3, closing: 1 } } : {});
     });
     document.getElementById('btn-adventure-next')?.addEventListener('click', () => {
       guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure();

@@ -56,12 +56,19 @@ function expressionOptions(target, seed) {
   return shuffle(options, `${MULTIPLICATION_REPRESENTATION_VERSION}:expressions:${seed}`);
 }
 
-export function createMultiplicationRepresentationActivity({ templateId = 'multiplicacion-template-2', grade = 'exploración visual', seed = 'b07', table = null, a = null, b = null } = {}) {
+export function createMultiplicationRepresentationActivity({ templateId = 'multiplicacion-template-2', grade = 'exploración visual', seed = 'b07', table = null, a = null, b = null, strictFactors = false } = {}) {
   if (!MULTIPLICATION_REPRESENTATION_TEMPLATES.includes(templateId)) throw new RangeError(`Plantilla B07 inválida: ${templateId}`);
   const details = gradeDetails(grade); const rng = random(`${MULTIPLICATION_REPRESENTATION_VERSION}:${templateId}:${grade}:${seed}`);
   const left = factor(a) ? a : (factor(table) ? table : 1 + Math.floor(rng() * 10));
   let right = factor(b) ? b : 1 + Math.floor(rng() * 10);
-  if (templateId === 'multiplicacion-template-3' && left === right) right = left === 10 ? 9 : left + 1;
+  // La expresión dirigida debe conservar exactamente los factores que recibió
+  // el generador B10. Si son iguales, la plantilla 3 no tiene una alternativa
+  // inequívoca sin cambiar el objetivo; el llamador puede regenerar con la
+  // misma semilla o fallar cerrado.
+  if (templateId === 'multiplicacion-template-3' && left === right && strictFactors) {
+    throw new RangeError('La plantilla 3 requiere factores dirigidos distintos.');
+  }
+  if (templateId === 'multiplicacion-template-3' && left === right && !strictFactors) right = left === 10 ? 9 : left + 1;
   const target = targetFor(left, right);
   const payload = {
     version: MULTIPLICATION_REPRESENTATION_VERSION, templateId, seed: String(seed), ...target,

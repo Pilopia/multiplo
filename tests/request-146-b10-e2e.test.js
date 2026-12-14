@@ -15,8 +15,11 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
   t.after(async () => { await browser.close(); await new Promise((resolve) => httpServer.close(resolve)); });
   const page = await browser.newPage(); const external = []; await page.setRequestInterception(true);
   page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else if (request.url().startsWith('https://fonts.googleapis.com/') || request.url().startsWith('https://fonts.gstatic.com/')) request.abort(); else { external.push(request.url()); request.abort(); } });
-  await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true }); await page.goto(base, { waitUntil: 'domcontentloaded' }); await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.evaluate(() => { window.__multiploApp.startNewRound(3, { seed: 'b10-e2e', includeB10: true, counts: { warming: 1, practice: 3, closing: 1 } }); window.__multiploApp.startAdventure(); }); await page.waitForSelector('#view-aventura.view-active');
+  await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true }); await page.goto(`${base}?b10=1`, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('multiplo_progression_v1', JSON.stringify({ version: 1.2, highestUnlockedLevel: 3, tables: {}, soundEnabled: false })); }); await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#btn-start-game:not([hidden])'); await page.click('#btn-start-game');
+  if (await page.$('#btn-welcome-continue:not([hidden])')) await page.click('#btn-welcome-continue');
+  await page.waitForSelector('#btn-adventure-start:not([hidden])'); await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
   if (!(await page.$('[data-b10-grade]'))) {
     const answer = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); return s.plan.activities[s.state.activityIndex].payload.product; });
     await page.click(`[data-answer="${answer}"]`); await page.click('#btn-adventure-next');
@@ -25,6 +28,7 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
   for (let index = 0; index < 3; index += 1) {
     await page.waitForSelector('[data-b10-grade]'); observed.push(await page.$eval('[data-b10-grade]', (node) => ({ grade: node.dataset.b10Grade, representation: node.dataset.b10Representation, hint: node.dataset.b10HintAvailable, distractors: node.dataset.b10Distractors })));
     if (observed.at(-1).hint === 'true') { await page.click('[data-b10-hint]'); assert.equal(await page.$('[data-b10-hint-shown]') !== null, true); }
+    assert.match(await page.$eval('.b10-support', (node) => node.textContent), observed.at(-1).representation === 'none' ? /Sin representación/ : /Representación visible/);
     const wrong = await page.$('[data-b07-option]:not([data-b07-option="valid"]), [data-answer]'); if (wrong) { await wrong.click(); assert.equal(await page.$('.feedback-retry') !== null, true); }
     if (await page.$('.adventure-grouping-card')) {
       const target = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); const p = s.plan.activities[s.state.activityIndex].payload; return { groups: p.a, value: p.b }; });
@@ -39,9 +43,10 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
       const answer = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); const p = s.plan.activities[s.state.activityIndex].payload; return p.variant === 'asociar' ? p.product : p.value; });
       await page.click(`[data-repeated-sum-answer="${answer}"]`);
     }
-    await page.evaluate(() => { const session = window.__multiploApp.getSessionRecovery(); const current = session.plan.activities[session.state.activityIndex]; if (current.interaction?.startsWith('multiplication-')) document.querySelector(`[data-b07-option="${current.payload.options.find((option) => option.valid).id}"]`)?.click(); });
-    if (index < 2) await page.evaluate(() => window.__multiploApp.advanceAdventure());
+    if (await page.$('[data-b07-option="valid"]')) await page.click('[data-b07-option="valid"]');
+    if (index < 2) { await page.waitForFunction(() => !document.querySelector('#btn-adventure-next').disabled); await page.click('#btn-adventure-next'); }
   }
   assert.deepEqual(observed.map(({ grade }) => grade), ['exploración visual', 'resolución con apoyo', 'autónoma']); assert.equal(observed[0].representation, 'complete'); assert.equal(observed[1].representation, 'incomplete'); assert.equal(observed[2].representation, 'none');
+  assert.ok(await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence.some((item) => item.hintsUsed > 0 || item.accredited === false)));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true); await page.screenshot({ path: '/tmp/request-146-b10.png', fullPage: true }); assert.deepEqual(external, []);
 });

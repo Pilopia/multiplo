@@ -38,8 +38,8 @@ function reasonFor({ phase, review, support, challenge }) {
   return 'objetivo-vigente-variedad';
 }
 
-function activityContext({ table, objective, phase, seed, provenance = 'practice' }) {
-  return createObjectiveContext({ table, objective, phase, seed, provenance, evaluable: provenance !== 'review' });
+function activityContext({ table, objective, phase, seed, provenance = 'practice', b10 = false }) {
+  return createObjectiveContext({ table, objective, phase, seed, provenance, b10, evaluable: provenance !== 'review' });
 }
 
 export function isAdventureActivityCompatibleWithObjective(activity, { table, objective } = {}) {
@@ -47,7 +47,7 @@ export function isAdventureActivityCompatibleWithObjective(activity, { table, ob
   const payload = activity.payload || {};
   if (activity.family === 'multiplicacion') return payload.a === Number(table) && payload.b >= 1 && payload.b <= 10 && payload.product === payload.a * payload.b;
   if (activity.family === 'agrupaciones') return payload.a === Number(table) && payload.b >= 1 && payload.b <= 10;
-  if (activity.family === 'sumas-repetidas') return payload.a === Number(table) || payload.b === Number(table);
+  if (activity.family === 'sumas-repetidas') return payload.a === Number(table) && Number(table) >= 2;
   if (activity.family === 'series-conteo' || activity.family === 'patrones') return Math.abs(payload.step) === Number(table);
   if (activity.family === 'memoria-asociacion') return Array.isArray(payload.pairs) && payload.pairs.length > 0 && payload.pairs.every((pair) => pair.a === Number(table));
   return false;
@@ -154,7 +154,13 @@ export function generateAdventurePlan(input = {}) {
       ? practiceIndexes.slice(0, 3)
       : practiceIndexes.filter((index) => activities[index].family !== 'agrupaciones').slice(0, 3);
     for (const [variantIndex, index] of slots.entries()) {
-      const generated = generateCatalogActivity({ family: 'sumas-repetidas', templateId: `sumas-repetidas-template-${variantIndex + 1}`, grade: 'exploración visual', phase: 'entrenamiento', seed: `${normalized.seed}:b04:${variantIndex}`, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:b04:${variantIndex}` }) });
+      let generated;
+      try {
+        generated = generateCatalogActivity({ family: 'sumas-repetidas', templateId: `sumas-repetidas-template-${variantIndex + 1}`, grade: 'exploración visual', phase: 'entrenamiento', seed: `${normalized.seed}:b04:${variantIndex}`, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:b04:${variantIndex}`, b10: false }) });
+      } catch (cause) {
+        if (cause instanceof RangeError && normalized.table === 1) continue;
+        throw cause;
+      }
       activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: true, reason: 'b04-sumas-repetidas', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b04-sumas-repetidas' }) });
     }
     if (normalized.includeGrouping && practiceIndexes.length >= 4 && !practiceIndexes.some((index) => activities[index].family === 'agrupaciones')) {
@@ -195,7 +201,7 @@ export function generateAdventurePlan(input = {}) {
     const b10Templates = ['agrupaciones-template-1', 'sumas-repetidas-template-1', 'multiplicacion-template-2'];
     for (const [slot, index] of practiceIndexes.entries()) {
       const family = b10Families[slot];
-      const generated = generateCatalogActivity({ family, templateId: b10Templates[slot], grade: b10Grades[slot], phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}`, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}` }) });
+      const generated = generateCatalogActivity({ family, templateId: b10Templates[slot], grade: b10Grades[slot], phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}`, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}`, b10: true }) });
       activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: false, reason: 'b10-grado-representacion', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b10-grado-representacion' }) });
     }
   }
@@ -210,8 +216,10 @@ export function recordAdventureEvidence(previous = [], input = {}) {
   const compatible = activity ? isAdventureActivityCompatibleWithObjective(activity, { table: input.table ?? activity.table, objective: input.objective ?? activity.objective }) : input.compatible !== false;
   const provenance = input.provenance || activity?.provenance || 'practice';
   const evaluable = input.evaluable !== false && activity?.evaluable !== false;
-  const accredited = compatible && evaluable && provenance !== 'review';
-  const entry = { id: input.id || `${input.cycleId || 'cycle'}:${input.activityId || 'activity'}:${input.attempt || 1}`, objective: input.objective || activity?.objective || null, factor: Number.isInteger(input.factor) ? input.factor : (activity?.payload?.b ?? null), cycleId: input.cycleId || null, format: input.format || 'visual', firstAttemptCorrect: input.attempt === 1 ? input.correct === true : Boolean(input.firstAttemptCorrect), hintsUsed: Number.isInteger(input.hintsUsed) ? Math.max(0, input.hintsUsed) : 0, representation: input.representation || null, provenance, evaluable, accredited, result: input.result || (input.correct === true ? 'correct' : 'incorrect'), occurredAtLocal: input.occurredAtLocal || new Date().toISOString() };
+  const hintsUsed = Number.isInteger(input.hintsUsed) ? Math.max(0, input.hintsUsed) : 0;
+  const representationHelped = input.representationHelped === true || (typeof input.representation === 'object' && input.representation?.helped === true);
+  const accredited = compatible && evaluable && provenance !== 'review' && hintsUsed === 0 && !representationHelped;
+  const entry = { id: input.id || `${input.cycleId || 'cycle'}:${input.activityId || 'activity'}:${input.attempt || 1}`, objective: input.objective || activity?.objective || null, factor: Number.isInteger(input.factor) ? input.factor : (activity?.payload?.b ?? null), cycleId: input.cycleId || null, format: input.format || 'visual', firstAttemptCorrect: input.attempt === 1 ? input.correct === true : Boolean(input.firstAttemptCorrect), hintsUsed, representation: input.representation || null, provenance, evaluable, accredited, result: input.result || (input.correct === true ? 'correct' : 'incorrect'), occurredAtLocal: input.occurredAtLocal || new Date().toISOString() };
   const existing = previous.find((item) => item?.id === entry.id);
   return existing ? clone(previous) : [...clone(previous), entry];
 }
