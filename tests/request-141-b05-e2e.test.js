@@ -10,6 +10,14 @@ const root = process.cwd();
 const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
 function server() { return http.createServer((request, response) => { const file = path.resolve(root, decodeURIComponent((request.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html'); if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; } response.writeHead(200, { 'content-type': path.extname(file) === '.js' ? 'application/javascript' : path.extname(file) === '.css' ? 'text/css' : 'text/html' }); fs.createReadStream(file).pipe(response); }); }
 
+async function tap(page, selector) {
+  const box = await page.$eval(selector, (node) => {
+    const rect = node.getBoundingClientRect();
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  });
+  await page.touchscreen.tap(box.x, box.y);
+}
+
 async function advanceNonPattern(page) {
   for (let attempt = 0; attempt < 6; attempt += 1) {
     if (await page.$('.adventure-pattern-card')) return;
@@ -37,6 +45,7 @@ test('Request #141 B05 E2E local: Jugar/Continuar completa tres variantes con ne
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
   t.after(async () => { await browser.close(); if (httpServer) await new Promise((resolve) => httpServer.close(resolve)); });
   const page = await browser.newPage(); const external = [];
+  await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true });
   await page.setRequestInterception(true);
   page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else { external.push(request.url()); request.abort(); } });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
@@ -55,13 +64,20 @@ test('Request #141 B05 E2E local: Jugar/Continuar completa tres variantes con ne
       const correct = activity.payload.variant === 'recognize-rule' ? activity.payload.rule : String(activity.payload.answer);
       return [...document.querySelectorAll('.adventure-pattern-card button')].map((node) => node.dataset.patternRule || node.dataset.patternAnswer).find((value) => value !== correct);
     });
-    await page.click(card.variant === 'recognize-rule' ? `[data-pattern-rule="${wrong}"]` : `[data-pattern-answer="${wrong}"]`);
+    const wrongSelector = card.variant === 'recognize-rule' ? `[data-pattern-rule="${wrong}"]` : `[data-pattern-answer="${wrong}"]`;
+    await tap(page, wrongSelector);
     assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
     assert.equal(await page.$eval('.adventure-pattern-sequence', (node) => node.textContent), before.text);
+    const failedFeedback = await page.$eval('.adventure-feedback', (node) => node.textContent);
+    assert.match(failedFeedback, /Aún no/);
     const correct = await page.evaluate(() => {
       const activity = window.__multiploApp.getSessionRecovery().plan.activities[window.__multiploApp.getSessionRecovery().state.activityIndex];
       return activity.payload.variant === 'recognize-rule' ? activity.payload.rule : String(activity.payload.answer);
     });
+    if (card.variant === 'recognize-rule') {
+      assert.doesNotMatch(failedFeedback, new RegExp(correct.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      assert.doesNotMatch(failedFeedback, /Correcto|La regla es/);
+    }
     await page.focus(card.variant === 'recognize-rule' ? `[data-pattern-rule="${correct}"]` : `[data-pattern-answer="${correct}"]`);
     await page.keyboard.press('Enter');
     assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);

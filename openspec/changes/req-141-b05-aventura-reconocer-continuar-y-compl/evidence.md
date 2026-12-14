@@ -14,6 +14,15 @@
 - Viewports: 360×800 and 1280×800; no horizontal overflow. Screenshot: `/tmp/request-141-b05-patterns.png`.
 - Network: Puppeteer interception aborts every non-local request; the test asserts no external requests. `MULTIPLO_STAGING_URL` is unset, so no Pages, public API, or staging-LAN request is made. `POST_PR1_E2E_PENDING` remains pending by design.
 
+## Correction evidence — accessibility/experience regression
+
+- The B05 E2E now emulates a 360×800 touch device (`hasTouch: true`) and uses `page.touchscreen.tap()` for the wrong visible control in each of the three pattern variants.
+- After the wrong `recognize-rule` touch, the test asserts that the activity does not advance, the sequence is unchanged, and the feedback remains the retry message without the correct rule or solution-reveal wording (`tests/request-141-b05-e2e.test.js`).
+- `npm run test:req141:unit` — exit 0, 5/5 tests.
+- `npm run test:req141:e2e` — exit 0, 1/1 test; touch interaction and no-solution-reveal assertions passed.
+- `npm run test:e2e` — exit 0, 62/62 tests, including the adjacent Request #140 traversal in its declared suite order.
+- `npm test` — exit 1 in this worktree because the standalone glob order exposes the unrelated, order-sensitive Request #140 B04 traversal failure (`tests/request-140-b04-e2e.test.js`); 425 passed, 35 skipped, 1 failed. No B05 test failed, and the B04 implementation/test was not changed by this correction.
+
 ## Regression correction and complete suite
 
 - The original full-suite failure was Request #140 B04 at `tests/request-140-b04-e2e.test.js:81-83`, caused by the B04 traversal not handling a B05 pattern card encountered in the shared adventure plan. The helper now completes visible pattern controls and uses the existing visible series move controls for descending series.
