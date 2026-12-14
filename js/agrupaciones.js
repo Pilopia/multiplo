@@ -38,13 +38,17 @@ export function createGroupingActivity({ a = 3, b = 2, variant = 'construir', se
   const rng = seeded(`${variant}:${a}:${b}:${seed}`);
   let initialGroups;
   if (variant === 'construir') initialGroups = Array(a).fill(0);
-  else if (variant === 'completar') initialGroups = Array.from({ length: a }, (_, index) => index % 2 === 0 ? b : Math.max(0, b - 1));
+  else if (variant === 'completar') {
+    // Keep at least one position empty, including the smallest 1x1 target.
+    initialGroups = Array.from({ length: a }, (_, index) => index === 0 ? Math.max(0, b - 1) : b);
+  }
   else if (variant === 'redistribuir') {
     initialGroups = Array(a).fill(b);
     const offset = 1 + Math.floor(rng() * Math.max(1, Math.min(b, GROUPING_LIMITS.maxItems - b)));
     initialGroups[0] = b - offset; initialGroups[1] = b + offset;
   }
   const solution = groupingVariantSolution({ a, b });
+  if (isExactGrouping({ a, b, groups: initialGroups })) throw new RangeError('La actividad no puede comenzar resuelta.');
   return Object.freeze({
     variant, mechanics: GROUPING_VARIANT_MECHANICS[variant], a, b, product: a * b,
     initialGroups: Object.freeze(initialGroups), groups: Object.freeze(solution.groups.slice()),
@@ -168,8 +172,13 @@ export function renderGroupingPractice(container, state, { onAction } = {}) {
   snapshot.groups.forEach((_, index) => { const option = document.createElement('option'); option.value = index; option.textContent = `Grupo ${index + 1}`; option.selected = index === snapshot.selectedGroup; select.appendChild(option); });
   select.addEventListener('change', () => emit(selectGrouping(state, Number(select.value))));
   controls.appendChild(select);
-  for (const [label, delta, id] of [['Quitar manzana', -1, 'grouping-minus'], ['Añadir manzana', 1, 'grouping-plus']]) {
-    const button = document.createElement('button'); button.type = 'button'; button.id = id; button.className = 'btn btn-secondary grouping-control'; button.textContent = label; button.setAttribute('aria-label', label); button.addEventListener('click', () => emit(changeSelectedGroupItems(state, delta))); controls.appendChild(button);
+  if (variant === 'construir' || variant === 'completar') {
+    if (variant === 'construir') {
+      const button = document.createElement('button'); button.type = 'button'; button.id = 'grouping-minus'; button.className = 'btn btn-secondary grouping-control'; button.textContent = 'Quitar manzana'; button.setAttribute('aria-label', 'Quitar manzana'); button.addEventListener('click', () => emit(changeSelectedGroupItems(state, -1))); controls.appendChild(button);
+    }
+    const button = document.createElement('button'); button.type = 'button'; button.id = 'grouping-plus'; button.className = 'btn btn-secondary grouping-control'; button.textContent = 'Añadir manzana'; button.setAttribute('aria-label', 'Añadir manzana');
+    if (variant === 'completar') button.disabled = snapshot.groups[snapshot.selectedGroup] >= snapshot.b;
+    button.addEventListener('click', () => emit(changeSelectedGroupItems(state, 1))); controls.appendChild(button);
   }
   if (variant === 'redistribuir') {
     const targetSelect = document.createElement('select'); targetSelect.id = 'grouping-transfer-target'; targetSelect.setAttribute('aria-label', 'Grupo de destino');
@@ -178,8 +187,10 @@ export function renderGroupingPractice(container, state, { onAction } = {}) {
     const transfer = document.createElement('button'); transfer.type = 'button'; transfer.id = 'grouping-transfer'; transfer.className = 'btn btn-secondary grouping-control'; transfer.textContent = 'Trasladar manzana'; transfer.setAttribute('aria-label', 'Trasladar una manzana al grupo elegido');
     transfer.addEventListener('click', () => emit(moveGroupingItem(state, state.selectedGroup, Number(targetSelect.value), 1))); controls.appendChild(transfer);
   }
-  const addGroup = document.createElement('button'); addGroup.type = 'button'; addGroup.id = 'grouping-add-group'; addGroup.className = 'btn btn-secondary grouping-control'; addGroup.textContent = 'Añadir grupo'; addGroup.addEventListener('click', () => emit(changeGroupCount(state, 1))); controls.appendChild(addGroup);
-  const removeGroup = document.createElement('button'); removeGroup.type = 'button'; removeGroup.id = 'grouping-remove-group'; removeGroup.className = 'btn btn-secondary grouping-control'; removeGroup.textContent = 'Quitar grupo'; removeGroup.addEventListener('click', () => emit(changeGroupCount(state, -1))); controls.appendChild(removeGroup);
+  if (variant === 'construir') {
+    const addGroup = document.createElement('button'); addGroup.type = 'button'; addGroup.id = 'grouping-add-group'; addGroup.className = 'btn btn-secondary grouping-control'; addGroup.textContent = 'Añadir grupo'; addGroup.addEventListener('click', () => emit(changeGroupCount(state, 1))); controls.appendChild(addGroup);
+    const removeGroup = document.createElement('button'); removeGroup.type = 'button'; removeGroup.id = 'grouping-remove-group'; removeGroup.className = 'btn btn-secondary grouping-control'; removeGroup.textContent = 'Quitar grupo'; removeGroup.addEventListener('click', () => emit(changeGroupCount(state, -1))); controls.appendChild(removeGroup);
+  }
   container.appendChild(controls);
 
   const orientation = document.createElement('p'); orientation.id = 'grouping-orientation'; orientation.className = 'grouping-status'; orientation.textContent = `Representación: ${snapshot.array.rows} filas de ${snapshot.array.columns} columnas.`; container.appendChild(orientation);

@@ -29,6 +29,12 @@ test('Request #139: semilla repetida produce payload estructuralmente idéntico 
   }
 });
 
+test('Request #139 correction: completar nunca comienza resuelto, también en 1×1', () => {
+  const activity = createGroupingActivity({ a: 1, b: 1, variant: 'completar', seed: 'edge-complete' });
+  assert.deepEqual(activity.initialGroups, [0]);
+  assert.equal(isGroupingActivityResolved(activity), false);
+});
+
 test('Request #139: 3×2 con 1,2,3 falla y 2,2,2 acepta', () => {
   const wrong = createGroupingState({ a: 3, b: 2, variant: 'construir', initialGroups: [1, 2, 3] });
   assert.equal(groupingSnapshot(wrong).total, 6);

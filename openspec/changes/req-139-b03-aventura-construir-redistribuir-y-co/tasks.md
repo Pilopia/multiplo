@@ -36,3 +36,13 @@
 - `npm run test:unit`: PASS, 233/233, exit 0.
 - `npm test`: una corrida paralela tuvo 1 timeout de la E2E de este Change bajo concurrencia masiva de Chromium; las suites específicas y regresiones seriales pasan. La corrida serial completa se detuvo en una prueba histórica de audio después de 280/445, sin fallo funcional del Change.
 - No se ejecutó staging ni se desplegó manualmente. `MULTIPLO_STAGING_URL` quedó parametrizado para CI posterior al PR1 y no contiene credenciales.
+
+## Evidencia post-corrección (Apply)
+
+- Corrección del hallazgo mayor: `renderGroupingPractice` expone únicamente traslado para `redistribuir`, únicamente llenado de posiciones para `completar` y los controles de añadir/quitar/grupos solo para `construir`; la E2E verifica el conjunto exacto de controles por variante.
+- Corrección del hallazgo menor: `createGroupingActivity` mantiene `completar` incompleto incluso para `a=1,b=1` y rechaza cualquier estado inicial exacto antes de devolver el payload.
+- `npm run test:req139:unit`: PASS, 6/6, exit 0.
+- `npm run test:req139:e2e`: PASS, 1/1 Chromium local, exit 0; red externa bloqueada; responsive 360/768/1280 y clic/toque/teclado verificados.
+- `npm run test:unit`: PASS, 233/233, exit 0.
+- `node --test --test-concurrency=1 tests/adventure-product-activity-e2e.test.js`: PASS, 2/2, exit 0.
+- No se ejecutó staging ni se desplegó manualmente; no se usó evidencia publicada.

@@ -71,6 +71,10 @@ test('Request #139 E2E local: las tres variantes corrigen con clic, teclado y to
     const activity = await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[1]);
     assert.equal(activity.payload.variant, fixture.variant);
     assert.equal(await page.$eval('#adventure-activity .adventure-grouping-card', (node) => node.dataset.variant), fixture.variant);
+    const controls = await page.evaluate(() => [...document.querySelectorAll('#adventure-activity .grouping-control')].map((node) => ({ id: node.id, disabled: node.disabled })));
+    if (fixture.variant === 'redistribuir') assert.deepEqual(controls.map(({ id }) => id), ['grouping-transfer']);
+    if (fixture.variant === 'completar') assert.deepEqual(controls.map(({ id }) => id), ['grouping-plus']);
+    if (fixture.variant === 'construir') assert.deepEqual(controls.map(({ id }) => id), ['grouping-minus', 'grouping-plus', 'grouping-add-group', 'grouping-remove-group']);
     assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
     const progressBefore = await page.evaluate(() => window.__multiploApp.getProgressionState());
     await page.click('#adventure-grouping-check');
