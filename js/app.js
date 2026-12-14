@@ -330,15 +330,18 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     return session?.plan.activities[session.state.activityIndex] || null;
   }
 
-  function persistB10Evidence(activity, answerState, result = null) {
+  function persistAdventureEvidence(activity, answerState, result = null) {
     const session = sessionRecovery.current;
-    if (!session || activity?.payload?.b10Version !== 'b10.grade-policy.v1') return;
+    if (!session || activity?.optional === true || (!isProductActivity(activity, session.plan.version) && !isMultiplicationRepresentationActivity(activity, session.plan.version))) return;
     const representationHelped = answerState?.hintShown === true || answerState?.hintsUsed > 0 || activity.payload.representation?.mode !== 'none';
+    const activityId = activity.id;
+    const attempt = (session.state.evidence || []).filter((item) => item?.cycleId === session.plan.cycleId && item?.activityId === activityId).length + 1;
+    const correct = result?.correct === true || answerState?.status === 'correct';
     const evidence = recordAdventureEvidence(session.state.evidence || [], {
-      id: `${session.sessionId}:${activity.id}:b10`, activity, objective: activity.objective, cycleId: session.plan.cycleId,
-      attempt: 1, correct: result?.correct === true || answerState?.status === 'correct', firstAttemptCorrect: result?.correct === true || answerState?.status === 'correct',
+      id: `${session.plan.cycleId}:${activityId}:${attempt}`, activity, activityId, objective: activity.objective, cycleId: session.plan.cycleId,
+      attempt, correct, firstAttemptCorrect: correct,
       hintsUsed: answerState?.hintsUsed || 0, representation: { mode: activity.payload.representation?.mode || 'none', helped: representationHelped },
-      representationHelped, format: activity.family, result: result?.correct === true || answerState?.status === 'correct' ? 'correct' : 'incorrect'
+      representationHelped, format: activity.family, result: correct ? 'correct' : 'incorrect'
     });
     sessionRecovery.transition(session.state.phase, { evidence });
   }
@@ -412,7 +415,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (state.status === 'correct') return true;
     state.status = isGroupingStateValid(state) ? 'correct' : 'error';
     state.accepted = state.status === 'correct';
-    persistB10Evidence(current, state, { correct: state.status === 'correct' });
+    persistAdventureEvidence(current, state, { correct: state.status === 'correct' });
     renderAdventureView();
     return state.status === 'correct';
   }
@@ -427,7 +430,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const result = evaluateRepeatedSumVariant(current.payload, state);
     state.status = result.correct ? 'correct' : 'error';
     state.accepted = result.correct;
-    persistB10Evidence(current, state, result);
+    persistAdventureEvidence(current, state, result);
     renderAdventureView();
     return result.correct;
   }
@@ -455,7 +458,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (state.status === 'correct') return false;
     state.selected = typeof value === 'string' ? value : (Number.isFinite(Number(value)) ? Number(value) : state.selected);
     state.status = result.correct ? 'correct' : 'error';
-    persistB10Evidence(current, state, result);
+    persistAdventureEvidence(current, state, result);
     renderAdventureView();
     if (isSeriesActivity(current)) {
       const selector = current.payload.direction === 'descendente'

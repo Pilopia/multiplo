@@ -253,15 +253,21 @@ export function recordAdventureEvidence(previous = [], input = {}) {
   const evaluable = input.evaluable !== false && activity?.evaluable !== false;
   const hintsUsed = Number.isInteger(input.hintsUsed) ? Math.max(0, input.hintsUsed) : 0;
   const representationHelped = input.representationHelped === true || (typeof input.representation === 'object' && input.representation?.helped === true);
-  const id = input.id || `${input.cycleId || 'cycle'}:${input.activityId || 'activity'}:${input.attempt || 1}`;
+  const attempt = Number.isInteger(input.attempt) && input.attempt > 0 ? input.attempt : 1;
+  const id = input.id || `${input.cycleId || 'cycle'}:${input.activityId || activity?.id || 'activity'}:${attempt}`;
   const existing = previous.find((item) => item?.id === id);
-  const firstAttemptCorrect = existing
-    ? existing.firstAttemptCorrect === true
-    : input.attempt === 1 ? input.correct === true : Boolean(input.firstAttemptCorrect);
+  // Re-emitting the same submission is a no-op. A later attempt has a new
+  // stable key and inherits the immutable result of attempt one.
+  if (existing) return clone(previous);
+  const firstAttempt = previous.find((item) => item?.cycleId === (input.cycleId || null)
+    && item?.activityId === (input.activityId || activity?.id || null)
+    && item?.attempt === 1);
+  const firstAttemptCorrect = attempt === 1
+    ? input.correct === true
+    : firstAttempt ? firstAttempt.firstAttemptCorrect === true : Boolean(input.firstAttemptCorrect);
   const accredited = compatible && evaluable && provenance !== 'review' && hintsUsed === 0 && !representationHelped && firstAttemptCorrect;
-  const entry = { id, objective: input.objective || activity?.objective || null, factor: Number.isInteger(input.factor) ? input.factor : (activity?.payload?.b ?? null), cycleId: input.cycleId || null, format: input.format || 'visual', firstAttemptCorrect, hintsUsed, representation: input.representation || null, provenance, evaluable, accredited, result: input.result || (input.correct === true ? 'correct' : 'incorrect'), occurredAtLocal: input.occurredAtLocal || new Date().toISOString() };
-  if (!existing) return [...clone(previous), entry];
-  return clone(previous).map((item) => item?.id === entry.id ? { ...item, ...entry } : item);
+  const entry = { id, activityId: input.activityId || activity?.id || null, attempt, objective: input.objective || activity?.objective || null, factor: Number.isInteger(input.factor) ? input.factor : (activity?.payload?.b ?? null), cycleId: input.cycleId || null, format: input.format || 'visual', firstAttemptCorrect, hintsUsed, representation: input.representation || null, provenance, evaluable, accredited, result: input.result || (input.correct === true ? 'correct' : 'incorrect'), occurredAtLocal: input.occurredAtLocal || new Date().toISOString() };
+  return [...clone(previous), entry];
 }
 
 export function evaluateAdventureMastery(evidence = [], objective) {

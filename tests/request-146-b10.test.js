@@ -53,7 +53,7 @@ test('Request #146 B10: error/reintento y pista voluntaria no acreditan autonom�
   assert.equal(evaluateRepeatedSumVariant(sum.payload, state).correct, true); assert.equal(state.hintShown, true); assert.equal(sum.payload.autonomous, false);
 });
 
-test('Request #146 B10: la evidencia de pista se actualiza con el resultado final', () => {
+test('Request #146 B10: la evidencia de pista conserva el primer envío', () => {
   const activity = activityForEvidence();
   const id = 'cycle:b10:evidence';
   const control = recordAdventureEvidence([], { id: `${id}:control`, activity, table: 3, objective: 'tabla-3', cycleId: 'cycle-control', attempt: 1, correct: true, result: 'correct' });
@@ -61,7 +61,7 @@ test('Request #146 B10: la evidencia de pista se actualiza con el resultado fina
   const withHint = recordAdventureEvidence([], { id, activity, objective: activity.objective, cycleId: 'cycle', attempt: 1, hintsUsed: 1, representation: { mode: 'incomplete', helped: true }, representationHelped: true, correct: false, result: 'incorrect' });
   const completed = recordAdventureEvidence(withHint, { id, activity, objective: activity.objective, cycleId: 'cycle', attempt: 1, hintsUsed: 1, representation: { mode: 'incomplete', helped: true }, representationHelped: true, correct: true, result: 'correct' });
   assert.equal(completed.length, 1);
-  assert.equal(completed[0].result, 'correct');
+  assert.equal(completed[0].result, 'incorrect');
   assert.equal(completed[0].accredited, false);
   assert.equal(completed[0].hintsUsed, 1);
 });
@@ -72,7 +72,7 @@ test('Request #146 B10: un error inicial conserva la no acreditación aunque el 
   const failed = recordAdventureEvidence([], { id, activity: item, objective: item.objective, cycleId: 'cycle', attempt: 1, correct: false, result: 'incorrect' });
   const retried = recordAdventureEvidence(failed, { id, activity: item, objective: item.objective, cycleId: 'cycle', attempt: 1, correct: true, result: 'correct' });
   assert.equal(retried[0].firstAttemptCorrect, false);
-  assert.equal(retried[0].result, 'correct');
+  assert.equal(retried[0].result, 'incorrect');
   assert.equal(retried[0].accredited, false);
 });
 
