@@ -6,6 +6,7 @@ import {
   validateRepeatedSumAssociation
 } from '../js/optional-practice.js';
 import { generateCatalogActivity, validateActivity } from '../js/activity-catalog.js';
+import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
 
 test('Request #140 B04: genera las tres variantes deterministas con factores 1..10', () => {
   for (const variant of REPEATED_SUM_VARIANTS) {
@@ -56,4 +57,11 @@ test('Request #140 B04: las tres plantillas de catálogo exponen variantes váli
     assert.deepEqual(first, second);
     assert.doesNotThrow(() => validateActivity(first));
   }
+});
+
+test('Request #140 B04: la entrada normal reserva agrupación y las tres variantes', () => {
+  const plan = generateAdventurePlan({ seed: 'b04-normal-flow', table: 1, includeGrouping: true, includeRepeatedSums: true });
+  const practice = plan.activities.filter((activity) => activity.phase === 'practice');
+  assert.equal(practice.some((activity) => activity.family === 'agrupaciones'), true);
+  assert.deepEqual(practice.filter((activity) => activity.family === 'sumas-repetidas').map((activity) => activity.payload.variant).sort(), REPEATED_SUM_VARIANTS.slice().sort());
 });

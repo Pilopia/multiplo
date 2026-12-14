@@ -527,12 +527,13 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     return sessionRecovery.current;
   }
 
-  function advanceAdventure() {
+  function advanceAdventure({ skip = false } = {}) {
     const session = sessionRecovery.current;
     if (!session) return startAdventure();
     const current = session.plan.activities[session.state.activityIndex];
-    if (lastAdventureAdvance === current?.id) return false;
-    if ((isProductActivity(current, session.plan.version) || isSeriesActivity(current, session.plan.version) || isGroupingActivity(current) || isRepeatedSumActivity(current)) && getAdventureAnswerState(current).status !== 'correct') {
+    if (!skip && lastAdventureAdvance === current?.id) return false;
+    const skippable = current?.optional === true && (isGroupingActivity(current) || isRepeatedSumActivity(current) || current?.kind === 'contextual-challenge');
+    if (!(skip && skippable) && (isProductActivity(current, session.plan.version) || isSeriesActivity(current, session.plan.version) || isGroupingActivity(current) || isRepeatedSumActivity(current)) && getAdventureAnswerState(current).status !== 'correct') {
       renderAdventureView();
       return false;
     }
@@ -622,7 +623,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         evidence: roundOptions.adaptationEvidence,
         history: qRound.plan.history,
         counts: options.counts,
-        includeGrouping: true
+        includeGrouping: true,
+        includeRepeatedSums: true
       });
       sessionRecovery.start(adventurePlan);
     }
@@ -1966,7 +1968,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure();
     });
     document.getElementById('btn-adventure-skip')?.addEventListener('click', () => {
-      guide.notifyUserGesture(); advanceAdventure();
+      guide.notifyUserGesture(); advanceAdventure({ skip: true });
     });
     document.getElementById('btn-adventure-exit')?.addEventListener('click', () => {
       guide.notifyUserGesture(); sessionRecovery.handleVisibility(false); navigateTo('inicio', { preserveSession: true });
