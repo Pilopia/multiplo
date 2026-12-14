@@ -49,6 +49,15 @@ async function openVisibleAdventure(page, base, level = 3, seed = null) {
   await page.waitForSelector('#btn-adventure-start:not([hidden])');
   await page.click('#btn-adventure-start');
   await page.waitForSelector('#view-aventura.view-active');
+  await page.evaluate(() => import('/js/adventure-orchestrator.js').then(async ({ generateAdventurePlan }) => {
+    const { generateCatalogActivity } = await import('/js/activity-catalog.js');
+    const plan = generateAdventurePlan({ seed: 'req145-visible-series', sessionId: 'req145-visible-series', table: 3, counts: { warming: 1, practice: 3, closing: 1 }, includeGrouping: true });
+    const series = generateCatalogActivity({ family: 'series-conteo', templateId: 'series-conteo-template-2', grade: 'resolución con apoyo', seed: 'req145-visible-series:series' });
+    plan.activities[2] = { ...series, index: 2, phase: 'practice', objective: 'tabla-3', table: 3, kind: 'practice', optional: false, reason: 'request-145-e2e-series', selection: { seed: 'req145-visible-series', version: 2, phase: 'practice', objective: 'tabla-3', reason: 'request-145-e2e-series' } };
+    window.__multiploApp.startAdventureWithPlan(plan);
+    window.__multiploApp.startAdventure();
+  }));
+  await page.waitForSelector('#view-aventura.view-active');
 }
 
 async function completeVisibleActivity(page) {
@@ -81,6 +90,13 @@ async function completeVisibleActivity(page) {
     await page.click('[data-series-index="0"]'); await page.keyboard.press('ArrowRight');
     const keyboardChanged = await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent)));
     assert.notDeepEqual(keyboardChanged, initial);
+    await page.click('.adventure-series-check');
+    assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
+    assert.match(await page.$eval('.adventure-feedback', (node) => node.textContent), /Aún no|Conservamos/);
+    const clickExpected = [...keyboardChanged]; [clickExpected[0], clickExpected[1]] = [clickExpected[1], clickExpected[0]];
+    await page.click('[data-series-index="0"]');
+    await page.click('.adventure-series-item:nth-child(1) .btn-series-move:last-child');
+    assert.deepEqual(await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent))), clickExpected);
     for (let target = 0; target < keyboardChanged.length; target += 1) {
       const current = await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent)));
       const desired = [...current].sort((left, right) => right - left)[target]; const from = current.indexOf(desired);
@@ -124,6 +140,7 @@ test('Request #145 E2E: Aventura visible, drag/teclado/toque equivalentes, cance
     for (let step = 0; step < 10 && await page.$('#view-aventura.view-active'); step += 1) seen.add(await completeVisibleActivity(page));
   }
   assert.ok(seen.has('grouping') || seen.has('grouping-drag'), `la agrupación se recorrió desde la Aventura visible: ${[...seen].join(',')}`);
+  assert.ok(seen.has('series'), `la serie se recorrió desde la Aventura visible: ${[...seen].join(',')}`);
   assert.deepEqual(external, []);
   for (const viewport of [{ width: 360, height: 800, isMobile: true, hasTouch: true }, { width: 1280, height: 800 }]) { await page.setViewport(viewport); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, `sin overflow en ${viewport.width}px`); }
 });
