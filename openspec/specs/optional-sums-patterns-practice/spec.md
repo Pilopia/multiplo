@@ -32,7 +32,7 @@ La aplicación SHALL ofrecer desde Mundo 1 prácticas opcionales integradas en e
 
 ### Requirement: Genera sumas repetidas con un hueco único
 
-El sistema SHALL generar una suma de grupos iguales con exactamente un sumando faltante y una solución única. SHALL conservar la relación entre grupos, suma repetida y producto, y SHALL rechazar datos insuficientes o más de un hueco.
+El sistema SHALL generar una suma de grupos iguales con exactamente un sumando faltante y una solución única. SHALL conservar la relación entre grupos, suma repetida y producto, y SHALL rechazar datos insuficientes o más de un hueco. La variante de completar SHALL validar el valor elegido por el jugador contra el sumando faltante y no SHALL aceptar un valor leído de un payload como sustituto de la acción del jugador.
 
 #### Scenario: Completa una suma repetida
 - **DADO** que la actividad muestra `4+4+__=12`
@@ -43,6 +43,53 @@ El sistema SHALL generar una suma de grupos iguales con exactamente un sumando f
 - **DADO** que una plantilla produciría dos sumandos faltantes o no tendría suficientes grupos conocidos
 - **CUANDO** se intenta generar la actividad
 - **ENTONCES** esa plantilla no se presenta y se regenera otra actividad válida
+
+#### Scenario: La respuesta de completar proviene de la acción del niño
+- **DADO** que se muestra `4 + □ + 4` para tres grupos de cuatro y existen las opciones `3` y `4`
+- **CUANDO** el niño elige `3`
+- **ENTONCES** la suma se rechaza y permanece pendiente; cuando el niño elige `4`, solo esa acción completa la suma
+
+### Requirement: Construye una suma repetida con el número de términos dirigido
+
+La variante de construcción SHALL permitir que el niño forme una suma repetida desde una representación inicial incompleta. SHALL aceptar únicamente cuando la cantidad de términos, cada sumando, los grupos dirigidos y el total sean coherentes; no SHALL considerar suficiente un total correcto ni un payload que describa una construcción no realizada.
+
+#### Scenario: Construye tres términos iguales
+- **DADO** que el objetivo es tres grupos de cuatro y la tarjeta comienza sin una suma resuelta
+- **CUANDO** el niño construye `4 + 4 + 4` y comprueba
+- **ENTONCES** la tarjeta muestra tres grupos de cuatro, conserva el total doce y acepta la construcción
+
+#### Scenario: Rechaza una construcción alternativa
+- **DADO** que el objetivo es tres grupos de cuatro
+- **CUANDO** el niño construye `4 + 4` o `3 + 3 + 6` y comprueba
+- **ENTONCES** la tarjeta rechaza la respuesta aunque el total sea seis o doce, explica la representación esperada y permite corregirla
+
+### Requirement: Asocia una suma repetida con su producto
+
+La variante de asociación SHALL presentar una suma repetida construida y opciones de producto. SHALL aceptar solo el producto que corresponde a los términos y grupos mostrados, validando la elección realizada por el niño y no un valor preparado en el payload.
+
+#### Scenario: Asocia tres grupos de cuatro con doce
+- **DADO** que la tarjeta muestra `4 + 4 + 4` y las opciones de producto incluyen `12`
+- **CUANDO** el niño elige `12`
+- **ENTONCES** la asociación se acepta y se explica la correspondencia entre suma repetida y producto
+
+#### Scenario: Rechaza un producto incorrecto
+- **DADO** que la tarjeta muestra `4 + 4 + 4` y también ofrece `8`
+- **CUANDO** el niño elige `8`
+- **ENTONCES** la asociación se rechaza, la tarjeta conserva la suma y permite elegir el producto correcto
+
+### Requirement: Aventura distingue las tres variantes de sumas repetidas
+
+La tarjeta de Aventura SHALL presentar las variantes completar, construir y asociar como mecánicas materialmente distintas. Cada variante SHALL conservar su representación específica, su respuesta esperada y un feedback que indique por qué una alternativa es incorrecta, sin convertir la actividad en una pregunta genérica reutilizada.
+
+#### Scenario: Se muestran las variantes diferenciadas
+- **DADO** un ciclo de Aventura que selecciona sumas repetidas
+- **CUANDO** el niño entra desde la ruta normal
+- **ENTONCES** puede reconocer si debe completar un término, construir varios términos o asociar la suma con su producto
+
+#### Scenario: El feedback identifica la representación
+- **DADO** que el niño responde incorrectamente en cualquiera de las tres variantes
+- **CUANDO** la tarjeta comprueba la acción
+- **ENTONCES** rechaza la alternativa, conserva la representación específica y ofrece una indicación textual accionable sin castigo
 
 ### Requirement: Genera patrones aritméticos con un hueco único
 
