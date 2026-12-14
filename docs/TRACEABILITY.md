@@ -1,5 +1,16 @@
 # Múltiplo — Trazabilidad de objetivos a requisitos, issues y activos
 
+## Request #142 — B06 memoria/asociación en Aventura
+
+| Escenario Gherkin | Implementación | Prueba local |
+|---|---|---|
+| DADO un grado y semilla, CUANDO se genera B06, ENTONCES usa exactamente 2/3/4 pares, relación explícita, factores 1–10 y tarjetas inicialmente ocultas | `js/memory-association-activity.js`, `js/activity-catalog.js` | `tests/request-142-b06.test.js` |
+| DADO dos tarjetas visibles incompatibles, CUANDO se confirman, ENTONCES no consume pares, las devuelve a disponibles y bloquea Continuar | `selectMemoryCard()`, `js/app.js` | `tests/request-142-b06.test.js`, `tests/request-142-b06-e2e.test.js` |
+| DADO dos tarjetas visibles compatibles, CUANDO se confirman, ENTONCES quedan resueltas y solo el último par habilita un avance idempotente | `selectMemoryCard()`, `advanceAdventure()` en `js/app.js` | `tests/request-142-b06.test.js`, `tests/request-142-b06-e2e.test.js` |
+| DADO un invitado en Jugar/Continuar, CUANDO completa B06 con teclado, toque o clic, ENTONCES ve relación/grado/texto, conserva fallback local y no modifica ronda clásica, dominio, estrellas o sincronización | `js/adventure-orchestrator.js`, `js/app.js`, `css/styles.css` | E2E Chromium local con red externa bloqueada |
+
+Evidencia Apply del worktree: `npm run test:req142:unit`, `npm run test:req142:e2e`, `npm run test:req140:e2e` y `node --test tests/adventure-orchestration.test.js` pasan con exit 0. La suite completa `npm test` se ejecuta como regresión final y debe conservar exit 0; se registrará el código exacto en las tareas OpenSpec. Captura local: `/tmp/request-142-b06-memory.png`. No se modifican Pages, DNS, proxy, base path, workflows, API, infraestructura ni se despliega. `POST_PR1_E2E_PENDING`. `[PUBLISHED_EVIDENCE source="none"; sha=unknown]`.
+
 ## A02 — actividades obligatorias de producto en cualquier fase
 
 | Escenario Gherkin | Implementación | Prueba local |

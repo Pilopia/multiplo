@@ -2,6 +2,7 @@
 import { createGroupingActivity, validateGroupingActivityPayload, GROUPING_VARIANT_MECHANICS } from './agrupaciones.js';
 import { createRepeatedSumVariantActivity, validateRepeatedSumVariantActivity } from './optional-practice.js';
 import { generatePatternPayload, validatePatternPayload } from './pattern-activity.js';
+import { createMemoryAssociationActivity, validateMemoryAssociationPayload } from './memory-association-activity.js';
 
 export const ACTIVITY_CATALOG_VERSION = 'ai03.1';
 export const ACTIVITY_GRADES = Object.freeze(['exploración visual', 'resolución con apoyo', 'autónoma']);
@@ -78,7 +79,7 @@ export function validateSeriesActivity(data) {
 }
 export function validatePatternActivity(data) { return validatePatternPayload(data); }
 export function validateMultiplicationActivity(data) { return in10(data.a) && in10(data.b) && data.expression === `${data.a} × ${data.b}` && data.product === data.a * data.b; }
-export function validateMemoryActivity(data) { return Boolean(data.left && data.right && data.leftMeaning === data.rightMeaning); }
+export function validateMemoryActivity(data) { return validateMemoryAssociationPayload(data); }
 
 export const FAMILY_VALIDATORS = Object.freeze({
   'agrupaciones': validateGroupingActivity, 'sumas-repetidas': validateRepeatedSumActivity,
@@ -160,7 +161,7 @@ function createPayload(family, template, grade, seed) {
     return generatePatternPayload({ variant, grade, seed });
   }
   if (family === 'multiplicacion') return { a, b, product, expression: `${a} × ${b}` };
-  return { left: `${a} grupos de ${b}`, right: `${b} + `.repeat(a).replace(/ \+ $/, `= ${product}`), leftMeaning: product, rightMeaning: product };
+  return createMemoryAssociationActivity({ relation: ['group-sum', 'sum-product', 'operation-product'][(Number(template.id.slice(-1)) - 1) % 3], grade, seed });
 }
 
 export function validateActivity(activity) {
