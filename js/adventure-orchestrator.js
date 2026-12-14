@@ -2,7 +2,7 @@
  * AI-02 adventure composition. Pure selection/evidence helpers live here;
  * persistence remains owned by session-recovery.js and existing stores.
  */
-import { ACTIVITY_CATALOG, ACTIVITY_CATALOG_VERSION, generateCatalogActivity } from './activity-catalog.js';
+import { ACTIVITY_CATALOG, ACTIVITY_CATALOG_VERSION, generateCatalogActivity, generateMultiplicationChoiceActivity } from './activity-catalog.js';
 
 export const ADVENTURE_PLAN_VERSION = 2;
 export const ADVENTURE_PHASES = Object.freeze(['warming', 'practice', 'closing']);
@@ -38,6 +38,20 @@ function reasonFor({ phase, review, support, challenge }) {
 }
 
 function activity({ phase, seed, index, table, objective, previous, evidence = {}, history = [] }) {
+  if (phase === 'warming' && index === 0 && previous.length === 0) {
+    const template = ACTIVITY_CATALOG.find((family) => family.family === 'multiplicacion').templates[0];
+    const payload = generateMultiplicationChoiceActivity({ table, seed: `${seed}:${index}:${table}` });
+    return Object.freeze({
+      catalogVersion: ACTIVITY_CATALOG_VERSION,
+      id: `${template.id}:warming:${seed}:${table}`,
+      family: 'multiplicacion', templateId: template.id, grade: 'exploración visual', phase: 'calentamiento',
+      seed: `${seed}:${index}:${table}`, mechanics: template.mechanics, payload,
+      text: template.text, audio_id: template.audio_id, solution: payload.product,
+      index, phase, objective: objective || `tabla-${table}`, table, kind: 'discovery', optional: false,
+      interaction: 'multiplication-choice-v1', reason: reasonFor({ phase, review: false, support: false, challenge: false }),
+      selection: Object.freeze({ seed, version: ADVENTURE_PLAN_VERSION, phase, objective: objective || `tabla-${table}`, reason: reasonFor({ phase, review: false, support: false, challenge: false }) })
+    });
+  }
   const candidates = enabledTemplates(previous);
   const fallback = ACTIVITY_CATALOG.flatMap((family) => family.templates.map((template) => ({ family: family.family, template })));
   const selected = candidates.length ? choose(`${seed}:${phase}:${index}:${objective || ''}`, candidates) : choose(`${seed}:fallback:${phase}:${index}`, fallback);

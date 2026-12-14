@@ -531,3 +531,17 @@ La evidencia de #85 es local, sintética y con red externa bloqueada. No descarg
 - **DADO** dictámenes independientes de #83, #84 y #85 **CUANDO** se consolida #86 **ENTONCES** se conserva un resultado por locale, cualquier `NO APTO` propaga la conclusión global y los faltantes no se presentan como cobertura.
 
 La evidencia de #86 usa solo servidor Chromium local, mocks, fixtures sintéticos y bloqueo de solicitudes externas. No reimporta ni reaudita el lote aprobado de 1.923 MP3, no descarga TSV/MP3, no despliega, no usa datos infantiles reales y no declara eficacia clínica/pedagógica.
+
+## Request #135 — Resolver la primera multiplicación de la aventura
+
+| Requisito / escenario | Implementación y prueba | Estado Apply |
+|---|---|---|
+| Plan nuevo, `warming` índice 0, tabla activa, opciones deterministas y planes históricos intactos | `js/activity-catalog.js`, `js/adventure-orchestrator.js`, `tests/adventure-orchestration.test.js` | Cubierto localmente |
+| Tarjeta única, bloqueo, error reintentable, acierto y avance único | `js/app.js`, `index.html`, `tests/adventure-orchestration-e2e.test.js` | Cubierto localmente |
+| Catálogo `es-419`, `pt-BR`, `en-US`, parámetros y feedback sin solución prematura | `js/i18n-contract.js`, `js/i18n-inventory.js`, `tests/i18n-contract.test.js` | Cubierto localmente |
+| Botones nativos, región `aria-live`, teclado y 360/768/1280 sin overflow | `js/app.js`, `css/styles.css`, `tests/adventure-orchestration-e2e.test.js` | Cubierto localmente |
+| Red externa bloqueada y base opcional | `tests/adventure-orchestration-e2e.test.js`, `tests/staging-smoke-e2e.test.js` | Cubierto localmente |
+
+Gherkin aplicado: **DADO** un invitado con aventura nueva, **CUANDO** intenta continuar, se equivoca, acierta y responde después del acierto, **ENTONCES** permanece bloqueado hasta el acierto, conserva operación/opciones, anuncia reintento sin solución, bloquea respuestas tras acertar y avanza una sola vez. La evidencia previa a PR1 es local, sintética y con Chromium; no se modifica la spec canónica durante Apply.
+
+`POST_PR1_E2E_PENDING`: ejecutar `e2e-staging` después del merge de PR1 contra el SHA exacto probado por el workflow, usando `MULTIPLO_STAGING_URL` y cuentas sintéticas documentadas. No se despliega manualmente ni se declara esta evidencia en Apply.

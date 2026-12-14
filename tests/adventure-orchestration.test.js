@@ -29,6 +29,35 @@ test('AI-02 genera un plan versionado, reproducible y dentro de los rangos', () 
   assert.doesNotThrow(() => validateAdventurePlan(first));
 });
 
+test('Aventura nueva fija la primera multiplicación y sus tres opciones', () => {
+  for (const table of Array.from({ length: 10 }, (_, index) => index + 1)) {
+    for (const seed of ['one', 'two', 'three']) {
+      const plan = generateAdventurePlan({ seed: `${seed}-${table}`, sessionId: `${seed}-${table}`, table });
+      const first = plan.activities[0];
+      assert.equal(first.interaction, 'multiplication-choice-v1');
+      assert.equal(first.phase, 'warming');
+      assert.equal(first.index, 0);
+      assert.equal(first.templateId, 'multiplicacion-template-1');
+      assert.equal(first.payload.a, table);
+      assert.equal(first.payload.options.length, 3);
+      assert.equal(new Set(first.payload.options).size, 3);
+      assert.ok(first.payload.options.every((value) => Number.isInteger(value) && value >= 1 && value <= 100));
+      assert.equal(first.payload.options.filter((value) => value === first.payload.product).length, 1);
+      assert.deepEqual(first, generateAdventurePlan({ seed: `${seed}-${table}`, sessionId: `${seed}-${table}`, table }).activities[0]);
+    }
+  }
+});
+
+test('un plan guardado con otra plantilla conserva exactamente su payload', () => {
+  const historical = generateAdventurePlan({ seed: 'historical', sessionId: 'historical', table: 2 });
+  const savedFirst = { ...historical.activities[0], family: 'agrupaciones', templateId: 'agrupaciones-template-1', payload: { a: 2, b: 3, groups: [3, 3] } };
+  const restored = structuredClone({ ...historical, activities: [savedFirst, ...historical.activities.slice(1)] });
+  assert.equal(restored.activities[0].templateId, 'agrupaciones-template-1');
+  assert.deepEqual(restored.activities[0].payload, savedFirst.payload);
+  assert.equal(restored.activities[0].interaction, 'multiplication-choice-v1');
+  assert.notDeepEqual(restored.activities[0].payload, historical.activities[0].payload);
+});
+
 test('selección diferencia evidencia, perfiles y evita actividades consecutivas cuando hay alternativas', () => {
   const novice = generateAdventurePlan({ seed: 'profile-a', sessionId: 'a', table: 3, namespace: 'guest', evidence: {} });
   const support = generateAdventurePlan({ seed: 'profile-b', sessionId: 'b', table: 3, namespace: 'profile:b', evidence: { difficulties: [{ objective: 'tabla-3' }] } });

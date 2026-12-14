@@ -1,7 +1,7 @@
 import { BASE_CATALOG, CONTRACT_INVENTORY_KEYS } from './i18n-contract.js';
 
 const SURFACES = Object.freeze({
-  adventure: ['adventure.welcome', 'adventure.continue', 'adventure.hint', 'game.questionprogress', 'game.items', 'game.groups', 'game.operation'],
+  adventure: ['adventure.welcome', 'adventure.continue', 'adventure.hint', 'adventure.multiplication.prompt', 'adventure.multiplication.pending', 'adventure.multiplication.retry', 'adventure.multiplication.correct', 'adventure.multiplication.options', 'game.questionprogress', 'game.items', 'game.groups', 'game.operation'],
   rewards: ['rewards.status', 'rewards.persistence.warning', 'celebration.title', 'celebration.continue'],
   wardrobe: ['wardrobe.title', 'wardrobe.equip', 'wardrobe.remove', 'wardrobe.empty'],
   adults: ['adult.area', 'adult.chooseprofile', 'adult.familieslink'],
