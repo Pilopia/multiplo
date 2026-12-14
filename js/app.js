@@ -74,6 +74,7 @@ import { createProgressApi, createProgressController } from './progress-sync.js'
 import { createSessionOrchestrator, SESSION_PHASES } from './session-recovery.js';
 import { generateAdventurePlan } from './adventure-orchestrator.js';
 import { evaluateProductAnswer, isSupportedProductActivity } from './adventure-product-activity.js';
+import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresentationActivity } from './multiplication-representation-activity.js';
 import {
   createSeriesAnswerState,
   createSeriesOptions,
@@ -278,6 +279,10 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     return isSupportedProductActivity(activity, planVersion);
   }
 
+  function isMultiplicationRepresentationActivity(activity, planVersion = sessionRecovery.current?.plan?.version) {
+    return isSupportedMultiplicationRepresentationActivity(activity, planVersion);
+  }
+
   function isSeriesActivity(activity, planVersion = sessionRecovery.current?.plan?.version) {
     return isSupportedSeriesActivity(activity, planVersion);
   }
@@ -300,7 +305,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   }
 
   function getAdventureAnswerState(activity) {
-    if (!isProductActivity(activity) && !isSeriesActivity(activity) && !isPatternActivity(activity) && !isGroupingActivity(activity) && !isRepeatedSumActivity(activity) && !isMemoryActivity(activity)) return null;
+    if (!isProductActivity(activity) && !isMultiplicationRepresentationActivity(activity) && !isSeriesActivity(activity) && !isPatternActivity(activity) && !isGroupingActivity(activity) && !isRepeatedSumActivity(activity) && !isMemoryActivity(activity)) return null;
     const existing = adventureAnswerStates.get(activity.id);
     if (existing) return existing;
     const state = isRepeatedSumActivity(activity)
@@ -354,6 +359,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const state = getAdventureAnswerState(current);
     const result = isPatternActivity(current)
       ? evaluatePatternAction(current.payload, typeof value === 'string' ? { rule: value } : { value })
+      : isMultiplicationRepresentationActivity(current)
+      ? evaluateMultiplicationRepresentation(current, value, session?.plan?.version)
       : isSeriesActivity(current)
       ? evaluateSeriesAnswer(current, state, value)
       : evaluateProductAnswer(current, value, session?.plan?.version);
@@ -437,6 +444,26 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
           feedback.textContent = adventureText('adventure.multiplication.correct', { answer: current.payload.product }, '¡Correcto! Puedes continuar.');
         } else feedback.textContent = adventureText('adventure.multiplication.pending', {}, 'Elige una respuesta para continuar.');
         activity.append(prompt, operation, options, feedback);
+      } else if (isMultiplicationRepresentationActivity(current, session?.plan?.version)) {
+        const payload = current.payload;
+        const card = document.createElement('div'); card.className = 'adventure-multiplication-representation-card'; card.dataset.template = current.templateId;
+        const prompt = document.createElement('p'); prompt.className = 'adventure-prompt';
+        prompt.textContent = current.templateId === 'multiplicacion-template-2' ? `Encuentra la operación que representa ${payload.product}.` : 'Relaciona los grupos con su expresión.';
+        const representation = document.createElement('p'); representation.className = 'adventure-operation adventure-groups-representation';
+        representation.textContent = `${payload.a} grupos de ${payload.b}`;
+        representation.setAttribute('aria-label', `${payload.a} grupos de ${payload.b}`);
+        const guidance = document.createElement('p'); guidance.className = 'adventure-guidance'; guidance.textContent = payload.guidance;
+        const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de representación');
+        for (const option of payload.options) {
+          const button = document.createElement('button'); button.type = 'button'; button.className = 'btn-option'; button.dataset.b07Option = option.id;
+          button.textContent = option.expression; button.setAttribute('aria-label', `Elegir ${option.expression}`); button.disabled = answerState.status === 'correct';
+          button.addEventListener('click', () => answerAdventure(option.id)); options.append(button);
+        }
+        const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
+        if (answerState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = payload.feedback.incorrect; }
+        else if (answerState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = payload.feedback.correct; }
+        else feedback.textContent = payload.accessibleAlternative;
+        card.append(prompt, representation, guidance, options, feedback); activity.append(card);
       } else if (isSeriesActivity(current, session?.plan?.version)) {
         const payload = current.payload;
         const operation = document.createElement('p');
@@ -591,7 +618,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     }
     if (skip) skip.hidden = !(current?.kind === 'contextual-challenge' || isGroupingActivity(current) || isRepeatedSumActivity(current));
     const next = document.getElementById('btn-adventure-next');
-    if (next) next.disabled = Boolean((isProductActivity(current, session?.plan?.version) || isSeriesActivity(current, session?.plan?.version) || isPatternActivity(current) || isGroupingActivity(current) || isRepeatedSumActivity(current) || isMemoryActivity(current)) && answerState?.status !== 'correct');
+    if (next) next.disabled = Boolean((isProductActivity(current, session?.plan?.version) || isMultiplicationRepresentationActivity(current, session?.plan?.version) || isSeriesActivity(current, session?.plan?.version) || isPatternActivity(current) || isGroupingActivity(current) || isRepeatedSumActivity(current) || isMemoryActivity(current)) && answerState?.status !== 'correct');
   }
 
   function startAdventure(level = 1, options = {}) {
@@ -607,7 +634,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const current = session.plan.activities[session.state.activityIndex];
     if (!skip && lastAdventureAdvance === current?.id) return false;
     const skippable = current?.optional === true && (isGroupingActivity(current) || isRepeatedSumActivity(current) || current?.kind === 'contextual-challenge');
-    if (!(skip && skippable) && (isProductActivity(current, session.plan.version) || isSeriesActivity(current, session.plan.version) || isPatternActivity(current) || isGroupingActivity(current) || isRepeatedSumActivity(current) || isMemoryActivity(current)) && getAdventureAnswerState(current).status !== 'correct') {
+    if (!(skip && skippable) && (isProductActivity(current, session.plan.version) || isMultiplicationRepresentationActivity(current, session.plan.version) || isSeriesActivity(current, session.plan.version) || isPatternActivity(current) || isGroupingActivity(current) || isRepeatedSumActivity(current) || isMemoryActivity(current)) && getAdventureAnswerState(current).status !== 'correct') {
       renderAdventureView();
       return false;
     }
@@ -701,6 +728,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         includeRepeatedSums: true,
         includePatterns: options.includePatterns === true,
         includeMemory: options.includeMemory === true,
+        includeB07: options.includeB07 === true,
         counts: options.includePatterns === true
           ? { ...options.counts, practice: Math.max(6, options.counts?.practice || 0) }
           : options.counts

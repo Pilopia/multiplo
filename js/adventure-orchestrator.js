@@ -85,6 +85,7 @@ export function normalizeAdventureInput(input = {}) {
     includeRepeatedSums: input.includeRepeatedSums === true,
     includePatterns: input.includePatterns === true
     , includeMemory: input.includeMemory === true
+    , includeB07: input.includeB07 === true
   });
 }
 
@@ -149,6 +150,15 @@ export function generateAdventurePlan(input = {}) {
     if (index !== undefined) {
       const generated = generateCatalogActivity({ family: 'memoria-asociacion', templateId: 'memoria-asociacion-template-1', grade: 'exploración visual', phase: 'entrenamiento', seed: `${normalized.seed}:b06` });
       activities[index] = Object.freeze({ ...generated, interaction: 'memory-association-v1', index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: false, reason: 'b06-memoria-asociacion', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b06-memoria-asociacion' }) });
+    }
+  }
+  if (normalized.includeB07) {
+    const practiceIndexes = activities.map((item, index) => item.phase === 'practice' ? index : -1).filter((index) => index >= 0);
+    for (const [templateIndex, index] of [0, 1].map((templateIndex, slot) => [templateIndex, practiceIndexes[slot]])) {
+      if (index === undefined) continue;
+      const templateId = `multiplicacion-template-${templateIndex + 2}`;
+      const generated = generateCatalogActivity({ family: 'multiplicacion', templateId, grade: templateIndex === 0 ? 'exploración visual' : 'resolución con apoyo', phase: 'entrenamiento', seed: `${normalized.seed}:b07:${templateIndex}`, table: normalized.table });
+      activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: false, reason: 'b07-representacion-multiplicacion', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b07-representacion-multiplicacion' }) });
     }
   }
   const plan = { version: ADVENTURE_PLAN_VERSION, sessionId: input.sessionId || `cycle-${normalized.seed}`, cycleId: input.cycleId || input.sessionId || `cycle-${normalized.seed}`, seed: normalized.seed, table: normalized.table, namespace: normalized.namespace, objective: normalized.objective, catalogVersion: normalized.catalogVersion, phases: ADVENTURE_PHASES, activities, counts: normalized.counts, orientation: `${normalized.table} grupos de b`, durationGuidance: '5–10 minutos orientativos; sin cronómetro' };
