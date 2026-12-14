@@ -77,7 +77,7 @@ export function normalizeAdventureInput(input = {}) {
   const counts = input.counts || {};
   return Object.freeze({
     seed: input.seed.trim(), table, namespace: input.namespace || 'guest', objective: input.objective || `tabla-${table}`,
-    counts: Object.freeze({ warming: clamp(counts.warming, ADVENTURE_PHASE_RANGES.warming), practice: clamp(input.includeRepeatedSums === true ? Math.max(counts.practice ?? 3, 4) : counts.practice, ADVENTURE_PHASE_RANGES.practice), closing: clamp(counts.closing, ADVENTURE_PHASE_RANGES.closing) }),
+    counts: Object.freeze({ warming: clamp(counts.warming, ADVENTURE_PHASE_RANGES.warming), practice: clamp(input.includeRepeatedSums === true && counts.practice === undefined ? 4 : counts.practice, ADVENTURE_PHASE_RANGES.practice), closing: clamp(counts.closing, ADVENTURE_PHASE_RANGES.closing) }),
     evidence: record(input.evidence) ? clone(input.evidence) : {}, history: Array.isArray(input.history) ? clone(input.history) : [], previousActivities: Array.isArray(input.previousActivities) ? clone(input.previousActivities) : [],
     catalogVersion: input.catalogVersion || ACTIVITY_CATALOG_VERSION,
     includeGrouping: input.includeGrouping === true,
@@ -102,6 +102,13 @@ export function generateAdventurePlan(input = {}) {
   const normalized = normalizeAdventureInput(input);
   const activities = [];
   for (const phase of ADVENTURE_PHASES) for (let index = 0; index < normalized.counts[phase]; index += 1) activities.push(activity({ phase, seed: normalized.seed, index: activities.length, table: normalized.table, objective: normalized.objective, previous: [...normalized.previousActivities, ...activities], evidence: normalized.evidence, history: normalized.history }));
+  if (normalized.includeGrouping) {
+    const existingGroupingIndex = activities.findIndex((item) => item.family === 'agrupaciones' && item.phase === 'practice');
+    if (existingGroupingIndex >= 0) {
+      const existing = activities[existingGroupingIndex];
+      activities[existingGroupingIndex] = Object.freeze({ ...existing, optional: true, reason: 'oportunidad-manipulable' });
+    }
+  }
   if (normalized.includeGrouping && !activities.some((item) => item.family === 'agrupaciones')) {
     const index = activities.findIndex((item) => item.phase === 'practice');
     if (index >= 0) {

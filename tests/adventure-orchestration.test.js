@@ -48,6 +48,22 @@ test('Aventura nueva fija la primera multiplicación y sus tres opciones', () =>
   }
 });
 
+test('B04 conserva el cierre solicitado y hace omitible la agrupación contextual', () => {
+  const plan = generateAdventurePlan({
+    seed: 'b04-regression',
+    table: 1,
+    counts: { warming: 1, practice: 3, closing: 1 },
+    includeGrouping: true,
+    includeRepeatedSums: true
+  });
+  assert.equal(plan.activities.length, 5);
+  assert.equal(plan.activities[4].phase, 'closing');
+  const grouping = plan.activities.find((activity) => activity.family === 'agrupaciones');
+  assert.ok(grouping);
+  assert.equal(grouping.phase, 'practice');
+  assert.equal(grouping.optional, true);
+});
+
 test('un plan guardado con otra plantilla conserva exactamente su payload', () => {
   const historical = generateAdventurePlan({ seed: 'historical', sessionId: 'historical', table: 2 });
   const savedFirst = { ...historical.activities[0], family: 'agrupaciones', templateId: 'agrupaciones-template-1', payload: { a: 2, b: 3, groups: [3, 3] } };
