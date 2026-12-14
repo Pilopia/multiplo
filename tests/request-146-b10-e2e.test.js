@@ -37,13 +37,20 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
     assert.match(await page.$eval('.b10-support', (node) => node.textContent), observed.at(-1).representation === 'none' ? /Sin representación/ : /Representación visible/);
     if (observed.at(-1).representation !== 'none') assert.equal(await page.$('.b10-representation-visual') !== null, true);
     if (observed.at(-1).representation === 'none') {
-      assert.deepEqual(await page.$eval('.adventure-groups-representation', (node) => ({ text: node.textContent, hidden: node.hidden, visible: Boolean(node.getBoundingClientRect().width && node.getBoundingClientRect().height) })), { text: '', hidden: true, visible: false });
+      const representation = await page.$eval('.adventure-groups-representation', (node) => ({ text: node.textContent, hidden: node.hidden, visible: Boolean(node.getBoundingClientRect().width && node.getBoundingClientRect().height) }));
+      const family = await page.evaluate(() => {
+        const session = window.__multiploApp.getSessionRecovery();
+        return session.plan.activities[session.state.activityIndex].family;
+      });
+      if (family === 'multiplicacion') assert.deepEqual(representation, { text: representation.text, hidden: false, visible: true });
+      else assert.deepEqual(representation, { text: '', hidden: true, visible: false });
       assert.equal(await page.$('.b10-hint'), null);
     }
     if (observed.at(-1).grade === 'exploración visual') assert.equal(await page.$$eval('.b10-distractor', (nodes) => nodes.filter((node) => node.getBoundingClientRect().width > 0 && node.getBoundingClientRect().height > 0).length), 2);
     const wrong = await page.$('[data-b07-option]:not([data-b07-option="valid"]), [data-answer]'); if (wrong) { await wrong.click(); assert.equal(await page.$('.feedback-retry') !== null, true); }
     if (await page.$('.adventure-grouping-card')) {
       const target = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); const p = s.plan.activities[s.state.activityIndex].payload; return { groups: p.a, value: p.b }; });
+      if (observed.at(-1).grade === 'autónoma') assert.deepEqual(await page.$$eval('.grouping-group .object-img', (nodes) => nodes.length), 0);
       if (await page.$('#adventure-grouping-plus')) {
         for (let attempt = 0; attempt < 20; attempt += 1) {
           const counts = await page.$$eval('.grouping-group', (nodes) => nodes.map((node) => Number(node.getAttribute('aria-label').match(/(\d+) manzanas/)[1])));

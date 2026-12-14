@@ -99,8 +99,12 @@ test('Request #146 B10: conserva B04 legacy y acepta su objetivo de tabla 1', ()
   assert.equal(isAdventureActivityCompatibleWithObjective({ ...legacy, table: 1, objective: 'tabla-1' }, { table: 1, objective: 'tabla-1' }), true);
 });
 
-test('Request #146 B10: plantilla de multiplicación 3 falla cerrado en autónoma B10', () => {
-  assert.throws(() => generateCatalogActivity({ family: 'multiplicacion', templateId: 'multiplicacion-template-3', grade: 'autónoma', seed: 'b10-closed', objectiveContext: { table: 3, objective: 'tabla-3', seed: 'b10-closed', b10: true } }), RangeError);
+test('Request #146 B10: plantilla de multiplicación 3 ofrece autonomía determinista', () => {
+  const activity = generateCatalogActivity({ family: 'multiplicacion', templateId: 'multiplicacion-template-3', grade: 'autónoma', seed: 'b10-closed', objectiveContext: { table: 3, objective: 'tabla-3', seed: 'b10-closed', b10: true } });
+  assert.equal(activity.payload.b10Version, B10_GRADE_POLICY_VERSION);
+  assert.equal(activity.payload.b, activity.payload.representation.groupSize);
+  assert.ok(activity.payload.b >= 4 && activity.payload.b <= 10);
+  assert.equal(activity.payload.representation.mode, 'none');
 });
 
 test('Request #146 B10: ayuda y representación asistida no forman racha autónoma', () => {

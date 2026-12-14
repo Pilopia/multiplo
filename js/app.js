@@ -75,6 +75,7 @@ import { createSessionOrchestrator, SESSION_PHASES } from './session-recovery.js
 import { generateAdventurePlan, recordAdventureEvidence } from './adventure-orchestrator.js';
 import { evaluateProductAnswer, isSupportedProductActivity } from './adventure-product-activity.js';
 import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresentationActivity } from './multiplication-representation-activity.js';
+import { getFolaText } from './fola-adventure-text.js';
 import {
   createSeriesAnswerState,
   createSeriesOptions,
@@ -275,6 +276,10 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   const ADVENTURE_PHASE_LABELS = Object.freeze({ warming: 'Calentamiento', practice: 'Entrenamiento', closing: 'Estiramiento' });
 
   const adventureText = (key, parameters, fallback) => i18n.t(key, parameters) || fallback;
+  const b10Text = (key, parameters = {}, fallback = '') => {
+    const template = getFolaText(key) || fallback;
+    return template.replace(/\{(\w+)\}/g, (_, name) => parameters[name] ?? '');
+  };
 
   function isProductActivity(activity, planVersion = sessionRecovery.current?.plan?.version) {
     return isSupportedProductActivity(activity, planVersion);
@@ -349,20 +354,20 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     support.dataset.b10Support = payload.representation?.mode || 'none';
     const status = document.createElement('p');
     status.className = 'adventure-guidance';
-    status.textContent = `Grado: ${payload.grade}. ${payload.guidance}`;
+    status.textContent = `${b10Text('b10_grade_label', { grade: payload.grade }, 'Grado: {grade}')}. ${b10Text(payload.guidanceKey, {}, payload.guidance || '')}`;
     support.append(status);
     const representation = document.createElement('p');
     representation.className = 'b10-representation-status';
     representation.setAttribute('aria-live', 'polite');
     representation.textContent = payload.representation?.visible
-      ? (payload.representation.mode === 'complete' ? 'Representación visible completa.' : 'Representación visible incompleta.')
-      : 'Sin representación ni pista inicial.';
+      ? (payload.representation.mode === 'complete' ? b10Text('b10_representation_complete', {}, 'Representación visible completa.') : b10Text('b10_representation_incomplete', {}, 'Representación visible incompleta.'))
+      : b10Text('b10_no_representation', {}, 'Sin representación ni pista inicial.');
     support.append(representation);
     if (payload.representation?.mode !== 'none' && Array.isArray(payload.representation?.items)) {
       const visual = document.createElement('div');
       visual.className = 'b10-representation-visual';
       visual.setAttribute('role', 'img');
-      visual.setAttribute('aria-label', 'Representación matemática de grupos');
+      visual.setAttribute('aria-label', b10Text('b10_groups_aria', {}, 'Representación matemática de grupos'));
       visual.textContent = payload.representation.items.map((items, index) => `Grupo ${index + 1}: ${items}`).join(' · ');
       support.append(visual);
     }
@@ -374,13 +379,13 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (payload.hintAvailable) {
       const hint = document.createElement('button');
       hint.type = 'button'; hint.className = 'btn btn-secondary'; hint.dataset.b10Hint = 'true';
-      hint.textContent = 'Pedir pista'; hint.setAttribute('aria-label', 'Pedir pista voluntaria');
+      hint.textContent = b10Text('b10_hint_button', {}, 'Pedir pista'); hint.setAttribute('aria-label', b10Text('b10_hint_aria', {}, 'Pedir pista voluntaria'));
       hint.disabled = answerState?.status === 'correct';
       hint.addEventListener('click', () => { answerState.hintShown = true; answerState.hintsUsed = (answerState.hintsUsed || 0) + 1; renderAdventureView(); });
       support.append(hint);
     }
     if (answerState?.hintShown) {
-      const hintText = document.createElement('p'); hintText.className = 'b10-hint'; hintText.dataset.b10HintShown = 'true'; hintText.textContent = payload.hintText || 'Puedes mirar una representación de apoyo.'; support.append(hintText);
+      const hintText = document.createElement('p'); hintText.className = 'b10-hint'; hintText.dataset.b10HintShown = 'true'; hintText.textContent = b10Text(payload.hintTextKey, { groups: payload.representation?.groups, value: payload.representation?.groupSize }, payload.hintText || 'Puedes mirar una representación de apoyo.'); support.append(hintText);
     }
     if (payload.grade === 'exploración visual' && Array.isArray(payload.distractors) && payload.distractors.length > 0) {
       const distractors = document.createElement('div');
@@ -546,18 +551,12 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         const payload = current.payload;
         const card = document.createElement('div'); card.className = 'adventure-multiplication-representation-card'; card.dataset.template = current.templateId;
         const prompt = document.createElement('p'); prompt.className = 'adventure-prompt';
-        prompt.textContent = current.templateId === 'multiplicacion-template-2' ? `Encuentra la operación que representa ${payload.product}.` : 'Relaciona los grupos con su expresión.';
+        prompt.textContent = current.templateId === 'multiplicacion-template-2' ? b10Text('b10_multiplication_product_prompt', { product: payload.product }, 'Encuentra la operación que representa {product}.') : b10Text('b10_multiplication_groups_prompt', {}, 'Relaciona los grupos con su expresión.');
         const representation = document.createElement('p'); representation.className = 'adventure-operation adventure-groups-representation';
-        if (payload.representation?.mode === 'none') {
-          representation.textContent = '';
-          representation.hidden = true;
-          representation.setAttribute('aria-hidden', 'true');
-        } else {
-          representation.textContent = payload.representation?.mode === 'incomplete'
-            ? `${payload.representation.items.map((items, index) => `Grupo ${index + 1}: ${items}`).join(' · ')}`
-            : `${payload.a} grupos de ${payload.b}`;
-          representation.setAttribute('aria-label', representation.textContent);
-        }
+        representation.textContent = payload.representation?.mode === 'incomplete'
+          ? `${payload.representation.items.map((items, index) => `Grupo ${index + 1}: ${items}`).join(' · ')}`
+          : `${payload.a} grupos de ${payload.b}`;
+        representation.setAttribute('aria-label', representation.textContent);
         const guidance = document.createElement('p'); guidance.className = 'adventure-guidance'; guidance.textContent = payload.guidance;
         const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de representación');
         for (const option of payload.options) {
@@ -672,13 +671,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         repeated.append(heading);
         const representation = document.createElement('p'); representation.className = 'adventure-operation';
         const b10Items = payload.representation?.items || [];
-        if (payload.representation?.mode === 'none') {
-          representation.textContent = '';
-          representation.hidden = true;
-          representation.setAttribute('aria-hidden', 'true');
-        } else {
-          representation.textContent = `${b10Items.map((items, index) => `Grupo ${index + 1}: ${items}`).join(' · ')}`;
-        }
+        const terms = Array.isArray(payload.terms) ? payload.terms : Array.from({ length: payload.groups }, () => payload.value);
+        representation.textContent = `${terms.map((term) => term === null ? '___' : term).join(' + ')} = ${payload.total}`;
         repeated.append(representation);
         const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de suma repetida');
         if (payload.variant === 'construir') {
