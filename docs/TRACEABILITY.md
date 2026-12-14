@@ -1,5 +1,16 @@
 # Múltiplo — Trazabilidad de objetivos a requisitos, issues y activos
 
+## A02 — actividades obligatorias de producto en cualquier fase
+
+| Escenario Gherkin | Implementación | Prueba local |
+|---|---|---|
+| DADO un plan nuevo con producto en Entrenamiento o Cierre, CUANDO falla y reintenta, ENTONCES conserva opciones/operación y solo el acierto habilita Continuar | `js/adventure-product-activity.js`, `js/app.js` | `tests/adventure-product-activity.test.js`, `tests/adventure-product-activity-e2e.test.js` |
+| DADO un cambio de actividad, CUANDO se renderiza la siguiente tarjeta, ENTONCES se limpia el feedback textual y anunciable y no se duplica el avance | `js/app.js` | `tests/adventure-product-activity-e2e.test.js` |
+| DADO un plan histórico, familia no soportada o payload incompleto, CUANDO se carga, ENTONCES conserva tratamiento y no acredita producto | `js/adventure-product-activity.js`, `js/app.js` | `tests/adventure-product-activity.test.js`, `tests/adventure-product-activity-e2e.test.js` |
+| DADO QA pre-PR1, CUANDO navega Chromium, ENTONCES usa worktree local, datos sintéticos, red externa bloqueada y `MULTIPLO_STAGING_URL` queda reservado para post-merge | `tests/adventure-product-activity-e2e.test.js` | E2E Chromium local |
+
+Dependencia FIFO: #135 (mecánica `multiplication-choice-v1` y payload determinista). A02 no modifica specs canónicas, API, infraestructura, Pages, workflows ni staging. `[PUBLISHED_EVIDENCE source="none"; sha=unknown]`.
+
 ## Request #80 — `pedagogical-adventure-qa`
 
 | Escenario | Implementación | Prueba local |
