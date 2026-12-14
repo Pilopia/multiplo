@@ -70,9 +70,12 @@ export function createMultiplicationRepresentationActivity({ templateId = 'multi
   }
   if (templateId === 'multiplicacion-template-3' && left === right && !strictFactors) right = left === 10 ? 9 : left + 1;
   const target = targetFor(left, right);
+  const guidance = grade === 'autónoma'
+    ? `Elige la expresión dirigida: ${left} grupos de ${right}.`
+    : details.guidance;
   const payload = {
     version: MULTIPLICATION_REPRESENTATION_VERSION, templateId, seed: String(seed), ...target,
-    orientation: `${left} grupos de ${right}`, grade, guidance: details.guidance, complexity: details.complexity,
+    orientation: `${left} grupos de ${right}`, grade, guidance, complexity: details.complexity,
     hints: Object.freeze(details.hints ? ['Cuenta los grupos.', 'La primera cifra indica cuántos grupos hay.'].slice(0, details.hints) : []),
     feedback: Object.freeze({ correct: '¡Correcto! Esa representación coincide.', incorrect: 'Aún no. Conservamos los grupos para que puedas probar otra opción.' }),
     accessibleAlternative: 'Selecciona una opción con clic, toque o teclado; no necesitas arrastrar objetos.',

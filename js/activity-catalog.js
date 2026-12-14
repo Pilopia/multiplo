@@ -224,7 +224,7 @@ function createPayload(family, template, grade, seed, context = null) {
   if (family === 'agrupaciones') {
     const variants = ['construir', 'redistribuir', 'completar'];
     let variant = variants[Math.floor(rng() * variants.length)];
-    if (directed?.b10 === true && grade === 'autónoma') variant = 'construir';
+    if (directed?.b10 !== false && grade === 'autónoma') variant = 'construir';
     if (variant === 'redistribuir' && (a < 2 || b >= 10)) variant = 'construir';
     const payload = { ...createGroupingActivity({ a, b, variant, seed }), mechanics: GROUPING_VARIANT_MECHANICS[variant] };
     return directed?.b10 === false ? payload : withB10Payload(payload, { family, grade, seed, a, b });

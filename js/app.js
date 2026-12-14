@@ -551,7 +551,11 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         const payload = current.payload;
         const card = document.createElement('div'); card.className = 'adventure-multiplication-representation-card'; card.dataset.template = current.templateId;
         const prompt = document.createElement('p'); prompt.className = 'adventure-prompt';
-        prompt.textContent = current.templateId === 'multiplicacion-template-2' ? b10Text('b10_multiplication_product_prompt', { product: payload.product }, 'Encuentra la operación que representa {product}.') : b10Text('b10_multiplication_groups_prompt', {}, 'Relaciona los grupos con su expresión.');
+        prompt.textContent = current.templateId === 'multiplicacion-template-2'
+          ? b10Text('b10_multiplication_product_prompt', { product: payload.product }, 'Encuentra la operación que representa {product}.')
+          : current.grade === 'autónoma'
+            ? `¿Qué expresión representa ${payload.a} grupos de ${payload.b}?`
+            : b10Text('b10_multiplication_groups_prompt', {}, 'Relaciona los grupos con su expresión.');
         const representation = document.createElement('p'); representation.className = 'adventure-operation adventure-groups-representation';
         if (payload.representation?.mode === 'none') {
           representation.hidden = true;

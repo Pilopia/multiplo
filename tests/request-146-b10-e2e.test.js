@@ -45,6 +45,14 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
       assert.deepEqual(representation, { text: '', hidden: true, visible: false });
       assert.equal(await page.$('.b10-hint'), null);
     }
+    const currentB07 = await page.evaluate(() => {
+      const session = window.__multiploApp.getSessionRecovery();
+      const activity = session.plan.activities[session.state.activityIndex];
+      return { templateId: activity.templateId, a: activity.payload.a, b: activity.payload.b };
+    });
+    if (observed.at(-1).grade === 'autónoma' && currentB07.templateId === 'multiplicacion-template-3') {
+      assert.match(await page.$eval('.adventure-prompt', (node) => node.textContent), new RegExp(`${currentB07.a} grupos de ${currentB07.b}`));
+    }
     if (observed.at(-1).grade === 'exploración visual') assert.equal(await page.$$eval('.b10-distractor', (nodes) => nodes.filter((node) => node.getBoundingClientRect().width > 0 && node.getBoundingClientRect().height > 0).length), 2);
     const wrong = await page.$('[data-b07-option]:not([data-b07-option="valid"]), [data-answer]'); if (wrong) { await wrong.click(); assert.equal(await page.$('.feedback-retry') !== null, true); }
     if (await page.$('.adventure-grouping-card')) {
