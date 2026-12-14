@@ -27,8 +27,15 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
   const observed = [];
   for (let index = 0; index < 3; index += 1) {
     await page.waitForSelector('[data-b10-grade]'); observed.push(await page.$eval('[data-b10-grade]', (node) => ({ grade: node.dataset.b10Grade, representation: node.dataset.b10Representation, hint: node.dataset.b10HintAvailable, distractors: node.dataset.b10Distractors })));
-    if (observed.at(-1).hint === 'true') { await page.click('[data-b10-hint]'); assert.equal(await page.$('[data-b10-hint-shown]') !== null, true); }
+    if (observed.at(-1).hint === 'true') {
+      const beforeHint = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence.filter((item) => item.id.endsWith(':b10')).length);
+      await page.click('[data-b10-hint]');
+      assert.equal(await page.$('[data-b10-hint-shown]') !== null, true);
+      const afterHint = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence.filter((item) => item.id.endsWith(':b10')).length);
+      assert.equal(afterHint, beforeHint);
+    }
     assert.match(await page.$eval('.b10-support', (node) => node.textContent), observed.at(-1).representation === 'none' ? /Sin representación/ : /Representación visible/);
+    if (observed.at(-1).representation !== 'none') assert.equal(await page.$('.b10-representation-visual') !== null, true);
     const wrong = await page.$('[data-b07-option]:not([data-b07-option="valid"]), [data-answer]'); if (wrong) { await wrong.click(); assert.equal(await page.$('.feedback-retry') !== null, true); }
     if (await page.$('.adventure-grouping-card')) {
       const target = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); const p = s.plan.activities[s.state.activityIndex].payload; return { groups: p.a, value: p.b }; });

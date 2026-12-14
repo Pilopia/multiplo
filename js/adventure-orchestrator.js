@@ -226,9 +226,13 @@ export function recordAdventureEvidence(previous = [], input = {}) {
   const evaluable = input.evaluable !== false && activity?.evaluable !== false;
   const hintsUsed = Number.isInteger(input.hintsUsed) ? Math.max(0, input.hintsUsed) : 0;
   const representationHelped = input.representationHelped === true || (typeof input.representation === 'object' && input.representation?.helped === true);
-  const accredited = compatible && evaluable && provenance !== 'review' && hintsUsed === 0 && !representationHelped;
-  const entry = { id: input.id || `${input.cycleId || 'cycle'}:${input.activityId || 'activity'}:${input.attempt || 1}`, objective: input.objective || activity?.objective || null, factor: Number.isInteger(input.factor) ? input.factor : (activity?.payload?.b ?? null), cycleId: input.cycleId || null, format: input.format || 'visual', firstAttemptCorrect: input.attempt === 1 ? input.correct === true : Boolean(input.firstAttemptCorrect), hintsUsed, representation: input.representation || null, provenance, evaluable, accredited, result: input.result || (input.correct === true ? 'correct' : 'incorrect'), occurredAtLocal: input.occurredAtLocal || new Date().toISOString() };
-  const existing = previous.find((item) => item?.id === entry.id);
+  const id = input.id || `${input.cycleId || 'cycle'}:${input.activityId || 'activity'}:${input.attempt || 1}`;
+  const existing = previous.find((item) => item?.id === id);
+  const firstAttemptCorrect = existing
+    ? existing.firstAttemptCorrect === true
+    : input.attempt === 1 ? input.correct === true : Boolean(input.firstAttemptCorrect);
+  const accredited = compatible && evaluable && provenance !== 'review' && hintsUsed === 0 && !representationHelped && firstAttemptCorrect;
+  const entry = { id, objective: input.objective || activity?.objective || null, factor: Number.isInteger(input.factor) ? input.factor : (activity?.payload?.b ?? null), cycleId: input.cycleId || null, format: input.format || 'visual', firstAttemptCorrect, hintsUsed, representation: input.representation || null, provenance, evaluable, accredited, result: input.result || (input.correct === true ? 'correct' : 'incorrect'), occurredAtLocal: input.occurredAtLocal || new Date().toISOString() };
   if (!existing) return [...clone(previous), entry];
   return clone(previous).map((item) => item?.id === entry.id ? { ...item, ...entry } : item);
 }

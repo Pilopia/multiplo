@@ -9,12 +9,17 @@ const grades = ['exploración visual', 'resolución con apoyo', 'autónoma'];
 const families = [['agrupaciones', 'agrupaciones-template-1'], ['sumas-repetidas', 'sumas-repetidas-template-1'], ['multiplicacion', 'multiplicacion-template-2']];
 function activity(family, templateId, grade, seed = 'b10-fixed') { return generateCatalogActivity({ family, templateId, grade, seed, objectiveContext: createObjectiveContext({ table: 3, objective: 'tabla-3', seed, phase: 'entrenamiento' }) }); }
 
-test('Request #146 B10: la proyección previa de dificultad es indistinta y el contrato nuevo la rechaza', () => {
-  const legacy = grades.map(() => ({ complexity: 1, representation: 'groups', hintAvailable: true }));
-  assert.equal(new Set(legacy.map((item) => JSON.stringify(item))).size, 1);
+test('Request #146 B10: la regresión de variantes reales rechaza grados indistinguibles', () => {
   for (const [family, templateId] of families) {
     const variants = grades.map((grade) => activity(family, templateId, grade));
-    assert.equal(new Set(variants.map((item) => JSON.stringify({ grade: item.grade, b: item.payload.b, representation: item.payload.representation?.mode, hint: item.payload.hintAvailable }))).size, 3);
+    const projection = variants.map((item) => JSON.stringify({
+      range: item.payload.secondFactorRange,
+      representation: item.payload.representation?.mode,
+      visible: item.payload.representation?.visible,
+      hint: item.payload.hintAvailable,
+      distractors: item.payload.distractors
+    }));
+    assert.notEqual(new Set(projection).size, 1, `${family} no puede compartir dificultad y representación en los tres grados`);
   }
 });
 
@@ -56,6 +61,16 @@ test('Request #146 B10: la evidencia de pista se actualiza con el resultado fina
   assert.equal(completed[0].result, 'correct');
   assert.equal(completed[0].accredited, false);
   assert.equal(completed[0].hintsUsed, 1);
+});
+
+test('Request #146 B10: un error inicial conserva la no acreditación aunque el reintento acierte', () => {
+  const item = activityForEvidence();
+  const id = 'cycle:b10:first-error';
+  const failed = recordAdventureEvidence([], { id, activity: item, objective: item.objective, cycleId: 'cycle', attempt: 1, correct: false, result: 'incorrect' });
+  const retried = recordAdventureEvidence(failed, { id, activity: item, objective: item.objective, cycleId: 'cycle', attempt: 1, correct: true, result: 'correct' });
+  assert.equal(retried[0].firstAttemptCorrect, false);
+  assert.equal(retried[0].result, 'correct');
+  assert.equal(retried[0].accredited, false);
 });
 
 test('Request #146 B10: la entrada normal de Aventura conecta las tres familias y conserva planes históricos', () => {
