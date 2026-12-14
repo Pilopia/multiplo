@@ -1,6 +1,19 @@
 /** Generado por scripts/build-fola-runtime.mjs. Fuente: docs/FOLA_ADVENTURE_CATALOG.json. */
 export const FOLA_RUNTIME_LANGUAGE = 'es';
 export const FOLA_RUNTIME_TEXT = Object.freeze({
+  "b10_grade_label": "Grado: {grade}.",
+  "b10_guidance_visual": "Mira la representación completa y descubre el objetivo.",
+  "b10_guidance_supported": "Puedes pedir una pista para completar la representación.",
+  "b10_guidance_independent": "Resuelve el objetivo con tus propias estrategias.",
+  "b10_no_representation": "Sin representación ni pista inicial.",
+  "b10_hint_button": "Pedir pista",
+  "b10_hint_aria": "Pedir pista voluntaria",
+  "b10_hint_groups": "Pista: piensa en {groups} grupos de {value}.",
+  "b10_representation_complete": "Representación visible completa.",
+  "b10_representation_incomplete": "Representación visible incompleta.",
+  "b10_groups_aria": "Representación matemática de grupos",
+  "b10_multiplication_product_prompt": "Encuentra la operación que representa {product}.",
+  "b10_multiplication_groups_prompt": "Relaciona los grupos con su expresión.",
   "adv_welcome_01": "¡Hola! Soy Fola. Vamos a descubrir cómo se multiplican las cosas.",
   "adv_welcome_02": "¡Qué alegría verte otra vez! Sigamos nuestra aventura.",
   "adv_welcome_03": "Volvamos a donde nos quedamos.",

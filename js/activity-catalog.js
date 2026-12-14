@@ -6,6 +6,7 @@ import { createMemoryAssociationActivity, validateMemoryAssociationPayload } fro
 import { createMultiplicationRepresentationActivity, validateMultiplicationRepresentationPayload } from './multiplication-representation-activity.js';
 
 export const ACTIVITY_CATALOG_VERSION = 'ai03.1';
+export const B10_GRADE_POLICY_VERSION = 'b10.grade-policy.v1';
 export const ACTIVITY_GRADES = Object.freeze(['exploración visual', 'resolución con apoyo', 'autónoma']);
 export const ACTIVITY_PHASES = Object.freeze(['calentamiento', 'entrenamiento', 'cierre']);
 
@@ -22,6 +23,63 @@ const TEXT_KEYS = Object.freeze({
   instruction: 'adv_mechanic_keyboard', hint: 'adv_mechanic_guided', feedback: 'adv_mechanic_retry_move',
   check: 'adv_mechanic_independent'
 });
+
+export const B10_GRADE_POLICY = Object.freeze({
+  'exploración visual': Object.freeze({ minSecondFactor: 1, maxSecondFactor: 3, representation: 'complete', representationVisible: true, hintAvailable: false, distractorCount: 2, guidanceKey: 'b10_guidance_visual' }),
+  'resolución con apoyo': Object.freeze({ minSecondFactor: 2, maxSecondFactor: 6, representation: 'incomplete', representationVisible: true, hintAvailable: true, guidanceKey: 'b10_guidance_supported' }),
+  autónoma: Object.freeze({ minSecondFactor: 4, maxSecondFactor: 10, representation: 'none', representationVisible: false, hintAvailable: false, distractorCount: 0, guidanceKey: 'b10_guidance_independent' })
+});
+export const B10_FAMILIES = Object.freeze(['agrupaciones', 'sumas-repetidas', 'multiplicacion']);
+
+export function getB10GradePolicy(grade) {
+  const policy = B10_GRADE_POLICY[grade];
+  if (!policy) throw new RangeError(`Grado B10 inválido: ${grade}`);
+  return policy;
+}
+
+function b10Factor({ family, grade, seed, requested = null, table = null, b10 = true }) {
+  if (!B10_FAMILIES.includes(family)) return requested;
+  if (b10 === false) return requested;
+  const policy = getB10GradePolicy(grade);
+  const lower = policy.minSecondFactor;
+  const upper = policy.maxSecondFactor;
+  if (in10(requested) && requested >= lower && requested <= upper) return requested;
+  const rng = random(`${B10_GRADE_POLICY_VERSION}:${family}:${grade}:${seed}:${table ?? ''}`);
+  return lower + Math.floor(rng() * (upper - lower + 1));
+}
+
+function b10Distractors(product, count, seed) {
+  if (!count) return [];
+  const values = [];
+  for (let offset = 1; values.length < count && offset <= 100; offset += 1) {
+    for (const candidate of [product - offset, product + offset]) {
+      if (in100(candidate) && candidate !== product && !values.includes(candidate)) values.push(candidate);
+      if (values.length === count) break;
+    }
+  }
+  return values;
+}
+
+function withB10Payload(payload, { family, grade, seed, a, b }) {
+  if (!B10_FAMILIES.includes(family)) return payload;
+  const policy = getB10GradePolicy(grade);
+  const factorA = Number.isInteger(a) ? a : payload.a;
+  const factorB = Number.isInteger(b) ? b : payload.b;
+  const product = Number.isInteger(factorA) && Number.isInteger(factorB) ? factorA * factorB : payload.product ?? payload.total;
+  return {
+    ...payload,
+    b10Version: B10_GRADE_POLICY_VERSION,
+    grade,
+    secondFactorRange: Object.freeze([policy.minSecondFactor, policy.maxSecondFactor]),
+    representation: Object.freeze({ mode: policy.representation, visible: policy.representationVisible, complete: policy.representation === 'complete', groups: factorA, groupSize: factorB, items: policy.representation === 'complete' ? Array.from({ length: factorA }, () => factorB) : policy.representation === 'incomplete' ? Array.from({ length: factorA }, (_, index) => index === 0 ? Math.max(0, factorB - 1) : factorB) : [] }),
+    guidanceKey: policy.guidanceKey,
+    hintAvailable: policy.hintAvailable,
+    hintTextKey: policy.hintAvailable ? 'b10_hint_groups' : null,
+    hintShown: false,
+    distractors: Object.freeze(b10Distractors(product, policy.distractorCount, seed)),
+    autonomous: policy.representation === 'none'
+  };
+}
 
 const freeze = (value) => Object.freeze(value);
 const id = (family, index) => `${family}-template-${index + 1}`;
@@ -54,7 +112,7 @@ const integer = (value, name) => { if (!Number.isInteger(value)) throw new TypeE
 const in10 = (value) => Number.isInteger(value) && value >= 1 && value <= 10;
 const in100 = (value) => Number.isInteger(value) && value >= 1 && value <= 100;
 
-export function createObjectiveContext({ table, objective = `tabla-${table}`, seed = 'objective', phase = 'entrenamiento', evaluable = true, provenance = 'practice' } = {}) {
+export function createObjectiveContext({ table, objective = `tabla-${table}`, seed = 'objective', phase = 'entrenamiento', evaluable = true, provenance = 'practice', b10 = true } = {}) {
   if (!in10(Number(table))) throw new RangeError('El objetivo debe usar una tabla entre 1 y 10.');
   const activeTable = Number(table);
   let state = 2166136261;
@@ -63,7 +121,7 @@ export function createObjectiveContext({ table, objective = `tabla-${table}`, se
     state = Math.imul(state, 16777619);
   }
   const b = 1 + ((state >>> 0) % 10);
-  return Object.freeze({ table: activeTable, objective: String(objective), phase, a: activeTable, b, groups: Math.max(2, activeTable), value: activeTable, step: activeTable, evaluable: evaluable !== false, provenance: provenance === 'review' ? 'review' : 'practice' });
+  return Object.freeze({ table: activeTable, objective: String(objective), phase, a: activeTable, b, groups: Math.max(2, activeTable), value: activeTable, step: activeTable, b10: b10 !== false, evaluable: evaluable !== false, provenance: provenance === 'review' ? 'review' : 'practice' });
 }
 
 export function validateGroupingActivity(data) {
@@ -159,20 +217,25 @@ function createSeriesPayload(template, grade, seed, directedStep = null) {
 
 function createPayload(family, template, grade, seed, context = null) {
   const rng = random(`${ACTIVITY_CATALOG_VERSION}:${family}:${template.id}:${grade}:${seed}`);
-  const directed = context && createObjectiveContext(context);
+  const directed = context?.b10 === false ? context : context && createObjectiveContext(context);
   const a = directed ? directed.a : (family === 'agrupaciones' ? 2 + Math.floor(rng() * 9) : 1 + Math.floor(rng() * 10));
-  const b = directed ? directed.b : (family === 'agrupaciones' ? 1 + Math.floor(rng() * 9) : 1 + Math.floor(rng() * 10));
+  const b = b10Factor({ family, grade, seed, requested: directed?.b, table: a, b10: directed?.b10 }) ?? (family === 'agrupaciones' ? 1 + Math.floor(rng() * 9) : 1 + Math.floor(rng() * 10));
   const product = a * b;
   if (family === 'agrupaciones') {
     const variants = ['construir', 'redistribuir', 'completar'];
     let variant = variants[Math.floor(rng() * variants.length)];
+    if (directed?.b10 !== false && grade === 'autónoma') variant = 'construir';
     if (variant === 'redistribuir' && (a < 2 || b >= 10)) variant = 'construir';
-    return { ...createGroupingActivity({ a, b, variant, seed }), mechanics: GROUPING_VARIANT_MECHANICS[variant] };
+    const payload = { ...createGroupingActivity({ a, b, variant, seed }), mechanics: GROUPING_VARIANT_MECHANICS[variant] };
+    return directed?.b10 === false ? payload : withB10Payload(payload, { family, grade, seed, a, b });
   }
   if (family === 'sumas-repetidas') {
     const variant = ['completar', 'construir', 'asociar'][Number(template.id.slice(-1)) - 1] || 'completar';
-    const groups = directed ? directed.groups : 2 + Math.floor(rng() * 3); const value = directed ? directed.value : 1 + Math.floor(rng() * Math.min(10, Math.floor(100 / groups)));
-    return createRepeatedSumVariantActivity({ groups, value, variant, seed });
+    if (directed?.b10 !== false && directed?.table < 2) throw new RangeError('Sumas repetidas no puede representar la tabla 1 con grupos dirigidos.');
+    const groups = directed ? (directed.b10 === false ? directed.groups : directed.a) : 2 + Math.floor(rng() * 3);
+    const value = directed?.b10 === false ? directed.value : b;
+    const payload = createRepeatedSumVariantActivity({ groups, value, variant, seed });
+    return directed?.b10 === false ? payload : withB10Payload(payload, { family, grade, seed, a: groups, b: value });
   }
   if (family === 'series-conteo') return createSeriesPayload(template, grade, seed, directed?.step);
   if (family === 'patrones') {
@@ -180,8 +243,14 @@ function createPayload(family, template, grade, seed, context = null) {
     const variant = variants[(Number(template.id.slice(-1)) - 1) % variants.length];
     return generatePatternPayload({ variant, grade, seed, step: directed?.step });
   }
-  if (family === 'multiplicacion' && ['multiplicacion-template-2', 'multiplicacion-template-3'].includes(template.id)) return createMultiplicationRepresentationActivity({ templateId: template.id, grade, seed, a, b });
-  if (family === 'multiplicacion') return { a, b, product, expression: `${a} × ${b}` };
+  if (family === 'multiplicacion' && ['multiplicacion-template-2', 'multiplicacion-template-3'].includes(template.id)) {
+    const payload = createMultiplicationRepresentationActivity({ templateId: template.id, grade, seed, a, b });
+    return directed?.b10 === false ? payload : withB10Payload(payload, { family, grade, seed, a, b });
+  }
+  if (family === 'multiplicacion') {
+    const payload = { a, b, product, expression: `${a} × ${b}` };
+    return directed?.b10 === false ? payload : withB10Payload(payload, { family, grade, seed, a, b });
+  }
   return createMemoryAssociationActivity({ relation: ['group-sum', 'sum-product', 'operation-product'][(Number(template.id.slice(-1)) - 1) % 3], grade, seed, table: directed?.table, a: directed?.a, b: directed?.b });
 }
 
@@ -196,9 +265,31 @@ export function generateCatalogActivity({ family, templateId, grade = ACTIVITY_G
   const familyEntry = byFamily(family); const template = familyEntry.templates.find((item) => item.id === templateId) || familyEntry.templates[0];
   if (!ACTIVITY_GRADES.includes(grade) || !ACTIVITY_PHASES.includes(phase)) throw new RangeError('Grado o fase no habilitado.');
   const context = objectiveContext ? createObjectiveContext(objectiveContext) : null;
-  const payload = family === 'multiplicacion' && ['multiplicacion-template-2', 'multiplicacion-template-3'].includes(template.id)
-    ? createMultiplicationRepresentationActivity({ templateId: template.id, grade, seed: String(seed), table: context?.table ?? table, a: context?.a ?? a, b: context?.b ?? b })
-    : createPayload(family, template, grade, String(seed), context);
+  const isB07Representation = family === 'multiplicacion' && ['multiplicacion-template-2', 'multiplicacion-template-3'].includes(template.id);
+  let payload;
+  if (isB07Representation && context?.b10 !== false) {
+    const policy = getB10GradePolicy(grade);
+    const requestedB = context?.b ?? b;
+    const candidates = [];
+    if (in10(requestedB) && requestedB >= policy.minSecondFactor && requestedB <= policy.maxSecondFactor) candidates.push(requestedB);
+    const rng = random(`${B10_GRADE_POLICY_VERSION}:${family}:${grade}:${seed}:${context?.table ?? table ?? ''}:retry`);
+    const range = Array.from({ length: policy.maxSecondFactor - policy.minSecondFactor + 1 }, (_, index) => policy.minSecondFactor + index);
+    while (candidates.length < range.length) { const candidate = range[Math.floor(rng() * range.length)]; if (!candidates.includes(candidate)) candidates.push(candidate); }
+    let generated = null;
+    for (const candidateB of candidates) {
+      try {
+        generated = createMultiplicationRepresentationActivity({ templateId: template.id, grade, seed: String(seed), table: context?.table ?? table, a: context?.a ?? a, b: candidateB, strictFactors: true });
+        if (generated.b !== candidateB) throw new RangeError('La representación mutó el segundo factor.');
+        break;
+      } catch (cause) {
+        if (!(cause instanceof RangeError)) throw cause;
+      }
+    }
+    if (!generated) throw new RangeError('No existe una representación B10 válida para el objetivo solicitado.');
+    payload = withB10Payload(generated, { family, grade, seed: String(seed), a: generated.a, b: generated.b });
+  } else {
+    payload = createPayload(family, template, grade, String(seed), context);
+  }
   const activity = { catalogVersion: ACTIVITY_CATALOG_VERSION, id: `${template.id}:${grade}:${seed}`, family, templateId: template.id, grade, phase, seed: String(seed), mechanics: family === 'agrupaciones' ? [payload.mechanics, 'seleccionar'] : template.mechanics, payload: family === 'multiplicacion' && payload.version === 'b07.multiplication-representation.v1' ? { ...payload, templateId: template.id } : payload, text: template.text, audio_id: template.audio_id, solution: payload.answer ?? payload.product ?? payload.leftMeaning ?? (Array.isArray(payload.groups) ? (payload.a * payload.b) : null), ...(family === 'agrupaciones' ? { interaction: 'grouping-practice-v2', source: 'agrupaciones-manipulable' } : {}), ...(family === 'multiplicacion' && template.id === 'multiplicacion-template-2' ? { interaction: 'multiplication-operation-choice-v1' } : {}), ...(family === 'multiplicacion' && template.id === 'multiplicacion-template-3' ? { interaction: 'multiplication-expression-choice-v1' } : {}), ...(family === 'series-conteo' ? { support: payload.support, guidance: payload.guidance, hintAvailable: payload.hintAvailable, initialHint: payload.initialHint } : {}) };
   validateActivity(activity); return freeze(activity);
 }

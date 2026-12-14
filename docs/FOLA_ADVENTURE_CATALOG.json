@@ -202,6 +202,58 @@
   ],
   "clips": [
     {
+      "id": "b10_grade_label",
+      "text": "Grado: {grade}.", "context": "B10 etiqueta de grado", "tone": "clara", "issues": [146], "status": "pending_reconciliation", "file": "adventure/b10_grade_label.wav"
+    },
+    {
+      "id": "b10_guidance_visual",
+      "text": "Mira la representación completa y descubre el objetivo.", "context": "B10 exploración visual", "tone": "clara", "issues": [146], "status": "pending_reconciliation", "file": "adventure/b10_guidance_visual.wav"
+    },
+    {
+      "id": "b10_guidance_supported",
+      "text": "Puedes pedir una pista para completar la representación.", "context": "B10 resolución con apoyo", "tone": "clara", "issues": [146], "status": "pending_reconciliation", "file": "adventure/b10_guidance_supported.wav"
+    },
+    {
+      "id": "b10_guidance_independent",
+      "text": "Resuelve el objetivo con tus propias estrategias.", "context": "B10 autónoma", "tone": "clara", "issues": [146], "status": "pending_reconciliation", "file": "adventure/b10_guidance_independent.wav"
+    },
+    {
+      "id": "b10_no_representation",
+      "text": "Sin representación ni pista inicial.", "context": "B10 autónoma estado", "tone": "clara", "issues": [146], "status": "pending_reconciliation", "file": "adventure/b10_no_representation.wav"
+    },
+    {
+      "id": "b10_hint_button",
+      "text": "Pedir pista", "context": "B10 botón de ayuda", "tone": "clara", "issues": [146], "status": "pending_reconciliation", "file": "adventure/b10_hint_button.wav"
+    },
+    {
+      "id": "b10_hint_aria",
+      "text": "Pedir pista voluntaria", "context": "B10 accesibilidad de ayuda", "tone": "clara", "issues": [146], "status": "pending_reconciliation", "file": "adventure/b10_hint_aria.wav"
+    },
+    {
+      "id": "b10_hint_groups",
+      "text": "Pista: piensa en {groups} grupos de {value}.", "context": "B10 pista de grupos", "tone": "clara", "issues": [146], "status": "pending_reconciliation", "file": "adventure/b10_hint_groups.wav"
+    },
+    {
+      "id": "b10_representation_complete",
+      "text": "Representación visible completa.", "context": "B10 apoyo completo", "tone": "clara", "issues": [146], "status": "pending_reconciliation", "file": "adventure/b10_representation_complete.wav"
+    },
+    {
+      "id": "b10_representation_incomplete",
+      "text": "Representación visible incompleta.", "context": "B10 apoyo incompleto", "tone": "clara", "issues": [146], "status": "pending_reconciliation", "file": "adventure/b10_representation_incomplete.wav"
+    },
+    {
+      "id": "b10_groups_aria",
+      "text": "Representación matemática de grupos", "context": "B10 accesibilidad de grupos", "tone": "clara", "issues": [146], "status": "pending_reconciliation", "file": "adventure/b10_groups_aria.wav"
+    },
+    {
+      "id": "b10_multiplication_product_prompt",
+      "text": "Encuentra la operación que representa {product}.", "context": "B10 multiplicación producto", "tone": "clara", "issues": [146], "status": "pending_reconciliation", "file": "adventure/b10_multiplication_product_prompt.wav"
+    },
+    {
+      "id": "b10_multiplication_groups_prompt",
+      "text": "Relaciona los grupos con su expresión.", "context": "B10 multiplicación grupos", "tone": "clara", "issues": [146], "status": "pending_reconciliation", "file": "adventure/b10_multiplication_groups_prompt.wav"
+    },
+    {
       "id": "adv_welcome_01",
       "text": "¡Hola! Soy Fola. Vamos a descubrir cómo se multiplican las cosas.",
       "context": "welcome",
