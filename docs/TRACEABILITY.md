@@ -579,3 +579,17 @@ La evidencia de #86 usa solo servidor Chromium local, mocks, fixtures sintético
 Gherkin aplicado: **DADO** un invitado con aventura nueva, **CUANDO** intenta continuar, se equivoca, acierta y responde después del acierto, **ENTONCES** permanece bloqueado hasta el acierto, conserva operación/opciones, anuncia reintento sin solución, bloquea respuestas tras acertar y avanza una sola vez. La evidencia previa a PR1 es local, sintética y con Chromium; no se modifica la spec canónica durante Apply.
 
 `POST_PR1_E2E_PENDING`: ejecutar `e2e-staging` después del merge de PR1 contra el SHA exacto probado por el workflow, usando `MULTIPLO_STAGING_URL` y cuentas sintéticas documentadas. No se despliega manualmente ni se declara esta evidencia en Apply.
+
+## Request #143 / B07 — encontrar una operación y relacionar grupos (H-PED-03)
+
+| Requisito / escenario | Implementación | Evidencia local prevista/ejecutada |
+|---|---|---|
+| Contrato de payload B07, catálogo español, grados y alternativa accesible | `js/multiplication-representation-activity.js`, `js/activity-catalog.js` | `tests/request-143-b07.test.js` |
+| Generación determinista, factores 1–10 y solución única sin conmutada ambigua | `js/multiplication-representation-activity.js` | `tests/request-143-b07.test.js` |
+| Integración con Aventura, error/reintento, acierto y avance único | `js/adventure-orchestrator.js`, `js/app.js` | `tests/request-143-b07.test.js`, `tests/request-143-b07-e2e.test.js` |
+| Clic, toque, teclado, foco, texto equivalente y viewport 360 px | `js/app.js` y controles nativos existentes | `tests/request-143-b07-e2e.test.js` |
+| Regresión de template-1, rondas clásicas, persistencia/API e históricos | frontera #136 y payload versionado; sin cambios remotos | `tests/adventure-product-activity.test.js`, `tests/request-142-b06.test.js` y regresión local |
+
+Gherkin aplicado: **DADO** una tarjeta B07 con objetivo y opciones visibles, **CUANDO** el niño elige una opción incompatible, **ENTONCES** la actividad conserva sus grupos, muestra reintento y `Continuar` permanece bloqueado; **CUANDO** elige la opción dirigida válida, **ENTONCES** confirma sin pedir el producto y permite un único avance.
+
+La validación Apply usa servidor local, datos sintéticos, Chromium/Puppeteer y bloqueo de red. `MULTIPLO_STAGING_URL` queda reservado para CI posterior a PR1; no se contactan GitHub Pages, `https://api.pilopia.com` ni staging LAN en Apply.

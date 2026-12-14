@@ -3,6 +3,7 @@ import { createGroupingActivity, validateGroupingActivityPayload, GROUPING_VARIA
 import { createRepeatedSumVariantActivity, validateRepeatedSumVariantActivity } from './optional-practice.js';
 import { generatePatternPayload, validatePatternPayload } from './pattern-activity.js';
 import { createMemoryAssociationActivity, validateMemoryAssociationPayload } from './memory-association-activity.js';
+import { createMultiplicationRepresentationActivity, validateMultiplicationRepresentationPayload } from './multiplication-representation-activity.js';
 
 export const ACTIVITY_CATALOG_VERSION = 'ai03.1';
 export const ACTIVITY_GRADES = Object.freeze(['exploración visual', 'resolución con apoyo', 'autónoma']);
@@ -79,12 +80,13 @@ export function validateSeriesActivity(data) {
 }
 export function validatePatternActivity(data) { return validatePatternPayload(data); }
 export function validateMultiplicationActivity(data) { return in10(data.a) && in10(data.b) && data.expression === `${data.a} × ${data.b}` && data.product === data.a * data.b; }
+export function validateMultiplicationRepresentationActivity(data) { return validateMultiplicationRepresentationPayload(data, data?.templateId); }
 export function validateMemoryActivity(data) { return validateMemoryAssociationPayload(data); }
 
 export const FAMILY_VALIDATORS = Object.freeze({
   'agrupaciones': validateGroupingActivity, 'sumas-repetidas': validateRepeatedSumActivity,
   'series-conteo': validateSeriesActivity, 'patrones': validatePatternActivity,
-  multiplicacion: validateMultiplicationActivity, 'memoria-asociacion': validateMemoryActivity
+  multiplicacion: (data) => data?.version === 'b07.multiplication-representation.v1' ? validateMultiplicationRepresentationActivity(data) : validateMultiplicationActivity(data), 'memoria-asociacion': validateMemoryActivity
 });
 
 function hash(seed) { let state = 2166136261; for (const char of String(seed)) { state ^= char.codePointAt(0); state = Math.imul(state, 16777619); } return state >>> 0; }
@@ -160,6 +162,7 @@ function createPayload(family, template, grade, seed) {
     const variant = variants[(Number(template.id.slice(-1)) - 1) % variants.length];
     return generatePatternPayload({ variant, grade, seed });
   }
+  if (family === 'multiplicacion' && ['multiplicacion-template-2', 'multiplicacion-template-3'].includes(template.id)) return createMultiplicationRepresentationActivity({ templateId: template.id, grade, seed, a, b });
   if (family === 'multiplicacion') return { a, b, product, expression: `${a} × ${b}` };
   return createMemoryAssociationActivity({ relation: ['group-sum', 'sum-product', 'operation-product'][(Number(template.id.slice(-1)) - 1) % 3], grade, seed });
 }
@@ -171,11 +174,13 @@ export function validateActivity(activity) {
   return true;
 }
 
-export function generateCatalogActivity({ family, templateId, grade = ACTIVITY_GRADES[0], phase = ACTIVITY_PHASES[1], seed = 'ai03' } = {}) {
+export function generateCatalogActivity({ family, templateId, grade = ACTIVITY_GRADES[0], phase = ACTIVITY_PHASES[1], seed = 'ai03', table = null, a = null, b = null } = {}) {
   const familyEntry = byFamily(family); const template = familyEntry.templates.find((item) => item.id === templateId) || familyEntry.templates[0];
   if (!ACTIVITY_GRADES.includes(grade) || !ACTIVITY_PHASES.includes(phase)) throw new RangeError('Grado o fase no habilitado.');
-  const payload = createPayload(family, template, grade, String(seed));
-  const activity = { catalogVersion: ACTIVITY_CATALOG_VERSION, id: `${template.id}:${grade}:${seed}`, family, templateId: template.id, grade, phase, seed: String(seed), mechanics: family === 'agrupaciones' ? [payload.mechanics, 'seleccionar'] : template.mechanics, payload, text: template.text, audio_id: template.audio_id, solution: payload.answer ?? payload.product ?? payload.leftMeaning ?? (Array.isArray(payload.groups) ? (payload.a * payload.b) : null), ...(family === 'agrupaciones' ? { interaction: 'grouping-practice-v2', source: 'agrupaciones-manipulable' } : {}), ...(family === 'series-conteo' ? { support: payload.support, guidance: payload.guidance, hintAvailable: payload.hintAvailable, initialHint: payload.initialHint } : {}) };
+  const payload = family === 'multiplicacion' && ['multiplicacion-template-2', 'multiplicacion-template-3'].includes(template.id)
+    ? createMultiplicationRepresentationActivity({ templateId: template.id, grade, seed: String(seed), table, a, b })
+    : createPayload(family, template, grade, String(seed));
+  const activity = { catalogVersion: ACTIVITY_CATALOG_VERSION, id: `${template.id}:${grade}:${seed}`, family, templateId: template.id, grade, phase, seed: String(seed), mechanics: family === 'agrupaciones' ? [payload.mechanics, 'seleccionar'] : template.mechanics, payload: family === 'multiplicacion' && payload.version === 'b07.multiplication-representation.v1' ? { ...payload, templateId: template.id } : payload, text: template.text, audio_id: template.audio_id, solution: payload.answer ?? payload.product ?? payload.leftMeaning ?? (Array.isArray(payload.groups) ? (payload.a * payload.b) : null), ...(family === 'agrupaciones' ? { interaction: 'grouping-practice-v2', source: 'agrupaciones-manipulable' } : {}), ...(family === 'multiplicacion' && template.id === 'multiplicacion-template-2' ? { interaction: 'multiplication-operation-choice-v1' } : {}), ...(family === 'multiplicacion' && template.id === 'multiplicacion-template-3' ? { interaction: 'multiplication-expression-choice-v1' } : {}), ...(family === 'series-conteo' ? { support: payload.support, guidance: payload.guidance, hintAvailable: payload.hintAvailable, initialHint: payload.initialHint } : {}) };
   validateActivity(activity); return freeze(activity);
 }
 
