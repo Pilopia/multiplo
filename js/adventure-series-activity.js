@@ -60,6 +60,15 @@ export function moveSeriesTerm(state, index, delta) {
   return true;
 }
 
+export function moveSeriesTermTo(state, from, to) {
+  if (!state || !Array.isArray(state.terms) || !Number.isInteger(from) || !Number.isInteger(to)) return null;
+  if (from < 0 || from >= state.terms.length || to < 0 || to >= state.terms.length) return false;
+  if (from === to) return false;
+  const direction = from < to ? 1 : -1;
+  for (let index = from; index !== to; index += direction) moveSeriesTerm(state, index, direction);
+  return true;
+}
+
 export function evaluateSeriesAnswer(activity, state, value) {
   if (!isSupportedSeriesActivity(activity) || !state) return { applicable: false, correct: false };
   const payload = activity.payload;
