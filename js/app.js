@@ -91,6 +91,7 @@ import {
   renderOptionalCatalog
 } from './optional-practice.js';
 import { generateCatalogActivity, renderAdventureCatalog, ACTIVITY_CATALOG } from './activity-catalog.js';
+import { evaluatePatternAction } from './pattern-activity.js';
 import {
   createTransitionChallenge,
   createTransitionCoordinator
@@ -284,13 +285,17 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     return Boolean(adventureGroupingEnabled && activity?.family === 'sumas-repetidas' && activity?.payload?.variant);
   }
 
+  function isPatternActivity(activity) {
+    return Boolean(activity?.family === 'patrones' && activity?.payload?.variant);
+  }
+
   function isGroupingActivity(activity) {
     return Boolean(adventureGroupingEnabled
       && activity?.family === 'agrupaciones' && activity?.interaction === 'grouping-practice-v2' && activity?.payload?.variant);
   }
 
   function getAdventureAnswerState(activity) {
-    if (!isProductActivity(activity) && !isSeriesActivity(activity) && !isGroupingActivity(activity) && !isRepeatedSumActivity(activity)) return null;
+    if (!isProductActivity(activity) && !isSeriesActivity(activity) && !isPatternActivity(activity) && !isGroupingActivity(activity) && !isRepeatedSumActivity(activity)) return null;
     const existing = adventureAnswerStates.get(activity.id);
     if (existing) return existing;
     const state = isRepeatedSumActivity(activity)
@@ -340,12 +345,14 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const session = sessionRecovery.current;
     const current = session?.plan.activities[session.state.activityIndex];
     const state = getAdventureAnswerState(current);
-    const result = isSeriesActivity(current)
+    const result = isPatternActivity(current)
+      ? evaluatePatternAction(current.payload, typeof value === 'string' ? { rule: value } : { value })
+      : isSeriesActivity(current)
       ? evaluateSeriesAnswer(current, state, value)
       : evaluateProductAnswer(current, value, session?.plan?.version);
     if (!result.applicable) return false;
     if (state.status === 'correct') return false;
-    state.selected = Number.isFinite(Number(value)) ? Number(value) : state.selected;
+    state.selected = typeof value === 'string' ? value : (Number.isFinite(Number(value)) ? Number(value) : state.selected);
     state.status = result.correct ? 'correct' : 'error';
     renderAdventureView();
     if (isSeriesActivity(current)) {
@@ -479,6 +486,28 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         else if (seriesState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = '¡Correcto! Puedes continuar.'; }
         else feedback.textContent = 'Completa o ordena la serie y compruébala.';
         activity.append(operation, series, feedback);
+      } else if (isPatternActivity(current)) {
+        const payload = current.payload;
+        const pattern = document.createElement('div'); pattern.className = 'adventure-pattern-card'; pattern.dataset.variant = payload.variant;
+        const prompt = document.createElement('p'); prompt.className = 'adventure-prompt';
+        prompt.textContent = payload.variant === 'recognize-rule' ? '¿Qué regla sigue el patrón?' : payload.variant === 'continue-pattern' ? 'Continúa el patrón.' : 'Completa el hueco interior.';
+        const representation = document.createElement('p'); representation.className = 'adventure-operation adventure-pattern-sequence';
+        representation.setAttribute('aria-label', 'Patrón matemático');
+        representation.textContent = payload.terms.map((term) => term === null ? '□' : String(term)).join(', ');
+        const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group');
+        options.setAttribute('aria-label', payload.variant === 'recognize-rule' ? 'Reglas posibles' : 'Términos posibles');
+        const values = payload.variant === 'recognize-rule' ? payload.options : [payload.answer, payload.answer - payload.step, payload.answer + payload.step].filter((value, index, list) => Number.isInteger(value) && value >= 1 && value <= 100 && list.indexOf(value) === index);
+        for (const value of values) {
+          const button = document.createElement('button'); button.type = 'button'; button.className = 'btn-option';
+          if (payload.variant === 'recognize-rule') button.dataset.patternRule = value; else button.dataset.patternAnswer = String(value);
+          button.textContent = String(value); button.setAttribute('aria-label', payload.variant === 'recognize-rule' ? `Elegir regla ${value}` : `Elegir término ${value}`);
+          button.disabled = answerState.status === 'correct'; button.addEventListener('click', () => answerAdventure(value)); options.append(button);
+        }
+        const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
+        if (answerState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = 'Aún no. Conservamos el patrón para que puedas corregirlo.'; }
+        else if (answerState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = payload.variant === 'recognize-rule' ? `¡Correcto! La regla es ${payload.rule}.` : `¡Correcto! Cada término aumenta ${payload.step}.`; }
+        else feedback.textContent = 'Elige una opción para continuar.';
+        pattern.append(prompt, representation, options, feedback); activity.append(pattern);
       } else if (isRepeatedSumActivity(current)) {
         const payload = current.payload;
         const repeated = document.createElement('div'); repeated.className = 'adventure-repeated-sum-card'; repeated.dataset.variant = payload.variant;
@@ -517,7 +546,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     }
     if (skip) skip.hidden = !(current?.kind === 'contextual-challenge' || isGroupingActivity(current) || isRepeatedSumActivity(current));
     const next = document.getElementById('btn-adventure-next');
-    if (next) next.disabled = Boolean((isProductActivity(current, session?.plan?.version) || isSeriesActivity(current, session?.plan?.version) || isGroupingActivity(current) || isRepeatedSumActivity(current)) && answerState?.status !== 'correct');
+    if (next) next.disabled = Boolean((isProductActivity(current, session?.plan?.version) || isSeriesActivity(current, session?.plan?.version) || isPatternActivity(current) || isGroupingActivity(current) || isRepeatedSumActivity(current)) && answerState?.status !== 'correct');
   }
 
   function startAdventure(level = 1, options = {}) {
@@ -533,7 +562,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const current = session.plan.activities[session.state.activityIndex];
     if (!skip && lastAdventureAdvance === current?.id) return false;
     const skippable = current?.optional === true && (isGroupingActivity(current) || isRepeatedSumActivity(current) || current?.kind === 'contextual-challenge');
-    if (!(skip && skippable) && (isProductActivity(current, session.plan.version) || isSeriesActivity(current, session.plan.version) || isGroupingActivity(current) || isRepeatedSumActivity(current)) && getAdventureAnswerState(current).status !== 'correct') {
+    if (!(skip && skippable) && (isProductActivity(current, session.plan.version) || isSeriesActivity(current, session.plan.version) || isPatternActivity(current) || isGroupingActivity(current) || isRepeatedSumActivity(current)) && getAdventureAnswerState(current).status !== 'correct') {
       renderAdventureView();
       return false;
     }
@@ -624,7 +653,11 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         history: qRound.plan.history,
         counts: options.counts,
         includeGrouping: true,
-        includeRepeatedSums: true
+        includeRepeatedSums: true,
+        includePatterns: options.includePatterns === true,
+        counts: options.includePatterns === true
+          ? { ...options.counts, practice: Math.max(6, options.counts?.practice || 0) }
+          : options.counts
       });
       sessionRecovery.start(adventurePlan);
     }

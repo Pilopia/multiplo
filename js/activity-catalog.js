@@ -1,6 +1,7 @@
 /** Catálogo local de AI-03. Declarativo, determinista y sin persistencia de progreso. */
 import { createGroupingActivity, validateGroupingActivityPayload, GROUPING_VARIANT_MECHANICS } from './agrupaciones.js';
 import { createRepeatedSumVariantActivity, validateRepeatedSumVariantActivity } from './optional-practice.js';
+import { generatePatternPayload, validatePatternPayload } from './pattern-activity.js';
 
 export const ACTIVITY_CATALOG_VERSION = 'ai03.1';
 export const ACTIVITY_GRADES = Object.freeze(['exploración visual', 'resolución con apoyo', 'autónoma']);
@@ -75,7 +76,7 @@ export function validateSeriesActivity(data) {
   if ((direction === 'ascendente' && data.step <= 0) || (direction === 'descendente' && data.step >= 0)) return false;
   return complete.every((term, index) => index === 0 || term - complete[index - 1] === data.step);
 }
-export function validatePatternActivity(data) { return validateSeriesActivity(data) && data.rule === `+${data.step}`; }
+export function validatePatternActivity(data) { return validatePatternPayload(data); }
 export function validateMultiplicationActivity(data) { return in10(data.a) && in10(data.b) && data.expression === `${data.a} × ${data.b}` && data.product === data.a * data.b; }
 export function validateMemoryActivity(data) { return Boolean(data.left && data.right && data.leftMeaning === data.rightMeaning); }
 
@@ -153,7 +154,11 @@ function createPayload(family, template, grade, seed) {
     return createRepeatedSumVariantActivity({ groups, value, variant, seed });
   }
   if (family === 'series-conteo') return createSeriesPayload(template, grade, seed);
-  if (family === 'patrones') { const step = b; const start = 1 + Math.floor(rng() * Math.max(1, 100 - step * 3)); const terms = [start, start + step, null, start + step * 3]; return { terms, answer: start + step * 2, step, rule: `+${step}` }; }
+  if (family === 'patrones') {
+    const variants = ['recognize-rule', 'continue-pattern', 'interior-gap'];
+    const variant = variants[(Number(template.id.slice(-1)) - 1) % variants.length];
+    return generatePatternPayload({ variant, grade, seed });
+  }
   if (family === 'multiplicacion') return { a, b, product, expression: `${a} × ${b}` };
   return { left: `${a} grupos de ${b}`, right: `${b} + `.repeat(a).replace(/ \+ $/, `= ${product}`), leftMeaning: product, rightMeaning: product };
 }
