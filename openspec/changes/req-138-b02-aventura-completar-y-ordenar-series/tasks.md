@@ -23,4 +23,4 @@
 
 - [x] 4.1 Ejecutar las pruebas unitarias, de contrato y E2E locales declaradas por el repositorio que cubran catálogo, motor y aventura; registrar comandos exactos, resultados, códigos de salida, bloqueo de red, semillas y artefactos visuales.
 - [x] 4.2 Ejecutar `openspec validate --change "req-138-b02-aventura-completar-y-ordenar-series" --strict` o la forma posicional equivalente aceptada por el CLI; corregir cualquier incumplimiento de escenarios, trazabilidad o delta.
-- [ ] 4.3 Preparar el PR del Request #138 con SHA candidato, matriz de evidencia y revisión independiente; verificar que no se modificaron infraestructura, publicación, API, otros repositorios ni se desplegó.
+- [x] 4.3 Preparar el PR del Request #138 con SHA candidato, matriz de evidencia y paquete para revisión independiente; verificar que no se modificaron infraestructura, publicación, API, otros repositorios ni se desplegó. (Evidencia: `pr-evidence.md`; la aprobación externa y el SHA inmutable final quedan para coordinación posterior.)
