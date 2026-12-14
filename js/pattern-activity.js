@@ -88,12 +88,14 @@ export function createPatternRuleOptions(step, seed) {
     : shuffled(distractors, `${seed}:rules`).slice(0, 2).concat(`+${step}`);
 }
 
-export function generatePatternPayload({ variant = 'recognize-rule', grade = 'exploración visual', seed = 'b05-pattern' } = {}) {
+export function generatePatternPayload({ variant = 'recognize-rule', grade = 'exploración visual', seed = 'b05-pattern', step: directedStep = null } = {}) {
   if (!PATTERN_VARIANTS.includes(variant)) throw new RangeError(`Variante de patrón inválida: ${variant}`);
   const length = PATTERN_GRADE_LENGTHS[grade];
   if (!length) throw new RangeError(`Grado de patrón inválido: ${grade}`);
   const rng = random(`b05:${variant}:${grade}:${seed}`);
-  const step = 1 + Math.floor(rng() * 10);
+  const step = Number.isInteger(directedStep) && directedStep >= 1 && directedStep <= 10
+    ? directedStep
+    : 1 + Math.floor(rng() * 10);
   const start = 1 + Math.floor(rng() * (100 - step * (length - 1)));
   const complete = Array.from({ length }, (_, index) => start + step * index);
   const gapIndex = variant === 'continue-pattern' ? length - 1 : variant === 'interior-gap' ? 1 + Math.floor(rng() * (length - 2)) : null;
