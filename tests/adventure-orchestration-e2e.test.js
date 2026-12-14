@@ -7,13 +7,15 @@ import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
 
 const root = process.cwd();
+const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
 function server() { return http.createServer((request, response) => { const file = path.resolve(root, decodeURIComponent((request.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html'); if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; } const type = path.extname(file) === '.js' ? 'application/javascript' : path.extname(file) === '.css' ? 'text/css' : 'text/html'; response.writeHead(200, { 'content-type': type }); fs.createReadStream(file).pipe(response); }); }
 
 test('AI-02 E2E local: plan v2, tres fases, recarga, responsive y red externa bloqueada', async (t) => {
-  const httpServer = server(); await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
-  const base = `http://127.0.0.1:${httpServer.address().port}/`;
+  const httpServer = stagingUrl ? null : server();
+  if (httpServer) await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+  const base = stagingUrl ? `${stagingUrl}/` : `http://127.0.0.1:${httpServer.address().port}/`;
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
-  t.after(async () => { await browser.close(); await new Promise((resolve) => httpServer.close(resolve)); });
+  t.after(async () => { await browser.close(); if (httpServer) await new Promise((resolve) => httpServer.close(resolve)); });
   const page = await browser.newPage(); const external = [];
   await page.setRequestInterception(true);
   page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else if (request.url().startsWith('https://fonts.googleapis.com/') || request.url().startsWith('https://fonts.gstatic.com/')) request.abort(); else { external.push(request.url()); request.abort(); } });
@@ -33,10 +35,11 @@ test('AI-02 E2E local: plan v2, tres fases, recarga, responsive y red externa bl
 });
 
 test('Aventura E2E local: bloquea, reintenta, acierta y avanza una sola vez', async (t) => {
-  const httpServer = server(); await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
-  const base = `http://127.0.0.1:${httpServer.address().port}/`;
+  const httpServer = stagingUrl ? null : server();
+  if (httpServer) await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+  const base = stagingUrl ? `${stagingUrl}/` : `http://127.0.0.1:${httpServer.address().port}/`;
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
-  t.after(async () => { await browser.close(); await new Promise((resolve) => httpServer.close(resolve)); });
+  t.after(async () => { await browser.close(); if (httpServer) await new Promise((resolve) => httpServer.close(resolve)); });
   const page = await browser.newPage();
   await page.setRequestInterception(true);
   page.on('request', (request) => request.url().startsWith(base) ? request.continue() : request.abort());
