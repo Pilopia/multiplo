@@ -17,13 +17,19 @@ Base de trabajo inspeccionada: `36457cdd5ea6ca300d4ce7d75af373f0a568d996` (SHA c
 ```text
 npm run test:req148:a04:unit   # exit 0 — 5 tests
 npm run test:req148:a04:e2e    # exit 0 — 2 tests Chromium local, red externa bloqueada
+npm run test:req142:unit       # exit 0 — 5 tests B06
+npm run test:req140:e2e        # exit 0 — Request #140 con B06 conectado desde Jugar/Continuar
 npm run test:unit              # exit 0 — 253 tests
-npm run test:e2e               # ejecución amplia: 66/67; detectó regresión #147 durante la primera verificación
-node --test --test-concurrency=1 tests/request-147-a03-e2e.test.js tests/request-148-a04-e2e.test.js  # exit 0 tras corregir visibilidad heredada
-node --test --test-concurrency=1 tests/request-148-a04-e2e.test.js  # exit 0 — 2 tests
-openspec validate "req-148-a04-aventura-impedir-que-actividades-obl" --type change --strict --json  # valid: true
+npm run test:e2e               # exit 0 — 67 tests, 67 pass, 0 fail; red externa bloqueada
+openspec validate --changes --strict  # exit 0 — 1 change validado
 git diff --check               # exit 0
 ```
+
+Corrección de regresión aplicada: la entrada normal de Aventura reserva la
+actividad `memoria-asociacion`, `selectMemoryCard` conserva su validación de
+familia y registra el intento de pareja antes de permitir la transición, y el
+E2E de Request #140 la completa mediante tarjetas visibles. La regresión amplia
+queda en 67/67 después de este cambio.
 
 El E2E local cubre entrada visible Jugar, bloqueo tras respuesta ausente/incorrecta, respuesta correcta, avance único, primer intento inmutable, doble Continuar, viewports 360 y escritorio, red externa bloqueada y payload obligatorio desconocido con salida segura. `MULTIPLO_STAGING_URL` queda soportada por el script `test:req148:a04:e2e:staging`, pero no se ejecutó por no existir una URL autorizada en este Apply.
 

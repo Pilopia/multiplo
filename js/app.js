@@ -516,6 +516,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const state = getAdventureAnswerState(current);
     const result = selectMemoryCard(current.payload, state, cardId);
     if (!result.applicable) return false;
+    if (result.complete) persistAdventureEvidence(current, state, { correct: result.compatible === true });
     renderAdventureView();
     document.querySelector(`[data-memory-card="${cardId}"]`)?.focus();
     return result;
@@ -2232,7 +2233,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
 
     document.getElementById('btn-adventure-start')?.addEventListener('click', () => {
       guide.notifyUserGesture(); guide.playEffect('clic');
-      startAdventure(1, { includeB10: true, counts: { warming: 1, practice: 6, closing: 1 } });
+      startAdventure(1, { includeB10: true, includeMemory: true, counts: { warming: 1, practice: 6, closing: 1 } });
     });
     document.getElementById('btn-adventure-next')?.addEventListener('click', () => {
       guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure();
