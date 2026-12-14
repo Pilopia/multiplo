@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ACTIVITY_CATALOG_VERSION, B10_GRADE_POLICY, B10_GRADE_POLICY_VERSION, createObjectiveContext, generateCatalogActivity, validateActivity } from '../js/activity-catalog.js';
-import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
+import { generateAdventurePlan, recordAdventureEvidence } from '../js/adventure-orchestrator.js';
 import { createGroupingState, isGroupingStateValid } from '../js/agrupaciones.js';
 import { createRepeatedSumVariantState, evaluateRepeatedSumVariant } from '../js/optional-practice.js';
 
@@ -47,9 +47,32 @@ test('Request #146 B10: error/reintento y pista voluntaria no acreditan autonom�
   assert.equal(evaluateRepeatedSumVariant(sum.payload, state).correct, true); assert.equal(state.hintShown, true); assert.equal(sum.payload.autonomous, false);
 });
 
+test('Request #146 B10: la evidencia de pista se actualiza con el resultado final', () => {
+  const activity = activityForEvidence();
+  const id = 'cycle:b10:evidence';
+  const withHint = recordAdventureEvidence([], { id, activity, objective: activity.objective, cycleId: 'cycle', attempt: 1, hintsUsed: 1, representation: { mode: 'incomplete', helped: true }, representationHelped: true, correct: false, result: 'incorrect' });
+  const completed = recordAdventureEvidence(withHint, { id, activity, objective: activity.objective, cycleId: 'cycle', attempt: 1, hintsUsed: 1, representation: { mode: 'incomplete', helped: true }, representationHelped: true, correct: true, result: 'correct' });
+  assert.equal(completed.length, 1);
+  assert.equal(completed[0].result, 'correct');
+  assert.equal(completed[0].accredited, false);
+  assert.equal(completed[0].hintsUsed, 1);
+});
+
 test('Request #146 B10: la entrada normal de Aventura conecta las tres familias y conserva planes históricos', () => {
   const plan = generateAdventurePlan({ seed: 'b10-adventure', table: 3, includeB10: true, counts: { warming: 1, practice: 3, closing: 1 } });
   const b10 = plan.activities.filter((item) => item.payload?.b10Version === B10_GRADE_POLICY_VERSION);
   assert.deepEqual(b10.map((item) => item.family), families.map(([family]) => family)); assert.deepEqual(b10.map((item) => item.grade), grades);
   const historical = { version: 2, family: 'agrupaciones', payload: { a: 2, b: 3, groups: [3, 3] } }; assert.deepEqual(historical.payload, { a: 2, b: 3, groups: [3, 3] });
 });
+
+test('Request #146 B10: tabla 1 omite solo la suma repetida incompatible', () => {
+  const plan = generateAdventurePlan({ seed: 'b10-table-1', table: 1, includeB10: true, counts: { warming: 1, practice: 3, closing: 1 } });
+  const b10 = plan.activities.filter((item) => item.payload?.b10Version === B10_GRADE_POLICY_VERSION);
+  assert.deepEqual(b10.map((item) => item.family), ['agrupaciones', 'multiplicacion']);
+  assert.equal(plan.table, 1);
+  assert.equal(plan.objective, 'tabla-1');
+});
+
+function activityForEvidence() {
+  return activity('sumas-repetidas', 'sumas-repetidas-template-1', 'resolución con apoyo', 'b10-evidence');
+}

@@ -32,11 +32,20 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
     const wrong = await page.$('[data-b07-option]:not([data-b07-option="valid"]), [data-answer]'); if (wrong) { await wrong.click(); assert.equal(await page.$('.feedback-retry') !== null, true); }
     if (await page.$('.adventure-grouping-card')) {
       const target = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); const p = s.plan.activities[s.state.activityIndex].payload; return { groups: p.a, value: p.b }; });
-      for (let attempt = 0; attempt < 20; attempt += 1) {
-        const counts = await page.$$eval('.grouping-group', (nodes) => nodes.map((node) => Number(node.getAttribute('aria-label').match(/(\d+) manzanas/)[1])));
-        if (counts.every((count) => count === target.value) && counts.length === target.groups) break;
-        const group = counts.findIndex((count) => count < target.value); if (group < 0) break;
-        await page.select('#adventure-grouping-group-select', String(group)); await page.click('#adventure-grouping-plus');
+      if (await page.$('#adventure-grouping-plus')) {
+        for (let attempt = 0; attempt < 20; attempt += 1) {
+          const counts = await page.$$eval('.grouping-group', (nodes) => nodes.map((node) => Number(node.getAttribute('aria-label').match(/(\d+) manzanas/)[1])));
+          if (counts.every((count) => count === target.value) && counts.length === target.groups) break;
+          const group = counts.findIndex((count) => count < target.value); if (group < 0) break;
+          await page.select('#adventure-grouping-group-select', String(group)); await page.click('#adventure-grouping-plus');
+        }
+      } else {
+        for (let attempt = 0; attempt < target.groups * target.value; attempt += 1) {
+          const counts = await page.$$eval('.grouping-group', (nodes) => nodes.map((node) => node.querySelectorAll('.object-img').length));
+          const source = counts.findIndex((count) => count > target.value); const destination = counts.findIndex((count) => count < target.value);
+          if (source < 0 || destination < 0) break;
+          await page.select('#adventure-grouping-group-select', String(source)); await page.select('#adventure-grouping-transfer-target', String(destination)); await page.click('#adventure-grouping-transfer');
+        }
       }
       await page.click('#adventure-grouping-check');
     } else if (await page.$('.adventure-repeated-sum-card')) {

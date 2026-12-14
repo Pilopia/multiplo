@@ -201,7 +201,15 @@ export function generateAdventurePlan(input = {}) {
     const b10Templates = ['agrupaciones-template-1', 'sumas-repetidas-template-1', 'multiplicacion-template-2'];
     for (const [slot, index] of practiceIndexes.entries()) {
       const family = b10Families[slot];
-      const generated = generateCatalogActivity({ family, templateId: b10Templates[slot], grade: b10Grades[slot], phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}`, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}`, b10: true }) });
+      let generated;
+      try {
+        generated = generateCatalogActivity({ family, templateId: b10Templates[slot], grade: b10Grades[slot], phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}`, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:b10:${slot}`, b10: true }) });
+      } catch (cause) {
+        // Sumas repetidas no tiene una instancia dirigida válida para tabla 1.
+        // Omitir solo ese slot mantiene el resto del objetivo y la selección determinista.
+        if (cause instanceof RangeError && family === 'sumas-repetidas') continue;
+        throw cause;
+      }
       activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: false, reason: 'b10-grado-representacion', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b10-grado-representacion' }) });
     }
   }
@@ -221,7 +229,8 @@ export function recordAdventureEvidence(previous = [], input = {}) {
   const accredited = compatible && evaluable && provenance !== 'review' && hintsUsed === 0 && !representationHelped;
   const entry = { id: input.id || `${input.cycleId || 'cycle'}:${input.activityId || 'activity'}:${input.attempt || 1}`, objective: input.objective || activity?.objective || null, factor: Number.isInteger(input.factor) ? input.factor : (activity?.payload?.b ?? null), cycleId: input.cycleId || null, format: input.format || 'visual', firstAttemptCorrect: input.attempt === 1 ? input.correct === true : Boolean(input.firstAttemptCorrect), hintsUsed, representation: input.representation || null, provenance, evaluable, accredited, result: input.result || (input.correct === true ? 'correct' : 'incorrect'), occurredAtLocal: input.occurredAtLocal || new Date().toISOString() };
   const existing = previous.find((item) => item?.id === entry.id);
-  return existing ? clone(previous) : [...clone(previous), entry];
+  if (!existing) return [...clone(previous), entry];
+  return clone(previous).map((item) => item?.id === entry.id ? { ...item, ...entry } : item);
 }
 
 export function evaluateAdventureMastery(evidence = [], objective) {

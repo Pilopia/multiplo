@@ -359,10 +359,9 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       : 'Sin representación ni pista inicial.';
     support.append(representation);
     if (payload.representation?.mode === 'none') {
-      container.querySelectorAll('.grouping-array, .grouping-status, .math-relation-box, .adventure-operation').forEach((node) => { node.hidden = true; });
-      container.querySelectorAll('#adventure-grouping-target, .adventure-prompt').forEach((node) => {
-        if (node.textContent.includes('grupos') || node.textContent.includes('términos')) node.textContent = 'Construye tu respuesta con calma.';
-      });
+      // Solo se retira el apoyo visual opcional. La consigna, operandos y
+      // representación dirigida siguen visibles para que la actividad sea resoluble.
+      container.querySelectorAll('.grouping-array, .grouping-status, .math-relation-box').forEach((node) => { node.hidden = true; });
     }
     if (payload.hintAvailable) {
       const hint = document.createElement('button');
