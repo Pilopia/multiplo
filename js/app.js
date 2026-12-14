@@ -74,6 +74,13 @@ import { createSessionOrchestrator, SESSION_PHASES } from './session-recovery.js
 import { generateAdventurePlan } from './adventure-orchestrator.js';
 import { evaluateProductAnswer, isSupportedProductActivity } from './adventure-product-activity.js';
 import {
+  createSeriesAnswerState,
+  createSeriesOptions,
+  evaluateSeriesAnswer,
+  isSupportedSeriesActivity,
+  moveSeriesTerm
+} from './adventure-series-activity.js';
+import {
   OPTIONAL_TYPES,
   generateOptionalActivity,
   evaluateOptionalActivity,
@@ -265,11 +272,15 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     return isSupportedProductActivity(activity, planVersion);
   }
 
+  function isSeriesActivity(activity, planVersion = sessionRecovery.current?.plan?.version) {
+    return isSupportedSeriesActivity(activity, planVersion);
+  }
+
   function getAdventureAnswerState(activity) {
-    if (!isProductActivity(activity)) return null;
+    if (!isProductActivity(activity) && !isSeriesActivity(activity)) return null;
     const existing = adventureAnswerStates.get(activity.id);
     if (existing) return existing;
-    const state = { status: 'pending', selected: null };
+    const state = isSeriesActivity(activity) ? createSeriesAnswerState(activity) : { status: 'pending', selected: null };
     adventureAnswerStates.set(activity.id, state);
     return state;
   }
@@ -277,14 +288,36 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   function answerAdventure(value) {
     const session = sessionRecovery.current;
     const current = session?.plan.activities[session.state.activityIndex];
-    const result = evaluateProductAnswer(current, value, session?.plan?.version);
-    if (!result.applicable) return false;
     const state = getAdventureAnswerState(current);
+    const result = isSeriesActivity(current)
+      ? evaluateSeriesAnswer(current, state, value)
+      : evaluateProductAnswer(current, value, session?.plan?.version);
+    if (!result.applicable) return false;
     if (state.status === 'correct') return false;
-    state.selected = Number(value);
+    state.selected = Number.isFinite(Number(value)) ? Number(value) : state.selected;
     state.status = result.correct ? 'correct' : 'error';
     renderAdventureView();
+    if (isSeriesActivity(current)) {
+      const selector = current.payload.direction === 'descendente'
+        ? `[data-series-index="${state.selected ?? 0}"]`
+        : `[data-series-answer="${state.selected}"]`;
+      document.querySelector(selector)?.focus();
+    }
     return state.status === 'correct';
+  }
+
+  function moveAdventureSeriesTerm(index, delta) {
+    const session = sessionRecovery.current;
+    const current = session?.plan.activities[session.state.activityIndex];
+    if (!isSeriesActivity(current) || current.payload.direction !== 'descendente') return false;
+    const state = getAdventureAnswerState(current);
+    if (state.status === 'correct') return false;
+    const moved = moveSeriesTerm(state, Number(index), Number(delta));
+    if (moved) {
+      renderAdventureView();
+      document.querySelector(`[data-series-index="${state.selected}"]`)?.focus();
+    }
+    return moved;
   }
 
   function renderAdventureView() {
@@ -327,11 +360,79 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
           feedback.textContent = adventureText('adventure.multiplication.correct', { answer: current.payload.product }, '¡Correcto! Puedes continuar.');
         } else feedback.textContent = adventureText('adventure.multiplication.pending', {}, 'Elige una respuesta para continuar.');
         activity.append(prompt, operation, options, feedback);
+      } else if (isSeriesActivity(current, session?.plan?.version)) {
+        const payload = current.payload;
+        const operation = document.createElement('p');
+        operation.className = 'adventure-operation adventure-series-operation';
+        operation.textContent = payload.direction === 'ascendente'
+          ? 'Completa la serie'
+          : 'Ordena de mayor a menor';
+        const series = document.createElement('div');
+        series.className = 'adventure-series';
+        series.setAttribute('role', 'group');
+        series.setAttribute('aria-label', payload.direction === 'ascendente' ? 'Serie para completar' : 'Términos para ordenar');
+        const seriesState = answerState;
+        if (payload.direction === 'ascendente') {
+          payload.terms.forEach((term, index) => {
+            if (term === null) {
+              const options = document.createElement('div');
+              options.className = 'options-grid adventure-options';
+              options.setAttribute('aria-label', `Opciones para la posición ${index + 1}`);
+              for (const value of createSeriesOptions(payload)) {
+                const button = document.createElement('button');
+                button.type = 'button'; button.className = 'btn-option'; button.dataset.seriesAnswer = String(value);
+                button.textContent = String(value); button.setAttribute('aria-label', `Elegir ${value}`);
+                button.disabled = seriesState.status === 'correct';
+                button.addEventListener('click', () => answerAdventure(value));
+                options.append(button);
+              }
+              series.append(options);
+            } else {
+              const termNode = document.createElement('span');
+              termNode.className = 'adventure-series-term'; termNode.textContent = String(term);
+              termNode.setAttribute('aria-label', `Término ${index + 1}: ${term}`);
+              series.append(termNode);
+            }
+          });
+        } else {
+          seriesState.terms.forEach((term, index) => {
+            const item = document.createElement('div'); item.className = 'adventure-series-item';
+            const termButton = document.createElement('button'); termButton.type = 'button'; termButton.className = 'adventure-series-term';
+            termButton.textContent = String(term); termButton.dataset.seriesIndex = String(index);
+            termButton.setAttribute('aria-label', `Término ${term} en posición ${index + 1}`);
+            termButton.setAttribute('aria-pressed', String(seriesState.selected === index));
+            termButton.addEventListener('click', () => { seriesState.selected = index; renderAdventureView(); document.querySelector(`[data-series-index="${index}"]`)?.focus(); });
+            termButton.addEventListener('keydown', (event) => {
+              if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                event.preventDefault(); moveAdventureSeriesTerm(index, event.key === 'ArrowLeft' ? -1 : 1);
+              }
+            });
+            const controls = document.createElement('span'); controls.className = 'adventure-series-controls';
+            for (const [label, delta] of [['Mover a la izquierda', -1], ['Mover a la derecha', 1]]) {
+              const control = document.createElement('button'); control.type = 'button'; control.className = 'btn btn-secondary btn-series-move';
+              control.textContent = delta < 0 ? '←' : '→'; control.setAttribute('aria-label', `${label}: ${term}`);
+              control.disabled = seriesState.status === 'correct' || index + delta < 0 || index + delta >= seriesState.terms.length;
+              control.addEventListener('click', () => moveAdventureSeriesTerm(index, delta)); controls.append(control);
+            }
+            item.append(termButton, controls); series.append(item);
+          });
+        }
+        if (payload.direction === 'descendente') {
+          const check = document.createElement('button'); check.type = 'button'; check.className = 'btn btn-primary adventure-series-check';
+          check.textContent = 'Comprobar serie'; check.disabled = seriesState.status === 'correct';
+          check.addEventListener('click', () => answerAdventure(null));
+          series.append(check);
+        }
+        const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
+        if (seriesState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = 'Aún no. Conservamos tu intento para que puedas corregirlo.'; }
+        else if (seriesState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = '¡Correcto! Puedes continuar.'; }
+        else feedback.textContent = 'Completa o ordena la serie y compruébala.';
+        activity.append(operation, series, feedback);
       } else activity.textContent = `${current.kind === 'contextual-challenge' ? 'Reto opcional' : 'Actividad'}: ${current.objective}. ${current.reason}.`;
     }
     if (skip) skip.hidden = current?.kind !== 'contextual-challenge';
     const next = document.getElementById('btn-adventure-next');
-    if (next) next.disabled = Boolean(isProductActivity(current, session?.plan?.version) && answerState?.status !== 'correct');
+    if (next) next.disabled = Boolean((isProductActivity(current, session?.plan?.version) || isSeriesActivity(current, session?.plan?.version)) && answerState?.status !== 'correct');
   }
 
   function startAdventure(level = 1, options = {}) {
@@ -345,7 +446,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (!session) return startAdventure();
     const current = session.plan.activities[session.state.activityIndex];
     if (lastAdventureAdvance === current?.id) return false;
-    if (isProductActivity(current, session.plan.version) && getAdventureAnswerState(current).status !== 'correct') {
+    if ((isProductActivity(current, session.plan.version) || isSeriesActivity(current, session.plan.version)) && getAdventureAnswerState(current).status !== 'correct') {
       renderAdventureView();
       return false;
     }
@@ -2140,6 +2241,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       startAdventureWithPlan,
       advanceAdventure,
       answerAdventure,
+      moveAdventureSeriesTerm,
       getAdventureAnswerState: () => {
         const session = sessionRecovery.current;
         const activity = session?.plan.activities[session.state.activityIndex];

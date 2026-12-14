@@ -363,6 +363,14 @@ html, body {
 .adventure-feedback { padding: var(--space-sm); border-radius: var(--radius-md); font-weight: 800; }
 .adventure-feedback.feedback-retry { background: #FFF4E5; color: #8A5300; }
 .adventure-feedback.feedback-success { background: #E8F8EE; color: #1E6B32; }
+.adventure-series { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-sm); width: 100%; margin: var(--space-md) 0; }
+.adventure-series-operation { text-align: center; }
+.adventure-series-term { display: inline-flex; align-items: center; justify-content: center; min-width: 3rem; min-height: 3rem; padding: var(--space-xs) var(--space-sm); border: 2px solid var(--color-primary-blue); border-radius: var(--radius-md); background: white; color: var(--color-primary-blue-dark); font-weight: 800; font-size: 1.25rem; }
+button.adventure-series-term[aria-pressed="true"] { outline: 4px solid var(--color-yellow); outline-offset: 2px; }
+.adventure-series-item { display: inline-flex; flex-direction: column; align-items: center; gap: var(--space-xs); }
+.adventure-series-controls { display: flex; gap: 2px; }
+.btn-series-move { min-width: 2.5rem; min-height: 2.5rem; padding: var(--space-xs); }
+.adventure-series-check { flex-basis: 100%; }
 .feedback-contextual > p { margin: 0; }
 .feedback-representation { margin-top: var(--space-sm); padding: var(--space-sm); border-radius: var(--radius-md); background: rgba(255,255,255,.7); }
 .feedback-representation-label { margin: 0 0 var(--space-xs); font-weight: 800; color: var(--color-primary-blue-dark); }
