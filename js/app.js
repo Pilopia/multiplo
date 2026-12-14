@@ -332,15 +332,16 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
 
   function persistAdventureEvidence(activity, answerState, result = null) {
     const session = sessionRecovery.current;
-    if (!session || activity?.optional === true || (!isProductActivity(activity, session.plan.version) && !isMultiplicationRepresentationActivity(activity, session.plan.version))) return;
-    const representationHelped = answerState?.hintShown === true || answerState?.hintsUsed > 0 || activity.payload.representation?.mode !== 'none';
+    if (!session || activity?.optional === true || (!isProductActivity(activity, session.plan.version) && !isMultiplicationRepresentationActivity(activity, session.plan.version) && !isGroupingActivity(activity) && !isRepeatedSumActivity(activity))) return;
+    const representationMode = activity.payload?.representation?.mode || 'none';
+    const representationHelped = answerState?.hintShown === true || answerState?.hintsUsed > 0 || representationMode !== 'none';
     const activityId = activity.id;
     const attempt = (session.state.evidence || []).filter((item) => item?.cycleId === session.plan.cycleId && item?.activityId === activityId).length + 1;
     const correct = result?.correct === true || answerState?.status === 'correct';
     const evidence = recordAdventureEvidence(session.state.evidence || [], {
       id: `${session.plan.cycleId}:${activityId}:${attempt}`, activity, activityId, objective: activity.objective, cycleId: session.plan.cycleId,
       attempt, correct, firstAttemptCorrect: correct,
-      hintsUsed: answerState?.hintsUsed || 0, representation: { mode: activity.payload.representation?.mode || 'none', helped: representationHelped },
+      hintsUsed: answerState?.hintsUsed || 0, representation: { mode: representationMode, helped: representationHelped },
       representationHelped, format: activity.family, result: correct ? 'correct' : 'incorrect'
     });
     sessionRecovery.transition(session.state.phase, { evidence });

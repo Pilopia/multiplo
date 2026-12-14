@@ -36,10 +36,10 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
     await page.waitForSelector('[data-b10-grade]'); observed.push(await page.$eval('[data-b10-grade]', (node) => ({ grade: node.dataset.b10Grade, representation: node.dataset.b10Representation, hint: node.dataset.b10HintAvailable, distractors: node.dataset.b10Distractors })));
     if (observed.at(-1).hint === 'true') {
       assistedActivityId = await page.evaluate(() => { const session = window.__multiploApp.getSessionRecovery(); return session.plan.activities[session.state.activityIndex].id; });
-      const beforeHint = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence.filter((item) => item.id.endsWith(':b10')).length);
+      const beforeHint = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence.length);
       await page.click('[data-b10-hint]');
       assert.equal(await page.$('[data-b10-hint-shown]') !== null, true);
-      const afterHint = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence.filter((item) => item.id.endsWith(':b10')).length);
+      const afterHint = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence.length);
       assert.equal(afterHint, beforeHint);
     }
     assert.match(await page.$eval('.b10-support', (node) => node.textContent), observed.at(-1).representation === 'none' ? /Sin representación/ : /Representación visible/);
@@ -94,8 +94,8 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
   const evidence = await page.evaluate(({ assistedActivityId, errorActivityId }) => {
     const all = window.__multiploApp.getSessionRecovery().state.evidence;
     return {
-      assisted: assistedActivityId ? all.find((item) => item.id.includes(`:${assistedActivityId}:b10`)) : null,
-      error: errorActivityId ? all.find((item) => item.id.includes(`:${errorActivityId}:b10`)) : null
+      assisted: assistedActivityId ? all.find((item) => item.activityId === assistedActivityId) : null,
+      error: errorActivityId ? all.find((item) => item.activityId === errorActivityId) : null
     };
   }, { assistedActivityId, errorActivityId });
   assert.ok(evidence.assisted, 'Debe existir evidencia de la actividad asistida');
