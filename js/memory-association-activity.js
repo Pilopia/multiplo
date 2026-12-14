@@ -51,7 +51,7 @@ function representations(relation, target) {
   return [{ kind: 'operation', text: expression }, { kind: 'product', text: String(product) }];
 }
 
-export function createMemoryAssociationActivity({ relation = 'group-sum', grade = 'exploración visual', seed = 'b06' } = {}) {
+export function createMemoryAssociationActivity({ relation = 'group-sum', grade = 'exploración visual', seed = 'b06', table = null, a = null, b = null } = {}) {
   if (!MEMORY_RELATIONS.includes(relation)) throw new RangeError(`Relación B06 inválida: ${relation}`);
   if (!Object.hasOwn(MEMORY_GRADES, grade)) throw new RangeError(`Grado B06 inválido: ${grade}`);
   const pairCount = MEMORY_GRADES[grade];
@@ -59,10 +59,10 @@ export function createMemoryAssociationActivity({ relation = 'group-sum', grade 
   const pairs = [];
   const usedTargets = new Set();
   while (pairs.length < pairCount) {
-    const a = 1 + Math.floor(rng() * 10);
-    const b = 1 + Math.floor(rng() * 10);
-    const target = targetFor(a, b);
-    const key = `${a}×${b}`;
+    const directedA = integerFactor(a) ? a : (integerFactor(table) ? table : 1 + Math.floor(rng() * 10));
+    const directedB = pairs.length === 0 && integerFactor(b) ? b : 1 + Math.floor(rng() * 10);
+    const target = targetFor(directedA, directedB);
+    const key = `${directedA}×${directedB}`;
     if (usedTargets.has(key)) continue;
     usedTargets.add(key);
     const pairId = `pair-${pairs.length + 1}`;
