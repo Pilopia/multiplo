@@ -20,6 +20,7 @@ test('AI-02 E2E local: plan v2, tres fases, recarga, responsive y red externa bl
   await page.setRequestInterception(true);
   page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else if (request.url().startsWith('https://fonts.googleapis.com/') || request.url().startsWith('https://fonts.gstatic.com/')) request.abort(); else { external.push(request.url()); request.abort(); } });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => Boolean(window.__multiploApp?.startNewRound));
   await page.evaluate(() => window.__multiploApp.startNewRound(1, { seed: 'e2e-adventure', counts: { warming: 2, practice: 4, closing: 2 } }));
   const before = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(before.plan.version, 2);
