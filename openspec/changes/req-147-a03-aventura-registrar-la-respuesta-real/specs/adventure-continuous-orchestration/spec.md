@@ -64,4 +64,3 @@ Una actividad obligatoria de un plan nuevo SHALL aplicar la mecánica de product
 - **DADO** un ejercicio ya resuelto o un reto omitido en el ciclo actual
 - **CUANDO** el niño pulsa `Continuar` o la acción de omitir se confirma
 - **ENTONCES** el ciclo avanza como corresponda sin agregar evidencia de acierto ni duplicar la respuesta anterior
-
