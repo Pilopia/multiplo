@@ -82,6 +82,7 @@ import {
   isSupportedSeriesActivity,
   moveSeriesTerm
 } from './adventure-series-activity.js';
+import { attachPointerDrag } from './drag-interaction.js';
 import {
   OPTIONAL_TYPES,
   generateOptionalActivity,
@@ -392,6 +393,21 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     return moved;
   }
 
+  function moveAdventureSeriesTermTo(from, to) {
+    const session = sessionRecovery.current;
+    const current = session?.plan.activities[session.state.activityIndex];
+    if (!isSeriesActivity(current) || current.payload.direction !== 'descendente') return false;
+    const state = getAdventureAnswerState(current);
+    if (state.status === 'correct') return false;
+    const source = Number(from); const target = Number(to);
+    if (!Number.isInteger(source) || !Number.isInteger(target) || source === target) return false;
+    const direction = source < target ? 1 : -1;
+    for (let index = source; index !== target; index += direction) moveSeriesTerm(state, index, direction);
+    renderAdventureView();
+    document.querySelector(`[data-series-index="${target}"]`)?.focus();
+    return true;
+  }
+
   function selectAdventureMemoryCard(cardId) {
     const session = sessionRecovery.current;
     const current = session?.plan.activities[session.state.activityIndex];
@@ -520,6 +536,10 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
             }
             item.append(termButton, controls); series.append(item);
           });
+          attachPointerDrag(series, {
+            sourceSelector: '[data-series-index]', targetSelector: '[data-series-index]',
+            onDrop: (source, target) => moveAdventureSeriesTermTo(Number(source.dataset.seriesIndex), Number(target.dataset.seriesIndex))
+          });
         }
         if (payload.direction === 'descendente') {
           const check = document.createElement('button'); check.type = 'button'; check.className = 'btn btn-primary adventure-series-check';
@@ -581,7 +601,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       } else if (isGroupingActivity(current)) {
         const grouping = document.createElement('div'); grouping.className = 'adventure-grouping-card'; grouping.dataset.variant = current.payload.variant;
         const groupingState = answerState;
-        renderGroupingPractice(grouping, groupingState, { idPrefix: 'adventure-grouping', onAction: (next) => { Object.assign(groupingState, next); renderAdventureView(); } });
+        renderGroupingPractice(grouping, groupingState, { idPrefix: 'adventure-grouping', onAction: (next) => { Object.assign(groupingState, next); renderAdventureView(); }, onDrag: (next) => { Object.assign(groupingState, next); renderAdventureView(); } });
         const check = document.createElement('button'); check.type = 'button'; check.id = 'adventure-grouping-check'; check.className = 'btn btn-primary'; check.textContent = 'Comprobar agrupación'; check.disabled = groupingState.status === 'correct'; check.addEventListener('click', checkAdventureGrouping);
         const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
         if (groupingState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = 'Los grupos deben ser iguales. Conservamos tus elementos para que puedas corregirlos.'; }

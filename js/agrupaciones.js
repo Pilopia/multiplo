@@ -1,5 +1,6 @@
 /** Práctica efímera de agrupaciones. No conoce progreso, rondas ni persistencia. */
 import { MANZANA_ASSET } from './aprende.js';
+import { attachPointerDrag } from './drag-interaction.js';
 
 export const GROUPING_LIMITS = Object.freeze({ minFactor: 1, maxFactor: 10, minGroups: 1, maxGroups: 10, minItems: 0, maxItems: 10 });
 export const GROUPING_VARIANTS = Object.freeze(['construir', 'redistribuir', 'completar']);
@@ -155,7 +156,7 @@ export function resetGrouping(state) {
   return { ...state, groups: [...groups], selectedGroup: 0, orientation: 'rows', accepted: false };
 }
 
-export function renderGroupingPractice(container, state, { onAction, idPrefix = 'grouping' } = {}) {
+export function renderGroupingPractice(container, state, { onAction, onDrag, idPrefix = 'grouping' } = {}) {
   if (!container) return;
   const snapshot = groupingSnapshot(state);
   const locked = groupingStateLocked(snapshot);
@@ -204,6 +205,14 @@ export function renderGroupingPractice(container, state, { onAction, idPrefix = 
 
   const orientation = document.createElement('p'); orientation.id = id('orientation'); orientation.className = 'grouping-status'; orientation.textContent = `Representación: ${snapshot.array.rows} filas de ${snapshot.array.columns} columnas.`; container.appendChild(orientation);
   const array = document.createElement('div'); array.id = id('array'); array.className = `grouping-array orientation-${snapshot.orientation}`; array.setAttribute('role', 'region'); array.setAttribute('aria-label', orientation.textContent);
-  snapshot.groups.forEach((items, index) => { const group = document.createElement('div'); group.className = `item-group grouping-group${index === snapshot.selectedGroup ? ' selected' : ''}`; group.dataset.group = String(index); group.tabIndex = 0; group.setAttribute('role', 'button'); group.setAttribute('aria-label', `Grupo ${index + 1} con ${items} manzanas`); for (let item = 0; item < items; item += 1) { const img = document.createElement('img'); img.src = MANZANA_ASSET; img.alt = 'Manzana roja'; img.className = 'object-img'; img.width = 40; img.height = 40; group.appendChild(img); } group.addEventListener('click', () => emit(selectGrouping(state, index))); group.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); emit(selectGrouping(state, index)); } }); array.appendChild(group); }); container.appendChild(array);
+  snapshot.groups.forEach((items, index) => { const group = document.createElement('div'); group.className = `item-group grouping-group${index === snapshot.selectedGroup ? ' selected' : ''}`; group.dataset.group = String(index); group.tabIndex = 0; group.setAttribute('role', 'button'); group.setAttribute('aria-label', `Grupo ${index + 1} con ${items} manzanas`); for (let item = 0; item < items; item += 1) { const img = document.createElement('img'); img.src = MANZANA_ASSET; img.alt = 'Manzana roja'; img.className = 'object-img'; img.width = 40; img.height = 40; img.draggable = false; img.setAttribute('aria-label', `Manzana ${item + 1} del grupo ${index + 1}`); group.appendChild(img); } group.addEventListener('click', () => emit(selectGrouping(state, index))); group.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); emit(selectGrouping(state, index)); } }); array.appendChild(group); });
+  attachPointerDrag(array, {
+    sourceSelector: '.object-img', targetSelector: '.grouping-group',
+    onDrop: (source, target) => {
+      if (variant !== 'redistribuir' || locked) return;
+      onDrag?.(moveGroupingItem(state, Number(source.closest('.grouping-group')?.dataset.group), Number(target.dataset.group), 1));
+    }
+  });
+  container.appendChild(array);
   const math = document.createElement('div'); math.id = id('math'); math.className = 'math-relation-box'; math.innerHTML = `<div><strong>Elementos por grupo:</strong> <span id="${id('items')}">${snapshot.groups[snapshot.selectedGroup]}</span></div><div><strong>Total:</strong> <span id="${id('total')}">${snapshot.total}</span></div><div><strong>Suma repetida:</strong> <span id="${id('sum')}">${snapshot.repeatedSum}</span></div>`; container.appendChild(math);
 }
