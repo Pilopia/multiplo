@@ -8,12 +8,15 @@ recuperación v2, Pages, API, workflows, infraestructura ni despliegue.
 
 ## Comandos y resultados
 
-- Candidato exacto verificado en este Apply: `90bb82f511bc5ae9c8ca70e54a0d2a0e1dc871d3`.
+- Candidato base exacto verificado en este Apply: `c2996e529af94ddd47d3c2e6481c471cc99236b5`.
 - `node --test tests/request-144-b08.test.js tests/adventure-orchestration.test.js tests/request-140-b04.test.js tests/request-141-b05.test.js tests/request-142-b06.test.js tests/request-143-b07.test.js`: 37 aprobadas, 0 fallidas, salida 0.
 - `node --test --test-concurrency=1 tests/request-140-b04-e2e.test.js tests/adaptive-practice-e2e.test.js`: 2 aprobadas, 0 fallidas, salida 0; confirma la corrección del fallo previo de `adaptive-practice-e2e.test.js`.
 - `node --test --test-concurrency=1 tests/request-144-b08-e2e.test.js`: 1 aprobada, 0 fallidas, salida 0.
-- `npm test`: se lanzó en este candidato; la ejecución excedió la ventana de captura del agente antes de producir un resumen determinista, por lo que no se usa como evidencia positiva ni se afirma su código de salida aquí.
-- `openspec validate --changes req-144-b08-aventura-limitar-los-ejercicios-al-o --strict --json`: `valid: true`, salida 0.
+- `node --test --test-concurrency=1 tests/adaptive-practice-e2e.test.js` repetido cinco veces: 5/5 aprobadas, salida 0; no se reproduce el timeout histórico de `#btn-juego-other-form:not([hidden])`.
+- `node --test tests/request-144-b08.test.js tests/request-144-b08-e2e.test.js`: 5 aprobadas, 0 fallidas, salida 0.
+- `npm run test:unit`: 251 aprobadas, 0 fallidas, salida 0.
+- `npm run test:e2e`: 66 aprobadas, 0 fallidas, salida 0.
+- `openspec validate --changes --strict --json`: `valid: true`, salida 0.
 - `git diff --check`: salida 0.
 
 La E2E inicia la aventura por la entrada normal, comprueba la operación visible,
@@ -23,7 +26,9 @@ contacta Pages, la API pública ni staging.
 ## Estado de Apply
 
 `POST_PR1_E2E_PENDING`: la implementación y la evidencia local están listas para
-revisión independiente; no se ha hecho despliegue manual ni se afirma publicación.
+revisión independiente; el fallo histórico de `e2e-staging` no se reproduce en
+este worktree, pero no se declara staging como aprobado ni se ha hecho despliegue
+manual.
 
 ## Paquete pre-PR
 
