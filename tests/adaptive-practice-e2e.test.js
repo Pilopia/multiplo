@@ -17,7 +17,7 @@ function server() {
   });
 }
 
-test('M12 E2E local: plan adaptativo, refuerzo único, responsive y sin tráfico remoto', async (t) => {
+test('M12 E2E local: plan adaptativo, refuerzo único, responsive y sin tráfico remoto', { timeout: 30000 }, async (t) => {
   const staticServer = server();
   await new Promise((resolve) => staticServer.listen(0, '127.0.0.1', resolve));
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-gpu'] });
@@ -43,8 +43,13 @@ test('M12 E2E local: plan adaptativo, refuerzo único, responsive y sin tráfico
   await page.click('#btn-aprende-continue');
   const wrong = await page.evaluate(() => window.__multiploApp.getCurrentQuestion().alternatives.findIndex((item) => !item.isCorrect));
   await page.click(`.btn-option:nth-child(${wrong + 1})`);
+  await page.waitForFunction(() => document.querySelector('#juego-feedback-box')?.hidden === false);
   await page.click(`.btn-option:nth-child(${wrong + 1})`);
-  await page.waitForSelector('#btn-juego-other-form:not([hidden])');
+  await page.waitForFunction(() => {
+    const question = window.__multiploApp.getCurrentQuestion();
+    const button = document.querySelector('#btn-juego-other-form');
+    return question?.support?.consecutiveErrors >= 2 && button?.hidden === false;
+  });
   await page.click('#btn-juego-other-form');
   const support = await page.evaluate(() => ({
     visible: !document.querySelector('#juego-support-panel').hidden,

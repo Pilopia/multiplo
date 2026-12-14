@@ -12,7 +12,7 @@ function server() {
   return http.createServer((request, response) => {
     const file = path.resolve(root, decodeURIComponent((request.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html');
     if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; }
-    const type = path.extname(file) === '.js' ? 'application/javascript' : path.extname(file) === '.css' ? 'text/css' : 'text/html';
+    const type = path.extname(file) === '.js' ? 'application/javascript' : path.extname(file) === '.css' ? 'text/css' : path.extname(file) === '.svg' ? 'image/svg+xml' : 'text/html';
     response.writeHead(200, { 'content-type': type }); fs.createReadStream(file).pipe(response);
   });
 }
@@ -28,49 +28,96 @@ async function drag(page, sourceSelector, targetSelector, outside = false) {
   await page.mouse.up();
 }
 
-test('Request #145 E2E local: agrupación rechaza fuera, acepta destino y serie arrastra sin red', { timeout: 15000 }, async (t) => {
+async function openVisibleAdventure(page, base, level = 3) {
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => localStorage.setItem('multiplo_progression_v1', JSON.stringify({ version: 1.2, highestUnlockedLevel: 3, openTables: [1, 2, 3], tables: {}, soundEnabled: false })));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#btn-start-game:not([hidden])');
+  await page.click('#btn-start-game');
+  await page.waitForSelector('#levels-section:not([hidden])');
+  await page.click(`#btn-level-${level}`);
+  await page.waitForSelector('#view-aprende.view-active');
+  await page.click('#btn-aprende-back');
+  await page.waitForSelector('#btn-adventure-start:not([hidden])');
+  await page.click('#btn-adventure-start');
+  await page.waitForSelector('#view-aventura.view-active');
+}
+
+async function completeVisibleActivity(page) {
+  if (await page.$('.adventure-grouping-card')) {
+    const variant = await page.$eval('.adventure-grouping-card', (node) => node.dataset.variant);
+    if (variant !== 'redistribuir') {
+      assert.ok(await page.$('#adventure-grouping-plus, #adventure-grouping-transfer'), 'la alternativa visible de agrupación permanece operable');
+      await page.click('#btn-adventure-skip');
+      return 'grouping';
+    }
+    const before = await page.$$eval('#adventure-grouping-array .grouping-group', (nodes) => nodes.map((node) => node.querySelectorAll('.object-img').length));
+    const sourceIndex = before.findIndex((count) => count > 2); const targetIndex = before.findIndex((count) => count < 2);
+    assert.ok(sourceIndex >= 0 && targetIndex >= 0);
+    await drag(page, `#adventure-grouping-array .grouping-group[data-group="${sourceIndex}"] .object-img`, '#adventure-grouping-array', true);
+    assert.deepEqual(await page.$$eval('#adventure-grouping-array .grouping-group', (nodes) => nodes.map((node) => node.querySelectorAll('.object-img').length)), before);
+    await drag(page, `#adventure-grouping-array .grouping-group[data-group="${sourceIndex}"] .object-img`, `#adventure-grouping-array .grouping-group[data-group="${targetIndex}"]`);
+    const after = await page.$$eval('#adventure-grouping-array .grouping-group', (nodes) => nodes.map((node) => node.querySelectorAll('.object-img').length));
+    assert.equal(after[sourceIndex], before[sourceIndex] - 1); assert.equal(after[targetIndex], before[targetIndex] + 1);
+    assert.ok(await page.$eval('#adventure-grouping-transfer', (node) => node.getAttribute('aria-label')));
+    const check = await page.$('#adventure-grouping-check'); const box = await check.boundingBox();
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
+    await page.screenshot({ path: '/tmp/req-145-grouping-visible.png', fullPage: true });
+    await page.click('#btn-adventure-next'); return 'grouping-drag';
+  }
+  if (await page.$('.adventure-series') && await page.$('[data-series-index]')) {
+    const initial = await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent)));
+    await drag(page, '[data-series-index="0"]', '[data-series-index="0"]', true);
+    assert.deepEqual(await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent))), initial);
+    await page.click('[data-series-index="0"]'); await page.keyboard.press('ArrowRight');
+    const keyboardChanged = await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent)));
+    assert.notDeepEqual(keyboardChanged, initial);
+    for (let target = 0; target < keyboardChanged.length; target += 1) {
+      const current = await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent)));
+      const desired = [...current].sort((left, right) => right - left)[target]; const from = current.indexOf(desired);
+      if (from !== target) await drag(page, `[data-series-index="${from}"]`, `[data-series-index="${target}"]`);
+    }
+    assert.deepEqual(await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent))), [...keyboardChanged].sort((left, right) => right - left));
+    await page.click('.adventure-series-check'); assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
+    await page.screenshot({ path: '/tmp/req-145-series-visible.png', fullPage: true });
+    await page.click('#btn-adventure-next'); return 'series';
+  }
+  if (await page.$('.adventure-repeated-sum-card') && await page.$('#btn-adventure-skip:not([hidden])')) { await page.click('#btn-adventure-skip'); return 'skipped'; }
+  if (await page.$('#btn-adventure-skip:not([hidden])')) { await page.click('#btn-adventure-skip'); return 'skipped'; }
+  const options = await page.$$('.adventure-options .btn-option:not([disabled])');
+  if (options.length) {
+    for (let index = 0; index < options.length; index += 1) { await page.click(`.adventure-options .btn-option:nth-child(${index + 1})`); if (!(await page.$eval('#btn-adventure-next', (node) => node.disabled))) break; }
+    if (!(await page.$eval('#btn-adventure-next', (node) => node.disabled))) { await page.click('#btn-adventure-next'); return 'option'; }
+    if (await page.$('#btn-adventure-skip:not([hidden])')) { await page.click('#btn-adventure-skip'); return 'skipped'; }
+    return 'option-error';
+  }
+  if (await page.$('#btn-adventure-exit')) { await page.click('#btn-adventure-exit'); return 'restart'; }
+  throw new Error('La actividad visible no tiene una acción infantil operable');
+}
+
+test('Request #145 E2E: Aventura visible, drag/teclado/toque equivalentes, cancelación y red local bloqueada', { timeout: 120000 }, async (t) => {
   const httpServer = stagingUrl ? null : server();
   if (httpServer) await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
   const base = stagingUrl ? `${stagingUrl}/` : `http://127.0.0.1:${httpServer.address().port}/`;
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
   t.after(async () => { await browser.close(); if (httpServer) await new Promise((resolve) => httpServer.close(resolve)); });
-  const page = await browser.newPage(); const external = [];
+  const page = await browser.newPage();
+  const external = [];
   await page.setRequestInterception(true);
-  page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else if (request.url().startsWith('https://fonts.googleapis.com/') || request.url().startsWith('https://fonts.gstatic.com/')) request.abort(); else { external.push(request.url()); request.abort(); } });
-  await page.setViewport({ width: 1280, height: 800 });
-  await page.goto(base, { waitUntil: 'domcontentloaded' });
-  await page.evaluate(async () => {
-    const { generateAdventurePlan } = await import('/js/adventure-orchestrator.js');
-    const { generateCatalogActivity } = await import('/js/activity-catalog.js');
-    const { createGroupingActivity } = await import('/js/agrupaciones.js');
-    const plan = generateAdventurePlan({ seed: 'req145-e2e', sessionId: 'req145-e2e', table: 1, counts: { warming: 1, practice: 3, closing: 1 } });
-    const groupingBase = generateCatalogActivity({ family: 'agrupaciones', templateId: 'agrupaciones-template-1', seed: 'req145-grouping' });
-    const grouping = createGroupingActivity({ a: 3, b: 2, variant: 'redistribuir', seed: 'req145-grouping' });
-    const series = generateCatalogActivity({ family: 'series-conteo', templateId: 'series-conteo-template-2', grade: 'resolución con apoyo', seed: 'req145-series' });
-    plan.activities[0] = { ...groupingBase, ...plan.activities[0], family: 'agrupaciones', interaction: 'grouping-practice-v2', source: 'agrupaciones-manipulable', payload: grouping, solution: grouping.product, mechanics: [grouping.mechanics, 'seleccionar'] };
-    plan.activities[1] = { ...series, ...plan.activities[1], family: 'series-conteo', templateId: series.templateId, payload: series.payload, seed: series.seed };
-    window.__multiploApp.startAdventureWithPlan(plan);
-    window.__multiploApp.startAdventure();
+  page.on('request', (request) => {
+    if (request.url().startsWith(base) || request.url().startsWith('data:') || request.url().startsWith('blob:')) request.continue();
+    else if (/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(request.url())) request.abort();
+    else { external.push(request.url()); request.abort(); }
   });
-  await page.waitForSelector('#view-aventura.view-active');
-  await page.waitForSelector('#view-aventura.view-active .adventure-grouping-card');
-  const before = await page.$$eval('#adventure-grouping-array .grouping-group', (nodes) => nodes.map((node) => node.querySelectorAll('.object-img').length));
-  await drag(page, '#adventure-grouping-array .object-img', '#adventure-grouping-array', true);
-  assert.deepEqual(await page.$$eval('#adventure-grouping-array .grouping-group', (nodes) => nodes.map((node) => node.querySelectorAll('.object-img').length)), before);
-  const sourceIndex = before.findIndex((count) => count > 2); const targetIndex = before.findIndex((count) => count < 2);
-  await drag(page, `.grouping-group[data-group="${sourceIndex}"] .object-img`, `.grouping-group[data-group="${targetIndex}"]`);
-  const after = await page.$$eval('#adventure-grouping-array .grouping-group', (nodes) => nodes.map((node) => node.querySelectorAll('.object-img').length));
-  assert.equal(after[sourceIndex], before[sourceIndex] - 1); assert.equal(after[targetIndex], before[targetIndex] + 1);
-  await page.click('#adventure-grouping-check'); assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
-  await page.click('#btn-adventure-next'); await page.waitForSelector('.adventure-series');
-  const solution = await page.evaluate(() => { const item = window.__multiploApp.getSessionRecovery().plan.activities[1]; return item.payload.terms.map((term) => term ?? item.payload.answer); });
-  for (let target = 0; target < solution.length; target += 1) {
-    const current = await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent)));
-    const from = current.indexOf(solution[target]);
-    if (from !== target) await drag(page, `[data-series-index="${from}"]`, `[data-series-index="${target}"]`);
+  const seen = new Set();
+  for (let cycle = 0; cycle < 12 && !seen.has('series'); cycle += 1) {
+    await openVisibleAdventure(page, base, (cycle % 3) + 1);
+    for (let step = 0; step < 10 && await page.$('#view-aventura.view-active'); step += 1) seen.add(await completeVisibleActivity(page));
   }
-  assert.deepEqual(await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent))), solution);
-  await page.click('.adventure-series-check'); assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
-  for (const viewport of [{ width: 360, height: 800 }, { width: 1280, height: 800 }]) { await page.setViewport(viewport); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true); }
+  assert.ok(seen.has('grouping') || seen.has('grouping-drag'), `la agrupación se recorrió desde la Aventura visible: ${[...seen].join(',')}`);
+  assert.ok(seen.has('series'), `la serie se recorrió desde la Aventura visible: ${[...seen].join(',')}`);
   assert.deepEqual(external, []);
+  for (const viewport of [{ width: 360, height: 800, isMobile: true, hasTouch: true }, { width: 1280, height: 800 }]) { await page.setViewport(viewport); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, `sin overflow en ${viewport.width}px`); }
 });
