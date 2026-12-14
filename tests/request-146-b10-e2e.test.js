@@ -42,8 +42,7 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
         const session = window.__multiploApp.getSessionRecovery();
         return session.plan.activities[session.state.activityIndex].family;
       });
-      if (family === 'multiplicacion') assert.deepEqual(representation, { text: representation.text, hidden: false, visible: true });
-      else assert.deepEqual(representation, { text: '', hidden: true, visible: false });
+      assert.deepEqual(representation, { text: '', hidden: true, visible: false });
       assert.equal(await page.$('.b10-hint'), null);
     }
     if (observed.at(-1).grade === 'exploración visual') assert.equal(await page.$$eval('.b10-distractor', (nodes) => nodes.filter((node) => node.getBoundingClientRect().width > 0 && node.getBoundingClientRect().height > 0).length), 2);

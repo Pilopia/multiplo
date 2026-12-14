@@ -99,6 +99,21 @@ test('Request #146 B10: conserva B04 legacy y acepta su objetivo de tabla 1', ()
   assert.equal(isAdventureActivityCompatibleWithObjective({ ...legacy, table: 1, objective: 'tabla-1' }, { table: 1, objective: 'tabla-1' }), true);
 });
 
+test('Request #146 B10: b10=false conserva la generación sin política en las tres familias', () => {
+  const context = { table: 3, objective: 'tabla-3', seed: 'legacy-b10-disabled', b10: false };
+  const expected = createObjectiveContext(context);
+  const cases = [
+    ['agrupaciones', 'agrupaciones-template-1'],
+    ['sumas-repetidas', 'sumas-repetidas-template-1'],
+    ['multiplicacion', 'multiplicacion-template-1']
+  ];
+  for (const [family, templateId] of cases) {
+    const legacy = generateCatalogActivity({ family, templateId, grade: 'autónoma', seed: 'legacy-b10-disabled', objectiveContext: context });
+    assert.equal(legacy.payload.b10Version, undefined);
+    assert.equal(legacy.payload.b, family === 'sumas-repetidas' ? expected.value : expected.b);
+  }
+});
+
 test('Request #146 B10: plantilla de multiplicación 3 ofrece autonomía determinista', () => {
   const activity = generateCatalogActivity({ family: 'multiplicacion', templateId: 'multiplicacion-template-3', grade: 'autónoma', seed: 'b10-closed', objectiveContext: { table: 3, objective: 'tabla-3', seed: 'b10-closed', b10: true } });
   assert.equal(activity.payload.b10Version, B10_GRADE_POLICY_VERSION);

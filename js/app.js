@@ -553,10 +553,15 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         const prompt = document.createElement('p'); prompt.className = 'adventure-prompt';
         prompt.textContent = current.templateId === 'multiplicacion-template-2' ? b10Text('b10_multiplication_product_prompt', { product: payload.product }, 'Encuentra la operación que representa {product}.') : b10Text('b10_multiplication_groups_prompt', {}, 'Relaciona los grupos con su expresión.');
         const representation = document.createElement('p'); representation.className = 'adventure-operation adventure-groups-representation';
-        representation.textContent = payload.representation?.mode === 'incomplete'
-          ? `${payload.representation.items.map((items, index) => `Grupo ${index + 1}: ${items}`).join(' · ')}`
-          : `${payload.a} grupos de ${payload.b}`;
-        representation.setAttribute('aria-label', representation.textContent);
+        if (payload.representation?.mode === 'none') {
+          representation.hidden = true;
+          representation.textContent = '';
+        } else {
+          representation.textContent = payload.representation?.mode === 'incomplete'
+            ? `${payload.representation.items.map((items, index) => `Grupo ${index + 1}: ${items}`).join(' · ')}`
+            : `${payload.a} grupos de ${payload.b}`;
+          representation.setAttribute('aria-label', representation.textContent);
+        }
         const guidance = document.createElement('p'); guidance.className = 'adventure-guidance'; guidance.textContent = payload.guidance;
         const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de representación');
         for (const option of payload.options) {
@@ -670,9 +675,13 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         heading.textContent = payload.variant === 'completar' ? 'Completa el sumando que falta.' : payload.variant === 'construir' ? `Construye una suma con ${payload.groups} términos iguales.` : 'Asocia la suma repetida con su producto.';
         repeated.append(heading);
         const representation = document.createElement('p'); representation.className = 'adventure-operation';
-        const b10Items = payload.representation?.items || [];
         const terms = Array.isArray(payload.terms) ? payload.terms : Array.from({ length: payload.groups }, () => payload.value);
-        representation.textContent = `${terms.map((term) => term === null ? '___' : term).join(' + ')} = ${payload.total}`;
+        if (payload.variant === 'construir') {
+          representation.textContent = answerState.terms.length > 0 ? answerState.terms.join(' + ') : 'Construye aquí';
+        } else {
+          const visibleTerms = terms.map((term) => term === null ? '___' : term).join(' + ');
+          representation.textContent = payload.variant === 'asociar' ? `${visibleTerms} = ${payload.total}` : visibleTerms;
+        }
         repeated.append(representation);
         const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de suma repetida');
         if (payload.variant === 'construir') {

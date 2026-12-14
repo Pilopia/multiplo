@@ -37,8 +37,9 @@ export function getB10GradePolicy(grade) {
   return policy;
 }
 
-function b10Factor({ family, grade, seed, requested = null, table = null }) {
+function b10Factor({ family, grade, seed, requested = null, table = null, b10 = true }) {
   if (!B10_FAMILIES.includes(family)) return requested;
+  if (b10 === false) return requested;
   const policy = getB10GradePolicy(grade);
   const lower = policy.minSecondFactor;
   const upper = policy.maxSecondFactor;
@@ -216,9 +217,9 @@ function createSeriesPayload(template, grade, seed, directedStep = null) {
 
 function createPayload(family, template, grade, seed, context = null) {
   const rng = random(`${ACTIVITY_CATALOG_VERSION}:${family}:${template.id}:${grade}:${seed}`);
-  const directed = context && createObjectiveContext(context);
+  const directed = context?.b10 === false ? context : context && createObjectiveContext(context);
   const a = directed ? directed.a : (family === 'agrupaciones' ? 2 + Math.floor(rng() * 9) : 1 + Math.floor(rng() * 10));
-  const b = b10Factor({ family, grade, seed, requested: directed?.b, table: a }) ?? (family === 'agrupaciones' ? 1 + Math.floor(rng() * 9) : 1 + Math.floor(rng() * 10));
+  const b = b10Factor({ family, grade, seed, requested: directed?.b, table: a, b10: directed?.b10 }) ?? (family === 'agrupaciones' ? 1 + Math.floor(rng() * 9) : 1 + Math.floor(rng() * 10));
   const product = a * b;
   if (family === 'agrupaciones') {
     const variants = ['construir', 'redistribuir', 'completar'];
@@ -246,7 +247,10 @@ function createPayload(family, template, grade, seed, context = null) {
     const payload = createMultiplicationRepresentationActivity({ templateId: template.id, grade, seed, a, b });
     return directed?.b10 === false ? payload : withB10Payload(payload, { family, grade, seed, a, b });
   }
-  if (family === 'multiplicacion') return withB10Payload({ a, b, product, expression: `${a} × ${b}` }, { family, grade, seed, a, b });
+  if (family === 'multiplicacion') {
+    const payload = { a, b, product, expression: `${a} × ${b}` };
+    return directed?.b10 === false ? payload : withB10Payload(payload, { family, grade, seed, a, b });
+  }
   return createMemoryAssociationActivity({ relation: ['group-sum', 'sum-product', 'operation-product'][(Number(template.id.slice(-1)) - 1) % 3], grade, seed, table: directed?.table, a: directed?.a, b: directed?.b });
 }
 

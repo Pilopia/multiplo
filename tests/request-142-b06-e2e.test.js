@@ -60,7 +60,7 @@ test('Request #142 B06 E2E local: incompatible antes de compatible, teclado/toqu
   await new Promise((resolve) => setTimeout(resolve, 100));
   await page.click(`[data-memory-card="${incompatible}"]`);
   await page.waitForFunction(() => window.__multiploApp.getAdventureAnswerState()?.lastAttempt?.compatible === false);
-  assert.match(await page.$eval('.adventure-feedback', (node) => node.textContent), /No forman pareja/);
+  assert.match(await page.$eval('.adventure-memory-card .adventure-feedback', (node) => node.textContent), /No forman pareja/);
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
   const stateAfterNegative = await page.evaluate(() => window.__multiploApp.getAdventureAnswerState());
   assert.equal(stateAfterNegative.resolvedPairIds.length, 0);
