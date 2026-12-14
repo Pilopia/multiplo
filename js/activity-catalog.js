@@ -1,5 +1,6 @@
 /** Catálogo local de AI-03. Declarativo, determinista y sin persistencia de progreso. */
 import { createGroupingActivity, validateGroupingActivityPayload, GROUPING_VARIANT_MECHANICS } from './agrupaciones.js';
+import { createRepeatedSumVariantActivity, validateRepeatedSumVariantActivity } from './optional-practice.js';
 
 export const ACTIVITY_CATALOG_VERSION = 'ai03.1';
 export const ACTIVITY_GRADES = Object.freeze(['exploración visual', 'resolución con apoyo', 'autónoma']);
@@ -57,6 +58,7 @@ export function validateGroupingActivity(data) {
   return data.orientation === `${a} grupos de ${b}` || data.orientation === undefined || data.orientation === 'rows';
 }
 export function validateRepeatedSumActivity(data) {
+  if (data?.variant) return validateRepeatedSumVariantActivity(data);
   const terms = data.terms || [];
   return terms.length >= 2 && terms.every(in10) && Number.isInteger(data.answer) && data.answer === terms[0] && terms.every((term) => term === data.answer);
 }
@@ -145,7 +147,11 @@ function createPayload(family, template, grade, seed) {
     const variant = variants[Math.floor(rng() * variants.length)];
     return { ...createGroupingActivity({ a, b, variant, seed }), mechanics: GROUPING_VARIANT_MECHANICS[variant] };
   }
-  if (family === 'sumas-repetidas') { const groups = 2 + Math.floor(rng() * 9); const value = 1 + Math.floor(rng() * Math.min(10, Math.floor(100 / groups))); return { terms: Array.from({ length: groups }, () => value), answer: value }; }
+  if (family === 'sumas-repetidas') {
+    const variant = ['completar', 'construir', 'asociar'][Number(template.id.slice(-1)) - 1] || 'completar';
+    const groups = 2 + Math.floor(rng() * 3); const value = 1 + Math.floor(rng() * Math.min(10, Math.floor(100 / groups)));
+    return createRepeatedSumVariantActivity({ groups, value, variant, seed });
+  }
   if (family === 'series-conteo') return createSeriesPayload(template, grade, seed);
   if (family === 'patrones') { const step = b; const start = 1 + Math.floor(rng() * Math.max(1, 100 - step * 3)); const terms = [start, start + step, null, start + step * 3]; return { terms, answer: start + step * 2, step, rule: `+${step}` }; }
   if (family === 'multiplicacion') return { a, b, product, expression: `${a} × ${b}` };
