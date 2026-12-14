@@ -28,7 +28,8 @@ import {
   selectGrouping,
   changeGroupCount,
   resetGrouping,
-  setGroupingTarget
+  setGroupingTarget,
+  isGroupingStateValid
 } from './agrupaciones.js';
 
 import {
@@ -261,6 +262,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   let transitionChallenge = null;
   let transitionCoordinator = null;
   const adventureAnswerStates = new Map();
+  let adventureGroupingEnabled = false;
   let lastAdventureAdvance = null;
   const optionalStore = createOptionalPracticeStore({ storage: globalThis.localStorage });
   const BASE_VIEWS = [...VALID_VIEWS];
@@ -276,13 +278,32 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     return isSupportedSeriesActivity(activity, planVersion);
   }
 
+  function isGroupingActivity(activity) {
+    return Boolean(adventureGroupingEnabled
+      && activity?.family === 'agrupaciones' && activity?.interaction === 'grouping-practice-v2' && activity?.payload?.variant);
+  }
+
   function getAdventureAnswerState(activity) {
-    if (!isProductActivity(activity) && !isSeriesActivity(activity)) return null;
+    if (!isProductActivity(activity) && !isSeriesActivity(activity) && !isGroupingActivity(activity)) return null;
     const existing = adventureAnswerStates.get(activity.id);
     if (existing) return existing;
-    const state = isSeriesActivity(activity) ? createSeriesAnswerState(activity) : { status: 'pending', selected: null };
+    const state = isGroupingActivity(activity)
+      ? { ...createGroupingState({ a: activity.payload.a, b: activity.payload.b, variant: activity.payload.variant, initialGroups: activity.payload.initialGroups, totalFixed: activity.payload.variant === 'redistribuir' ? activity.payload.product : null }), status: 'pending', selected: null }
+      : isSeriesActivity(activity) ? createSeriesAnswerState(activity) : { status: 'pending', selected: null };
     adventureAnswerStates.set(activity.id, state);
     return state;
+  }
+
+  function checkAdventureGrouping() {
+    const session = sessionRecovery.current;
+    const current = session?.plan.activities[session.state.activityIndex];
+    if (!isGroupingActivity(current)) return false;
+    const state = getAdventureAnswerState(current);
+    if (state.status === 'correct') return true;
+    state.status = isGroupingStateValid(state) ? 'correct' : 'error';
+    state.accepted = state.status === 'correct';
+    renderAdventureView();
+    return state.status === 'correct';
   }
 
   function answerAdventure(value) {
@@ -428,15 +449,26 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         else if (seriesState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = '¡Correcto! Puedes continuar.'; }
         else feedback.textContent = 'Completa o ordena la serie y compruébala.';
         activity.append(operation, series, feedback);
+      } else if (isGroupingActivity(current)) {
+        const grouping = document.createElement('div'); grouping.className = 'adventure-grouping-card'; grouping.dataset.variant = current.payload.variant;
+        const groupingState = answerState;
+        renderGroupingPractice(grouping, groupingState, { idPrefix: 'adventure-grouping', onAction: (next) => { Object.assign(groupingState, next); renderAdventureView(); } });
+        const check = document.createElement('button'); check.type = 'button'; check.id = 'adventure-grouping-check'; check.className = 'btn btn-primary'; check.textContent = 'Comprobar agrupación'; check.disabled = groupingState.status === 'correct'; check.addEventListener('click', checkAdventureGrouping);
+        const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
+        if (groupingState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = 'Los grupos deben ser iguales. Conservamos tus elementos para que puedas corregirlos.'; }
+        else if (groupingState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = `¡Correcto! Hay ${current.payload.product} elementos. Puedes continuar.`; }
+        else feedback.textContent = current.payload.variant === 'redistribuir' ? 'Traslada elementos sin cambiar el total.' : 'Puedes probar sin afectar tus estrellas.';
+        activity.append(grouping, check, feedback);
       } else activity.textContent = `${current.kind === 'contextual-challenge' ? 'Reto opcional' : 'Actividad'}: ${current.objective}. ${current.reason}.`;
     }
-    if (skip) skip.hidden = current?.kind !== 'contextual-challenge';
+    if (skip) skip.hidden = !(current?.kind === 'contextual-challenge' || isGroupingActivity(current));
     const next = document.getElementById('btn-adventure-next');
-    if (next) next.disabled = Boolean((isProductActivity(current, session?.plan?.version) || isSeriesActivity(current, session?.plan?.version)) && answerState?.status !== 'correct');
+    if (next) next.disabled = Boolean((isProductActivity(current, session?.plan?.version) || isSeriesActivity(current, session?.plan?.version) || isGroupingActivity(current)) && answerState?.status !== 'correct');
   }
 
   function startAdventure(level = 1, options = {}) {
     if (!sessionRecovery.current) startNewRound(level, options);
+    adventureGroupingEnabled = true;
     navigateTo('aventura', { speak: true });
     return sessionRecovery.current;
   }
@@ -464,6 +496,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   }
 
   function startAdventureWithPlan(plan) {
+    adventureGroupingEnabled = false;
     adventureAnswerStates.clear();
     lastAdventureAdvance = null;
     sessionRecovery.start(plan);
@@ -534,7 +567,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         namespace: authContext.get().profileId || 'guest',
         evidence: roundOptions.adaptationEvidence,
         history: qRound.plan.history,
-        counts: options.counts
+        counts: options.counts,
+        includeGrouping: true
       });
       sessionRecovery.start(adventurePlan);
     }
@@ -2241,6 +2275,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       startAdventureWithPlan,
       advanceAdventure,
       answerAdventure,
+      checkAdventureGrouping,
       moveAdventureSeriesTerm,
       getAdventureAnswerState: () => {
         const session = sessionRecovery.current;
