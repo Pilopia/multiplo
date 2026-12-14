@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   GROUPING_VARIANTS, createGroupingActivity, createGroupingState, groupingSnapshot,
-  isGroupingActivityResolved, isGroupingStateValid, moveGroupingItem, totalOfGroups
+  isGroupingActivityResolved, isGroupingStateValid, moveGroupingItem, totalOfGroups,
+  changeSelectedGroupItems
 } from '../js/agrupaciones.js';
 import { generateCatalogActivity, validateActivity } from '../js/activity-catalog.js';
 import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
@@ -51,6 +52,12 @@ test('Request #139: redistribuir conserva total fijo y permite completar sin arr
   assert.equal(totalOfGroups(state.groups), before);
   state = { ...state, groups: [2, 2, 2] };
   assert.equal(isGroupingStateValid(state), true);
+});
+
+test('Request #139 correction: una agrupación aceptada no puede mutarse', () => {
+  const accepted = { ...createGroupingState({ a: 3, b: 2, initialGroups: [2, 2, 2] }), status: 'correct', accepted: true };
+  assert.deepEqual(moveGroupingItem(accepted, 0, 1).groups, [2, 2, 2]);
+  assert.deepEqual(changeSelectedGroupItems(accepted, 1).groups, [2, 2, 2]);
 });
 
 test('Request #139: los planes nuevos emiten agrupación manipulable y un plan histórico se conserva', () => {

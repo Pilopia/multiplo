@@ -23,9 +23,9 @@ async function tap(page, selector) {
 }
 
 async function fillGroupWithKeyboard(page, group, target) {
-  await page.select('#grouping-group-select', String(group));
-  const current = await page.$eval('#grouping-items', (node) => Number(node.textContent));
-  await page.focus('#grouping-plus');
+  await page.select('#adventure-grouping-group-select', String(group));
+  const current = await page.$eval('#adventure-grouping-items', (node) => Number(node.textContent));
+  await page.focus('#adventure-grouping-plus');
   for (let count = current; count < target; count += 1) await page.keyboard.press('Enter');
 }
 
@@ -72,9 +72,13 @@ test('Request #139 E2E local: las tres variantes corrigen con clic, teclado y to
     assert.equal(activity.payload.variant, fixture.variant);
     assert.equal(await page.$eval('#adventure-activity .adventure-grouping-card', (node) => node.dataset.variant), fixture.variant);
     const controls = await page.evaluate(() => [...document.querySelectorAll('#adventure-activity .grouping-control')].map((node) => ({ id: node.id, disabled: node.disabled })));
-    if (fixture.variant === 'redistribuir') assert.deepEqual(controls.map(({ id }) => id), ['grouping-transfer']);
-    if (fixture.variant === 'completar') assert.deepEqual(controls.map(({ id }) => id), ['grouping-plus']);
-    if (fixture.variant === 'construir') assert.deepEqual(controls.map(({ id }) => id), ['grouping-minus', 'grouping-plus', 'grouping-add-group', 'grouping-remove-group']);
+    assert.equal(await page.evaluate(() => {
+      const ids = [...document.querySelectorAll('[id]')].map((node) => node.id);
+      return ids.length === new Set(ids).size;
+    }), true, 'los IDs de práctica y Aventura son únicos');
+    if (fixture.variant === 'redistribuir') assert.deepEqual(controls.map(({ id }) => id), ['adventure-grouping-transfer']);
+    if (fixture.variant === 'completar') assert.deepEqual(controls.map(({ id }) => id), ['adventure-grouping-plus']);
+    if (fixture.variant === 'construir') assert.deepEqual(controls.map(({ id }) => id), ['adventure-grouping-minus', 'adventure-grouping-plus', 'adventure-grouping-add-group', 'adventure-grouping-remove-group']);
     assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
     const progressBefore = await page.evaluate(() => window.__multiploApp.getProgressionState());
     await page.click('#adventure-grouping-check');
@@ -83,27 +87,28 @@ test('Request #139 E2E local: las tres variantes corrigen con clic, teclado y to
 
     if (fixture.variant === 'redistribuir') {
       for (let pass = 0; pass < activity.payload.a * activity.payload.b; pass += 1) {
-        const groups = await page.$$eval('#grouping-array .grouping-group', (nodes) => nodes.map((node) => node.querySelectorAll('.object-img').length));
+        const groups = await page.$$eval('#adventure-grouping-array .grouping-group', (nodes) => nodes.map((node) => node.querySelectorAll('.object-img').length));
         const source = groups.findIndex((value) => value > activity.payload.b); const target = groups.findIndex((value) => value < activity.payload.b);
         if (source < 0 || target < 0) break;
-        await page.select('#grouping-group-select', String(source)); await page.select('#grouping-transfer-target', String(target));
-        const beforeTouch = groups.join(','); await tap(page, '#grouping-transfer');
-        const afterTouch = await page.$$eval('#grouping-array .grouping-group', (nodes) => nodes.map((node) => node.querySelectorAll('.object-img').length).join(','));
-        if (afterTouch === beforeTouch) await page.click('#grouping-transfer');
+        await page.select('#adventure-grouping-group-select', String(source)); await page.select('#adventure-grouping-transfer-target', String(target));
+        const beforeTouch = groups.join(','); await tap(page, '#adventure-grouping-transfer');
+        const afterTouch = await page.$$eval('#adventure-grouping-array .grouping-group', (nodes) => nodes.map((node) => node.querySelectorAll('.object-img').length).join(','));
+        if (afterTouch === beforeTouch) await page.click('#adventure-grouping-transfer');
       }
     } else {
       const solution = activity.payload.solution.groups;
       if (fixture.mode === 'keyboard') for (let index = 0; index < solution.length; index += 1) await fillGroupWithKeyboard(page, index, solution[index]);
       else {
         for (let index = 0; index < solution.length; index += 1) {
-          await page.select('#grouping-group-select', String(index));
-          const current = await page.$eval('#grouping-items', (node) => Number(node.textContent));
-          for (let count = current; count < solution[index]; count += 1) await page.click('#grouping-plus');
+          await page.select('#adventure-grouping-group-select', String(index));
+          const current = await page.$eval('#adventure-grouping-items', (node) => Number(node.textContent));
+          for (let count = current; count < solution[index]; count += 1) await page.click('#adventure-grouping-plus');
         }
       }
     }
     await page.click('#adventure-grouping-check');
     assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
+    assert.equal(await page.$$eval('#adventure-activity .grouping-control', (nodes) => nodes.every((node) => node.disabled)), true, 'una respuesta aceptada bloquea sus controles');
     await page.screenshot({ path: `/tmp/req-139-grouping-${fixture.variant}.png`, fullPage: true });
     await page.click('#btn-adventure-next');
     assert.equal(await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.activityIndex), 2);

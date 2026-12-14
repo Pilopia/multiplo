@@ -452,7 +452,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       } else if (isGroupingActivity(current)) {
         const grouping = document.createElement('div'); grouping.className = 'adventure-grouping-card'; grouping.dataset.variant = current.payload.variant;
         const groupingState = answerState;
-        renderGroupingPractice(grouping, groupingState, { onAction: (next) => { Object.assign(groupingState, next); renderAdventureView(); } });
+        renderGroupingPractice(grouping, groupingState, { idPrefix: 'adventure-grouping', onAction: (next) => { Object.assign(groupingState, next); renderAdventureView(); } });
         const check = document.createElement('button'); check.type = 'button'; check.id = 'adventure-grouping-check'; check.className = 'btn btn-primary'; check.textContent = 'Comprobar agrupación'; check.disabled = groupingState.status === 'correct'; check.addEventListener('click', checkAdventureGrouping);
         const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
         if (groupingState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = 'Los grupos deben ser iguales. Conservamos tus elementos para que puedas corregirlos.'; }

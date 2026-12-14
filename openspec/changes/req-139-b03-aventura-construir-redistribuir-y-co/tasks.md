@@ -46,3 +46,4 @@
 - `npm run test:unit`: PASS, 233/233, exit 0.
 - `node --test --test-concurrency=1 tests/adventure-product-activity-e2e.test.js`: PASS, 2/2, exit 0.
 - No se ejecutó staging ni se desplegó manualmente; no se usó evidencia publicada.
+- Correcciones solicitadas verificadas en el worktree activo: `renderGroupingPractice` usa `idPrefix` (`grouping` para práctica y `adventure-grouping` para Aventura), bloquea controles y mutaciones tras `correct`, y la E2E comprueba unicidad global de IDs y controles deshabilitados; `npm run test:req139:unit` PASS 7/7 y `npm run test:req139:e2e` PASS 1/1, ambos exit 0.
