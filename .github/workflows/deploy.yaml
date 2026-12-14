@@ -45,7 +45,7 @@ jobs:
         env:
           MULTIPLO_STAGING_URL: http://192.168.0.194:8101
         run: |
-          node --test --test-concurrency=1 tests/staging-smoke-e2e.test.js tests/adventure-orchestration-e2e.test.js
+          npm run test:e2e:staging
       - name: Guardar artefacto exacto para promoción
         uses: actions/upload-artifact@v4
         with:
