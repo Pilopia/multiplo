@@ -64,6 +64,45 @@ test('A01 migración repetible conserva desconocidos y no mezcla namespaces ni r
   assert.deepEqual(recovery.current.state.activityStates['activity-1'].groups, [1]);
 });
 
+test('A01 recuperación v1 reescrita conserva el sobre desconocido y el progreso original', () => {
+  const checkpoint = {
+    version: 1,
+    sessionId: 'legacy-envelope',
+    cycleId: 'legacy-envelope',
+    namespace: 'guest',
+    profileId: null,
+    productId: 'multiplo',
+    terminal: false,
+    plan: { ...plan('legacy-envelope'), originalPlanMarker: { keep: true } },
+    state: {
+      phase: 'practice',
+      activityIndex: 1,
+      roundIndex: 0,
+      attempts: [{ id: 'legacy-attempt', result: 'incorrect' }],
+      resolvedQuestionIndexes: [],
+      originalProgress: { completed: 1, pending: ['activity-1'] }
+    },
+    originalSnapshot: { source: 'legacy', revision: 7 },
+    vendorEnvelope: { preserve: ['attempts', 'progress'] }
+  };
+  const backing = storage({ multiplo_checkpoint_v1_guest_multiplo: JSON.stringify(checkpoint) });
+  const first = createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover();
+  assert.equal(first.status, 'recovered');
+  assert.equal(first.migrated, true);
+  const rewritten = JSON.parse(backing.values.get('multiplo_checkpoint_v1_guest_multiplo'));
+  assert.equal(rewritten.version, 2);
+  assert.deepEqual(rewritten.originalSnapshot, checkpoint.originalSnapshot);
+  assert.deepEqual(rewritten.vendorEnvelope, checkpoint.vendorEnvelope);
+  assert.deepEqual(rewritten.plan.originalPlanMarker, checkpoint.plan.originalPlanMarker);
+  assert.deepEqual(rewritten.state.originalProgress, checkpoint.state.originalProgress);
+  assert.deepEqual(rewritten.state.attempts, checkpoint.state.attempts);
+
+  const second = createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover();
+  assert.equal(second.status, 'recovered');
+  assert.deepEqual(second.session.state.attempts, checkpoint.state.attempts);
+  assert.deepEqual(JSON.parse(backing.values.get('multiplo_checkpoint_v1_guest_multiplo')), rewritten);
+});
+
 test('A01 confirmación repetida no duplica intento y una corrección conserva procedencia', () => {
   const recovery = createSessionOrchestrator({ storage: storage(), namespace: 'guest' });
   recovery.start(plan('idempotent'));
