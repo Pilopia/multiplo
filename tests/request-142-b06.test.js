@@ -68,6 +68,18 @@ test('Request #142 B06: la transición real conserva incompatibles disponibles y
   assert.equal(selectMemoryCard(payload, state, pair[0].id).applicable, false);
 });
 
+test('A04 B06: conserva si el primer intento real falló sin emitir evaluaciones intermedias', () => {
+  const payload = createMemoryAssociationActivity({ relation: 'operation-product', grade: 'exploración visual', seed: 'a04-first-attempt' });
+  const state = createMemoryAssociationState(payload);
+  const first = payload.cards[0];
+  const other = payload.cards.find((card) => card.pairId !== first.pairId);
+  selectMemoryCard(payload, state, first.id);
+  const rejected = selectMemoryCard(payload, state, other.id);
+  assert.equal(rejected.complete, true);
+  assert.equal(state.firstAttemptCorrect, false);
+  assert.equal(state.resolvedPairIds.length, 0);
+});
+
 test('Request #142 B06: catálogo y entrada de Aventura reservan B06 sin volverlo evaluable', () => {
   const activity = generateCatalogActivity({ family: 'memoria-asociacion', templateId: 'memoria-asociacion-template-1', grade: 'autónoma', seed: 'catalog' });
   assert.doesNotThrow(() => validateActivity(activity));

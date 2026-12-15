@@ -354,6 +354,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   function persistAdventureEvidence(activity, answerState, result = null) {
     const session = sessionRecovery.current;
     if (!session || activity?.optional === true || !isConnectedAdventureActivity(activity, session.plan.version)) return;
+    const evaluable = !['patrones', 'memoria-asociacion'].includes(activity.family);
     const representationMode = activity.payload?.representation?.mode;
     const representationHelped = answerState?.hintShown === true
       || answerState?.hintsUsed > 0
@@ -365,7 +366,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       id: `${session.plan.cycleId}:${activityId}:${attempt}`, activity, activityId, objective: activity.objective, cycleId: session.plan.cycleId,
       attempt, correct, firstAttemptCorrect: correct,
       hintsUsed: answerState?.hintsUsed || 0, representation: { mode: activity.payload?.representation?.mode || 'none', helped: representationHelped },
-      representationHelped, format: activity.family, result: correct ? 'correct' : 'incorrect'
+      representationHelped, format: activity.family, evaluable, result: correct ? 'correct' : 'incorrect'
     });
     sessionRecovery.transition(session.state.phase, { evidence });
   }
@@ -529,7 +530,13 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const state = getAdventureAnswerState(current);
     const result = selectMemoryCard(current.payload, state, cardId);
     if (!result.applicable) return false;
-    if (result.complete) persistAdventureEvidence(current, state, { correct: result.compatible === true });
+    if (result.complete && state.status === 'correct') {
+      persistAdventureEvidence(current, state, {
+        correct: true,
+        firstAttemptCorrect: state.firstAttemptCorrect !== false,
+        attempt: 1
+      });
+    }
     renderAdventureView();
     document.querySelector(`[data-memory-card="${cardId}"]`)?.focus();
     return result;
@@ -2246,7 +2253,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
 
     document.getElementById('btn-adventure-start')?.addEventListener('click', () => {
       guide.notifyUserGesture(); guide.playEffect('clic');
-      startAdventure(1, { includeB10: true, includeMemory: true, counts: { warming: 1, practice: 6, closing: 1 } });
+      startAdventure(1, { includeB10: true, counts: { warming: 1, practice: 6, closing: 1 } });
     });
     document.getElementById('btn-adventure-next')?.addEventListener('click', () => {
       guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure();

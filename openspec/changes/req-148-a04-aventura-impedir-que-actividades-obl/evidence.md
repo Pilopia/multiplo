@@ -35,13 +35,38 @@ npm run test:req148:a04:e2e    # exit 0 — 4 tests Chromium local, 4 pass, 0 fa
 
 Correcciones de regresión aplicadas: los adaptadores de sumas repetidas,
 patrones y agrupaciones rechazan payloads incompletos de familia conocida y
-entran en salida segura; `includeMemory: true` permanece en la entrada normal
-de Aventura. Request #140 conserva únicamente las ramas que realmente ejecuta
+entran en salida segura; la entrada normal de Aventura ya no fuerza
+`includeMemory: true`, por lo que conserva la composición previa del plan.
+Patrones y memoria/asociación se registran, cuando corresponde, con
+`evaluable: false`; por tanto no pueden acreditarse ni alimentar dominio,
+estrellas o desbloqueos. B06 conserva el primer intento real en el estado de
+la actividad y solo emite una evidencia, fuera de dominio, al completar todas
+sus parejas. Request #140 conserva únicamente las ramas que realmente ejecuta
 su plan B04.
+
+Correcciones verificadas en este Apply:
+
+```text
+npm run test:req148:a04:unit  # exit 0 — 7 tests, 7 pass
+npm run test:req142:unit      # exit 0 — 6 tests, 6 pass
+npm run test:req142:e2e       # exit 0 — 1 test Chromium local, red externa bloqueada
+npm run test:req148:a04:e2e   # exit 0 — 4 tests Chromium local, red externa bloqueada
+npm run test:unit             # exit 0 — 255 tests, 255 pass, 0 fail
+```
+
+Reproducción del hallazgo de corrección contra el HEAD activo `118d7b1610d439fee6fda5239632277dd4762234`:
+
+```text
+npm run test:e2e               # exit 0 — 67 tests, 67 pass, 0 fail; red externa bloqueada
+npm run test:unit              # exit 0 — 255 tests, 255 pass, 0 fail
+openspec validate req-148-a04-aventura-impedir-que-actividades-obl --type change --strict --no-interactive
+                              # exit 0 — Change valid
+git diff --check               # exit 0
+```
 
 El E2E local cubre entrada visible Jugar, bloqueo tras respuesta ausente/incorrecta, respuesta correcta, avance único, primer intento inmutable, doble Continuar, viewports 360 y escritorio, omisión mediante el control visible únicamente para un reto opcional, bloqueo de omisión para una actividad obligatoria, salida mediante `btn-adventure-exit` para un payload desconocido con índice/evidencia intactos y red externa bloqueada. `MULTIPLO_STAGING_URL` queda soportada por el script `test:req148:a04:e2e:staging`, pero no se ejecutó por no existir una URL autorizada en este Apply.
 
-Artefacto de recorrido: `openspec/changes/req-148-a04-aventura-impedir-que-actividades-obl/artifacts/a04-adventure-entry.png`, generado por el E2E A04 al entrar desde `Jugar`; SHA-256 `30079ff7b578886d721274d5277fed29b75a343da2cd86b367f096073472231e`.
+Artefacto de recorrido: `openspec/changes/req-148-a04-aventura-impedir-que-actividades-obl/artifacts/a04-adventure-entry.png`, generado por el E2E A04 al entrar desde `Jugar`; SHA-256 `1718ea69bbdfd2452a258edde73f241c342a92aa58ae1afca5c03e773b30cbdc`.
 
 ## Límites y revisión
 
