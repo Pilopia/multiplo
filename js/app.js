@@ -873,7 +873,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         activity.dataset.safeExit = 'true';
         activity.textContent = 'Esta actividad no está disponible ahora. Conservamos tu progreso; puedes volver después.';
       }
-      renderC02Support(activity, current, answerState);
+      if (answerState) renderC02Support(activity, current, answerState);
     }
     if (skip) skip.hidden = !isOptionalAdventureActivity(current);
     const next = document.getElementById('btn-adventure-next');

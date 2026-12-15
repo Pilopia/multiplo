@@ -5,5 +5,11 @@
 - `npm run test:req150:c02:e2e` — exit 0, Chromium local 1/1 passed; local server, synthetic data, external requests blocked; screenshots written to `/tmp/request-150-c02-{start,hint,alternative}-<pid>.png`.
 - `npm run test:req149:c01:e2e` — exit 0, 1/1 passed.
 - `npm run test:req146:unit`, `npm run test:req147:a03:unit`, `npm run test:req148:a04:unit`, `npm run test:req149:c01:unit` — exit 0.
-- `npm test` — not closed: one pre-existing/adjacent A02 E2E failure in `tests/adventure-product-activity-e2e.test.js` (expected activity index 4, observed 2); remaining suite tests continued and passed/ skipped as reported. This is retained as an explicit Verify blocker, not claimed as PASS.
+- `npm test` — exit 0, 490/525 tests passed, 35 skipped, 0 failed. The C02 correction also passes the previously failing A02 progression and A04 safe-exit E2Es.
 - `MULTIPLO_STAGING_URL` is optional in the new E2E; Apply ran with it unset and did not access staging LAN or public URLs.
+
+## Correction evidence
+
+- `js/app.js` now skips C02 support rendering for unsupported/safe-exit activities whose answer state is `null`, preserving the A04 safe-exit contract.
+- `tests/adventure-product-activity-e2e.test.js` now uses an explicit five-product synthetic A02 plan and resolves each mandatory activity before asserting the closing index.
+- `node --test --test-concurrency=1 tests/adventure-product-activity-e2e.test.js tests/request-148-a04-e2e.test.js` — exit 0, 6/6 passed.

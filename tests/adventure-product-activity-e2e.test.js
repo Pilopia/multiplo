@@ -40,6 +40,10 @@ async function syntheticPlan(page, unsupported = false) {
     const source = plan.activities[0];
     const product = (activity, id, index) => ({ ...source, ...activity, id, index, phase: activity.phase, interaction: 'multiplication-choice-v1', family: 'multiplicacion', templateId: 'multiplicacion-template-1', payload: structuredClone(source.payload) });
     plan.activities[1] = unsupportedFamily ? { ...plan.activities[1], id: 'a02-unsupported', family: 'agrupaciones', templateId: 'agrupaciones-template-1', interaction: undefined } : product(plan.activities[1], 'a02-training', 1);
+    if (!unsupportedFamily) {
+      plan.activities[2] = product(plan.activities[2], 'a02-practice-2', 2);
+      plan.activities[3] = product(plan.activities[3], 'a02-practice-3', 3);
+    }
     plan.activities[4] = product(plan.activities[4], 'a02-closing', 4);
     window.__multiploApp.startAdventureWithPlan(plan);
     return plan;
@@ -70,7 +74,8 @@ test('A02 E2E local resuelve producto obligatorio en Entrenamiento y Cierre', as
   await page.screenshot({ path: '/tmp/a02-adventure-training-360.png', fullPage: true });
   assert.deepEqual(await page.$$eval('.adventure-options [data-answer]', (nodes) => nodes.map((node) => node.textContent)), failedOptions);
   await answerVisible(page, false); await answerVisible(page, true, 'touch'); await page.click('#btn-adventure-next');
-  await page.click('#btn-adventure-next'); await page.click('#btn-adventure-next');
+  await answerVisible(page, true); await page.click('#btn-adventure-next');
+  await answerVisible(page, true); await page.click('#btn-adventure-next');
   assert.equal((await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.activityIndex)), 4);
   assert.match(await page.$eval('#adventure-phase-label', (node) => node.textContent), /Estiramiento/);
   assert.doesNotMatch(await page.$eval('.adventure-feedback', (node) => node.textContent), /Inténtalo|Correcto/);
