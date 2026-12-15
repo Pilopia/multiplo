@@ -135,9 +135,9 @@ test('Request #139 E2E local: las tres variantes corrigen con clic, teclado y to
   await page.click(`[data-answer="${warming.payload.product}"]`); await page.click('#btn-adventure-next');
   await page.waitForFunction(() => window.__multiploApp.getSessionRecovery().state.activityIndex === 1);
   const progressBeforeSkip = await page.evaluate(() => window.__multiploApp.getProgressionState());
-  await tap(page, '#btn-adventure-skip');
-  if (await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.activityIndex) === 1) await page.click('#btn-adventure-skip');
-  assert.equal(await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.activityIndex), 2);
+  assert.equal(await page.$('#btn-adventure-skip:not([hidden])'), null, 'la agrupación obligatoria no admite omisión');
+  assert.equal(await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.activityIndex), 1);
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
   assert.deepEqual(await page.evaluate(() => window.__multiploApp.getProgressionState()), progressBeforeSkip);
   await responsiveCheck(page);
   assert.deepEqual(external, []);

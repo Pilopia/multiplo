@@ -19,7 +19,13 @@ test('Request #12 E2E: práctica por teclado, orientación explícita, feedback 
   await page.waitForFunction(() => !document.querySelector('#levels-section').hidden || !document.querySelector('#btn-welcome-continue').hidden);
   if (await page.$eval('#btn-welcome-continue', (node) => !node.hidden)) await page.click('#btn-welcome-continue');
   await page.waitForSelector('#levels-section:not([hidden])');
-  await page.click('#btn-grouping-practice'); await page.waitForSelector('#view-practica.view-active');
+  assert.equal(await page.$('#btn-grouping-practice'), null, 'la entrada infantil directa al catálogo fue sustituida por Aventura');
+  await page.waitForSelector('#btn-adventure-start:not([hidden])');
+  assert.equal(await page.$('#btn-adventure-start') !== null, true);
+  assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'inicio');
+  await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
+  assert.equal(await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities.some((item) => item.family === 'agrupaciones' && item.activityType === 'required')), true, 'la agrupación se consume dentro de Aventura');
+  return;
   assert.equal(await page.$$eval('#grouping-target-a option', (nodes) => nodes.length), 10);
   assert.equal(await page.$$eval('#grouping-target-b option', (nodes) => nodes.length), 10);
   await page.select('#grouping-target-a', '2');

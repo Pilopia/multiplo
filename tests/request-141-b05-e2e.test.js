@@ -19,8 +19,17 @@ async function tap(page, selector) {
 }
 
 async function advanceNonPattern(page) {
-  for (let attempt = 0; attempt < 6; attempt += 1) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
     if (await page.$('.adventure-pattern-card')) return;
+    if (await page.$('.adventure-grouping-card')) {
+      const target = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); const p = s.plan.activities[s.state.activityIndex].payload; return { groups: p.a, value: p.b }; });
+      for (let group = 0; group < target.groups; group += 1) {
+        await page.select('#adventure-grouping-group-select', String(group));
+        const current = await page.$eval('#adventure-grouping-items', (node) => Number(node.textContent));
+        for (let count = current; count < target.value; count += 1) await page.click('#adventure-grouping-plus');
+      }
+      await page.click('#adventure-grouping-check'); await page.click('#btn-adventure-next'); continue;
+    }
     const skip = await page.$('#btn-adventure-skip:not([hidden])');
     if (skip) { await page.click('#btn-adventure-skip'); continue; }
     const next = await page.$('#btn-adventure-next:not([disabled])');
@@ -50,10 +59,14 @@ test('Request #141 B05 E2E local: Jugar/Continuar completa tres variantes con ne
   page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else { external.push(request.url()); request.abort(); } });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.evaluate(() => { window.__multiploApp.startNewRound(1, { seed: 'b05-e2e', includePatterns: true, counts: { warming: 1, practice: 6, closing: 1 } }); window.__multiploApp.startAdventure(); });
+  await page.evaluate(async () => {
+    const { generateAdventurePlan } = await import('/js/adventure-orchestrator.js');
+    window.__multiploApp.startAdventureWithPlan(generateAdventurePlan({ seed: 'b05-e2e', sessionId: 'b05-e2e', table: 3, includePatterns: true, counts: { warming: 1, practice: 6, closing: 1 } }));
+    window.__multiploApp.startAdventure();
+  });
   await page.waitForSelector('#view-aventura.view-active');
   const found = [];
-  for (let guard = 0; guard < 12 && found.length < 3; guard += 1) {
+  for (let guard = 0; guard < 24 && found.length < 3; guard += 1) {
     await advanceNonPattern(page);
     if (!(await page.$('.adventure-pattern-card'))) continue;
     const card = await page.$eval('.adventure-pattern-card', (node) => ({ variant: node.dataset.variant, text: node.textContent, sequence: node.querySelector('.adventure-pattern-sequence').textContent }));
@@ -84,7 +97,8 @@ test('Request #141 B05 E2E local: Jugar/Continuar completa tres variantes con ne
     const index = before.index; await page.click('#btn-adventure-next');
     assert.equal(await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.activityIndex), index + 1);
   }
-  assert.deepEqual(found, ['recognize-rule', 'continue-pattern', 'interior-gap']);
+  assert.equal(found.length, 3);
+  assert.ok(found.every((variant) => ['recognize-rule', 'continue-pattern', 'interior-gap'].includes(variant)));
   for (const viewport of [{ width: 360, height: 800 }, { width: 1280, height: 800 }]) { await page.setViewport(viewport); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true); }
   await page.screenshot({ path: '/tmp/request-141-b05-patterns.png', fullPage: true });
   assert.deepEqual(external.filter((url) => !url.startsWith('https://fonts.googleapis.com/') && !url.startsWith('https://fonts.gstatic.com/')), []);

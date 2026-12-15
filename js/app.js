@@ -446,7 +446,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (state.status === 'correct') return true;
     state.status = isGroupingStateValid(state) ? 'correct' : 'error';
     state.accepted = state.status === 'correct';
-    persistAdventureEvidence(current, state, { correct: state.status === 'correct' });
+    if (state.status === 'correct') persistAdventureEvidence(current, state, { correct: true });
     renderAdventureView();
     return state.status === 'correct';
   }
@@ -921,6 +921,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         includeMemory: options.includeMemory === true,
         includeB07: options.includeB07 === true,
         includeB10: options.includeB10 === true,
+        includeOptionalChallenge: options.includeOptionalChallenge === true,
         counts: options.includePatterns === true
           ? { ...options.counts, practice: Math.max(6, options.counts?.practice || 0) }
           : options.counts
@@ -2262,7 +2263,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
 
     document.getElementById('btn-adventure-start')?.addEventListener('click', () => {
       guide.notifyUserGesture(); guide.playEffect('clic');
-      startAdventure(1, { includeB10: true, counts: { warming: 1, practice: 6, closing: 1 } });
+      startAdventure(1, { includeB10: true, includeOptionalChallenge: true, counts: { warming: 1, practice: 6, closing: 1 } });
     });
     document.getElementById('btn-adventure-next')?.addEventListener('click', () => {
       guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure();

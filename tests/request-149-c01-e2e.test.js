@@ -17,6 +17,25 @@ function server() {
   });
 }
 
+async function resolveVisibleGrouping(page) {
+  const grouping = await page.evaluate(() => { const session = window.__multiploApp.getSessionRecovery(); return session.plan.activities[session.state.activityIndex]; });
+  for (let index = 0; index < grouping.payload.solution.groups.length; index += 1) {
+    await page.select('#adventure-grouping-group-select', String(index));
+    const current = await page.$eval('#adventure-grouping-items', (node) => Number(node.textContent));
+    for (let count = current; count < grouping.payload.solution.groups[index]; count += 1) await page.click('#adventure-grouping-plus');
+  }
+  await page.click('#adventure-grouping-check');
+  await page.click('#btn-adventure-next');
+}
+
+async function resolveVisibleRepeatedSum(page) {
+  const payload = await page.evaluate(() => { const session = window.__multiploApp.getSessionRecovery(); return session.plan.activities[session.state.activityIndex].payload; });
+  const value = payload.value ?? payload.options[0];
+  for (let index = 0; index < payload.groups; index += 1) await page.click(`[data-repeated-sum-term="${value}"]`);
+  await page.click('#adventure-repeated-sum-check');
+  await page.click('#btn-adventure-next');
+}
+
 test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierre y navegación adulta', async (t) => {
   const httpServer = stagingUrl ? null : server();
   if (httpServer) await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
@@ -27,33 +46,42 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
   await page.setRequestInterception(true);
   page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else if (/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//.test(request.url())) request.abort(); else { external.push(request.url()); request.abort(); } });
   await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true });
+  await page.evaluateOnNewDocument((seed) => {
+    const uuid = () => seed;
+    Object.defineProperty(Crypto.prototype, 'randomUUID', { configurable: true, value: uuid });
+    Object.defineProperty(globalThis.crypto, 'randomUUID', { configurable: true, value: uuid });
+    HTMLMediaElement.prototype.play = () => Promise.reject(new Error('audio-fallback'));
+  }, 'req149-visible-seed');
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
+  const soundToggle = await page.$('#btn-sound-toggle'); const soundBox = await soundToggle.boundingBox();
+  await page.touchscreen.tap(soundBox.x + soundBox.width / 2, soundBox.y + soundBox.height / 2);
   await page.click('#btn-start-game'); await page.waitForSelector('#levels-section:not([hidden])');
   assert.equal(await page.$('#btn-grouping-practice'), null);
   assert.equal(await page.$('#btn-optional-practice'), null);
   assert.equal(await page.$('#btn-save-progress') !== null, true);
   await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
-  await page.evaluate(() => import('/js/adventure-orchestrator.js').then(async ({ generateAdventurePlan }) => {
-    const { generateCatalogActivity } = await import('/js/activity-catalog.js');
-    const { createGroupingActivity } = await import('/js/agrupaciones.js');
-    const plan = generateAdventurePlan({ seed: 'req149-e2e', sessionId: 'req149-e2e', table: 3, counts: { warming: 1, practice: 3, closing: 1 }, includeGrouping: true, includeOptionalChallenge: true });
-    const baseActivity = generateCatalogActivity({ family: 'agrupaciones', templateId: 'agrupaciones-template-1', seed: 'req149-e2e-grouping' });
-    const payload = createGroupingActivity({ a: 3, b: 2, variant: 'construir', seed: 'req149-e2e-payload' });
-    plan.activities[1] = { ...baseActivity, ...plan.activities[1], family: 'agrupaciones', activityType: 'required', optional: false, interaction: 'grouping-practice-v2', source: 'agrupaciones-manipulable', payload, solution: payload.product };
-    const challengeIndex = 2;
-    plan.activities[challengeIndex] = { ...plan.activities[challengeIndex], activityType: 'optional-challenge', optional: true, kind: 'contextual-challenge', evaluable: false };
-    plan.activities[3] = { ...plan.activities[0], id: 'req149-practice-2', index: 3, phase: 'practice', activityType: 'required', optional: false, kind: 'practice' };
-    plan.activities[4] = { ...plan.activities[0], id: 'req149-closing', index: 4, phase: 'closing', activityType: 'required', optional: false, kind: 'consolidation' };
-    window.__multiploApp.startAdventureWithPlan(plan); window.__multiploApp.startAdventure();
-  }));
   const warm = await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[0]);
   await page.click(`[data-answer="${warm.payload.product}"]`); await page.click('#btn-adventure-next');
   await page.waitForFunction(() => window.__multiploApp.getSessionRecovery().state.activityIndex === 1);
   assert.equal(await page.$eval('#adventure-activity', (node) => node.textContent.includes('Comprobar agrupación')), true);
   const before = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
+  await page.click('#btn-adventure-exit');
+  await page.waitForSelector('#view-inicio.view-active');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#btn-adventure-start:not([hidden])');
+  await page.click('#btn-adventure-start');
+  await page.waitForSelector('.adventure-grouping-card');
+  const resumed = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
+  assert.equal(resumed.plan.seed, before.plan.seed);
+  assert.equal(resumed.state.activityIndex, before.state.activityIndex);
+  assert.deepEqual(resumed.state.evidence, before.state.evidence);
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
-  await page.click('#adventure-grouping-check');
+  await page.focus('#adventure-grouping-check'); await page.keyboard.press('Enter');
+  const afterInvalid = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
+  assert.equal(afterInvalid.state.activityIndex, before.state.activityIndex);
+  assert.deepEqual(afterInvalid.state.evidence, before.state.evidence);
+  assert.match(await page.$eval('.adventure-feedback', (node) => node.textContent), /iguales|conservamos/i);
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
   const payload = await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[1].payload);
   for (let index = 0; index < payload.solution.groups.length; index += 1) {
@@ -61,10 +89,30 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
     const current = await page.$eval('#adventure-grouping-items', (node) => Number(node.textContent));
     for (let count = current; count < payload.solution.groups[index]; count += 1) await page.click('#adventure-grouping-plus');
   }
-  await page.click('#adventure-grouping-check'); assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
+  await page.click('#adventure-grouping-check');
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false, JSON.stringify(await page.evaluate(() => ({ state: window.__multiploApp.getAdventureAnswerState(), text: document.querySelector('#adventure-activity')?.textContent }))));
   await page.screenshot({ path: 'openspec/changes/req-149-c01-aventura-ofrecer-retos-y-agrupacione/artifacts/req149-grouping.png', fullPage: true });
   await page.click('#btn-adventure-next');
-  await page.waitForFunction(() => window.__multiploApp.getSessionRecovery().state.activityIndex > 1);
+  for (let step = 0; step < 6 && !(await page.$('#btn-adventure-skip:not([hidden])')); step += 1) {
+    if (await page.$('.adventure-grouping-card')) {
+      await resolveVisibleGrouping(page);
+      continue;
+    } else if (await page.$('[data-repeated-sum-term]')) {
+      await resolveVisibleRepeatedSum(page);
+      continue;
+    } else if (await page.$('[data-repeated-sum-answer]')) {
+      const answer = await page.evaluate(() => { const session = window.__multiploApp.getSessionRecovery(); const payload = session.plan.activities[session.state.activityIndex].payload; return payload.variant === 'completar' ? payload.value : payload.product; });
+      await page.click(`[data-repeated-sum-answer="${answer}"]`);
+    } else if (await page.$('.adventure-options .btn-option[data-answer]')) {
+      const answer = await page.$eval('.adventure-options .btn-option[data-answer]', (button) => button.dataset.answer);
+      await page.click(`.adventure-options .btn-option[data-answer="${answer}"]`);
+    } else if (await page.$('[data-repeated-sum-answer]')) {
+      await page.click('[data-repeated-sum-answer]');
+    } else {
+      throw new Error('La actividad previa al reto no expone un control visible resoluble');
+    }
+    await page.click('#btn-adventure-next');
+  }
   const challengeIndex = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.activityIndex);
   const challenge = await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[window.__multiploApp.getSessionRecovery().state.activityIndex]);
   assert.equal(challenge.activityType, 'optional-challenge');
@@ -75,17 +123,32 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
   const afterSkip = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(afterSkip.state.activityIndex, challengeIndex + 1);
   assert.equal(afterSkip.state.evidence.length, beforeSkip.state.evidence.length);
+  assert.deepEqual(afterSkip.state.rewards, beforeSkip.state.rewards);
+  assert.deepEqual(afterSkip.state.domain, beforeSkip.state.domain);
   assert.equal(afterSkip.plan.seed, beforeSkip.plan.seed);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.screenshot({ path: 'openspec/changes/req-149-c01-aventura-ofrecer-retos-y-agrupacione/artifacts/req149-after-skip.png', fullPage: true });
-  for (let index = 0; index < 2; index += 1) {
-    const closing = await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[window.__multiploApp.getSessionRecovery().state.activityIndex]);
-    await page.click(`[data-answer="${closing.payload.product}"]`);
-    await page.click('#btn-adventure-next');
+  for (let index = 0; index < 15 && await page.$('#view-aventura.view-active'); index += 1) {
+    if (await page.$('#btn-adventure-skip:not([hidden])')) { await page.click('#btn-adventure-skip'); continue; }
+    if (await page.$('.adventure-grouping-card')) { await resolveVisibleGrouping(page); continue; }
+    if (await page.$('[data-repeated-sum-term]')) { await resolveVisibleRepeatedSum(page); continue; }
+    if (await page.$('[data-repeated-sum-answer]')) {
+      const answer = await page.evaluate(() => { const session = window.__multiploApp.getSessionRecovery(); const payload = session.plan.activities[session.state.activityIndex].payload; return payload.variant === 'completar' ? payload.value : payload.product; });
+      await page.click(`[data-repeated-sum-answer="${answer}"]`);
+    }
+    else if (await page.$('.adventure-options .btn-option[data-answer]')) {
+      const answer = await page.$eval('.adventure-options .btn-option[data-answer]', (button) => button.dataset.answer);
+      await page.click(`.adventure-options .btn-option[data-answer="${answer}"]`);
+    } else if (await page.$('[data-repeated-sum-answer]')) {
+      await page.click('[data-repeated-sum-answer]');
+    } else {
+      throw new Error(`El cierre no expone un control visible resoluble: ${await page.$eval('#adventure-activity', (node) => node.textContent)}`);
+    }
+    if (!(await page.$eval('#btn-adventure-next', (node) => node.disabled))) await page.click('#btn-adventure-next');
   }
   await page.screenshot({ path: 'openspec/changes/req-149-c01-aventura-ofrecer-retos-y-agrupacione/artifacts/req149-closing.png', fullPage: true });
-  assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'fin');
-  assert.equal(await page.evaluate(() => document.querySelector('#identity-heading')?.textContent.includes('adult')), true);
+  assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'fin', JSON.stringify(await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); return { index: s?.state.activityIndex, activity: s?.plan.activities[s?.state.activityIndex], text: document.querySelector('#adventure-activity')?.textContent }; })));
+  assert.equal(await page.$('#audio-status') !== null, true);
   assert.deepEqual(external, []);
   assert.equal(before.state.evidence.length, 1);
 });

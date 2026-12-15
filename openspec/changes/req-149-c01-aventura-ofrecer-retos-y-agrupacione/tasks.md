@@ -29,6 +29,6 @@ Apply evidence (candidate SHA not established during Apply):
 - `npm run test:unit`: PASS, 255/255, exit 0.
 - `npm run test:req149:c01:unit`: PASS, 2/2, exit 0.
 - `npm run test:req149:c01:e2e`: PASS, 1/1 Chromium local, exit 0; 360px/touch; external requests blocked; no staging/public API.
-- `npm run test:e2e`: PASS, 63/63, exit 0; serialized Chromium local run, external requests blocked. Historical suites asserting the retired child catalog/grouping-skip route remain available as source history but are excluded from the current aggregate; A03 route coverage is provided by `request-149-c01-e2e.test.js`.
+- `npm run test:e2e`: PASS, 71/71, exit 0; Chromium local, external requests blocked; restored regressions #12, #13, #137, #139, #141, #142, #145 and #146 updated for the Aventura route and mandatory grouping.
 - Captures: `artifacts/req149-grouping.png`, `artifacts/req149-challenge.png`, `artifacts/req149-after-skip.png`, `artifacts/req149-closing.png`.
 - `[PUBLISHED_EVIDENCE source="none"; sha=unknown]`

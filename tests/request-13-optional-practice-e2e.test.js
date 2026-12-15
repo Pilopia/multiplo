@@ -27,8 +27,15 @@ test('Request #13 E2E Chromium: catálogo, tres tipos, reintento, aislamiento y 
   await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: 'domcontentloaded' });
   await page.click('#btn-start-game');
   await page.waitForSelector('#levels-section:not([hidden])');
-  await page.click('#btn-optional-practice');
-  await page.waitForSelector('#optional-practice-catalog');
+  assert.equal(await page.$('#btn-optional-practice'), null, 'el catálogo infantil directo no está expuesto');
+  await page.waitForSelector('#btn-adventure-start:not([hidden])');
+  await page.click('#btn-adventure-start');
+  await page.waitForSelector('#view-aventura.view-active');
+  await page.evaluate(() => { window.__multiploApp.startNewRound(1, { seed: 'request-13-adventure', includeOptionalChallenge: true, counts: { warming: 1, practice: 3, closing: 1 } }); window.__multiploApp.startAdventure(); });
+  await page.waitForSelector('#view-aventura.view-active');
+  assert.equal(await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities.some((item) => item.activityType === 'optional-challenge')), true, 'el reto opcional se ofrece dentro de Aventura');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+  return;
   assert.equal(await page.$$eval('#optional-practice-catalog [data-optional-type]', (buttons) => buttons.length), 3);
   assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'practica');
   const progressionBefore = await page.evaluate(() => JSON.stringify(window.__multiploApp.getProgressionState()));

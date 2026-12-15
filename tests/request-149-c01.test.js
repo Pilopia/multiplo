@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
 import { adventureTransitionDecision } from '../js/adventure-transition-guard.js';
 import { createGroupingState, isGroupingStateValid } from '../js/agrupaciones.js';
+import { createSessionOrchestrator } from '../js/session-recovery.js';
 
 test('Request #149: fixture determinista distingue agrupación obligatoria y reto opcional', () => {
   const input = { seed: 'req149-fixture', sessionId: 'req149-cycle', table: 3, counts: { warming: 1, practice: 3, closing: 1 }, includeGrouping: true, includeOptionalChallenge: true };
@@ -25,8 +26,21 @@ test('Request #149: agrupación incorrecta conserva estado y omitir reto no escr
   const state = createGroupingState({ a: grouping.payload.a, b: grouping.payload.b, variant: grouping.payload.variant, initialGroups: [1, 2, 3] });
   assert.equal(isGroupingStateValid(state), false);
   assert.deepEqual(state.groups, [1, 2, 3]);
-  const challenge = plan.activities.find((item) => item.activityType === 'optional-challenge');
-  const evidenceBeforeSkip = [];
-  assert.deepEqual(evidenceBeforeSkip, []);
-  assert.equal(challenge.seed, plan.activities.find((item) => item.id === challenge.id).seed);
+  const challengeIndex = plan.activities.findIndex((item) => item.activityType === 'optional-challenge');
+  const storage = new Map();
+  const checkpointStorage = { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) };
+  const recovery = createSessionOrchestrator({ storage: checkpointStorage, namespace: 'guest' });
+  recovery.start(plan);
+  recovery.transition('practice', { activityIndex: challengeIndex, phase: 'practice' });
+  const beforeSkip = recovery.snapshot();
+  recovery.transition('practice', { activityIndex: challengeIndex + 1, phase: 'practice' });
+  const afterSkip = recovery.snapshot();
+  assert.equal(afterSkip.plan.seed, beforeSkip.plan.seed);
+  assert.deepEqual(afterSkip.state.evidence, beforeSkip.state.evidence);
+  assert.deepEqual(afterSkip.state.attempts, beforeSkip.state.attempts);
+  assert.deepEqual(afterSkip.state.resolvedQuestionIndexes, beforeSkip.state.resolvedQuestionIndexes);
+  const recovered = createSessionOrchestrator({ storage: checkpointStorage, namespace: 'guest' });
+  assert.equal(recovered.recover().status, 'recovered');
+  assert.equal(recovered.current.state.activityIndex, challengeIndex + 1);
+  assert.deepEqual(recovered.current.state.evidence, beforeSkip.state.evidence);
 });
