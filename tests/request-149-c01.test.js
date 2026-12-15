@@ -31,6 +31,22 @@ test('Request #149: el reto opcional se selecciona por semilla y respeta los lí
   assert.doesNotThrow(() => generateAdventurePlan({ seed: 'req149-capacity-total', table: 3, counts: { warming: 3, practice: 7, closing: 3 }, includeOptionalChallenge: true }));
 });
 
+test('Request #149 correction: el reto no repite plantilla ni mecánica de la práctica anterior', () => {
+  const plan = generateAdventurePlan({
+    seed: 'req149-b10-adjacent-challenge', table: 3,
+    counts: { warming: 1, practice: 3, closing: 1 },
+    includeB10: true, optionalChallengePolicy: 'force'
+  });
+  const challengeIndex = plan.activities.findIndex((item) => item.activityType === 'optional-challenge');
+  const previousPractice = plan.activities.slice(0, challengeIndex).filter((item) => item.phase === 'practice').at(-1);
+  const challenge = plan.activities[challengeIndex];
+  assert.ok(previousPractice);
+  assert.ok(challenge);
+  assert.notEqual(challenge.templateId, previousPractice.templateId);
+  assert.notEqual(challenge.mechanics[0], previousPractice.mechanics[0]);
+  assert.equal(challenge.seed, 'req149-b10-adjacent-challenge:contextual-challenge');
+});
+
 test('Request #149: agrupación incorrecta conserva estado y omitir reto no escribe evidencia', () => {
   const plan = generateAdventurePlan({ seed: 'req149-isolation', sessionId: 'req149-isolation', table: 3, counts: { warming: 1, practice: 3, closing: 1 }, includeGrouping: true, includeOptionalChallenge: true });
   const grouping = plan.activities.find((item) => item.family === 'agrupaciones');

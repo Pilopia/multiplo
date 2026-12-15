@@ -24,6 +24,7 @@ El recorrido infantil ya dispone de motores de agrupaciones y retos, pero sus en
 - `adventure-continuous-orchestration`: el plan debe distinguir actividades obligatorias de retos opcionales y ofrecer agrupaciones/retos en su momento, sin catálogo infantil ni menú de modos.
 - `interactive-grouping-practice`: las tarjetas existentes se consumen como actividad obligatoria seleccionada por Aventura, sin convertir su motor en una ruta infantil independiente ni mezclar su resultado con dominio o recompensas.
 - `optional-transition-challenges`: el reto voluntario se presenta dentro del recorrido normal de Aventura y su omisión retorna al contexto sin penalidad, pérdida de progreso o requisito de desbloqueo.
+- `optional-sums-patterns-practice`: las seis familias del catálogo se consumen únicamente desde las actividades que Aventura seleccione; no existe entrada infantil directa al catálogo, y se conserva el área adulta autorizada.
 - `pedagogical-adventure-qa`: la aceptación debe comprobar desde Inicio el plan con agrupación obligatoria y reto omitible, además de la ausencia de entrada infantil directa al catálogo y la preservación del área adulta.
 
 ## Impact

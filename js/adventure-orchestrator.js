@@ -250,8 +250,16 @@ export function generateAdventurePlan(input = {}) {
   const practiceCount = activities.filter((item) => item.phase === 'practice').length;
   if (offerOptionalChallenge && practiceCount < ADVENTURE_PHASE_RANGES.practice.max && activities.length < 13 && !activities.some((item) => item.kind === 'contextual-challenge')) {
     const challengeSeed = `${normalized.seed}:contextual-challenge`;
+    const previousPractice = activities.filter((item) => item.phase === 'practice').at(-1) || null;
+    const multiplicationTemplates = ACTIVITY_CATALOG.find((family) => family.family === 'multiplicacion').templates
+      .filter((template) => ['multiplicacion-template-2', 'multiplicacion-template-3'].includes(template.id));
+    const challengeCandidates = multiplicationTemplates.filter((template) => (
+      template.id !== previousPractice?.templateId
+      && template.mechanics[0] !== previousPractice?.mechanics?.[0]
+    ));
+    const challengeTemplate = choose(`${challengeSeed}:template`, challengeCandidates.length ? challengeCandidates : multiplicationTemplates);
     const generated = generateCatalogActivity({
-      family: 'multiplicacion', templateId: 'multiplicacion-template-2', grade: 'autónoma', phase: 'entrenamiento',
+      family: 'multiplicacion', templateId: challengeTemplate.id, grade: 'autónoma', phase: 'entrenamiento',
       seed: challengeSeed, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: challengeSeed, b10: normalized.includeB10 })
     });
     const challenge = Object.freeze({ ...generated, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'contextual-challenge', activityType: 'optional-challenge', optional: true, evaluable: false, reason: 'reto-contextual-opcional', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'reto-contextual-opcional' }) });

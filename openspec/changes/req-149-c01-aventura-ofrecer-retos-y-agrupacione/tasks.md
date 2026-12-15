@@ -36,3 +36,11 @@ Correction rerun in the active worktree:
 - `npm run test:req149:c01:unit`: PASS, 3/3, exit 0; `npm run test:req149:c01:e2e`: PASS, 1/1, exit 0; `npm run test:req141:e2e`: PASS, 1/1, exit 0 with all three distinct B05 variants.
 - `npm run test:unit`: PASS, 255/255, exit 0; `npm run test:e2e`: PASS, 71/71, exit 0; Chromium local with external requests blocked.
 - Candidate SHA was not established during Apply; these are active-worktree results and do not claim PR, deployment, Verify, or independent review.
+
+Final correction evidence in the active worktree:
+- `openspec validate --type change "req-149-c01-aventura-ofrecer-retos-y-agrupacione" --json`: PASS; the MODIFIED catalog delta preserves inherited scenarios and adds the Aventura-only child contract.
+- `npm run test:req149:c01:unit`: PASS, 4/4, exit 0; includes the B10 adjacent-practice regression for distinct challenge template and primary mechanic.
+- `npm run test:req149:c01:e2e`: PASS, 1/1, exit 0; visible help/skip flow remains operable with the corrected template selection.
+- `npm run test:unit`: PASS, 255/255, exit 0.
+- `npm run test:e2e`: PASS, 71/71, exit 0; Chromium local with external requests blocked.
+- Candidate SHA remains unset during Apply; evidence is limited to this active worktree and does not claim PR, deployment, Verify, or independent review.
