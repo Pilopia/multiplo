@@ -60,6 +60,12 @@ async function openVisibleAdventure(page, base, level = 3, seed = null) {
   await page.waitForSelector('#view-aventura.view-active');
 }
 
+async function clickNextAndWait(page) {
+  const previousIndex = await page.evaluate(() => window.__multiploApp.getSessionRecovery()?.state?.activityIndex);
+  await page.click('#btn-adventure-next');
+  await page.waitForFunction((index) => document.querySelector('#view-fin.view-active') || window.__multiploApp.getSessionRecovery()?.state?.activityIndex !== index, { timeout: 5000 }, previousIndex);
+}
+
 async function completeVisibleActivity(page) {
   if (await page.$('.adventure-grouping-card')) {
     const variant = await page.$eval('.adventure-grouping-card', (node) => node.dataset.variant);
@@ -71,7 +77,7 @@ async function completeVisibleActivity(page) {
         const current = await page.$eval('#adventure-grouping-items', (node) => Number(node.textContent));
         for (let count = current; count < target.value; count += 1) await page.click('#adventure-grouping-plus');
       }
-      await page.click('#adventure-grouping-check'); await page.click('#btn-adventure-next');
+      await page.click('#adventure-grouping-check'); await clickNextAndWait(page);
       return 'grouping';
     }
     const before = await page.$$eval('#adventure-grouping-array .grouping-group', (nodes) => nodes.map((node) => node.querySelectorAll('.object-img').length));
@@ -87,7 +93,7 @@ async function completeVisibleActivity(page) {
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false, 'la agrupación válida debe habilitar Continuar');
     await page.screenshot({ path: '/tmp/req-145-grouping-visible.png', fullPage: true });
-    await page.click('#btn-adventure-next'); return 'grouping-drag';
+    await clickNextAndWait(page); return 'grouping-drag';
   }
   if (await page.$('.adventure-series') && await page.$('[data-series-index]')) {
     const initial = await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent)));
@@ -111,14 +117,14 @@ async function completeVisibleActivity(page) {
     assert.deepEqual(await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent))), [...keyboardChanged].sort((left, right) => right - left));
     await page.click('.adventure-series-check'); assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
     await page.screenshot({ path: '/tmp/req-145-series-visible.png', fullPage: true });
-    await page.click('#btn-adventure-next'); return 'series';
+    await clickNextAndWait(page); return 'series';
   }
   if (await page.$('.adventure-repeated-sum-card') && await page.$('#btn-adventure-skip:not([hidden])')) { await page.click('#btn-adventure-skip'); return 'skipped'; }
   if (await page.$('#btn-adventure-skip:not([hidden])')) { await page.click('#btn-adventure-skip'); return 'skipped'; }
   const options = await page.$$('.adventure-options .btn-option:not([disabled])');
   if (options.length) {
     for (let index = 0; index < options.length; index += 1) { await page.click(`.adventure-options .btn-option:nth-child(${index + 1})`); if (!(await page.$eval('#btn-adventure-next', (node) => node.disabled))) break; }
-    if (!(await page.$eval('#btn-adventure-next', (node) => node.disabled))) { await page.click('#btn-adventure-next'); return 'option'; }
+    if (!(await page.$eval('#btn-adventure-next', (node) => node.disabled))) { await clickNextAndWait(page); return 'option'; }
     if (await page.$('#btn-adventure-skip:not([hidden])')) { await page.click('#btn-adventure-skip'); return 'skipped'; }
     return 'option-error';
   }

@@ -142,6 +142,7 @@ test('Request #140 B04 E2E local: completa, construye y asocia desde Jugar / Con
         const values = await page.$$eval('[data-repeated-sum-answer]', (nodes) => nodes.map((node) => node.dataset.repeatedSumAnswer));
         for (const [index, value] of values.entries()) {
           await tap(page, `[data-repeated-sum-answer="${value}"]`);
+          await page.waitForFunction(() => window.__multiploApp.getAdventureAnswerState()?.status !== 'pending');
           if (await nextEnabled(page)) break;
           assert.equal(index < values.length - 1, true, `La variante ${variant} debe ofrecer la solución visible`);
         }
@@ -157,7 +158,9 @@ test('Request #140 B04 E2E local: completa, construye y asocia desde Jugar / Con
         }
       }
       assert.equal(await nextEnabled(page), true, `La variante ${variant} debe aceptar la acción visible correcta`);
-      await page.screenshot({ path: `/tmp/request-140-b04-${variant}.png`, fullPage: true }); await page.click('#btn-adventure-next');
+      await page.screenshot({ path: `/tmp/request-140-b04-${variant}.png`, fullPage: true });
+      const previousIndex = await page.evaluate(() => window.__multiploApp.getSessionRecovery()?.state?.activityIndex);
+      await page.click('#btn-adventure-next'); await waitForAdventureAdvance(page, previousIndex);
   }
   if (await page.$('#view-fin.view-active')) await page.click('#btn-fin-home');
   else if (await page.$('#view-aventura.view-active')) await page.click('#btn-adventure-exit');

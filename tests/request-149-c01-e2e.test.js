@@ -19,6 +19,7 @@ function server() {
 }
 
 async function resolveVisibleGrouping(page) {
+  const previousIndex = await page.evaluate(() => window.__multiploApp.getSessionRecovery()?.state?.activityIndex);
   const grouping = await page.evaluate(() => { const session = window.__multiploApp.getSessionRecovery(); return session.plan.activities[session.state.activityIndex]; });
   for (let index = 0; index < grouping.payload.solution.groups.length; index += 1) {
     await page.select('#adventure-grouping-group-select', String(index));
@@ -27,17 +28,21 @@ async function resolveVisibleGrouping(page) {
   }
   await page.click('#adventure-grouping-check');
   await page.click('#btn-adventure-next');
+  await page.waitForFunction((index) => document.querySelector('#view-fin.view-active') || window.__multiploApp.getSessionRecovery()?.state?.activityIndex !== index, { timeout: 5000 }, previousIndex);
 }
 
 async function resolveVisibleRepeatedSum(page) {
+  const previousIndex = await page.evaluate(() => window.__multiploApp.getSessionRecovery()?.state?.activityIndex);
   const payload = await page.evaluate(() => { const session = window.__multiploApp.getSessionRecovery(); return session.plan.activities[session.state.activityIndex].payload; });
   const value = payload.value ?? payload.options[0];
   for (let index = 0; index < payload.groups; index += 1) await page.click(`[data-repeated-sum-term="${value}"]`);
   await page.click('#adventure-repeated-sum-check');
   await page.click('#btn-adventure-next');
+  await page.waitForFunction((index) => document.querySelector('#view-fin.view-active') || window.__multiploApp.getSessionRecovery()?.state?.activityIndex !== index, { timeout: 5000 }, previousIndex);
 }
 
 async function resolveVisibleActivity(page) {
+  const previousIndex = await page.evaluate(() => window.__multiploApp.getSessionRecovery()?.state?.activityIndex);
   if (await page.$('.adventure-grouping-card')) { await resolveVisibleGrouping(page); return; }
   if (await page.$('[data-repeated-sum-term]')) { await resolveVisibleRepeatedSum(page); return; }
   if (await page.$('[data-repeated-sum-answer]')) {
@@ -85,6 +90,7 @@ async function resolveVisibleActivity(page) {
   } else throw new Error(`La actividad no expone un control visible resoluble: ${activity.family}/${activity.payload?.variant || activity.payload?.grade || 'unknown'}`);
   await page.waitForFunction(() => !document.querySelector('#btn-adventure-next').disabled);
   await page.click('#btn-adventure-next');
+  await page.waitForFunction((index) => document.querySelector('#view-fin.view-active') || window.__multiploApp.getSessionRecovery()?.state?.activityIndex !== index, { timeout: 5000 }, previousIndex);
 }
 
 test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierre y navegación adulta', async (t) => {
