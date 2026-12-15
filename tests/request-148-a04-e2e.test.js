@@ -140,11 +140,11 @@ test('A04 E2E local: solo el reto opcional muestra Omitir y la omisión conserva
     return {
       ...window.__multiploApp.getSessionRecovery().plan,
       activities: [
-        { ...source, id: 'a04-optional-visible', phase: 'warming', optional: true },
-        { ...source, id: 'a04-mandatory-visible', phase: 'practice', optional: false },
-        { ...source, id: 'a04-practice-2', phase: 'practice', optional: false },
-        { ...source, id: 'a04-practice-3', phase: 'practice', optional: false },
-        { ...source, id: 'a04-closing-visible', phase: 'closing', optional: false }
+        { ...source, id: 'a04-optional-visible', phase: 'warming', activityType: 'optional-challenge', optional: true },
+        { ...source, id: 'a04-mandatory-visible', phase: 'practice', activityType: 'required', optional: false },
+        { ...source, id: 'a04-practice-2', phase: 'practice', activityType: 'required', optional: false },
+        { ...source, id: 'a04-practice-3', phase: 'practice', activityType: 'required', optional: false },
+        { ...source, id: 'a04-closing-visible', phase: 'closing', activityType: 'required', optional: false }
       ],
       counts: { warming: 1, practice: 3, closing: 1 }
     };

@@ -65,7 +65,13 @@ async function completeVisibleActivity(page) {
     const variant = await page.$eval('.adventure-grouping-card', (node) => node.dataset.variant);
     if (variant !== 'redistribuir') {
       assert.ok(await page.$('#adventure-grouping-plus, #adventure-grouping-transfer'), 'la alternativa visible de agrupación permanece operable');
-      await page.click('#btn-adventure-skip');
+      const target = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); const p = s.plan.activities[s.state.activityIndex].payload; return { groups: p.a, value: p.b }; });
+      for (let group = 0; group < target.groups; group += 1) {
+        await page.select('#adventure-grouping-group-select', String(group));
+        const current = await page.$eval('#adventure-grouping-items', (node) => Number(node.textContent));
+        for (let count = current; count < target.value; count += 1) await page.click('#adventure-grouping-plus');
+      }
+      await page.click('#adventure-grouping-check'); await page.click('#btn-adventure-next');
       return 'grouping';
     }
     const before = await page.$$eval('#adventure-grouping-array .grouping-group', (nodes) => nodes.map((node) => node.querySelectorAll('.object-img').length));
@@ -79,7 +85,7 @@ async function completeVisibleActivity(page) {
     assert.ok(await page.$eval('#adventure-grouping-transfer', (node) => node.getAttribute('aria-label')));
     const check = await page.$('#adventure-grouping-check'); const box = await check.boundingBox();
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-    if (await page.$eval('#btn-adventure-next', (node) => node.disabled)) await page.click('#btn-adventure-skip');
+    assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false, 'la agrupación válida debe habilitar Continuar');
     await page.screenshot({ path: '/tmp/req-145-grouping-visible.png', fullPage: true });
     await page.click('#btn-adventure-next'); return 'grouping-drag';
   }

@@ -11,9 +11,18 @@ const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
 function server() { return http.createServer((request, response) => { const file = path.resolve(root, decodeURIComponent((request.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html'); if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; } response.writeHead(200, { 'content-type': path.extname(file) === '.js' ? 'application/javascript' : path.extname(file) === '.css' ? 'text/css' : 'text/html' }); fs.createReadStream(file).pipe(response); }); }
 
 async function advanceBeforeMemory(page) {
-  for (let guard = 0; guard < 12; guard += 1) {
+  for (let guard = 0; guard < 60; guard += 1) {
     const family = await page.evaluate(() => window.__multiploApp.getSessionRecovery()?.plan.activities[window.__multiploApp.getSessionRecovery().state.activityIndex]?.family);
     if (family === 'memoria-asociacion') return;
+    if (await page.$('.adventure-grouping-card')) {
+      const target = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); const p = s.plan.activities[s.state.activityIndex].payload; return { groups: p.a, value: p.b }; });
+      for (let group = 0; group < target.groups; group += 1) {
+        await page.select('#adventure-grouping-group-select', String(group));
+        const current = await page.$eval('#adventure-grouping-items', (node) => Number(node.textContent));
+        for (let count = current; count < target.value; count += 1) await page.click('#adventure-grouping-plus');
+      }
+      await page.click('#adventure-grouping-check'); await page.click('#btn-adventure-next'); continue;
+    }
     const skip = await page.$('#btn-adventure-skip:not([hidden])');
     if (skip) { await page.click('#btn-adventure-skip'); continue; }
     const next = await page.$('#btn-adventure-next:not([disabled])');
@@ -50,7 +59,15 @@ test('Request #142 B06 E2E local: incompatible antes de compatible, teclado/toqu
   await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.evaluate(() => { window.__multiploApp.startNewRound(1, { seed: 'b06-e2e', includeMemory: true, counts: { warming: 1, practice: 4, closing: 1 } }); window.__multiploApp.startAdventure(); });
+  await page.evaluate(async () => {
+    const { generateAdventurePlan } = await import('/js/adventure-orchestrator.js');
+    const { generateCatalogActivity } = await import('/js/activity-catalog.js');
+    const plan = generateAdventurePlan({ seed: 'b06-e2e', sessionId: 'b06-e2e', table: 3, includeMemory: true, counts: { warming: 1, practice: 4, closing: 1 } });
+    const memory = generateCatalogActivity({ family: 'memoria-asociacion', templateId: 'memoria-asociacion-template-1', seed: 'b06-e2e:memory' });
+    plan.activities[1] = { ...plan.activities[1], ...memory, index: 1, phase: 'practice', family: 'memoria-asociacion', interaction: 'memory-association-v1', kind: 'practice', activityType: 'required', optional: false, evaluable: true };
+    window.__multiploApp.startAdventureWithPlan(plan);
+    window.__multiploApp.startAdventure();
+  });
   await page.waitForSelector('#view-aventura.view-active'); await advanceBeforeMemory(page); await page.waitForSelector('.adventure-memory-card');
   const details = await page.evaluate(() => { const session = window.__multiploApp.getSessionRecovery(); const activity = session.plan.activities[session.state.activityIndex]; return { pairs: activity.payload.pairs.map((pair) => pair.cards.map((card) => card.id)), cards: activity.payload.cards.map((card) => card.id) }; });
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);

@@ -19,53 +19,28 @@ test('Request #12 E2E: práctica por teclado, orientación explícita, feedback 
   await page.waitForFunction(() => !document.querySelector('#levels-section').hidden || !document.querySelector('#btn-welcome-continue').hidden);
   if (await page.$eval('#btn-welcome-continue', (node) => !node.hidden)) await page.click('#btn-welcome-continue');
   await page.waitForSelector('#levels-section:not([hidden])');
-  await page.click('#btn-grouping-practice'); await page.waitForSelector('#view-practica.view-active');
-  assert.equal(await page.$$eval('#grouping-target-a option', (nodes) => nodes.length), 10);
-  assert.equal(await page.$$eval('#grouping-target-b option', (nodes) => nodes.length), 10);
-  await page.select('#grouping-target-a', '2');
-  await page.select('#grouping-target-b', '3');
-  assert.deepEqual(await page.evaluate(() => ({ a: window.__multiploApp.getGroupingPractice().a, b: window.__multiploApp.getGroupingPractice().b, groups: window.__multiploApp.getGroupingPractice().groups.length })), { a: 2, b: 3, groups: 2 });
-  await page.click('#grouping-plus'); await page.click('#grouping-plus');
-  await page.click('#grouping-group-select'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
-  await page.focus('#grouping-plus'); await page.keyboard.press('Enter'); await page.click('#grouping-plus');
-  await page.click('#grouping-plus'); await page.click('#grouping-plus');
-  await page.waitForSelector('#view-practica.view-active');
-  await page.waitForSelector('#btn-grouping-check');
-  await page.click('#btn-grouping-check');
-  assert.match(await page.$eval('#grouping-feedback', (node) => node.textContent), /iguala|correcta/);
-  assert.equal(await page.$eval('#grouping-feedback', (node) => node.dataset.message), 'true');
-  await page.click('#grouping-plus');
-  assert.deepEqual(await page.$eval('#grouping-feedback', (node) => ({
-    text: node.textContent,
-    className: node.className,
-    message: node.dataset.message || null,
-    hidden: node.hidden
-  })), { text: '', className: 'feedback-box', message: null, hidden: true });
-  await page.click('#btn-grouping-check');
-  await page.click('#btn-grouping-reset');
-  assert.deepEqual(await page.$eval('#grouping-feedback', (node) => ({ text: node.textContent, message: node.dataset.message || null, hidden: node.hidden })), { text: '', message: null, hidden: true });
-  const before = await page.evaluate(() => window.__multiploApp.getGroupingPractice());
-  const rowsGeometry = await page.$eval('#grouping-array', (node) => ({
-    className: node.className,
-    arrayDirection: getComputedStyle(node).flexDirection,
-    groupDirection: getComputedStyle(node.querySelector('.grouping-group')).flexDirection
-  }));
-  assert.deepEqual(rowsGeometry, { className: 'grouping-array orientation-rows', arrayDirection: 'column', groupDirection: 'row' });
-  await page.click('#btn-grouping-orientation');
-  const after = await page.evaluate(() => window.__multiploApp.getGroupingPractice());
-  assert.equal(before.total, after.total); assert.equal(after.array.orientation, 'columns');
-  assert.equal(await page.$eval('#grouping-orientation', (node) => node.textContent), `Representación: ${after.array.rows} filas de ${after.array.columns} columnas.`);
-  assert.deepEqual(await page.$eval('#grouping-array', (node) => ({
-    className: node.className,
-    arrayDirection: getComputedStyle(node).flexDirection,
-    groupDirection: getComputedStyle(node.querySelector('.grouping-group')).flexDirection
-  })), { className: 'grouping-array orientation-columns', arrayDirection: 'row', groupDirection: 'column' });
-  await page.evaluate(() => window.__multiploApp.setGroupingPractice({ a: 3, b: 2, orientation: 'rows', selectedGroup: 0, groups: [2, 2, 2] }));
-  await page.click('#btn-grouping-orientation');
-  assert.equal(await page.$eval('#grouping-orientation', (node) => node.textContent), 'Representación: 2 filas de 3 columnas.');
-  await page.evaluate(() => window.__multiploApp.setGroupingPractice({ a: 10, b: 10, orientation: 'rows', selectedGroup: 0, groups: Array(10).fill(10) }));
-  assert.equal(await page.$$eval('.grouping-group', (nodes) => nodes.length), 10);
+  assert.equal(await page.$('#btn-grouping-practice'), null, 'la entrada infantil directa al catálogo fue sustituida por Aventura');
+  await page.waitForSelector('#btn-adventure-start:not([hidden])');
+  assert.equal(await page.$('#btn-adventure-start') !== null, true);
+  assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'inicio');
+  await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
+  assert.equal(await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities.some((item) => item.family === 'agrupaciones' && item.activityType === 'required')), true, 'la agrupación se consume dentro de Aventura');
+  const warm = await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[0]);
+  await page.click(`[data-answer="${warm.payload.product}"]`); await page.click('#btn-adventure-next');
+  await page.waitForSelector('.adventure-grouping-card');
+  const payload = await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[window.__multiploApp.getSessionRecovery().state.activityIndex].payload);
+  await page.click('#adventure-grouping-check');
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
+  const invalid = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
+  assert.equal(invalid.state.evidence.at(-1).format, 'agrupaciones');
+  assert.equal(invalid.state.evidence.at(-1).firstAttemptCorrect, false);
+  for (let index = 0; index < payload.solution.groups.length; index += 1) {
+    await page.select('#adventure-grouping-group-select', String(index));
+    const current = await page.$eval('#adventure-grouping-items', (node) => Number(node.textContent));
+    for (let count = current; count < payload.solution.groups[index]; count += 1) await page.click('#adventure-grouping-plus');
+  }
+  await page.focus('#adventure-grouping-check'); await page.keyboard.press('Enter');
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
+  assert.match(await page.$eval('#adventure-activity', (node) => node.textContent), /tres grupos|grupos/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
-  await page.click('#btn-grouping-back'); await page.waitForSelector('#view-inicio.view-active');
-  assert.equal(await page.$eval('#btn-grouping-practice', (node) => node.textContent.trim()), 'Practicar agrupaciones');
 });

@@ -102,7 +102,7 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
   assert.ok(evidence.assisted, 'Debe existir evidencia de la actividad asistida');
   assert.equal(evidence.assisted.accredited, false);
   assert.ok(evidence.assisted.hintsUsed > 0);
-  assert.ok(evidence.error, 'Debe existir evidencia de la actividad con error');
+  assert.ok(evidence.error, 'Debe existir evidencia de error de la actividad con primer intento incorrecto');
   assert.equal(evidence.error.accredited, false);
   assert.equal(evidence.error.firstAttemptCorrect, false);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true); await page.screenshot({ path: path.join(os.tmpdir(), `request-146-b10-${process.pid}.png`), fullPage: true }); assert.deepEqual(external, []);

@@ -24,10 +24,9 @@ test('Request #137 E2E local: el recorrido infantil abre series y observa las tr
   page.on('request', (request) => { if (!request.url().startsWith('http://127.0.0.1')) externalRequests.push(request.url()); });
   await page.goto(`http://127.0.0.1:${httpServer.address().port}/`, { waitUntil: 'domcontentloaded' });
   await page.click('#btn-start-game'); await page.waitForSelector('#levels-section:not([hidden])');
-  await page.click('#btn-optional-practice'); await page.waitForSelector('#optional-practice-catalog');
-  await page.click('[data-activity-family="series-conteo"].adventure-activity-start');
-  await page.waitForSelector('#optional-practice-activity:not([hidden])');
-  assert.match(await page.$eval('#optional-practice-prompt', (node) => node.textContent), /\d/);
+  assert.equal(await page.$('#btn-optional-practice'), null, 'el catálogo infantil directo no está expuesto');
+  await page.waitForSelector('#btn-adventure-start:not([hidden])');
+  await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
   const templates = await page.evaluate(async () => {
     const catalog = await import('./js/activity-catalog.js');
     return ['series-conteo-template-1', 'series-conteo-template-2', 'series-conteo-template-3'].map((templateId) => {
@@ -36,6 +35,7 @@ test('Request #137 E2E local: el recorrido infantil abre series y observa las tr
     });
   });
   assert.equal(templates.length, 3);
+  assert.ok(await page.$('#adventure-activity'));
   assert.equal(templates[0].terms.at(-1), null);
   assert.ok(templates[1].terms[templates[1].gapIndex] === null && templates[1].direction === 'descendente');
   assert.ok(templates[2].gapIndex > 0 && templates[2].gapIndex < templates[2].terms.length - 1);
