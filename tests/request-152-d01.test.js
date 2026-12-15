@@ -103,6 +103,38 @@ test('A01 recuperación v1 reescrita conserva el sobre desconocido y el progreso
   assert.deepEqual(JSON.parse(backing.values.get('multiplo_checkpoint_v1_guest_multiplo')), rewritten);
 });
 
+test('A01 snapshot con versión no soportada queda intacto y fuera de recuperación activa', () => {
+  const unsupported = {
+    version: 99,
+    sessionId: 'unsupported-version',
+    cycleId: 'unsupported-version',
+    namespace: 'guest',
+    profileId: null,
+    productId: 'multiplo',
+    terminal: false,
+    plan: plan('unsupported-version'),
+    state: { phase: 'practice', activityIndex: 1, roundIndex: 0, attempts: [], resolvedQuestionIndexes: [] },
+    unknownEnvelope: { preserve: true }
+  };
+  const original = JSON.stringify(unsupported);
+  const values = new Map([['multiplo_checkpoint_v1_guest_multiplo', original]]);
+  let writes = 0;
+  const backing = {
+    values,
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => { writes += 1; values.set(key, String(value)); },
+    removeItem: (key) => values.delete(key)
+  };
+
+  assert.throws(() => migrateSessionCheckpoint(unsupported), (cause) => cause.code === 'incompatible-version');
+  const recovered = createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover();
+  assert.equal(recovered.status, 'invalid');
+  assert.equal(recovered.error.code, 'incompatible-version');
+  assert.equal(writes, 0);
+  assert.equal(values.get('multiplo_checkpoint_v1_guest_multiplo'), original);
+  assert.equal(JSON.parse(values.get('multiplo_checkpoint_v1_guest_multiplo')).version, 99);
+});
+
 test('A01 confirmación repetida no duplica intento y una corrección conserva procedencia', () => {
   const recovery = createSessionOrchestrator({ storage: storage(), namespace: 'guest' });
   recovery.start(plan('idempotent'));

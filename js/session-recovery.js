@@ -68,12 +68,21 @@ function migrateV1Checkpoint(checkpoint) {
   return { ...clone(checkpoint), version: SESSION_CHECKPOINT_VERSION, plan, state: { ...clone(checkpoint.state), phase: checkpoint.state.phase === 'reinforcement' ? 'practice' : checkpoint.state.phase } };
 }
 
+function validateCheckpointVersion(checkpoint) {
+  if (!record(checkpoint) || ![1, SESSION_CHECKPOINT_VERSION].includes(checkpoint.version)) {
+    throw error('Versión de checkpoint incompatible.', 'incompatible-version');
+  }
+  return checkpoint.version;
+}
+
 function migrateCheckpoint(checkpoint) {
-  if (checkpoint.version === SESSION_CHECKPOINT_VERSION) return { ...clone(checkpoint), state: { ...clone(checkpoint.state), activityStates: checkpoint.state.activityStates || {}, confirmedInteractions: checkpoint.state.confirmedInteractions || [], operationSequence: checkpoint.state.operationSequence || 0, contextGeneration: checkpoint.state.contextGeneration || 0 } };
+  const version = validateCheckpointVersion(checkpoint);
+  if (version === SESSION_CHECKPOINT_VERSION) return { ...clone(checkpoint), state: { ...clone(checkpoint.state), activityStates: checkpoint.state.activityStates || {}, confirmedInteractions: checkpoint.state.confirmedInteractions || [], operationSequence: checkpoint.state.operationSequence || 0, contextGeneration: checkpoint.state.contextGeneration || 0 } };
   return migrateV1Checkpoint(checkpoint);
 }
 
 export function migrateSessionCheckpoint(checkpoint) {
+  validateCheckpointVersion(checkpoint);
   const migrated = migrateCheckpoint(checkpoint);
   validateSessionCheckpoint(migrated);
   return migrated;
