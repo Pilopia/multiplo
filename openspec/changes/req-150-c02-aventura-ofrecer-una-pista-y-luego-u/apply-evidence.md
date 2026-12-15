@@ -42,3 +42,11 @@
 - Family guidance now resolves `series-conteo` from `payload.step`, `patrones` from `payload.step`, and `memoria-asociacion` from `payload.pairCount`/real pair count. The same family-specific text is sent to `speakInstruction`; group-only parameters are not passed to other families.
 - The negative regression now executes `createActivitySupportState`/`recordActivityResponse`/`chooseActivitySupport` on a real activity state and proves two errors preserve the activity and offer a voluntary hint rather than advancing.
 - The E2E reload checkpoint verifies the same activity, unchanged error count, `hintUsed: true`, exactly one rendered hint, and no duplicated hint offer after recovery. Screenshot: `/tmp/request-150-c02-continuity-<pid>.png`.
+
+## Candidate finding recheck — 2026-12-15
+
+- Base `HEAD` before this recheck: `e62d5f0c48f23b05b98bdd4ff7be82a3b715993c`; candidate SHA remains unestablished until consolidation.
+- `npm run test:req150:c02:unit` — exit 0, 28/28 passed.
+- `npm run test:e2e` — exit 0, 72/72 passed, 0 failed, 0 cancelled; the C02 Chromium subtest passed in the complete matrix.
+- The previously reported `npm run test:e2e` failure was not reproduced on the same candidate worktree. The run used the configured local Chromium executor, local/synthetic data, and the existing external-request blocking in the suites; no staging URL, public URL, deployment, or infrastructure was used.
+- `git diff --check` — exit 0. The worktree retains only the four scoped C02 files already listed above.

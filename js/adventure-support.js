@@ -100,8 +100,16 @@ export function cloneActivitySupportState(state) { return clone(createActivitySu
 export function getActivitySupportMessage(activity, kind = 'hint') {
   const family = activity?.family;
   const payload = activity?.payload || {};
-  if ((family === 'series-conteo' || family === 'patrones') && Number.isInteger(payload.step)) {
-    return Object.freeze({ key: `adventure.support.${kind}.${family === 'patrones' ? 'patterns' : 'series'}`, parameters: Object.freeze({ step: Math.abs(payload.step) }) });
+  if (family === 'patrones') {
+    if (payload.variant === 'recognize-rule') {
+      return Object.freeze({ key: `adventure.support.${kind}.patterns`, parameters: Object.freeze({}) });
+    }
+    if (Number.isInteger(payload.step)) {
+      return Object.freeze({ key: `adventure.support.${kind}.patterns.step`, parameters: Object.freeze({ step: Math.abs(payload.step) }) });
+    }
+  }
+  if (family === 'series-conteo' && Number.isInteger(payload.step)) {
+    return Object.freeze({ key: `adventure.support.${kind}.series`, parameters: Object.freeze({ step: Math.abs(payload.step) }) });
   }
   if (family === 'memoria-asociacion') {
     const paircount = Number.isInteger(payload.pairCount) ? payload.pairCount : (Array.isArray(payload.pairs) ? payload.pairs.length : null);

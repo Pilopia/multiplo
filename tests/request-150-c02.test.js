@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createActivitySupportState, recordActivityResponse, chooseActivitySupport, acceptActivitySupport, rejectActivitySupport, createEasierRepresentation, getActivitySupportMessage } from '../js/adventure-support.js';
 import { chooseAdventureSupport, recordAdventureEvidence, evaluateAdventureMastery, evaluateAdventureProgression } from '../js/adventure-orchestrator.js';
 import { createMemoryAssociationActivity, createMemoryAssociationState, selectMemoryCard } from '../js/memory-association-activity.js';
+import { createI18nRuntime } from '../js/i18n-contract.js';
 
 test('C02 ofrece primero pista y solo después alternativa tras un fallo posterior', () => {
   let state = createActivitySupportState({ activityId: 'a1' });
@@ -84,8 +85,15 @@ test('C02 crea alternativas fieles para series, patrones y memoria', () => {
 });
 
 test('C02 genera pistas y narración específicas desde el payload de cada familia', () => {
+  const runtime = createI18nRuntime();
   assert.deepEqual(getActivitySupportMessage({ family: 'series-conteo', payload: { step: -3 } }), { key: 'adventure.support.hint.series', parameters: { step: 3 } });
-  assert.deepEqual(getActivitySupportMessage({ family: 'patrones', payload: { step: 4 } }, 'alternative'), { key: 'adventure.support.alternative.patterns', parameters: { step: 4 } });
+  const recognizeHint = getActivitySupportMessage({ family: 'patrones', payload: { variant: 'recognize-rule', step: 4 } });
+  const recognizeAlternative = getActivitySupportMessage({ family: 'patrones', payload: { variant: 'recognize-rule', step: 4 } }, 'alternative');
+  assert.deepEqual(recognizeHint, { key: 'adventure.support.hint.patterns', parameters: {} });
+  assert.deepEqual(recognizeAlternative, { key: 'adventure.support.alternative.patterns', parameters: {} });
+  assert.doesNotMatch(runtime.t(recognizeHint.key, recognizeHint.parameters), /4|\+4/);
+  assert.doesNotMatch(runtime.t(recognizeAlternative.key, recognizeAlternative.parameters), /4|\+4/);
+  assert.deepEqual(getActivitySupportMessage({ family: 'patrones', payload: { variant: 'continue-pattern', step: 4 } }, 'alternative'), { key: 'adventure.support.alternative.patterns.step', parameters: { step: 4 } });
   assert.deepEqual(getActivitySupportMessage({ family: 'memoria-asociacion', payload: { pairs: [{}, {}] } }), { key: 'adventure.support.hint.memory', parameters: { paircount: 2 } });
   assert.deepEqual(getActivitySupportMessage({ family: 'multiplicacion', payload: { a: 3, b: 2 } }, 'alternative'), { key: 'adventure.support.alternative.text', parameters: { groups: 3, value: 2 } });
 });
