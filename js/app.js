@@ -219,9 +219,14 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   });
   const progressSync = createProgressController({ api: progressApi, context: authContext, storage: globalThis.localStorage, enabled: false });
   function reloadContextStorage() {
+    const context = authContext.get();
+    adventureAnswerStates.clear();
+    lastAdventureAdvance = null;
+    adventureChallengeHelp.clear();
     progressionLoadResult = loadProgressionState(contextStorage);
     progressionState = progressionLoadResult.state;
-    sessionRecovery = makeSessionRecovery(authContext.get().profileId || 'guest');
+    sessionRecovery = makeSessionRecovery(context.profileId || 'guest');
+    sessionRecovery.setContextGeneration(context.generation);
     sessionRecovery.recover();
     learningHistory = createLearningHistoryStore({ storage: contextStorage, recoverableSession: () => sessionRecovery.current !== null });
     languagePreference = createLocalePreferenceStore({ storage: globalThis.localStorage, namespace: authContext.get().profileId || 'guest' });
@@ -277,6 +282,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   let adventureGroupingEnabled = false;
   adventureGroupingEnabled = sessionRecovery.current?.plan?.activities?.some((activity) => activity?.family === 'agrupaciones') === true;
   let lastAdventureAdvance = null;
+  let adventureInteractionSequence = 0;
   const optionalStore = createOptionalPracticeStore({ storage: globalThis.localStorage });
   const BASE_VIEWS = [...VALID_VIEWS];
   const ADVENTURE_PHASE_LABELS = Object.freeze({ warming: 'Calentamiento', practice: 'Entrenamiento', closing: 'Estiramiento' });
@@ -372,13 +378,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   function persistAdventureInteraction(activity, state, kind = 'partial') {
     if (!activity || !state || !sessionRecovery.current) return;
     const stableState = structuredClone(state);
-    const serialized = JSON.stringify(stableState);
-    let fingerprint = 2166136261;
-    for (let index = 0; index < serialized.length; index += 1) {
-      fingerprint ^= serialized.charCodeAt(index);
-      fingerprint = Math.imul(fingerprint, 16777619);
-    }
-    sessionRecovery.confirmInteraction({ activityId: activity.id, kind, key: `${activity.id}:${kind}:${(fingerprint >>> 0).toString(16)}`, state: stableState });
+    const operationKey = `${activity.id}:${kind}:${++adventureInteractionSequence}`;
+    sessionRecovery.confirmInteraction({ activityId: activity.id, kind, key: operationKey, state: stableState });
   }
 
   function updateAdventureSupportAfterAnswer(current, result) {
@@ -394,6 +395,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     state.c02Support = accepted ? acceptActivitySupport(state.c02Support, type) : rejectActivitySupport(state.c02Support, type);
     state.hintsUsed = Math.max(state.hintsUsed || 0, state.c02Support.hintUsed ? 1 : 0);
     state.c02Representation = accepted && type === 'alternative' ? createEasierRepresentation(current) : null;
+    persistAdventureInteraction(current, state, `support-${type}`);
     persistAdventureSupport(state.c02Support);
     if (accepted) {
       const text = type === 'hint'
@@ -483,9 +485,9 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       const help = document.createElement('button');
       help.type = 'button'; help.id = 'btn-adventure-challenge-help'; help.className = 'btn btn-secondary';
       help.textContent = 'Pedir ayuda'; help.setAttribute('aria-label', 'Pedir ayuda para el reto opcional');
-      help.addEventListener('click', () => { adventureChallengeHelp.add(current.id); renderAdventureView(); });
+      help.addEventListener('click', () => { adventureChallengeHelp.add(current.id); const state = getAdventureAnswerState(current); state.challengeHelpShown = true; persistAdventureInteraction(current, state, 'challenge-help'); renderAdventureView(); });
       support.append(help);
-      if (adventureChallengeHelp.has(current.id)) {
+      if (adventureChallengeHelp.has(current.id) || answerState?.challengeHelpShown === true) {
         const helpText = document.createElement('p'); helpText.className = 'adventure-challenge-help';
         helpText.setAttribute('role', 'status'); helpText.textContent = 'Puedes mirar la operación y probar una respuesta. Si quieres, también puedes omitir el reto.';
         support.append(helpText);
@@ -535,7 +537,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       hint.type = 'button'; hint.className = 'btn btn-secondary'; hint.dataset.b10Hint = 'true';
       hint.textContent = b10Text('b10_hint_button', {}, 'Pedir pista'); hint.setAttribute('aria-label', b10Text('b10_hint_aria', {}, 'Pedir pista voluntaria'));
       hint.disabled = answerState?.status === 'correct';
-      hint.addEventListener('click', () => { answerState.hintShown = true; answerState.hintsUsed = (answerState.hintsUsed || 0) + 1; renderAdventureView(); });
+      hint.addEventListener('click', () => { answerState.hintShown = true; answerState.hintsUsed = (answerState.hintsUsed || 0) + 1; persistAdventureInteraction(current, answerState, 'b10-hint'); renderAdventureView(); });
       support.append(hint);
     }
     appendOptionalChallengeHelp(support);
@@ -596,7 +598,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const current = session?.plan.activities[session.state.activityIndex];
     const state = getAdventureAnswerState(current);
     if (!isRepeatedSumActivity(current) || current.payload.variant !== 'construir' || state.status === 'correct') return false;
-    state.terms.push(Number(value)); renderAdventureView(); return true;
+    state.terms.push(Number(value)); persistAdventureInteraction(current, state, 'repeated-sum-add'); renderAdventureView(); return true;
   }
 
   function answerAdventure(value) {
@@ -635,6 +637,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (state.status === 'correct') return false;
     const moved = moveSeriesTerm(state, Number(index), Number(delta));
     if (moved) {
+      persistAdventureInteraction(current, state, 'series-move');
       renderAdventureView();
       document.querySelector(`[data-series-index="${state.selected}"]`)?.focus();
     }
@@ -651,6 +654,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (!Number.isInteger(source) || !Number.isInteger(target) || source === target) return false;
     const direction = source < target ? 1 : -1;
     for (let index = source; index !== target; index += direction) moveSeriesTerm(state, index, direction);
+    persistAdventureInteraction(current, state, 'series-move-to');
     renderAdventureView();
     document.querySelector(`[data-series-index="${target}"]`)?.focus();
     return true;
@@ -671,6 +675,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         attempt: 1
       });
     }
+    persistAdventureInteraction(current, state, 'memory-select');
     renderAdventureView();
     document.querySelector(`[data-memory-card="${cardId}"]`)?.focus();
     return result;
@@ -786,7 +791,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
             termButton.textContent = String(term); termButton.dataset.seriesIndex = String(index);
             termButton.setAttribute('aria-label', `Término ${term} en posición ${index + 1}`);
             termButton.setAttribute('aria-pressed', String(seriesState.selected === index));
-            termButton.addEventListener('click', () => { seriesState.selected = index; renderAdventureView(); document.querySelector(`[data-series-index="${index}"]`)?.focus(); });
+            termButton.addEventListener('click', () => { seriesState.selected = index; persistAdventureInteraction(current, seriesState, 'series-select'); renderAdventureView(); document.querySelector(`[data-series-index="${index}"]`)?.focus(); });
             termButton.addEventListener('keydown', (event) => {
               if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
                 event.preventDefault(); moveAdventureSeriesTerm(index, event.key === 'ArrowLeft' ? -1 : 1);
@@ -859,7 +864,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de suma repetida');
         if (payload.variant === 'construir') {
           payload.options.forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-option'; button.dataset.repeatedSumTerm = String(value); button.textContent = `Añadir ${value}`; button.disabled = answerState.status === 'correct'; button.addEventListener('click', () => addAdventureRepeatedSumTerm(value)); options.append(button); });
-          const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-secondary'; remove.textContent = 'Quitar último'; remove.disabled = answerState.status === 'correct' || !answerState.terms.length; remove.addEventListener('click', () => { answerState.terms.pop(); renderAdventureView(); }); options.append(remove);
+          const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-secondary'; remove.textContent = 'Quitar último'; remove.disabled = answerState.status === 'correct' || !answerState.terms.length; remove.addEventListener('click', () => { answerState.terms.pop(); persistAdventureInteraction(current, answerState, 'repeated-sum-remove'); renderAdventureView(); }); options.append(remove);
         } else {
           const values = payload.variant === 'completar' ? payload.options : payload.productOptions;
           values.forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-option'; button.dataset.repeatedSumAnswer = String(value); button.textContent = String(value); button.setAttribute('aria-label', `Elegir ${value}`); button.disabled = answerState.status === 'correct'; button.addEventListener('click', () => checkAdventureRepeatedSum(value)); options.append(button); });
@@ -975,6 +980,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     adventureAnswerStates.clear();
     lastAdventureAdvance = null;
     adventureChallengeHelp.clear();
+    adventureInteractionSequence = 0;
     sessionRecovery.start(plan);
     navigateTo('aventura', { speak: true });
     return sessionRecovery.current;
@@ -987,6 +993,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   function startNewRound(level = 1, options = {}) {
     adventureAnswerStates.clear();
     lastAdventureAdvance = null;
+    adventureInteractionSequence = 0;
     const requestedLevel = Number(level) || MIN_LEVEL;
     const validatedLevel = isLevelUnlocked(requestedLevel, progressionState.highestUnlockedLevel)
       ? requestedLevel

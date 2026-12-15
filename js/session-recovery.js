@@ -61,7 +61,7 @@ function migrateV1Checkpoint(checkpoint) {
     reason: item.reason || 'compatibilidad-v1', audio_id: item.audio_id || 'adv_mechanic_keyboard',
     selection: item.selection || { seed: checkpoint.plan.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: `tabla-${checkpoint.plan.table}`, reason: 'compatibilidad-v1' }
   }));
-  if (activities.filter((item) => item.phase === 'practice').length < 3) activities.splice(-1, 0, { id: `${checkpoint.sessionId}:legacy:compatibility-practice`, index: activities.length - 1, phase: 'practice', reason: 'compatibilidad-v1', audio_id: 'adv_mechanic_keyboard', selection: { seed: checkpoint.plan.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: `tabla-${checkpoint.plan.table}`, reason: 'compatibilidad-v1' }, family: 'compatibilidad', provenance: 'legacy', evaluable: false });
+  if (activities.filter((item) => item.phase === 'practice').length < 3) activities.push({ id: `${checkpoint.sessionId}:legacy:compatibility-practice`, index: activities.length, phase: 'practice', reason: 'compatibilidad-v1', audio_id: 'adv_mechanic_keyboard', selection: { seed: checkpoint.plan.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: `tabla-${checkpoint.plan.table}`, reason: 'compatibilidad-v1' }, family: 'compatibilidad', provenance: 'legacy', evaluable: false });
   activities.forEach((item, index) => { item.index = index; });
   const plan = { ...clone(checkpoint.plan), version: ADVENTURE_PLAN_VERSION, phases: ADVENTURE_PHASES, activities, counts: { warming: 1, practice: 3, closing: 1 }, objective: checkpoint.plan.objective || `tabla-${checkpoint.plan.table}` };
   return { ...clone(checkpoint), version: SESSION_CHECKPOINT_VERSION, plan, state: { ...clone(checkpoint.state), phase: checkpoint.state.phase === 'reinforcement' ? 'practice' : checkpoint.state.phase } };
@@ -78,7 +78,23 @@ export function migrateSessionCheckpoint(checkpoint) {
   return migrated;
 }
 
-const interactionKey = ({ cycleId, activityId, kind, key }) => String(key || `${cycleId || 'cycle'}:${activityId || 'activity'}:${kind || 'interaction'}`);
+function normalizeRecoveredActivityStates(plan, state) {
+  const activities = new Map(plan.activities.map((activity) => [activity.id, activity]));
+  return Object.fromEntries(Object.entries(state.activityStates || {}).map(([activityId, value]) => {
+    const activity = activities.get(activityId);
+    const validGrouping = activity?.family !== 'agrupaciones' || (Array.isArray(value?.groups)
+      && value.groups.length === activity.payload.a
+      && value.groups.every((item) => Number.isInteger(item) && item >= 0 && item <= 10)
+      && ['rows', 'columns'].includes(value.orientation)
+      && value.variant === activity.payload.variant);
+    if (!validGrouping) return [activityId, { activityId, status: 'pending', accepted: false, continuable: false, recoveryInvalid: true }];
+    const solved = activity?.family === 'agrupaciones' && value.groups.every((item) => item === activity.payload.b)
+      && (activity.payload.variant !== 'redistribuir' || value.groups.reduce((sum, item) => sum + item, 0) === value.totalFixed);
+    return [activityId, { ...clone(value), activityId, status: solved ? 'correct' : (value.status === 'error' ? 'error' : 'pending'), accepted: solved, continuable: true }];
+  }));
+}
+
+const interactionKey = ({ cycleId, activityId, kind, key, sequence }) => String(key || `${cycleId || 'cycle'}:${activityId || 'activity'}:${kind || 'interaction'}:${sequence}`);
 
 export function createMonotonicClock({ monotonicNow = () => globalThis.performance?.now?.() ?? Date.now(), isVisible = () => globalThis.document?.visibilityState !== 'hidden' } = {}) {
   let started = null;
@@ -98,6 +114,7 @@ export function createSessionOrchestrator({ storage = globalThis.localStorage, n
   let current = null;
   let memoryOnly = false;
   let activeGeneration = 0;
+  let interactionSequence = 0;
   const warn = (message) => { memoryOnly = true; onWarning(message); };
   const makeCheckpoint = (source = current, terminal = false) => ({ version: source.plan.version === 1 ? 1 : SESSION_CHECKPOINT_VERSION, sessionId: source.sessionId, cycleId: source.sessionId, namespace, profileId: namespace === 'guest' ? null : namespace, productId, terminal, updatedAtUtc: nowUtc().toISOString(), plan: clone(source.plan), state: { ...clone(source.state), activeSeconds: clock.seconds() } });
   function persist(source = current, terminal = false) { if (!source) return false; const checkpoint = makeCheckpoint(source, terminal); try { const ok = memoryOnly ? false : store.write(checkpoint); if (!ok) warn('No se pudo guardar la sesión; continúa en memoria.'); return ok; } catch (cause) { warn('El almacenamiento de la sesión no está disponible; continúa en memoria.'); return false; } }
@@ -106,7 +123,7 @@ export function createSessionOrchestrator({ storage = globalThis.localStorage, n
   function transition(phase, patch = {}) { if (!current || !(current.plan.version === 1 ? SESSION_PHASES : ADVENTURE_PHASES).includes(phase)) throw error('Transición de sesión inválida.'); const next = { ...current, state: { ...clone(current.state), ...clone(patch), phase, contextGeneration: activeGeneration } }; validateSessionState(next.state, current.plan.version); commit(next); return clone(current); }
   function confirmInteraction({ activityId, kind = 'interaction', key, state, patch = {}, generation = activeGeneration } = {}) {
     if (!current || generation !== activeGeneration || !activityId) return { accepted: false, ignored: true };
-    const stableKey = interactionKey({ cycleId: current.sessionId, activityId, kind, key });
+    const stableKey = interactionKey({ cycleId: current.sessionId, activityId, kind, key, sequence: ++interactionSequence });
     const confirmed = new Set(current.state.confirmedInteractions || []);
     if (confirmed.has(stableKey)) return { accepted: false, duplicate: true, snapshot: clone(current) };
     const nextActivity = { ...(current.state.activityStates?.[activityId] || {}), ...(state ? clone(state) : {}), ...clone(patch), activityId };
@@ -117,7 +134,7 @@ export function createSessionOrchestrator({ storage = globalThis.localStorage, n
   }
   function setContextGeneration(generation) { if (!Number.isInteger(generation) || generation < 0) throw error('Generación de contexto inválida.'); activeGeneration = generation; if (current) transition(current.state.phase, { contextGeneration: generation }); return activeGeneration; }
   function snapshot() { return current ? clone(makeCheckpoint()) : null; }
-  function recover() { let candidate; try { const status = store.readStatus?.(); candidate = status ? status.value : store.read(); if (status?.error) throw error('El checkpoint contiene JSON corrupto.', 'corrupt'); if (!candidate) return { status: 'none', session: null }; if (candidate.namespace !== namespace || candidate.productId !== productId || candidate.profileId !== (namespace === 'guest' ? null : namespace)) throw error('Checkpoint fuera de contexto.', 'context'); if (candidate.terminal === true) return { status: 'none', session: null }; const migrated = migrateSessionCheckpoint(candidate); current = { sessionId: migrated.sessionId, plan: clone(migrated.plan), state: { ...clone(migrated.state), contextGeneration: activeGeneration } }; if (candidate.version !== SESSION_CHECKPOINT_VERSION) { try { store.write(makeCheckpoint(current)); } catch (_) {} } clock.reset(); clock.start(); onRecover(clone(current)); return { status: 'recovered', session: clone(current), migrated: candidate.version !== SESSION_CHECKPOINT_VERSION }; } catch (cause) { if (cause?.code === 'terminal') return { status: 'none', session: null }; if (candidate || cause?.code === 'corrupt') onWarning('La sesión guardada no se puede recuperar. Puedes comenzar una nueva.'); return { status: candidate || cause?.code === 'corrupt' ? 'invalid' : 'none', session: null, error: cause }; } }
+  function recover() { let candidate; try { const status = store.readStatus?.(); candidate = status ? status.value : store.read(); if (status?.error) throw error('El checkpoint contiene JSON corrupto.', 'corrupt'); if (!candidate) return { status: 'none', session: null }; if (candidate.namespace !== namespace || candidate.productId !== productId || candidate.profileId !== (namespace === 'guest' ? null : namespace)) throw error('Checkpoint fuera de contexto.', 'context'); if (candidate.terminal === true) return { status: 'none', session: null }; const migrated = migrateSessionCheckpoint(candidate); const state = { ...clone(migrated.state), contextGeneration: activeGeneration }; state.activityStates = normalizeRecoveredActivityStates(migrated.plan, state); current = { sessionId: migrated.sessionId, plan: clone(migrated.plan), state }; if (candidate.version !== SESSION_CHECKPOINT_VERSION) { try { store.write(makeCheckpoint(current)); } catch (_) {} } clock.reset(); clock.start(); onRecover(clone(current)); return { status: 'recovered', session: clone(current), migrated: candidate.version !== SESSION_CHECKPOINT_VERSION }; } catch (cause) { if (cause?.code === 'terminal') return { status: 'none', session: null }; if (candidate || cause?.code === 'corrupt') onWarning('La sesión guardada no se puede recuperar. Puedes comenzar una nueva.'); return { status: candidate || cause?.code === 'corrupt' ? 'invalid' : 'none', session: null, error: cause }; } }
   function explicitExit() { if (!current) return false; const completed = Boolean(current.state.events?.close); clock.pause(); try { store.write(makeCheckpoint(current, true)); } catch (_) {} store.clear(); current.state.events = { ...current.state.events, exit: `${current.sessionId}:${current.state.roundIndex}` }; if (!completed) onInterrupt(clone(current)); current = null; return true; }
   function complete() { if (!current || current.state.events?.close) return false; clock.pause(); current.state.phase = 'closing'; current.state.events = { ...current.state.events, close: `${current.sessionId}:${current.state.roundIndex}` }; persist(); return true; }
   function handleVisibility(visible) { if (visible) clock.resume(); else { clock.pause(); persist(); } }

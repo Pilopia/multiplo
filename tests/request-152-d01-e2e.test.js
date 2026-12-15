@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
+import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
 
 const root = process.cwd();
 const configuredUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
@@ -26,26 +27,32 @@ test('Request 152 D01 E2E: agrupación parcial, pista, recarga y continuación s
   await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true });
   t.after(async () => { await browser.close(); if (local) await new Promise((resolve) => local.close(resolve)); });
   await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-  await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => localStorage.clear());
+  const plan = generateAdventurePlan({ seed: 'req152-e2e', sessionId: 'req152-e2e', table: 3, counts: { warming: 1, practice: 6, closing: 1 }, includeGrouping: true, includeB10: true });
+  const groupingIndex = plan.activities.findIndex((activity) => activity.family === 'agrupaciones');
+  const grouping = plan.activities[groupingIndex];
+  const fixture = {
+    version: 2, sessionId: plan.sessionId, cycleId: plan.sessionId, namespace: 'guest', profileId: null,
+    productId: 'multiplo', terminal: false, updatedAtUtc: new Date(0).toISOString(), plan,
+    state: { phase: grouping.phase, activityIndex: groupingIndex, roundIndex: 0, currentActivity: groupingIndex,
+      seed: plan.seed, attempts: [], firstAttempt: [], hints: [], audio: { enabled: true }, review: [], activeSeconds: 0,
+      resolvedQuestionIndexes: [], evidence: [], pendingOperations: [], idempotency: {}, events: {}, consecutiveErrors: 0,
+      activityStates: { [grouping.id]: { activityId: grouping.id, variant: grouping.payload.variant, orientation: 'rows',
+        groups: grouping.payload.initialGroups.slice(), initialGroups: grouping.payload.initialGroups.slice(), selectedGroup: 0,
+        status: 'pending', accepted: false, continuable: true } }, confirmedInteractions: [], contextGeneration: 0 }
+  };
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await page.click('#btn-start-game'); await page.waitForSelector('#levels-section:not([hidden])');
   await page.click('#btn-level-1'); await page.waitForSelector('#view-aprende.view-active'); await page.click('#btn-aprende-back');
+  await page.evaluate((value) => localStorage.setItem('multiplo_checkpoint_v1_guest_multiplo', JSON.stringify(value)), fixture);
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#btn-adventure-start:not([hidden])'); await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
-  await page.evaluate(async () => {
-    const { generateAdventurePlan } = await import('/js/adventure-orchestrator.js');
-    const { generateCatalogActivity } = await import('/js/activity-catalog.js');
-    const plan = generateAdventurePlan({ seed: 'req152-e2e', sessionId: 'req152-e2e', table: 3, counts: { warming: 1, practice: 3, closing: 1 }, includeGrouping: true, includeB10: true });
-    const grouping = plan.activities.find((item) => item.family === 'agrupaciones') || { ...generateCatalogActivity({ family: 'agrupaciones', templateId: 'agrupaciones-template-1', grade: 'exploración visual', phase: 'calentamiento', seed: 'req152-grouping' }), phase: 'warming', objective: 'tabla-3', table: 3, reason: 'req152-e2e', selection: { seed: 'req152-e2e', version: 2, phase: 'warming', objective: 'tabla-3', reason: 'req152-e2e' }, activityType: 'required', optional: false, evaluable: false, provenance: 'practice' };
-    const activities = [{ ...grouping, index: 0, phase: 'warming' }, ...plan.activities.filter((item) => item.id !== grouping.id).map((item, index) => ({ ...item, index: index + 1, phase: index === 0 ? 'practice' : item.phase }))];
-    window.__multiploApp.startAdventureWithPlan({ ...plan, activities, counts: { warming: 1, practice: 3, closing: 1 } }); window.__multiploApp.startAdventure();
-  });
-  assert.equal(await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[0].family), 'agrupaciones');
   await page.waitForSelector('.adventure-grouping-card');
   await page.click('#adventure-grouping-plus');
   await page.screenshot({ path: evidence, fullPage: true });
   const before = await page.evaluate(() => ({ groups: window.__multiploApp.getAdventureAnswerState().groups, checkpoint: window.__multiploApp.getSessionRecovery().state.activityStates }));
   assert.equal(before.groups[0], 1);
-  await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => Boolean(window.__multiploApp?.getSessionRecovery?.()));
-  await page.evaluate(() => window.__multiploApp.navigateTo('aventura')); await page.waitForSelector('.adventure-grouping-card');
+  await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForSelector('#btn-adventure-start:not([hidden])'); await page.click('#btn-adventure-start'); await page.waitForSelector('.adventure-grouping-card');
   const after = await page.evaluate(() => ({ groups: window.__multiploApp.getAdventureAnswerState().groups, attempts: window.__multiploApp.getSessionRecovery().state.evidence.length, support: window.__multiploApp.getSessionRecovery().state.activityStates }));
   assert.deepEqual(after.groups, before.groups);
   assert.equal(after.attempts, 0, 'la modificación parcial no crea evidencia evaluable');

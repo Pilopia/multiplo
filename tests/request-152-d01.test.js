@@ -73,3 +73,35 @@ test('A01 confirmación repetida no duplica intento y una corrección conserva p
   assert.equal(recovery.confirmInteraction({ activityId: 'activity-1', kind: 'attempt', key: 'attempt-2', state: { attempts: [...incorrect.attempts, { key: 'attempt-2', result: 'correct', first: false }] } }).accepted, true);
   assert.deepEqual(recovery.current.state.activityStates['activity-1'].attempts.map((item) => item.key), ['attempt-1', 'attempt-2']);
 });
+
+test('A01 migración v1 añade compatibilidad después del cierre y conserva activityIndex 3', () => {
+  const legacy = { version: 1, sessionId: 'legacy-order', cycleId: 'legacy-order', namespace: 'guest', profileId: null, productId: 'multiplo', terminal: false, plan: plan('legacy-order'), state: { phase: 'closing', activityIndex: 3, roundIndex: 0, attempts: [], resolvedQuestionIndexes: [] } };
+  const migrated = migrateSessionCheckpoint(legacy);
+  assert.equal(migrated.plan.activities[3].phase, 'closing');
+  assert.equal(migrated.plan.activities[4].family, 'compatibilidad');
+  assert.equal(migrated.state.activityIndex, 3);
+});
+
+test('A01 rechaza estado parcial de agrupación inválido sin fabricar resolución', () => {
+  const backing = storage();
+  const adventure = generateAdventurePlan({ seed: 'invalid-recovery', sessionId: 'invalid-recovery', table: 3, counts: { warming: 1, practice: 3, closing: 1 }, includeGrouping: true });
+  const activity = adventure.activities.find((item) => item.family === 'agrupaciones');
+  const first = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
+  first.start(adventure);
+  first.confirmInteraction({ activityId: activity.id, state: { variant: activity.payload.variant, orientation: 'rows', groups: [999], status: 'correct', accepted: true } });
+  const recovered = createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover();
+  const state = recovered.session.state.activityStates[activity.id];
+  assert.equal(state.recoveryInvalid, true);
+  assert.equal(state.continuable, false);
+  assert.equal(state.accepted, false);
+  assert.notEqual(state.status, 'correct');
+});
+
+test('A01 operaciones sin clave explícita no deduplican estados mutables', () => {
+  const recovery = createSessionOrchestrator({ storage: storage(), namespace: 'guest' });
+  recovery.start(plan('monotonic-operations'));
+  assert.equal(recovery.confirmInteraction({ activityId: 'activity-1', kind: 'partial', state: { groups: [1, 0, 0] } }).accepted, true);
+  assert.equal(recovery.confirmInteraction({ activityId: 'activity-1', kind: 'partial', state: { groups: [0, 1, 0] } }).accepted, true);
+  assert.deepEqual(recovery.current.state.activityStates['activity-1'].groups, [0, 1, 0]);
+  assert.equal(recovery.current.state.confirmedInteractions.length, 2);
+});
