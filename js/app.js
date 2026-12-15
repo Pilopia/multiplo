@@ -379,7 +379,32 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   }
 
   function appendB10Support(container, payload, answerState) {
-    if (!container || payload?.b10Version !== 'b10.grade-policy.v1') return;
+    if (!container) return;
+    const current = currentAdventureActivity();
+    const isB10Payload = payload?.b10Version === 'b10.grade-policy.v1';
+    if (!isB10Payload && !isOptionalAdventureActivity(current)) return;
+
+    const appendOptionalChallengeHelp = (support) => {
+      if (!isOptionalAdventureActivity(current)) return;
+      const help = document.createElement('button');
+      help.type = 'button'; help.id = 'btn-adventure-challenge-help'; help.className = 'btn btn-secondary';
+      help.textContent = 'Pedir ayuda'; help.setAttribute('aria-label', 'Pedir ayuda para el reto opcional');
+      help.addEventListener('click', () => { adventureChallengeHelp.add(current.id); renderAdventureView(); });
+      support.append(help);
+      if (adventureChallengeHelp.has(current.id)) {
+        const helpText = document.createElement('p'); helpText.className = 'adventure-challenge-help';
+        helpText.setAttribute('role', 'status'); helpText.textContent = 'Puedes mirar la operación y probar una respuesta. Si quieres, también puedes omitir el reto.';
+        support.append(helpText);
+      }
+    };
+
+    if (!isB10Payload) {
+      const support = document.createElement('div');
+      support.className = 'b10-support';
+      appendOptionalChallengeHelp(support);
+      container.append(support);
+      return;
+    }
     container.dataset.b10Grade = payload.grade;
     container.dataset.b10Representation = payload.representation?.mode || 'none';
     container.dataset.b10HintAvailable = String(payload.hintAvailable === true);
@@ -419,19 +444,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       hint.addEventListener('click', () => { answerState.hintShown = true; answerState.hintsUsed = (answerState.hintsUsed || 0) + 1; renderAdventureView(); });
       support.append(hint);
     }
-    const current = currentAdventureActivity();
-    if (isOptionalAdventureActivity(current)) {
-      const help = document.createElement('button');
-      help.type = 'button'; help.id = 'btn-adventure-challenge-help'; help.className = 'btn btn-secondary';
-      help.textContent = 'Pedir ayuda'; help.setAttribute('aria-label', 'Pedir ayuda para el reto opcional');
-      help.addEventListener('click', () => { adventureChallengeHelp.add(current.id); renderAdventureView(); });
-      support.append(help);
-      if (adventureChallengeHelp.has(current.id)) {
-        const helpText = document.createElement('p'); helpText.className = 'adventure-challenge-help';
-        helpText.setAttribute('role', 'status'); helpText.textContent = 'Puedes mirar la operación y probar una respuesta. Si quieres, también puedes omitir el reto.';
-        support.append(helpText);
-      }
-    }
+    appendOptionalChallengeHelp(support);
     if (answerState?.hintShown) {
       const hintText = document.createElement('p'); hintText.className = 'b10-hint'; hintText.dataset.b10HintShown = 'true'; hintText.textContent = b10Text(payload.hintTextKey, { groups: payload.representation?.groups, value: payload.representation?.groupSize }, payload.hintText || 'Puedes mirar una representación de apoyo.'); support.append(hintText);
     }

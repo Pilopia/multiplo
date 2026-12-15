@@ -33,3 +33,33 @@ La entrada normal infantil SHALL dirigir a Aventura y no SHALL mostrar un enlace
 - **DADO** un adulto en su área autorizada
 - **CUANDO** inspecciona sus entradas de administración
 - **ENTONCES** conserva los accesos adultos previstos y el cambio de navegación infantil no elimina ni redirige sus capacidades
+
+## MODIFIED Requirements
+
+### Requirement: Aventura presenta la tarjeta de agrupaciones dentro del entrenamiento
+
+El plan determinista de Aventura SHALL representar la agrupación seleccionada como una actividad obligatoria dentro de la secuencia y la interfaz infantil SHALL exigir su resolución antes de avanzar. La agrupación no SHALL presentarse como práctica opcional ni SHALL poder omitirse desde Aventura; solo una actividad marcada como reto opcional admite omisión.
+
+#### Scenario: La agrupación obligatoria bloquea el avance
+
+- **DADO** un plan de Aventura con una agrupación seleccionada
+- **CUANDO** el niño intenta continuar sin resolverla
+- **ENTONCES** permanece en la agrupación y no dispone de un control para omitirla
+
+#### Scenario: Entrada normal y omisión de la tarjeta
+
+- **DADO** un niño invitado que inicia Aventura mediante `Jugar` o `Continuar`
+- **CUANDO** el plan selecciona la actividad de agrupaciones y el niño intenta omitirla
+- **ENTONCES** la tarjeta aparece dentro del entrenamiento, permanece obligatoria y el ciclo no continúa por omisión
+
+#### Scenario: Completa y vuelve al mismo ciclo
+
+- **DADO** un ciclo de Aventura con la tarjeta de agrupaciones seleccionada
+- **CUANDO** el niño completa una de sus tres variantes
+- **ENTONCES** la actividad registra su tipo/procedencia, vuelve al ciclo actual y no añade dominio, estrella ni desbloqueo evaluable
+
+#### Scenario: La variante de sumas conserva la acción del niño
+
+- **DADO** un ciclo que presenta `4 + □ + 4` para tres grupos de cuatro
+- **CUANDO** el niño elige `3` y después `4` mediante los controles visibles
+- **ENTONCES** el primer intento incorrecto se rechaza, la tarjeta conserva su variante y solo la elección `4` permite completar y volver al mismo ciclo

@@ -30,3 +30,9 @@ Apply evidence (candidate SHA not established during Apply):
 - `npm run test:e2e`: PASS, 71/71, exit 0; Chromium local, external requests blocked; restored regression evidence for Request #146 and retained legacy Request #13 compatibility.
 - Captures: `artifacts/req149-grouping.png`, `artifacts/req149-challenge.png`, `artifacts/req149-after-skip.png`, `artifacts/req149-closing.png`.
 - `[PUBLISHED_EVIDENCE source="none"; sha=unknown]`
+
+Correction rerun in the active worktree:
+- Native `openspec validate --type change "req-149-c01-aventura-ofrecer-retos-y-agrupacione" --json`: PASS; MODIFIED deltas include scenarios and validate successfully.
+- `npm run test:req149:c01:unit`: PASS, 3/3, exit 0; `npm run test:req149:c01:e2e`: PASS, 1/1, exit 0; `npm run test:req141:e2e`: PASS, 1/1, exit 0 with all three distinct B05 variants.
+- `npm run test:unit`: PASS, 255/255, exit 0; `npm run test:e2e`: PASS, 71/71, exit 0; Chromium local with external requests blocked.
+- Candidate SHA was not established during Apply; these are active-worktree results and do not claim PR, deployment, Verify, or independent review.

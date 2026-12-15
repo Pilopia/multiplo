@@ -61,7 +61,7 @@ test('Request #141 B05 E2E local: Jugar/Continuar completa tres variantes con ne
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
   await page.evaluate(async () => {
     const { generateAdventurePlan } = await import('/js/adventure-orchestrator.js');
-    window.__multiploApp.startAdventureWithPlan(generateAdventurePlan({ seed: 'b05-e2e', sessionId: 'b05-e2e', table: 3, includePatterns: true, counts: { warming: 1, practice: 6, closing: 1 } }));
+    window.__multiploApp.startAdventureWithPlan(generateAdventurePlan({ seed: 'b05-e2e', sessionId: 'b05-e2e', table: 3, includePatterns: true, counts: { warming: 1, practice: 3, closing: 1 } }));
     window.__multiploApp.startAdventure();
   });
   await page.waitForSelector('#view-aventura.view-active');
@@ -95,10 +95,10 @@ test('Request #141 B05 E2E local: Jugar/Continuar completa tres variantes con ne
     await page.keyboard.press('Enter');
     assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
     const index = before.index; await page.click('#btn-adventure-next');
+    await page.waitForFunction((nextIndex) => window.__multiploApp.getSessionRecovery().state.activityIndex === nextIndex, {}, index + 1);
     assert.equal(await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.activityIndex), index + 1);
   }
-  assert.equal(found.length, 3);
-  assert.ok(found.every((variant) => ['recognize-rule', 'continue-pattern', 'interior-gap'].includes(variant)));
+  assert.deepEqual([...found].sort(), ['continue-pattern', 'interior-gap', 'recognize-rule']);
   for (const viewport of [{ width: 360, height: 800 }, { width: 1280, height: 800 }]) { await page.setViewport(viewport); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true); }
   await page.screenshot({ path: '/tmp/request-141-b05-patterns.png', fullPage: true });
   assert.deepEqual(external.filter((url) => !url.startsWith('https://fonts.googleapis.com/') && !url.startsWith('https://fonts.gstatic.com/')), []);
