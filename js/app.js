@@ -395,6 +395,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       const keep = document.createElement('button'); keep.type = 'button'; keep.className = 'btn btn-link'; keep.id = 'btn-adventure-c02-hint-reject'; keep.textContent = adventureText('adventure.support.keep.action', {}, 'Seguir con este ejercicio'); keep.addEventListener('click', () => handleAdventureSupport('hint', false));
       offer.append(text, use, keep); container.append(offer);
     } else if (planned.type === 'alternative') {
+      if (!createEasierRepresentation(current)) return;
       const offer = document.createElement('div'); offer.className = 'c02-support-offer'; offer.setAttribute('role', 'status'); offer.setAttribute('aria-live', 'polite');
       const text = document.createElement('p'); text.textContent = adventureText('adventure.support.alternative.offer', {}, 'Podemos probar otra representación del mismo objetivo. Tú decides.');
       const use = document.createElement('button'); use.type = 'button'; use.className = 'btn btn-secondary'; use.id = 'btn-adventure-c02-alternative'; use.textContent = adventureText('adventure.support.alternative.action', {}, 'Probar otra representación'); use.setAttribute('aria-label', adventureText('adventure.support.alternative.aria', {}, 'Probar una representación más fácil')); use.addEventListener('click', () => handleAdventureSupport('alternative', true));
@@ -406,10 +407,20 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     }
     if (answerState.c02Support.alternativeSelected) {
       const representation = createEasierRepresentation(current);
+      if (!representation) return;
       const easy = document.createElement('div'); easy.className = 'c02-alternative c02-easier-representation'; easy.dataset.family = representation.family; easy.dataset.objective = representation.objective || ''; easy.setAttribute('role', 'status'); easy.setAttribute('aria-live', 'polite');
-      const label = document.createElement('p'); label.textContent = adventureText('adventure.support.alternative.text', { groups: representation.groups, value: representation.groupSize }, 'Mira {groups} grupos iguales de {value}.');
+      const label = document.createElement('p');
       const groups = document.createElement('div'); groups.className = 'c02-easier-groups'; groups.setAttribute('aria-label', `Representación alternativa de ${representation.objective || 'este objetivo'}`);
-      representation.visualGroups.forEach((items, index) => { const group = document.createElement('span'); group.className = 'c02-easier-group'; group.dataset.group = String(index + 1); group.textContent = items.join(' '); groups.append(group); });
+      if (representation.family === 'series-conteo' || representation.family === 'patrones') {
+        label.textContent = representation.family === 'series-conteo' ? 'Mira los saltos iguales de la serie.' : 'Mira los términos y busca la regla que se repite.';
+        representation.terms.forEach((term, index) => { const item = document.createElement('span'); item.className = 'c02-easier-group'; item.dataset.term = String(index + 1); item.textContent = term === null ? '?' : String(term); groups.append(item); });
+      } else if (representation.family === 'memoria-asociacion') {
+        label.textContent = 'Mira las parejas relacionadas y vuelve a intentarlo.';
+        representation.pairs.forEach((pair) => { const group = document.createElement('span'); group.className = 'c02-easier-group'; group.dataset.pair = pair.pairId; group.textContent = pair.cards.map((card) => card.text).join(' · '); groups.append(group); });
+      } else {
+        label.textContent = adventureText('adventure.support.alternative.text', { groups: representation.groups, value: representation.groupSize }, 'Mira {groups} grupos iguales de {value}.');
+        representation.visualGroups.forEach((items, index) => { const group = document.createElement('span'); group.className = 'c02-easier-group'; group.dataset.group = String(index + 1); group.textContent = items.join(' '); groups.append(group); });
+      }
       easy.append(label, groups); container.append(easy);
     }
   }
@@ -630,7 +641,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const state = getAdventureAnswerState(current);
     const result = selectMemoryCard(current.payload, state, cardId);
     if (!result.applicable) return false;
-    if (result.complete) updateAdventureSupportAfterAnswer(current, { correct: result.compatible === true && state.status === 'correct' });
+    if (result.complete) updateAdventureSupportAfterAnswer(current, { correct: result.compatible === true });
     if (result.complete && state.status === 'correct') {
       persistAdventureEvidence(current, state, {
         correct: true,

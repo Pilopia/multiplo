@@ -68,14 +68,25 @@ export function rejectActivitySupport(previous, type) {
 }
 
 export function createEasierRepresentation(activity) {
+  if (!activity || typeof activity !== 'object') return null;
   const payload = activity?.payload || {};
   const firstFactor = Array.isArray(payload.factors) ? payload.factors[0] : null;
   const groups = Number(payload.a ?? payload.groups ?? firstFactor?.a ?? activity?.table ?? 1);
   const groupSize = Number(payload.b ?? payload.value ?? firstFactor?.b ?? 1);
   const family = activity?.family || 'multiplicacion';
+  const objective = activity?.objective || null;
+  if (family === 'series-conteo' && Array.isArray(payload.terms) && Number.isInteger(payload.step)) {
+    return Object.freeze({ mode: 'c02-guided-series', family, objective, step: payload.step, direction: payload.direction, gapIndex: payload.gapIndex, terms: Object.freeze([...payload.terms]), helped: true });
+  }
+  if (family === 'patrones' && Array.isArray(payload.terms) && Number.isInteger(payload.step)) {
+    return Object.freeze({ mode: 'c02-guided-pattern', family, objective, variant: payload.variant, step: payload.step, gapIndex: payload.gapIndex, terms: Object.freeze([...payload.terms]), helped: true });
+  }
+  if (family === 'memoria-asociacion' && Array.isArray(payload.pairs) && payload.pairs.length > 0) {
+    return Object.freeze({ mode: 'c02-guided-memory', family, objective, relation: payload.relation, pairCount: payload.pairCount, pairs: Object.freeze(payload.pairs.map((pair) => Object.freeze({ pairId: pair.pairId, a: pair.a, b: pair.b, cards: Object.freeze(pair.cards.map((card) => Object.freeze({ kind: card.kind, text: card.text }))) }))), helped: true });
+  }
+  if (!['multiplicacion', 'agrupaciones', 'sumas-repetidas'].includes(family) || !Number.isInteger(groups) || !Number.isInteger(groupSize) || groups < 1 || groupSize < 1) return null;
   return Object.freeze({
-    mode: 'c02-guided-groups', family, groups, groupSize, helped: true,
-    objective: activity?.objective || null,
+    mode: 'c02-guided-groups', family, groups, groupSize, helped: true, objective,
     visualGroups: Object.freeze(Array.from({ length: Math.max(1, groups) }, () => Object.freeze(Array.from({ length: Math.max(1, groupSize) }, () => '●'))))
   });
 }

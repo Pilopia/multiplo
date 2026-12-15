@@ -24,3 +24,12 @@
 - `npm test` — exit 0, 493/528 passed, 35 skipped, 0 failed.
 - The C02 E2E additionally observes unchanged objective and progression/reward snapshot, and records the assisted attempt with `assisted: true`, `representation.helped: true`, and `accredited: false`.
 - No staging URL, public URL, Pages, API, infrastructure, deployment, or commit was used in this correction pass.
+
+## Correction findings pass — 2026-12-15
+
+- `npm run test:req150:c02:unit` — exit 0, 27/27 passed. Added family-specific representation coverage, assisted-evidence exclusion, intermediate-memory-pair regression, and the explicit baseline-negative test.
+- `npm run test:req150:c02:e2e` — exit 0, 1/1 Chromium passed with local server, 360px viewport, synthetic data, audio rejection fallback, screenshots, and external requests blocked.
+- `npm test` — exit 0; full project suite passed (35 tests skipped; no failures).
+- Negative baseline evidence: the test `C02 prueba negativa: la línea base permitía avanzar sin resolver ayuda` intentionally models the former `errors >= 2 => advance` behavior and asserts that it fails the required `hint` contract; the test passes because the expected baseline assertion failure is observed. The implemented contract then passes the same C02 regression suite.
+- Family correction: series alternatives preserve `terms`, `step`, `direction`, and `gapIndex`; pattern alternatives preserve `terms`, `step`, `variant`, and `gapIndex`; memory alternatives preserve `relation`, `pairCount`, and real pairs/cards. Unsupported families return no alternative and the UI offers none.
+- Evidence correction: `assisted: true` is excluded at write time and again in mastery/progression evaluation, including assisted-only input. Memory pair success uses `result.compatible === true` even when the pair is intermediate. Explicit help always reports `solicitud-explicita`.

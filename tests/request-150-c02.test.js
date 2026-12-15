@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createActivitySupportState, recordActivityResponse, chooseActivitySupport, acceptActivitySupport, rejectActivitySupport, createEasierRepresentation } from '../js/adventure-support.js';
-import { chooseAdventureSupport } from '../js/adventure-orchestrator.js';
+import { chooseAdventureSupport, recordAdventureEvidence, evaluateAdventureMastery, evaluateAdventureProgression } from '../js/adventure-orchestrator.js';
+import { createMemoryAssociationActivity, createMemoryAssociationState, selectMemoryCard } from '../js/memory-association-activity.js';
 
 test('C02 ofrece primero pista y solo después alternativa tras un fallo posterior', () => {
   let state = createActivitySupportState({ activityId: 'a1' });
@@ -70,4 +71,38 @@ test('C02 crea una representación visual alternativa por familia sin cambiar ob
   assert.equal(representation.objective, 'tabla-4');
   assert.equal(representation.visualGroups.length, 3);
   assert.equal(representation.visualGroups[0].length, 4);
+});
+
+test('C02 crea alternativas fieles para series, patrones y memoria', () => {
+  const series = createEasierRepresentation({ family: 'series-conteo', objective: 'tabla-3', payload: { terms: [3, null, 9], answer: 6, step: 3, direction: 'ascendente', gapIndex: 1 } });
+  assert.deepEqual({ family: series.family, step: series.step, terms: series.terms }, { family: 'series-conteo', step: 3, terms: [3, null, 9] });
+  const pattern = createEasierRepresentation({ family: 'patrones', objective: 'tabla-4', payload: { variant: 'continue-pattern', terms: [4, 8, null], answer: 12, step: 4, gapIndex: 2 } });
+  assert.deepEqual({ family: pattern.family, step: pattern.step, terms: pattern.terms }, { family: 'patrones', step: 4, terms: [4, 8, null] });
+  const memory = createEasierRepresentation({ family: 'memoria-asociacion', objective: 'tabla-2', payload: { relation: 'group-sum', pairCount: 1, pairs: [{ pairId: 'p1', a: 2, b: 3, cards: [{ kind: 'group', text: '2 grupos de 3' }, { kind: 'sum', text: '3 + 3 = 6' }] }] } });
+  assert.equal(memory.pairs[0].pairId, 'p1');
+  assert.equal(createEasierRepresentation({ family: 'desconocida', payload: {} }), null);
+});
+
+test('C02 prueba negativa: la línea base permitía avanzar sin resolver ayuda', () => {
+  const legacy = (errors) => errors >= 2 ? 'advance' : null;
+  assert.throws(() => assert.equal(legacy(2), 'hint'), /Expected values to be strictly equal/);
+});
+
+test('C02 no acredita ni progresa evidencia asistida aunque assisted llegue sin otros marcadores', () => {
+  const evidence = recordAdventureEvidence([], { id: 'assisted-only', activity: { id: 'a', family: 'multiplicacion', objective: 'tabla-3', table: 3, payload: { a: 3, b: 2, product: 6, expression: '3 × 2' }, evaluable: true }, objective: 'tabla-3', cycleId: 'c02-assisted', attempt: 1, correct: true, firstAttemptCorrect: true, assisted: true, result: 'correct' });
+  assert.equal(evidence[0].assisted, true);
+  assert.equal(evidence[0].accredited, false);
+  assert.equal(evaluateAdventureMastery(evidence, 'tabla-3').autonomous, 0);
+  assert.equal(evaluateAdventureProgression({ evidence, table: 3 }).autonomousStreak, 0);
+});
+
+test('C02 conserva el acierto de una pareja intermedia de memoria', () => {
+  const payload = createMemoryAssociationActivity({ relation: 'group-sum', grade: 'exploración visual', seed: 'c02-memory', table: 3, a: 3, b: 2 });
+  const state = createMemoryAssociationState(payload);
+  const pair = payload.pairs[0].cards;
+  const first = selectMemoryCard(payload, state, pair[0].id);
+  const result = selectMemoryCard(payload, state, pair[1].id);
+  assert.equal(first.complete, false);
+  assert.equal(result.compatible, true);
+  assert.equal(result.state.status, 'pending');
 });
