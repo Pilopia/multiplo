@@ -93,6 +93,7 @@ test('A04 E2E local: las tres fases bloquean Continuar y solo un acierto avanza'
 
 test('A04 E2E local: un checkpoint obligatorio desconocido ofrece salida segura sin resolver', async (t) => {
   const { page, external } = await openAdventure(t);
+  const originalPlan = await page.evaluate(() => structuredClone(window.__multiploApp.getSessionRecovery().plan));
   await page.evaluate(() => {
     const plan = window.__multiploApp.getSessionRecovery().plan;
     plan.activities[0] = { ...plan.activities[0], family: 'familia-no-disponible', templateId: 'plantilla-no-disponible', payload: { desconocida: true }, optional: false };
@@ -109,6 +110,9 @@ test('A04 E2E local: un checkpoint obligatorio desconocido ofrece salida segura 
   const afterExit = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(afterExit.state.activityIndex, 0);
   assert.equal(afterExit.state.evidence.length, 0);
+  await page.evaluate((plan) => window.__multiploApp.startAdventureWithPlan(plan), originalPlan);
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.hasAttribute('aria-describedby')), false);
+  assert.equal(await page.$eval('#adventure-activity', (node) => node.dataset.safeExit), undefined);
   assert.deepEqual(external, []);
 });
 

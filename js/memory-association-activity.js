@@ -104,8 +104,7 @@ export function selectMemoryCard(payload, state, cardId) {
   const [first, second] = state.selected.map((id) => payload.cards.find((card) => card.id === id));
   const compatible = first.pairId === second.pairId;
   state.lastAttempt = { cardIds: [first.id, second.id], compatible };
-  if (!compatible) state.firstAttemptCorrect = false;
-  else if (state.firstAttemptCorrect === null) state.firstAttemptCorrect = true;
+  if (state.firstAttemptCorrect === null) state.firstAttemptCorrect = compatible;
   if (compatible) {
     state.cards[first.id] = 'resolved'; state.cards[second.id] = 'resolved';
     state.resolvedPairIds.push(first.pairId); state.status = state.resolvedPairIds.length === payload.pairCount ? 'correct' : 'pending';

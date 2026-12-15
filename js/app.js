@@ -367,9 +367,10 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const activityId = activity.id;
     const attempt = (session.state.evidence || []).filter((item) => item?.cycleId === session.plan.cycleId && item?.activityId === activityId).length + 1;
     const correct = result?.correct === true || answerState?.status === 'correct';
+    const firstAttemptCorrect = typeof result?.firstAttemptCorrect === 'boolean' ? result.firstAttemptCorrect : correct;
     const evidence = recordAdventureEvidence(session.state.evidence || [], {
       id: `${session.plan.cycleId}:${activityId}:${attempt}`, activity, activityId, objective: activity.objective, cycleId: session.plan.cycleId,
-      attempt, correct, firstAttemptCorrect: correct,
+      attempt, correct, firstAttemptCorrect,
       hintsUsed: answerState?.hintsUsed || 0, representation: { mode: activity.payload?.representation?.mode || 'none', helped: representationHelped },
       representationHelped, format: activity.family, evaluable, result: correct ? 'correct' : 'incorrect'
     });
@@ -794,6 +795,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const connected = isConnectedAdventureActivity(current, session?.plan?.version);
     const decision = adventureTransitionDecision({ activity: current, supported: connected, status: answerState?.status, skip: false });
     if (next) next.disabled = !decision.allowed;
+    if (next) next.removeAttribute('aria-describedby');
+    if (activity && (current?.optional === true || connected)) delete activity.dataset.safeExit;
     if (current && !connected && current.optional !== true && next) next.setAttribute('aria-describedby', 'adventure-safe-exit');
     const safeExit = document.getElementById('adventure-safe-exit');
     if (safeExit) safeExit.remove();

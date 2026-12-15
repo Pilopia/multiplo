@@ -80,6 +80,21 @@ test('A04 B06: conserva si el primer intento real falló sin emitir evaluaciones
   assert.equal(state.resolvedPairIds.length, 0);
 });
 
+test('A04 B06: no reemplaza un primer intento correcto con un intento incompatible posterior', () => {
+  const payload = createMemoryAssociationActivity({ relation: 'operation-product', grade: 'autónoma', seed: 'a04-first-success' });
+  const state = createMemoryAssociationState(payload);
+  const pair = payload.pairs[0].cards;
+  selectMemoryCard(payload, state, pair[0].id);
+  selectMemoryCard(payload, state, pair[1].id);
+  assert.equal(state.firstAttemptCorrect, true);
+
+  const first = payload.cards.find((card) => state.cards[card.id] !== 'resolved');
+  const other = payload.cards.find((card) => card.pairId !== first.pairId && state.cards[card.id] !== 'resolved');
+  selectMemoryCard(payload, state, first.id);
+  selectMemoryCard(payload, state, other.id);
+  assert.equal(state.firstAttemptCorrect, true);
+});
+
 test('Request #142 B06: catálogo y entrada de Aventura reservan B06 sin volverlo evaluable', () => {
   const activity = generateCatalogActivity({ family: 'memoria-asociacion', templateId: 'memoria-asociacion-template-1', grade: 'autónoma', seed: 'catalog' });
   assert.doesNotThrow(() => validateActivity(activity));
