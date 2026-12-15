@@ -69,7 +69,7 @@ function activity({ phase, seed, index, table, objective, previous, evidence = {
       family: 'multiplicacion', templateId: template.id, grade: 'exploración visual', phase: 'calentamiento',
       seed: `${seed}:${index}:${table}`, mechanics: template.mechanics, payload,
       text: template.text, audio_id: template.audio_id, solution: payload.product,
-      index, phase, objective: objective || `tabla-${table}`, table, kind: 'discovery', optional: false,
+      index, phase, objective: objective || `tabla-${table}`, table, kind: 'discovery', activityType: 'required', optional: false,
       interaction: 'multiplication-choice-v1', evaluable: true, provenance: 'practice', reason: reasonFor({ phase, review: false, support: false, challenge: false }),
       selection: Object.freeze({ seed, version: ADVENTURE_PLAN_VERSION, phase, objective: objective || `tabla-${table}`, reason: reasonFor({ phase, review: false, support: false, challenge: false }) })
     });
@@ -94,7 +94,7 @@ function activity({ phase, seed, index, table, objective, previous, evidence = {
   return Object.freeze({
     ...generated, index, phase, objective: activityObjective, table: activityTable,
     kind: challenge ? 'contextual-challenge' : support ? 'guided-practice' : phase === 'warming' ? 'discovery' : phase === 'closing' ? 'consolidation' : 'practice',
-    optional: challenge, evaluable: !challenge && !review, provenance: review ? 'review' : 'practice', reviewObjective: review ? activityObjective : null, reason: reasonFor({ phase, review, support, challenge }),
+    activityType: challenge ? 'optional-challenge' : 'required', optional: challenge, evaluable: !challenge && !review, provenance: review ? 'review' : 'practice', reviewObjective: review ? activityObjective : null, reason: reasonFor({ phase, review, support, challenge }),
     selection: Object.freeze({ seed, version: ADVENTURE_PLAN_VERSION, phase, objective: activityObjective, reason: reasonFor({ phase, review, support, challenge }) })
   });
 }
@@ -115,6 +115,7 @@ export function normalizeAdventureInput(input = {}) {
     , includeMemory: input.includeMemory === true
     , includeB07: input.includeB07 === true
     , includeB10: input.includeB10 === true
+    , includeOptionalChallenge: input.includeOptionalChallenge === true
   });
 }
 
@@ -140,14 +141,14 @@ export function generateAdventurePlan(input = {}) {
     const existingGroupingIndex = activities.findIndex((item) => item.family === 'agrupaciones' && item.phase === 'practice');
     if (existingGroupingIndex >= 0) {
       const existing = activities[existingGroupingIndex];
-      activities[existingGroupingIndex] = Object.freeze({ ...existing, optional: true, reason: 'oportunidad-manipulable' });
+      activities[existingGroupingIndex] = Object.freeze({ ...existing, activityType: 'required', optional: false, reason: 'agrupacion-obligatoria' });
     }
   }
   if (normalized.includeGrouping && !activities.some((item) => item.family === 'agrupaciones')) {
     const index = activities.findIndex((item) => item.phase === 'practice');
     if (index >= 0) {
       const generated = generateCatalogActivity({ family: 'agrupaciones', templateId: 'agrupaciones-template-1', grade: 'exploración visual', phase: 'entrenamiento', seed: `${normalized.seed}:grouping-opportunity`, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:grouping-opportunity`, b10: normalized.includeB10 }) });
-      activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: true, reason: 'oportunidad-manipulable', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'oportunidad-manipulable' }) });
+      activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', activityType: 'required', optional: false, reason: 'agrupacion-obligatoria', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'agrupacion-obligatoria' }) });
     }
   }
   if (normalized.includeRepeatedSums) {
@@ -163,12 +164,12 @@ export function generateAdventurePlan(input = {}) {
         if (cause instanceof RangeError && normalized.table === 1) continue;
         throw cause;
       }
-      activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: true, reason: 'b04-sumas-repetidas', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b04-sumas-repetidas' }) });
+      activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', activityType: 'required', optional: false, reason: 'b04-sumas-repetidas', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b04-sumas-repetidas' }) });
     }
     if (normalized.includeGrouping && practiceIndexes.length >= 4 && !practiceIndexes.some((index) => activities[index].family === 'agrupaciones')) {
       const index = practiceIndexes[3];
       const generated = generateCatalogActivity({ family: 'agrupaciones', templateId: 'agrupaciones-template-1', grade: 'exploración visual', phase: 'entrenamiento', seed: `${normalized.seed}:b04-grouping`, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:b04-grouping`, b10: normalized.includeB10 }) });
-      activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: true, reason: 'oportunidad-manipulable', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'oportunidad-manipulable' }) });
+      activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', activityType: 'required', optional: false, reason: 'agrupacion-obligatoria', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'agrupacion-obligatoria' }) });
     }
   }
   if (normalized.includePatterns) {
@@ -236,11 +237,18 @@ export function generateAdventurePlan(input = {}) {
           phase: 'entrenamiento', seed: `${normalized.seed}:b04-legacy:${variantIndex}`,
           objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:b04-legacy:${variantIndex}`, b10: false })
         });
-        activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: true, reason: 'b04-sumas-repetidas', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b04-sumas-repetidas' }) });
+        activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', activityType: 'required', optional: false, reason: 'b04-sumas-repetidas', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b04-sumas-repetidas' }) });
       }
     }
   }
-  const finalizedActivities = activities.map((item) => Object.freeze({ ...item, evaluable: item.evaluable ?? !item.optional, provenance: item.provenance || 'practice' }));
+  if (normalized.includeOptionalChallenge && !activities.some((item) => item.kind === 'contextual-challenge')) {
+    const index = activities.findIndex((item) => item.phase === 'practice' && item.family !== 'agrupaciones');
+    if (index >= 0) {
+      const current = activities[index];
+      activities[index] = Object.freeze({ ...current, activityType: 'optional-challenge', optional: true, evaluable: false, kind: 'contextual-challenge', reason: 'reto-contextual-opcional' });
+    }
+  }
+  const finalizedActivities = activities.map((item) => Object.freeze({ ...item, activityType: item.activityType || (item.optional ? 'optional-challenge' : 'required'), evaluable: item.evaluable ?? !item.optional, provenance: item.provenance || 'practice' }));
   const plan = { version: ADVENTURE_PLAN_VERSION, sessionId: input.sessionId || `cycle-${normalized.seed}`, cycleId: input.cycleId || input.sessionId || `cycle-${normalized.seed}`, seed: normalized.seed, table: normalized.table, namespace: normalized.namespace, objective: normalized.objective, catalogVersion: normalized.catalogVersion, phases: ADVENTURE_PHASES, activities: finalizedActivities, counts: normalized.counts, orientation: `${normalized.table} grupos de b`, durationGuidance: '5–10 minutos orientativos; sin cronómetro' };
   validateAdventurePlan(plan);
   return Object.freeze(clone(plan));

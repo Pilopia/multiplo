@@ -48,7 +48,7 @@ test('Aventura nueva fija la primera multiplicación y sus tres opciones', () =>
   }
 });
 
-test('B04 conserva el cierre solicitado y hace omitible la agrupación contextual', () => {
+test('A03 conserva el cierre solicitado y hace obligatoria la agrupación contextual', () => {
   const plan = generateAdventurePlan({
     seed: 'b04-regression',
     table: 1,
@@ -61,7 +61,8 @@ test('B04 conserva el cierre solicitado y hace omitible la agrupación contextua
   const grouping = plan.activities.find((activity) => activity.family === 'agrupaciones');
   assert.ok(grouping);
   assert.equal(grouping.phase, 'practice');
-  assert.equal(grouping.optional, true);
+  assert.equal(grouping.optional, false);
+  assert.equal(grouping.activityType, 'required');
 });
 
 test('un plan guardado con otra plantilla conserva exactamente su payload', () => {

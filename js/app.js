@@ -358,7 +358,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
 
   function persistAdventureEvidence(activity, answerState, result = null) {
     const session = sessionRecovery.current;
-    if (!session || activity?.optional === true || !isConnectedAdventureActivity(activity, session.plan.version)) return;
+    if (!session || activity?.activityType === 'optional-challenge' || activity?.optional === true || !isConnectedAdventureActivity(activity, session.plan.version)) return;
     const evaluable = !['agrupaciones', 'sumas-repetidas', 'patrones', 'memoria-asociacion'].includes(activity.family);
     const representationMode = activity.payload?.representation?.mode;
     const representationHelped = answerState?.hintShown === true
@@ -790,17 +790,18 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     }
     // Las superficies heredadas pueden anunciar la oportunidad por su
     // adaptador; la transición sigue exigiendo optional === true en el guard.
-    if (skip) skip.hidden = current?.optional !== true;
+    if (skip) skip.hidden = !(current?.activityType === 'optional-challenge' || (current?.activityType === undefined && current?.optional === true));
     const next = document.getElementById('btn-adventure-next');
     const connected = isConnectedAdventureActivity(current, session?.plan?.version);
     const decision = adventureTransitionDecision({ activity: current, supported: connected, status: answerState?.status, skip: false });
     if (next) next.disabled = !decision.allowed;
     if (next) next.removeAttribute('aria-describedby');
-    if (activity && (current?.optional === true || connected)) delete activity.dataset.safeExit;
-    if (current && !connected && current.optional !== true && next) next.setAttribute('aria-describedby', 'adventure-safe-exit');
+    const optionalChallenge = current?.activityType === 'optional-challenge' || (current?.activityType === undefined && current?.optional === true);
+    if (activity && (optionalChallenge || connected)) delete activity.dataset.safeExit;
+    if (current && !connected && !optionalChallenge && next) next.setAttribute('aria-describedby', 'adventure-safe-exit');
     const safeExit = document.getElementById('adventure-safe-exit');
     if (safeExit) safeExit.remove();
-    if (current && !connected && current.optional !== true && activity) {
+    if (current && !connected && !optionalChallenge && activity) {
       const message = document.createElement('p');
       message.id = 'adventure-safe-exit'; message.className = 'adventure-safe-exit';
       message.textContent = 'Usa “Volver después” para salir sin registrar una respuesta.';
@@ -822,7 +823,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (!skip && lastAdventureAdvance === current?.id) return false;
     const connected = isConnectedAdventureActivity(current, session.plan.version);
     const answerState = getAdventureAnswerState(current);
-    const skippable = current?.optional === true;
+    const skippable = current?.activityType === 'optional-challenge' || (current?.activityType === undefined && current?.optional === true);
     const decision = adventureTransitionDecision({ activity: current, supported: connected, status: answerState?.status, skip: skip && skippable });
     if (!decision.allowed) {
       renderAdventureView();
