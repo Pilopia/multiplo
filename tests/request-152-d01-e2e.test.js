@@ -28,13 +28,19 @@ test('Request 152 D01 E2E: agrupación parcial, pista, recarga y continuación s
   t.after(async () => { await browser.close(); if (local) await new Promise((resolve) => local.close(resolve)); });
   await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear());
-  const plan = generateAdventurePlan({ seed: 'req152-e2e', sessionId: 'req152-e2e', table: 3, counts: { warming: 1, practice: 6, closing: 1 }, includeGrouping: true, includeB10: true });
-  const groupingIndex = plan.activities.findIndex((activity) => activity.family === 'agrupaciones');
-  const grouping = plan.activities[groupingIndex];
+  const plan = JSON.parse(JSON.stringify(generateAdventurePlan({ seed: 'req152-e2e', sessionId: 'req152-e2e', table: 3, counts: { warming: 1, practice: 6, closing: 1 }, includeGrouping: true, includeB10: true })));
+  const selectedGroupingIndex = plan.activities.findIndex((activity) => activity.family === 'agrupaciones');
+  const grouping = plan.activities[selectedGroupingIndex];
+  grouping.payload.variant = 'construir';
+  grouping.payload.mechanics = 'construir-grupos';
+  grouping.payload.initialGroups = Array(grouping.payload.a).fill(0);
+  grouping.payload.groups = Array(grouping.payload.a).fill(grouping.payload.b);
+  grouping.payload.initialPositions = Array(grouping.payload.a).fill(0);
+  grouping.payload.solution = { groups: grouping.payload.groups.slice(), total: grouping.payload.product, orientation: `${grouping.payload.a} grupos de ${grouping.payload.b}` };
   const fixture = {
     version: 2, sessionId: plan.sessionId, cycleId: plan.sessionId, namespace: 'guest', profileId: null,
     productId: 'multiplo', terminal: false, updatedAtUtc: new Date(0).toISOString(), plan,
-    state: { phase: grouping.phase, activityIndex: groupingIndex, roundIndex: 0, currentActivity: groupingIndex,
+    state: { phase: grouping.phase, activityIndex: selectedGroupingIndex, roundIndex: 0, currentActivity: selectedGroupingIndex,
       seed: plan.seed, attempts: [], firstAttempt: [], hints: [], audio: { enabled: true }, review: [], activeSeconds: 0,
       resolvedQuestionIndexes: [], evidence: [], pendingOperations: [], idempotency: {}, events: {}, consecutiveErrors: 0,
       c02Support: { version: 'c02.v1', activityId: grouping.id, consecutiveErrors: 1, hintUsed: false, hintOffered: true, hintDismissed: false, alternativeOffered: false, alternativeDismissed: false, alternativeSelected: false, assisted: false },
@@ -49,6 +55,8 @@ test('Request 152 D01 E2E: agrupación parcial, pista, recarga y continuación s
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#btn-adventure-start:not([hidden])'); await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
   await page.waitForSelector('.adventure-grouping-card');
+  assert.equal(await page.$eval('#adventure-grouping-add-group', (button) => button.disabled), true, 'Aventura conserva el número de grupos del ejercicio');
+  assert.equal(await page.$eval('#adventure-grouping-remove-group', (button) => button.disabled), true, 'Aventura no permite invalidar la forma recuperable');
   await page.select('#adventure-grouping-group-select', '1');
   await page.click('#adventure-grouping-check');
   await page.waitForSelector('#btn-adventure-c02-hint');

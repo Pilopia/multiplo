@@ -156,7 +156,7 @@ export function resetGrouping(state) {
   return { ...state, groups: [...groups], selectedGroup: 0, orientation: 'rows', accepted: false };
 }
 
-export function renderGroupingPractice(container, state, { onAction, onDrag, idPrefix = 'grouping' } = {}) {
+export function renderGroupingPractice(container, state, { onAction, onDrag, idPrefix = 'grouping', fixedGroupCount = false } = {}) {
   if (!container) return;
   const snapshot = groupingSnapshot(state);
   const locked = groupingStateLocked(snapshot);
@@ -198,8 +198,8 @@ export function renderGroupingPractice(container, state, { onAction, onDrag, idP
     transfer.addEventListener('click', () => emit(moveGroupingItem(state, state.selectedGroup, Number(targetSelect.value), 1))); controls.appendChild(transfer);
   }
   if (variant === 'construir') {
-    const addGroup = document.createElement('button'); addGroup.type = 'button'; addGroup.id = id('add-group'); addGroup.disabled = locked; addGroup.className = 'btn btn-secondary grouping-control'; addGroup.textContent = 'Añadir grupo'; addGroup.addEventListener('click', () => emit(changeGroupCount(state, 1))); controls.appendChild(addGroup);
-    const removeGroup = document.createElement('button'); removeGroup.type = 'button'; removeGroup.id = id('remove-group'); removeGroup.disabled = locked; removeGroup.className = 'btn btn-secondary grouping-control'; removeGroup.textContent = 'Quitar grupo'; removeGroup.addEventListener('click', () => emit(changeGroupCount(state, -1))); controls.appendChild(removeGroup);
+    const addGroup = document.createElement('button'); addGroup.type = 'button'; addGroup.id = id('add-group'); addGroup.disabled = locked || fixedGroupCount; addGroup.className = 'btn btn-secondary grouping-control'; addGroup.textContent = 'Añadir grupo'; addGroup.addEventListener('click', () => emit(changeGroupCount(state, 1))); controls.appendChild(addGroup);
+    const removeGroup = document.createElement('button'); removeGroup.type = 'button'; removeGroup.id = id('remove-group'); removeGroup.disabled = locked || fixedGroupCount; removeGroup.className = 'btn btn-secondary grouping-control'; removeGroup.textContent = 'Quitar grupo'; removeGroup.addEventListener('click', () => emit(changeGroupCount(state, -1))); controls.appendChild(removeGroup);
   }
   container.appendChild(controls);
 

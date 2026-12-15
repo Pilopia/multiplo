@@ -196,6 +196,12 @@ test('A01 rehidratación conserva pendiente sin fabricar acierto y respeta opcio
   assert.equal(recovered[sum.id].accepted, false);
   assert.equal(recovered[sum.id].recoveryInvalid, undefined);
   assert.equal(recovered[representation.id].status, 'correct');
+
+  const atLimit = Array.from({ length: sum.payload.groups }, () => sum.payload.options[0]);
+  first.confirmInteraction({ activityId: sum.id, key: 'terms-at-limit', state: { variant: 'construir', terms: atLimit, status: 'pending', accepted: false, continuable: true } });
+  assert.equal(createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover().session.state.activityStates[sum.id].recoveryInvalid, undefined);
+  first.confirmInteraction({ activityId: sum.id, key: 'terms-over-limit', state: { variant: 'construir', terms: [...atLimit, sum.payload.options[0]], status: 'pending', accepted: false, continuable: true } });
+  assert.equal(createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover().session.state.activityStates[sum.id].recoveryInvalid, true);
 });
 
 test('A01 recuperación de memoria exige pares y tarjetas coherentes', () => {

@@ -599,7 +599,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const session = sessionRecovery.current;
     const current = session?.plan.activities[session.state.activityIndex];
     const state = getAdventureAnswerState(current);
-    if (!isRepeatedSumActivity(current) || current.payload.variant !== 'construir' || state.status === 'correct') return false;
+    if (!isRepeatedSumActivity(current) || current.payload.variant !== 'construir' || state.status === 'correct' || state.terms.length >= current.payload.groups) return false;
     state.terms.push(Number(value)); persistAdventureInteraction(current, state, 'repeated-sum-add'); renderAdventureView(); return true;
   }
 
@@ -874,7 +874,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         repeated.append(representation);
         const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de suma repetida');
         if (payload.variant === 'construir') {
-          payload.options.forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-option'; button.dataset.repeatedSumTerm = String(value); button.textContent = `Añadir ${value}`; button.disabled = answerState.status === 'correct'; button.addEventListener('click', () => addAdventureRepeatedSumTerm(value)); options.append(button); });
+          payload.options.forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-option'; button.dataset.repeatedSumTerm = String(value); button.textContent = `Añadir ${value}`; button.disabled = answerState.status === 'correct' || answerState.terms.length >= payload.groups; button.addEventListener('click', () => addAdventureRepeatedSumTerm(value)); options.append(button); });
           const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-secondary'; remove.textContent = 'Quitar último'; remove.disabled = answerState.status === 'correct' || !answerState.terms.length; remove.addEventListener('click', () => { answerState.terms.pop(); persistAdventureInteraction(current, answerState, 'repeated-sum-remove'); renderAdventureView(); }); options.append(remove);
         } else {
           const values = payload.variant === 'completar' ? payload.options : payload.productOptions;
@@ -891,7 +891,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       } else if (isGroupingActivity(current)) {
         const grouping = document.createElement('div'); grouping.className = 'adventure-grouping-card'; grouping.dataset.variant = current.payload.variant;
         const groupingState = answerState;
-        renderGroupingPractice(grouping, groupingState, { idPrefix: 'adventure-grouping', onAction: (next) => { Object.assign(groupingState, next); persistAdventureInteraction(current, groupingState, 'partial'); renderAdventureView(); }, onDrag: (next) => { Object.assign(groupingState, next); persistAdventureInteraction(current, groupingState, 'partial'); renderAdventureView(); } });
+        renderGroupingPractice(grouping, groupingState, { idPrefix: 'adventure-grouping', fixedGroupCount: true, onAction: (next) => { Object.assign(groupingState, next); persistAdventureInteraction(current, groupingState, 'partial'); renderAdventureView(); }, onDrag: (next) => { Object.assign(groupingState, next); persistAdventureInteraction(current, groupingState, 'partial'); renderAdventureView(); } });
         const check = document.createElement('button'); check.type = 'button'; check.id = 'adventure-grouping-check'; check.className = 'btn btn-primary'; check.textContent = 'Comprobar agrupación'; check.disabled = groupingState.status === 'correct'; check.addEventListener('click', checkAdventureGrouping);
         const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
         if (groupingState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = 'Los grupos deben ser iguales. Conservamos tus elementos para que puedas corregirlos.'; }
