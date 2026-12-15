@@ -51,6 +51,22 @@ test('C02 Chromium: dos errores, pista voluntaria, fallo posterior y alternativa
   await page.screenshot({ path: `/tmp/request-150-c02-hint-${process.pid}.png`, fullPage: true });
   await page.click('#btn-adventure-c02-hint');
   assert.match(await page.$eval('.c02-hint', (node) => node.textContent), /grupos|cuenta/i);
+  const beforeReload = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.c02Support);
+  await page.screenshot({ path: `/tmp/request-150-c02-continuity-${process.pid}.png`, fullPage: true });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => Boolean(window.__multiploApp?.getSessionRecovery?.()));
+  await page.evaluate(() => window.__multiploApp.navigateTo('aventura'));
+  await page.waitForSelector('#view-aventura.view-active');
+  const afterReload = await page.evaluate(() => ({
+    support: window.__multiploApp.getSessionRecovery().state.c02Support,
+    hintCount: document.querySelectorAll('.c02-hint').length,
+    hintOfferCount: document.querySelectorAll('#btn-adventure-c02-hint').length
+  }));
+  assert.equal(afterReload.support.activityId, beforeReload.activityId);
+  assert.equal(afterReload.support.hintUsed, true);
+  assert.equal(afterReload.support.consecutiveErrors, beforeReload.consecutiveErrors);
+  assert.equal(afterReload.hintCount, 1, 'la pista recuperada no se duplica');
+  assert.equal(afterReload.hintOfferCount, 0, 'la oferta de pista no reaparece tras usarla');
   await page.click(`[data-answer="${wrong}"]`);
   await page.waitForSelector('#btn-adventure-c02-alternative');
   assert.match(await page.$eval('.c02-support-offer', (node) => node.textContent), /representación/i);

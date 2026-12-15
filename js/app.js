@@ -74,7 +74,7 @@ import { navigateToAuthorization } from './auth-navigation.js';
 import { createProgressApi, createProgressController } from './progress-sync.js';
 import { createSessionOrchestrator, SESSION_PHASES } from './session-recovery.js';
 import { generateAdventurePlan, recordAdventureEvidence } from './adventure-orchestrator.js';
-import { createActivitySupportState, resetActivitySupport, recordActivityResponse, chooseActivitySupport, acceptActivitySupport, rejectActivitySupport, createEasierRepresentation } from './adventure-support.js';
+import { createActivitySupportState, resetActivitySupport, recordActivityResponse, chooseActivitySupport, acceptActivitySupport, rejectActivitySupport, createEasierRepresentation, getActivitySupportMessage } from './adventure-support.js';
 import { evaluateProductAnswer, isSupportedProductActivity } from './adventure-product-activity.js';
 import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresentationActivity } from './multiplication-representation-activity.js';
 import { getFolaText } from './fola-adventure-text.js';
@@ -281,6 +281,10 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   const ADVENTURE_PHASE_LABELS = Object.freeze({ warming: 'Calentamiento', practice: 'Entrenamiento', closing: 'Estiramiento' });
 
   const adventureText = (key, parameters, fallback) => i18n.t(key, parameters) || fallback;
+  function adventureSupportText(kind, activity, fallback) {
+    const message = getActivitySupportMessage(activity, kind);
+    return adventureText(message.key, message.parameters, fallback);
+  }
   const b10Text = (key, parameters = {}, fallback = '') => {
     const template = getFolaText(key) || fallback;
     return template.replace(/\{(\w+)\}/g, (_, name) => parameters[name] ?? '');
@@ -378,8 +382,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     persistAdventureSupport(state.c02Support);
     if (accepted) {
       const text = type === 'hint'
-        ? adventureText('adventure.support.hint.text', {}, 'Piensa en grupos iguales y cuenta una cantidad cada vez.')
-        : adventureText('adventure.support.alternative.text', { groups: state.c02Representation?.groups, value: state.c02Representation?.groupSize }, 'Mira otra representación del mismo objetivo.');
+        ? adventureSupportText('hint', current, 'Piensa en grupos iguales y cuenta una cantidad cada vez.')
+        : adventureSupportText('alternative', current, 'Mira otra representación del mismo objetivo.');
       guide.speakInstruction(text, { event: type === 'hint' ? 'pistaPasoPaso' : 'ayudaOtroIntento', context: { a: current?.payload?.a, b: current?.payload?.b, producto: current?.payload?.product }, returnState: GUIDE_STATES.PENSANDO });
     }
     renderAdventureView();
@@ -403,7 +407,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       offer.append(text, use, keep); container.append(offer);
     }
     if (answerState.c02Support.hintUsed) {
-      const hint = document.createElement('p'); hint.className = 'c02-hint'; hint.setAttribute('role', 'status'); hint.setAttribute('aria-live', 'polite'); hint.textContent = adventureText('adventure.support.hint.text', {}, 'Piensa en grupos iguales y cuenta una cantidad cada vez.'); container.append(hint);
+      const hint = document.createElement('p'); hint.className = 'c02-hint'; hint.setAttribute('role', 'status'); hint.setAttribute('aria-live', 'polite'); hint.textContent = adventureSupportText('hint', current, 'Piensa en grupos iguales y cuenta una cantidad cada vez.'); container.append(hint);
     }
     if (answerState.c02Support.alternativeSelected) {
       const representation = createEasierRepresentation(current);
@@ -412,10 +416,10 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       const label = document.createElement('p');
       const groups = document.createElement('div'); groups.className = 'c02-easier-groups'; groups.setAttribute('aria-label', `Representación alternativa de ${representation.objective || 'este objetivo'}`);
       if (representation.family === 'series-conteo' || representation.family === 'patrones') {
-        label.textContent = representation.family === 'series-conteo' ? 'Mira los saltos iguales de la serie.' : 'Mira los términos y busca la regla que se repite.';
+        label.textContent = adventureSupportText('alternative', current, representation.family === 'series-conteo' ? 'Mira los saltos iguales de la serie.' : 'Mira los términos y busca la regla que se repite.');
         representation.terms.forEach((term, index) => { const item = document.createElement('span'); item.className = 'c02-easier-group'; item.dataset.term = String(index + 1); item.textContent = term === null ? '?' : String(term); groups.append(item); });
       } else if (representation.family === 'memoria-asociacion') {
-        label.textContent = 'Mira las parejas relacionadas y vuelve a intentarlo.';
+        label.textContent = adventureSupportText('alternative', current, 'Mira las parejas relacionadas y vuelve a intentarlo.');
         representation.pairs.forEach((pair) => { const group = document.createElement('span'); group.className = 'c02-easier-group'; group.dataset.pair = pair.pairId; group.textContent = pair.cards.map((card) => card.text).join(' · '); groups.append(group); });
       } else {
         label.textContent = adventureText('adventure.support.alternative.text', { groups: representation.groups, value: representation.groupSize }, 'Mira {groups} grupos iguales de {value}.');

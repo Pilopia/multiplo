@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createActivitySupportState, recordActivityResponse, chooseActivitySupport, acceptActivitySupport, rejectActivitySupport, createEasierRepresentation } from '../js/adventure-support.js';
+import { createActivitySupportState, recordActivityResponse, chooseActivitySupport, acceptActivitySupport, rejectActivitySupport, createEasierRepresentation, getActivitySupportMessage } from '../js/adventure-support.js';
 import { chooseAdventureSupport, recordAdventureEvidence, evaluateAdventureMastery, evaluateAdventureProgression } from '../js/adventure-orchestrator.js';
 import { createMemoryAssociationActivity, createMemoryAssociationState, selectMemoryCard } from '../js/memory-association-activity.js';
 
@@ -83,9 +83,23 @@ test('C02 crea alternativas fieles para series, patrones y memoria', () => {
   assert.equal(createEasierRepresentation({ family: 'desconocida', payload: {} }), null);
 });
 
-test('C02 prueba negativa: la línea base permitía avanzar sin resolver ayuda', () => {
-  const legacy = (errors) => errors >= 2 ? 'advance' : null;
-  assert.throws(() => assert.equal(legacy(2), 'hint'), /Expected values to be strictly equal/);
+test('C02 genera pistas y narración específicas desde el payload de cada familia', () => {
+  assert.deepEqual(getActivitySupportMessage({ family: 'series-conteo', payload: { step: -3 } }), { key: 'adventure.support.hint.series', parameters: { step: 3 } });
+  assert.deepEqual(getActivitySupportMessage({ family: 'patrones', payload: { step: 4 } }, 'alternative'), { key: 'adventure.support.alternative.patterns', parameters: { step: 4 } });
+  assert.deepEqual(getActivitySupportMessage({ family: 'memoria-asociacion', payload: { pairs: [{}, {}] } }), { key: 'adventure.support.hint.memory', parameters: { paircount: 2 } });
+  assert.deepEqual(getActivitySupportMessage({ family: 'multiplicacion', payload: { a: 3, b: 2 } }, 'alternative'), { key: 'adventure.support.alternative.text', parameters: { groups: 3, value: 2 } });
+});
+
+test('C02 prueba negativa: dos errores reales conservan la actividad y ofrecen ayuda', () => {
+  const activity = { id: 'a-negative', objective: 'tabla-3', family: 'multiplicacion' };
+  let state = createActivitySupportState({ activityId: activity.id });
+  state = recordActivityResponse(state, { activityId: activity.id, correct: false });
+  state = recordActivityResponse(state, { activityId: activity.id, correct: false });
+  const support = chooseActivitySupport(state);
+  assert.equal(activity.id, state.activityId);
+  assert.equal(support.type, 'hint');
+  assert.notEqual(support.type, 'advance');
+  assert.equal(state.hintUsed, false, 'la ayuda todavía debe requerir una decisión explícita');
 });
 
 test('C02 no acredita ni progresa evidencia asistida aunque assisted llegue sin otros marcadores', () => {

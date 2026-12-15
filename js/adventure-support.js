@@ -96,3 +96,22 @@ export function planActivitySupport(previous) {
 }
 
 export function cloneActivitySupportState(state) { return clone(createActivitySupportState({ activityId: state?.activityId, previous: state })); }
+
+export function getActivitySupportMessage(activity, kind = 'hint') {
+  const family = activity?.family;
+  const payload = activity?.payload || {};
+  if ((family === 'series-conteo' || family === 'patrones') && Number.isInteger(payload.step)) {
+    return Object.freeze({ key: `adventure.support.${kind}.${family === 'patrones' ? 'patterns' : 'series'}`, parameters: Object.freeze({ step: Math.abs(payload.step) }) });
+  }
+  if (family === 'memoria-asociacion') {
+    const paircount = Number.isInteger(payload.pairCount) ? payload.pairCount : (Array.isArray(payload.pairs) ? payload.pairs.length : null);
+    if (paircount !== null) return Object.freeze({ key: `adventure.support.${kind}.memory`, parameters: Object.freeze({ paircount }) });
+  }
+  if (kind === 'alternative' && ['multiplicacion', 'agrupaciones', 'sumas-repetidas'].includes(family)) {
+    const firstFactor = Array.isArray(payload.factors) ? payload.factors[0] : null;
+    const groups = Number(payload.a ?? payload.groups ?? firstFactor?.a ?? activity?.table);
+    const value = Number(payload.b ?? payload.value ?? firstFactor?.b);
+    if (Number.isInteger(groups) && Number.isInteger(value)) return Object.freeze({ key: 'adventure.support.alternative.text', parameters: Object.freeze({ groups, value }) });
+  }
+  return Object.freeze({ key: `adventure.support.${kind}.text`, parameters: Object.freeze({}) });
+}
