@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
@@ -9,12 +10,15 @@ import { createObjectiveContext, generateCatalogActivity } from '../js/activity-
 import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
 
 const root = process.cwd();
+const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
 function server() { return http.createServer((request, response) => { const file = path.resolve(root, decodeURIComponent((request.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html'); if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; } response.writeHead(200, { 'content-type': path.extname(file) === '.js' ? 'application/javascript' : path.extname(file) === '.css' ? 'text/css' : 'text/html' }); fs.createReadStream(file).pipe(response); }); }
 
 test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error y red bloqueada', async (t) => {
-  const httpServer = server(); await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve)); const base = `http://127.0.0.1:${httpServer.address().port}/`;
+  const httpServer = stagingUrl ? null : server();
+  if (httpServer) await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+  const base = stagingUrl ? `${stagingUrl}/` : `http://127.0.0.1:${httpServer.address().port}/`;
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
-  t.after(async () => { await browser.close(); await new Promise((resolve) => httpServer.close(resolve)); });
+  t.after(async () => { await browser.close(); if (httpServer) await new Promise((resolve) => httpServer.close(resolve)); });
   const page = await browser.newPage(); const external = []; await page.setRequestInterception(true);
   page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else if (request.url().startsWith('https://fonts.googleapis.com/') || request.url().startsWith('https://fonts.gstatic.com/')) request.abort(); else { external.push(request.url()); request.abort(); } });
   await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true }); await page.goto(`${base}?b10=1`, { waitUntil: 'domcontentloaded' });
@@ -33,10 +37,10 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
     await page.waitForSelector('[data-b10-grade]'); observed.push(await page.$eval('[data-b10-grade]', (node) => ({ grade: node.dataset.b10Grade, representation: node.dataset.b10Representation, hint: node.dataset.b10HintAvailable, distractors: node.dataset.b10Distractors })));
     if (observed.at(-1).hint === 'true') {
       assistedActivityId = await page.evaluate(() => { const session = window.__multiploApp.getSessionRecovery(); return session.plan.activities[session.state.activityIndex].id; });
-      const beforeHint = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence.filter((item) => item.id.endsWith(':b10')).length);
+      const beforeHint = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence.length);
       await page.click('[data-b10-hint]');
       assert.equal(await page.$('[data-b10-hint-shown]') !== null, true);
-      const afterHint = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence.filter((item) => item.id.endsWith(':b10')).length);
+      const afterHint = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence.length);
       assert.equal(afterHint, beforeHint);
     }
     assert.match(await page.$eval('.b10-support', (node) => node.textContent), observed.at(-1).representation === 'none' ? /Sin representación/ : /Representación visible/);
@@ -91,8 +95,8 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
   const evidence = await page.evaluate(({ assistedActivityId, errorActivityId }) => {
     const all = window.__multiploApp.getSessionRecovery().state.evidence;
     return {
-      assisted: assistedActivityId ? all.find((item) => item.id.includes(`:${assistedActivityId}:b10`)) : null,
-      error: errorActivityId ? all.find((item) => item.id.includes(`:${errorActivityId}:b10`)) : null
+      assisted: assistedActivityId ? all.find((item) => item.activityId === assistedActivityId) : null,
+      error: errorActivityId ? all.find((item) => item.activityId === errorActivityId) : null
     };
   }, { assistedActivityId, errorActivityId });
   assert.ok(evidence.assisted, 'Debe existir evidencia de la actividad asistida');
@@ -101,13 +105,15 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
   assert.ok(evidence.error, 'Debe existir evidencia de la actividad con error');
   assert.equal(evidence.error.accredited, false);
   assert.equal(evidence.error.firstAttemptCorrect, false);
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true); await page.screenshot({ path: '/tmp/request-146-b10.png', fullPage: true }); assert.deepEqual(external, []);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true); await page.screenshot({ path: path.join(os.tmpdir(), `request-146-b10-${process.pid}.png`), fullPage: true }); assert.deepEqual(external, []);
 });
 
 test('Request #146 B10 E2E local: sumas repetidas autónomas ocultan el apoyo visual inicial y conservan la matemática', async (t) => {
-  const httpServer = server(); await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve)); const base = `http://127.0.0.1:${httpServer.address().port}/`;
+  const httpServer = stagingUrl ? null : server();
+  if (httpServer) await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
+  const base = stagingUrl ? `${stagingUrl}/` : `http://127.0.0.1:${httpServer.address().port}/`;
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
-  t.after(async () => { await browser.close(); await new Promise((resolve) => httpServer.close(resolve)); });
+  t.after(async () => { await browser.close(); if (httpServer) await new Promise((resolve) => httpServer.close(resolve)); });
   const page = await browser.newPage(); const external = [];
   await page.setRequestInterception(true);
   page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else { external.push(request.url()); request.abort(); } });
