@@ -98,7 +98,7 @@ import {
 import { generateCatalogActivity, renderAdventureCatalog, ACTIVITY_CATALOG } from './activity-catalog.js';
 import { evaluatePatternAction, validatePatternPayload } from './pattern-activity.js';
 import { createMemoryAssociationState, selectMemoryCard, validateMemoryAssociationPayload } from './memory-association-activity.js';
-import { adventureTransitionDecision, classifyAdventureActivity, ADVENTURE_ACTIVITY_STATES } from './adventure-transition-guard.js';
+import { adventureTransitionDecision, classifyAdventureActivity, isOptionalAdventureActivity, ADVENTURE_ACTIVITY_STATES } from './adventure-transition-guard.js';
 import {
   createTransitionChallenge,
   createTransitionCoordinator
@@ -358,7 +358,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
 
   function persistAdventureEvidence(activity, answerState, result = null) {
     const session = sessionRecovery.current;
-    if (!session || activity?.activityType === 'optional-challenge' || activity?.optional === true || !isConnectedAdventureActivity(activity, session.plan.version)) return;
+    if (!session || isOptionalAdventureActivity(activity) || !isConnectedAdventureActivity(activity, session.plan.version)) return;
     const evaluable = !['agrupaciones', 'sumas-repetidas', 'patrones', 'memoria-asociacion'].includes(activity.family);
     const representationMode = activity.payload?.representation?.mode;
     const representationHelped = answerState?.hintShown === true
@@ -446,7 +446,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (state.status === 'correct') return true;
     state.status = isGroupingStateValid(state) ? 'correct' : 'error';
     state.accepted = state.status === 'correct';
-    if (state.status === 'correct') persistAdventureEvidence(current, state, { correct: true });
+    persistAdventureEvidence(current, state, { correct: state.status === 'correct' });
     renderAdventureView();
     return state.status === 'correct';
   }
@@ -781,22 +781,20 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         else if (answerState.lastAttempt?.compatible === true) { feedback.classList.add('feedback-success'); feedback.textContent = `Pareja encontrada. Faltan ${payload.pairCount - answerState.resolvedPairIds.length}.`; }
         else feedback.textContent = `Busca ${payload.pairCount} pares sin prisa. Puedes usar texto y teclado.`;
         memory.append(heading, instruction, grid, feedback); activity.append(memory);
-      } else if (current.optional === true) {
+      } else if (isOptionalAdventureActivity(current)) {
         activity.textContent = `Reto opcional: ${current.objective}. Puedes omitirlo sin penalización.`;
       } else {
         activity.dataset.safeExit = 'true';
         activity.textContent = 'Esta actividad no está disponible ahora. Conservamos tu progreso; puedes volver después.';
       }
     }
-    // Las superficies heredadas pueden anunciar la oportunidad por su
-    // adaptador; la transición sigue exigiendo optional === true en el guard.
-    if (skip) skip.hidden = !(current?.activityType === 'optional-challenge' || (current?.activityType === undefined && current?.optional === true));
+    if (skip) skip.hidden = !isOptionalAdventureActivity(current);
     const next = document.getElementById('btn-adventure-next');
     const connected = isConnectedAdventureActivity(current, session?.plan?.version);
     const decision = adventureTransitionDecision({ activity: current, supported: connected, status: answerState?.status, skip: false });
     if (next) next.disabled = !decision.allowed;
     if (next) next.removeAttribute('aria-describedby');
-    const optionalChallenge = current?.activityType === 'optional-challenge' || (current?.activityType === undefined && current?.optional === true);
+    const optionalChallenge = isOptionalAdventureActivity(current);
     if (activity && (optionalChallenge || connected)) delete activity.dataset.safeExit;
     if (current && !connected && !optionalChallenge && next) next.setAttribute('aria-describedby', 'adventure-safe-exit');
     const safeExit = document.getElementById('adventure-safe-exit');
@@ -823,7 +821,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (!skip && lastAdventureAdvance === current?.id) return false;
     const connected = isConnectedAdventureActivity(current, session.plan.version);
     const answerState = getAdventureAnswerState(current);
-    const skippable = current?.activityType === 'optional-challenge' || (current?.activityType === undefined && current?.optional === true);
+    const skippable = isOptionalAdventureActivity(current);
     const decision = adventureTransitionDecision({ activity: current, supported: connected, status: answerState?.status, skip: skip && skippable });
     if (!decision.allowed) {
       renderAdventureView();

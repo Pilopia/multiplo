@@ -31,34 +31,29 @@ test('Request #13 E2E Chromium: catálogo, tres tipos, reintento, aislamiento y 
   await page.waitForSelector('#btn-adventure-start:not([hidden])');
   await page.click('#btn-adventure-start');
   await page.waitForSelector('#view-aventura.view-active');
-  await page.evaluate(() => { window.__multiploApp.startNewRound(1, { seed: 'request-13-adventure', includeOptionalChallenge: true, counts: { warming: 1, practice: 3, closing: 1 } }); window.__multiploApp.startAdventure(); });
+  await page.evaluate(() => {
+    window.__multiploApp.startNewRound(1, { seed: 'request-13-adventure', includeOptionalChallenge: true, counts: { warming: 1, practice: 3, closing: 1 } });
+    const plan = window.__multiploApp.getSessionRecovery().plan;
+    const challengeIndex = plan.activities.findIndex((item) => item.activityType === 'optional-challenge');
+    const challenge = { ...plan.activities[challengeIndex], index: 0, phase: 'warming' };
+    const displaced = { ...plan.activities[0], index: challengeIndex, phase: plan.activities[challengeIndex].phase };
+    plan.activities[0] = challenge;
+    plan.activities[challengeIndex] = displaced;
+    window.__multiploApp.startAdventureWithPlan(plan);
+    window.__multiploApp.startAdventure();
+  });
   await page.waitForSelector('#view-aventura.view-active');
   assert.equal(await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities.some((item) => item.activityType === 'optional-challenge')), true, 'el reto opcional se ofrece dentro de Aventura');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
-  return;
-  assert.equal(await page.$$eval('#optional-practice-catalog [data-optional-type]', (buttons) => buttons.length), 3);
-  assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'practica');
-  const progressionBefore = await page.evaluate(() => JSON.stringify(window.__multiploApp.getProgressionState()));
-
-  for (const type of ['repeated-sum', 'skip-counting', 'arithmetic-pattern']) {
-    await page.click(`[data-optional-type="${type}"]`);
-    await page.waitForSelector('#optional-practice-activity:not([hidden])');
-    assert.equal(await page.$$eval('#optional-practice-options button', (buttons) => buttons.length), 3);
-    await page.click('#optional-practice-options button:not(:first-child)');
-    assert.match(await page.$eval('#optional-practice-feedback', (element) => element.textContent), /respuesta|Casi/);
-    await page.click('#btn-optional-back-catalog');
-  }
-
-  await page.click('[data-optional-type="repeated-sum"]');
-  await page.evaluate(() => {
-    const answer = window.__multiploApp.getOptionalActivity().answer;
-    [...document.querySelectorAll('[data-optional-answer]')].find((button) => Number(button.dataset.optionalAnswer) !== answer).click();
-  });
-  await page.click('#btn-optional-retry');
-  await page.click('#btn-optional-back-catalog');
-  await page.click('#btn-optional-back');
-  await page.waitForSelector('#view-inicio.view-active');
-  assert.equal(await page.evaluate(() => JSON.stringify(window.__multiploApp.getProgressionState())), progressionBefore);
+  const before = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
+  const challengeIndex = before.state.activityIndex;
+  await page.waitForSelector('#btn-adventure-skip:not([hidden])');
+  assert.equal(before.plan.activities[challengeIndex].activityType, 'optional-challenge');
+  await page.click('#btn-adventure-skip');
+  const after = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
+  assert.equal(after.state.activityIndex, challengeIndex + 1);
+  assert.deepEqual(after.state.evidence, before.state.evidence);
+  assert.deepEqual(after.state.rewards, before.state.rewards);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   await page.close();
 });

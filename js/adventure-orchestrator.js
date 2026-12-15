@@ -242,14 +242,18 @@ export function generateAdventurePlan(input = {}) {
     }
   }
   if (normalized.includeOptionalChallenge && !activities.some((item) => item.kind === 'contextual-challenge')) {
-    const index = activities.findIndex((item) => item.phase === 'practice' && item.family !== 'agrupaciones');
-    if (index >= 0) {
-      const current = activities[index];
-      activities[index] = Object.freeze({ ...current, kind: 'contextual-challenge', activityType: 'optional-challenge', optional: true, evaluable: false, reason: 'reto-contextual-opcional', selection: Object.freeze({ ...current.selection, reason: 'reto-contextual-opcional' }) });
-    }
+    const challengeSeed = `${normalized.seed}:contextual-challenge`;
+    const generated = generateCatalogActivity({
+      family: 'multiplicacion', templateId: 'multiplicacion-template-2', grade: 'autónoma', phase: 'entrenamiento',
+      seed: challengeSeed, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: challengeSeed, b10: normalized.includeB10 })
+    });
+    const challenge = Object.freeze({ ...generated, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'contextual-challenge', activityType: 'optional-challenge', optional: true, evaluable: false, reason: 'reto-contextual-opcional', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'reto-contextual-opcional' }) });
+    const closingIndex = activities.findIndex((item) => item.phase === 'closing');
+    activities.splice(closingIndex < 0 ? activities.length : closingIndex, 0, challenge);
   }
-  const finalizedActivities = activities.map((item) => Object.freeze({ ...item, activityType: item.activityType || (item.optional ? 'optional-challenge' : 'required'), evaluable: item.evaluable ?? !item.optional, provenance: item.provenance || 'practice' }));
-  const plan = { version: ADVENTURE_PLAN_VERSION, sessionId: input.sessionId || `cycle-${normalized.seed}`, cycleId: input.cycleId || input.sessionId || `cycle-${normalized.seed}`, seed: normalized.seed, table: normalized.table, namespace: normalized.namespace, objective: normalized.objective, catalogVersion: normalized.catalogVersion, phases: ADVENTURE_PHASES, activities: finalizedActivities, counts: normalized.counts, orientation: `${normalized.table} grupos de b`, durationGuidance: '5–10 minutos orientativos; sin cronómetro' };
+  const finalizedActivities = activities.map((item, index) => Object.freeze({ ...item, index, activityType: item.activityType || (item.optional ? 'optional-challenge' : 'required'), evaluable: item.evaluable ?? !item.optional, provenance: item.provenance || 'practice' }));
+  const counts = Object.fromEntries(ADVENTURE_PHASES.map((phase) => [phase, finalizedActivities.filter((item) => item.phase === phase).length]));
+  const plan = { version: ADVENTURE_PLAN_VERSION, sessionId: input.sessionId || `cycle-${normalized.seed}`, cycleId: input.cycleId || input.sessionId || `cycle-${normalized.seed}`, seed: normalized.seed, table: normalized.table, namespace: normalized.namespace, objective: normalized.objective, catalogVersion: normalized.catalogVersion, phases: ADVENTURE_PHASES, activities: finalizedActivities, counts, orientation: `${normalized.table} grupos de b`, durationGuidance: '5–10 minutos orientativos; sin cronómetro' };
   validateAdventurePlan(plan);
   return Object.freeze(clone(plan));
 }

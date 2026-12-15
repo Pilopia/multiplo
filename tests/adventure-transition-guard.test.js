@@ -17,10 +17,10 @@ test('un acierto habilita un avance único y una omisión solo aplica a reto opc
   assert.deepEqual(adventureTransitionDecision({ activity: activity(), supported: true, status: 'correct' }), { state: 'resolved', allowed: true, reason: 'resolved' });
   assert.equal(adventureTransitionDecision({ activity: activity(), supported: true, status: 'pending', skip: true }).allowed, false);
   assert.equal(adventureTransitionDecision({ activity: activity({ optional: true }), supported: false, status: 'pending', skip: true }).allowed, true);
+  assert.equal(adventureTransitionDecision({ activity: activity({ activityType: 'required', optional: true }), supported: false, status: 'pending', skip: true }).allowed, true);
 });
 
 test('plantilla desconocida o incompleta exige salida segura y nunca se resuelve', () => {
   const decision = adventureTransitionDecision({ activity: activity({ payload: { unknown: true } }), supported: false, status: 'correct' });
   assert.deepEqual(decision, { state: 'unknown', allowed: false, reason: 'safe-exit-required' });
 });
-

@@ -10,8 +10,10 @@ export const ADVENTURE_ACTIVITY_STATES = Object.freeze({
   UNKNOWN: 'unknown'
 });
 
+export const isOptionalAdventureActivity = (activity) => activity?.optional === true || activity?.activityType === 'optional-challenge';
+
 export function classifyAdventureActivity(activity, { supported = false, status = 'pending' } = {}) {
-  if (activity?.activityType === 'optional-challenge' || (activity?.activityType === undefined && activity?.optional === true)) return ADVENTURE_ACTIVITY_STATES.OPTIONAL;
+  if (isOptionalAdventureActivity(activity)) return ADVENTURE_ACTIVITY_STATES.OPTIONAL;
   if (!supported) return ADVENTURE_ACTIVITY_STATES.UNKNOWN;
   return status === 'correct' ? ADVENTURE_ACTIVITY_STATES.RESOLVED : ADVENTURE_ACTIVITY_STATES.PENDING;
 }
