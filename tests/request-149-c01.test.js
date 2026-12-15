@@ -13,11 +13,22 @@ test('Request #149: fixture determinista distingue agrupación obligatoria y ret
   const grouping = first.activities.find((item) => item.family === 'agrupaciones');
   const challenge = first.activities.find((item) => item.activityType === 'optional-challenge');
   assert.equal(grouping.activityType, 'required');
+  assert.equal(grouping.evaluable, false);
   assert.equal(grouping.optional, false);
   assert.equal(challenge.kind, 'contextual-challenge');
   assert.equal(challenge.evaluable, false);
   assert.equal(adventureTransitionDecision({ activity: grouping, supported: true, status: 'pending', skip: true }).allowed, false);
   assert.equal(adventureTransitionDecision({ activity: challenge, supported: true, status: 'pending', skip: true }).allowed, true);
+});
+
+test('Request #149: el reto opcional se selecciona por semilla y respeta los límites del plan', () => {
+  const offered = generateAdventurePlan({ seed: 'req149-visible-seed-1', table: 1, counts: { warming: 1, practice: 6, closing: 1 }, optionalChallengePolicy: 'deterministic' });
+  const omitted = generateAdventurePlan({ seed: 'req149-visible-seed-0', table: 1, counts: { warming: 1, practice: 6, closing: 1 }, optionalChallengePolicy: 'deterministic' });
+  assert.ok(offered.activities.some((item) => item.activityType === 'optional-challenge'));
+  assert.equal(omitted.activities.some((item) => item.activityType === 'optional-challenge'), false);
+  assert.doesNotThrow(() => generateAdventurePlan({ seed: 'req149-capacity-practice', table: 3, counts: { warming: 3, practice: 7, closing: 3 }, includeOptionalChallenge: true }));
+  assert.equal(generateAdventurePlan({ seed: 'req149-capacity-practice', table: 3, counts: { warming: 3, practice: 7, closing: 3 }, includeOptionalChallenge: true }).activities.length, 13);
+  assert.doesNotThrow(() => generateAdventurePlan({ seed: 'req149-capacity-total', table: 3, counts: { warming: 3, practice: 7, closing: 3 }, includeOptionalChallenge: true }));
 });
 
 test('Request #149: agrupación incorrecta conserva estado y omitir reto no escribe evidencia', () => {
