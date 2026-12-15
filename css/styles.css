@@ -356,6 +356,9 @@ html, body {
 
 .feedback-contextual { text-align: left; }
 .adventure-prompt, .adventure-operation, .adventure-feedback { margin: var(--space-sm) 0; }
+.c02-support-offer { display: grid; gap: var(--space-xs); margin: var(--space-md) 0; padding: var(--space-sm); border: 2px solid var(--color-primary-blue); border-radius: var(--radius-md); background: #F3F8FF; }
+.c02-support-offer p, .c02-hint, .c02-alternative { margin: 0; }
+.c02-support-offer .btn { min-height: 44px; }
 .adventure-prompt { font-weight: 800; }
 .adventure-operation { font-family: var(--font-title); font-size: clamp(1.5rem, 8vw, 2.2rem); color: var(--color-primary-blue-dark); }
 .adventure-options { width: 100%; margin: var(--space-md) 0; }

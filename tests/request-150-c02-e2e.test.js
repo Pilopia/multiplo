@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+import { chromeExecutablePath } from './chrome-executable.js';
+
+const root = process.cwd();
+const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
+function server() {
+  return http.createServer((request, response) => {
+    const file = path.resolve(root, decodeURIComponent((request.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html');
+    if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; }
+    response.writeHead(200, { 'content-type': path.extname(file) === '.js' ? 'application/javascript' : path.extname(file) === '.css' ? 'text/css' : 'text/html' });
+    fs.createReadStream(file).pipe(response);
+  });
+}
+
+test('C02 Chromium: dos errores, pista voluntaria, fallo posterior y alternativa desde Jugar', async (t) => {
+  const local = stagingUrl ? null : server();
+  if (local) await new Promise((resolve) => local.listen(0, '127.0.0.1', resolve));
+  const base = stagingUrl || `http://127.0.0.1:${local.address().port}`;
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
+  const page = await browser.newPage(); const external = [];
+  await page.setRequestInterception(true);
+  page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else if (/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//.test(request.url())) request.abort(); else { external.push(request.url()); request.abort(); } });
+  await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true });
+  await page.evaluateOnNewDocument(() => { HTMLMediaElement.prototype.play = () => Promise.reject(new Error('audio-fallback')); });
+  t.after(async () => { await browser.close(); if (local) await new Promise((resolve) => local.close(resolve)); });
+  await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.click('#btn-start-game'); await page.waitForSelector('#levels-section:not([hidden])');
+  await page.screenshot({ path: `/tmp/request-150-c02-start-${process.pid}.png`, fullPage: true });
+  await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
+  const wrong = await page.$eval('.adventure-options button', (button) => {
+    const operation = document.querySelector('.adventure-operation')?.textContent || '';
+    const [a, b] = operation.split('×').map((value) => Number(value.trim()));
+    const buttons = [...document.querySelectorAll('.adventure-options button')];
+    return buttons.find((candidate) => Number(candidate.textContent) !== a * b)?.textContent;
+  });
+  assert.ok(wrong);
+  await page.click(`[data-answer="${wrong}"]`); await page.click(`[data-answer="${wrong}"]`);
+  await page.waitForSelector('#btn-adventure-c02-hint');
+  assert.match(await page.$eval('.c02-support-offer', (node) => node.textContent), /pista/i);
+  await page.screenshot({ path: `/tmp/request-150-c02-hint-${process.pid}.png`, fullPage: true });
+  await page.click('#btn-adventure-c02-hint');
+  assert.match(await page.$eval('.c02-hint', (node) => node.textContent), /grupos|cuenta/i);
+  await page.click(`[data-answer="${wrong}"]`);
+  await page.waitForSelector('#btn-adventure-c02-alternative');
+  assert.match(await page.$eval('.c02-support-offer', (node) => node.textContent), /representación/i);
+  await page.screenshot({ path: `/tmp/request-150-c02-alternative-${process.pid}.png`, fullPage: true });
+  await page.click('#btn-adventure-c02-alternative');
+  assert.equal(await page.$('.c02-alternative') !== null, true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  assert.deepEqual(external, []);
+});

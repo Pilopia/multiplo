@@ -74,6 +74,7 @@ import { navigateToAuthorization } from './auth-navigation.js';
 import { createProgressApi, createProgressController } from './progress-sync.js';
 import { createSessionOrchestrator, SESSION_PHASES } from './session-recovery.js';
 import { generateAdventurePlan, recordAdventureEvidence } from './adventure-orchestrator.js';
+import { createActivitySupportState, resetActivitySupport, recordActivityResponse, chooseActivitySupport, acceptActivitySupport, rejectActivitySupport, createEasierRepresentation } from './adventure-support.js';
 import { evaluateProductAnswer, isSupportedProductActivity } from './adventure-product-activity.js';
 import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresentationActivity } from './multiplication-representation-activity.js';
 import { getFolaText } from './fola-adventure-text.js';
@@ -348,8 +349,65 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       : isSeriesActivity(activity) ? createSeriesAnswerState(activity)
       : isMemoryActivity(activity) ? createMemoryAssociationState(activity.payload)
       : { status: 'pending', selected: null };
+    const persistedSupport = sessionRecovery.current?.state?.c02Support;
+    state.c02Support = createActivitySupportState({ activityId: activity.id, previous: persistedSupport?.activityId === activity.id ? persistedSupport : {} });
+    state.hintsUsed = state.c02Support.hintUsed ? 1 : (state.hintsUsed || 0);
     adventureAnswerStates.set(activity.id, state);
     return state;
+  }
+
+  function persistAdventureSupport(state) {
+    const session = sessionRecovery.current;
+    if (!session || !state) return;
+    sessionRecovery.transition(session.state.phase, { c02Support: state });
+  }
+
+  function updateAdventureSupportAfterAnswer(current, result) {
+    const state = getAdventureAnswerState(current);
+    state.c02Support = recordActivityResponse(state.c02Support, { activityId: current.id, correct: result.correct === true });
+    state.hintsUsed = state.c02Support.hintUsed ? 1 : 0;
+    persistAdventureSupport(state.c02Support);
+  }
+
+  function handleAdventureSupport(type, accepted) {
+    const current = currentAdventureActivity();
+    const state = getAdventureAnswerState(current);
+    state.c02Support = accepted ? acceptActivitySupport(state.c02Support, type) : rejectActivitySupport(state.c02Support, type);
+    state.hintsUsed = state.c02Support.hintUsed ? 1 : 0;
+    state.c02Representation = accepted && type === 'alternative' ? createEasierRepresentation(current) : null;
+    persistAdventureSupport(state.c02Support);
+    if (accepted) {
+      const text = type === 'hint'
+        ? adventureText('adventure.support.hint.text', {}, 'Piensa en grupos iguales y cuenta una cantidad cada vez.')
+        : adventureText('adventure.support.alternative.text', { groups: state.c02Representation?.groups, value: state.c02Representation?.groupSize }, 'Mira otra representación del mismo objetivo.');
+      guide.speakInstruction(text, { event: type === 'hint' ? 'pistaPasoPaso' : 'ayudaOtroIntento', context: { a: current?.payload?.a, b: current?.payload?.b, producto: current?.payload?.product }, returnState: GUIDE_STATES.PENSANDO });
+    }
+    renderAdventureView();
+  }
+
+  function renderC02Support(container, current, answerState) {
+    if (!container || !current || current.optional) return;
+    const planned = chooseActivitySupport(answerState.c02Support);
+    if (planned.type === 'hint') {
+      const offer = document.createElement('div'); offer.className = 'c02-support-offer'; offer.setAttribute('role', 'status'); offer.setAttribute('aria-live', 'polite');
+      const text = document.createElement('p'); text.textContent = adventureText('adventure.support.hint.offer', {}, 'Podemos mirar una pista para seguir pensando. Tú decides.');
+      const use = document.createElement('button'); use.type = 'button'; use.className = 'btn btn-secondary'; use.id = 'btn-adventure-c02-hint'; use.textContent = adventureText('adventure.support.hint.action', {}, 'Ver pista'); use.setAttribute('aria-label', adventureText('adventure.support.hint.aria', {}, 'Ver pista voluntaria')); use.addEventListener('click', () => handleAdventureSupport('hint', true));
+      const keep = document.createElement('button'); keep.type = 'button'; keep.className = 'btn btn-link'; keep.id = 'btn-adventure-c02-hint-reject'; keep.textContent = adventureText('adventure.support.keep.action', {}, 'Seguir con este ejercicio'); keep.addEventListener('click', () => handleAdventureSupport('hint', false));
+      offer.append(text, use, keep); container.append(offer);
+    } else if (planned.type === 'alternative') {
+      const offer = document.createElement('div'); offer.className = 'c02-support-offer'; offer.setAttribute('role', 'status'); offer.setAttribute('aria-live', 'polite');
+      const text = document.createElement('p'); text.textContent = adventureText('adventure.support.alternative.offer', {}, 'Podemos probar otra representación del mismo objetivo. Tú decides.');
+      const use = document.createElement('button'); use.type = 'button'; use.className = 'btn btn-secondary'; use.id = 'btn-adventure-c02-alternative'; use.textContent = adventureText('adventure.support.alternative.action', {}, 'Probar otra representación'); use.setAttribute('aria-label', adventureText('adventure.support.alternative.aria', {}, 'Probar una representación más fácil')); use.addEventListener('click', () => handleAdventureSupport('alternative', true));
+      const keep = document.createElement('button'); keep.type = 'button'; keep.className = 'btn btn-link'; keep.textContent = adventureText('adventure.support.keep.action', {}, 'Seguir con este ejercicio'); keep.addEventListener('click', () => handleAdventureSupport('alternative', false));
+      offer.append(text, use, keep); container.append(offer);
+    }
+    if (answerState.c02Support.hintUsed) {
+      const hint = document.createElement('p'); hint.className = 'c02-hint'; hint.setAttribute('role', 'status'); hint.setAttribute('aria-live', 'polite'); hint.textContent = adventureText('adventure.support.hint.text', {}, 'Piensa en grupos iguales y cuenta una cantidad cada vez.'); container.append(hint);
+    }
+    if (answerState.c02Support.alternativeSelected) {
+      const representation = createEasierRepresentation(current);
+      const easy = document.createElement('p'); easy.className = 'c02-alternative'; easy.setAttribute('role', 'status'); easy.setAttribute('aria-live', 'polite'); easy.textContent = adventureText('adventure.support.alternative.text', { groups: representation.groups, value: representation.groupSize }, 'Mira {groups} grupos iguales de {value}.'); container.append(easy);
+    }
   }
 
   function currentAdventureActivity() {
@@ -517,6 +575,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     state.selected = typeof value === 'string' ? value : (Number.isFinite(Number(value)) ? Number(value) : state.selected);
     state.status = result.correct ? 'correct' : 'error';
     persistAdventureEvidence(current, state, result);
+    updateAdventureSupportAfterAnswer(current, result);
     renderAdventureView();
     if (isSeriesActivity(current)) {
       const selector = current.payload.direction === 'descendente'
@@ -814,6 +873,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
         activity.dataset.safeExit = 'true';
         activity.textContent = 'Esta actividad no está disponible ahora. Conservamos tu progreso; puedes volver después.';
       }
+      renderC02Support(activity, current, answerState);
     }
     if (skip) skip.hidden = !isOptionalAdventureActivity(current);
     const next = document.getElementById('btn-adventure-next');
@@ -863,7 +923,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       return;
     }
     lastAdventureAdvance = current?.id || null;
-    sessionRecovery.transition(session.plan.activities[nextIndex].phase, { activityIndex: nextIndex });
+    sessionRecovery.transition(session.plan.activities[nextIndex].phase, { activityIndex: nextIndex, c02Support: resetActivitySupport(session.plan.activities[nextIndex].id) });
     renderAdventureView();
     return true;
   }

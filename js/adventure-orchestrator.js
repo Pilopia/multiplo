@@ -310,10 +310,12 @@ export function evaluateAdventureMastery(evidence = [], objective) {
   return Object.freeze({ eligible: recent.length >= 3 && formats.size >= 2 && cycles.size >= 2, autonomous: recent.length, formats: formats.size, cycles: cycles.size, required: { opportunities: 3, formats: 2, cycles: 2 }, pending: { opportunities: Math.max(0, 3 - recent.length), formats: Math.max(0, 2 - formats.size), cycles: Math.max(0, 2 - cycles.size) } });
 }
 
-export function chooseAdventureSupport({ consecutiveErrors = 0, helpRequested = false, seed = 'support', previousRepresentation = 'groups' } = {}) {
-  const offered = helpRequested || consecutiveErrors >= 2;
+export function chooseAdventureSupport({ consecutiveErrors = 0, helpRequested = false, hintUsed = false, hintDismissed = false, alternativeOffered = false, seed = 'support', previousRepresentation = 'groups' } = {}) {
+  const hintOffered = !hintUsed && !hintDismissed && consecutiveErrors >= 2;
+  const offerAlternative = hintUsed && !alternativeOffered && consecutiveErrors >= 3;
   const representations = ['groups', 'sum', 'count', 'array'].filter((value) => value !== previousRepresentation);
-  return Object.freeze({ offered, optional: true, phase: 'practice', kind: offered ? (consecutiveErrors >= 2 ? 'alternative-representation' : 'guided-help') : null, representation: offered ? choose(seed, representations) : previousRepresentation, reason: offered ? (consecutiveErrors >= 2 ? 'dos-errores-consecutivos' : 'solicitud-explicita') : 'sin-disparador', penalized: false });
+  const kind = offerAlternative ? 'alternative-representation' : hintOffered || helpRequested ? 'guided-help' : null;
+  return Object.freeze({ offered: Boolean(kind), optional: true, phase: 'practice', kind, representation: kind ? choose(seed, representations) : previousRepresentation, reason: offerAlternative ? 'fallo-posterior-a-pista' : hintOffered || helpRequested ? 'dos-errores-consecutivos' : 'sin-disparador', penalized: false, hintOffered, alternativeOffered: offerAlternative });
 }
 
 export function evaluateAdventureProgression({ table = 1, grade = 1, evidence = [], prerequisitesSatisfied = true } = {}) {
