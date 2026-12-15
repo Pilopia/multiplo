@@ -29,7 +29,7 @@ export function validateSessionState(state, version = SESSION_CHECKPOINT_VERSION
   const maxActivity = version === 1 ? 4 : 13;
   if (!record(state) || !phases.includes(state.phase) || !Number.isInteger(state.activityIndex) || state.activityIndex < 0 || state.activityIndex > maxActivity || !Number.isInteger(state.roundIndex) || state.roundIndex < 0 || !Array.isArray(state.attempts) || !Array.isArray(state.resolvedQuestionIndexes)) throw error('Estado de sesión inválido.');
   if (state.activityStates !== undefined && !record(state.activityStates)) throw error('activityStates inválido.');
-  if (state.confirmedInteractions !== undefined && !Array.isArray(state.confirmedInteractions)) throw error('confirmedInteractions inválido.');
+  if (state.confirmedInteractions !== undefined && (!Array.isArray(state.confirmedInteractions) || !state.confirmedInteractions.every((entry) => typeof entry === 'string'))) throw error('confirmedInteractions inválido.');
   if (state.contextGeneration !== undefined && !Number.isInteger(state.contextGeneration)) throw error('contextGeneration inválido.');
   if (state.operationSequence !== undefined && (!Number.isInteger(state.operationSequence) || state.operationSequence < 0)) throw error('operationSequence inválido.');
   if (bytes(state) > SESSION_STATE_MAX_BYTES) throw error('state supera el límite de 16384 bytes.', 'state-too-large');

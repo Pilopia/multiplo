@@ -26,13 +26,16 @@ test('A01 checkpoint extendido conserva identidad, parcial, ayuda, feedback y pl
   assert.ok(new TextEncoder().encode(JSON.stringify(checkpoint.state)).byteLength < 16384);
 });
 
-test('A01 regresión negativa reproducible: la línea base efímera pierde la agrupación al recargar/cambiar namespace', () => {
+test('A01 agrupación parcial sobrevive a recarga y permanece aislada por namespace', () => {
   const backing = storage();
-  const legacy = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
-  legacy.start(plan('legacy-grouping'));
-  legacy.transition('practice', { activityIndex: 1 });
-  const reloadedLegacy = createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover();
-  assert.equal(reloadedLegacy.session.state.activityStates?.['activity-1'], undefined, 'la regresión documenta la pérdida del estado parcial de la línea base');
+  const guest = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
+  guest.start(plan('legacy-grouping'));
+  guest.transition('practice', { activityIndex: 1 });
+  guest.confirmInteraction({ activityId: 'activity-1', kind: 'partial', key: 'group-1', state: { groups: [2, 1, 0], continuable: true } });
+  const reloadedGuest = createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover();
+  assert.deepEqual(reloadedGuest.session.state.activityStates?.['activity-1'].groups, [2, 1, 0]);
+  assert.equal(reloadedGuest.session.state.confirmedInteractions.length, 1);
+  assert.equal(createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover().session.state.confirmedInteractions.length, 1, 'recargar no debe duplicar la interacción parcial');
   assert.equal(createSessionOrchestrator({ storage: backing, namespace: profile }).recover().status, 'none', 'cambiar namespace no debe mezclar la agrupación');
 });
 
@@ -135,14 +138,30 @@ test('A01 snapshot con versión no soportada queda intacto y fuera de recuperaci
   assert.equal(JSON.parse(values.get('multiplo_checkpoint_v1_guest_multiplo')).version, 99);
 });
 
-test('A01 confirmación repetida no duplica intento y una corrección conserva procedencia', () => {
-  const recovery = createSessionOrchestrator({ storage: storage(), namespace: 'guest' });
+test('A01 confirmación repetida tras recarga no duplica intento y conserva procedencia', () => {
+  const backing = storage();
+  const recovery = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
   recovery.start(plan('idempotent'));
   const incorrect = { attempts: [{ key: 'attempt-1', result: 'incorrect', first: true }], feedback: 'corrige', continuable: true };
   assert.equal(recovery.confirmInteraction({ activityId: 'activity-1', kind: 'attempt', key: 'attempt-1', state: incorrect }).accepted, true);
-  assert.equal(recovery.confirmInteraction({ activityId: 'activity-1', kind: 'attempt', key: 'attempt-1', state: incorrect }).duplicate, true);
-  assert.equal(recovery.confirmInteraction({ activityId: 'activity-1', kind: 'attempt', key: 'attempt-2', state: { attempts: [...incorrect.attempts, { key: 'attempt-2', result: 'correct', first: false }] } }).accepted, true);
-  assert.deepEqual(recovery.current.state.activityStates['activity-1'].attempts.map((item) => item.key), ['attempt-1', 'attempt-2']);
+  const reloaded = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
+  assert.equal(reloaded.recover().status, 'recovered');
+  assert.equal(reloaded.confirmInteraction({ activityId: 'activity-1', kind: 'attempt', key: 'attempt-1', state: incorrect }).duplicate, true);
+  assert.equal(reloaded.confirmInteraction({ activityId: 'activity-1', kind: 'attempt', key: 'attempt-2', state: { attempts: [...incorrect.attempts, { key: 'attempt-2', result: 'correct', first: false }] } }).accepted, true);
+  assert.deepEqual(reloaded.current.state.activityStates['activity-1'].attempts.map((item) => item.key), ['attempt-1', 'attempt-2']);
+});
+
+test('A01 checkpoint manipulado con confirmaciones no textuales se degrada sin romper la recuperación', () => {
+  const backing = storage();
+  const first = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
+  first.start(plan('invalid-confirmations'));
+  const checkpoint = first.snapshot();
+  checkpoint.state.confirmedInteractions = ['valid-key', { malformed: true }];
+  backing.values.set('multiplo_checkpoint_v1_guest_multiplo', JSON.stringify(checkpoint));
+
+  const recovered = createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover();
+  assert.equal(recovered.status, 'invalid');
+  assert.equal(recovered.error.message, 'confirmedInteractions inválido.');
 });
 
 test('A01 migración v1 añade compatibilidad después del cierre y conserva activityIndex 3', () => {

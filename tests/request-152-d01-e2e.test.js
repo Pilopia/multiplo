@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
 import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
@@ -21,7 +22,7 @@ test('Request 152 D01 E2E: agrupación parcial, pista, recarga y continuación s
   if (local) await new Promise((resolve) => local.listen(0, '127.0.0.1', resolve));
   const base = configuredUrl || `http://127.0.0.1:${local.address().port}`;
   const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
-  const page = await browser.newPage(); const external = []; const evidence = `/tmp/request-152-d01-${process.pid}.png`;
+  const page = await browser.newPage(); const external = []; const evidenceDir = fs.mkdtempSync(path.join(os.tmpdir(), `multiplo-request-152-d01-${process.pid}-`)); const evidence = path.join(evidenceDir, 'recovered-grouping.png');
   await page.setRequestInterception(true);
   page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else if (/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//.test(request.url())) request.abort(); else { external.push(request.url()); request.abort(); } });
   await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true });
