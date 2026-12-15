@@ -38,7 +38,7 @@ test('Request 152 D01 E2E: agrupación parcial, pista, recarga y continuación s
       seed: plan.seed, attempts: [], firstAttempt: [], hints: [], audio: { enabled: true }, review: [], activeSeconds: 0,
       resolvedQuestionIndexes: [], evidence: [], pendingOperations: [], idempotency: {}, events: {}, consecutiveErrors: 0,
       c02Support: { version: 'c02.v1', activityId: grouping.id, consecutiveErrors: 1, hintUsed: false, hintOffered: true, hintDismissed: false, alternativeOffered: false, alternativeDismissed: false, alternativeSelected: false, assisted: false },
-      activityStates: { [grouping.id]: { activityId: grouping.id, variant: grouping.payload.variant, orientation: 'rows',
+      activityStates: { [grouping.id]: { activityId: grouping.id, a: grouping.payload.a, b: grouping.payload.b, variant: grouping.payload.variant, totalFixed: grouping.payload.variant === 'redistribuir' ? grouping.payload.product : null, orientation: 'rows',
         groups: grouping.payload.initialGroups.slice(), initialGroups: grouping.payload.initialGroups.slice(), selectedGroup: 0,
         status: 'pending', accepted: false, continuable: true } }, confirmedInteractions: [], contextGeneration: 0 }
   };

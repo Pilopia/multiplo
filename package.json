@@ -66,7 +66,7 @@
     "metrics:dev": "wrangler dev --config metrics/wrangler.jsonc --local --var METRICS_ALLOWED_HOST:127.0.0.1",
     "metrics:db:migrate": "wrangler d1 migrations apply multiplo-metrics-local --local --config metrics/wrangler.jsonc",
     "metrics:db:purge:local": "wrangler d1 execute multiplo-metrics-local --local --config metrics/wrangler.jsonc --file metrics/maintenance/purge-expired.sql",
-    "test:e2e:staging": "node --test --test-concurrency=1 tests/staging-smoke-e2e.test.js tests/adventure-orchestration-e2e.test.js tests/request-139-grouping-e2e.test.js tests/request-140-b04-e2e.test.js tests/request-141-b05-e2e.test.js tests/request-142-b06-e2e.test.js tests/request-143-b07-e2e.test.js tests/request-145-drag-e2e.test.js tests/request-146-b10-e2e.test.js tests/request-147-a03-e2e.test.js tests/request-148-a04-e2e.test.js tests/request-149-c01-e2e.test.js"
+    "test:e2e:staging": "node --test --test-concurrency=1 tests/staging-smoke-e2e.test.js tests/adventure-orchestration-e2e.test.js tests/request-139-grouping-e2e.test.js tests/request-140-b04-e2e.test.js tests/request-141-b05-e2e.test.js tests/request-142-b06-e2e.test.js tests/request-143-b07-e2e.test.js tests/request-145-drag-e2e.test.js tests/request-146-b10-e2e.test.js tests/request-147-a03-e2e.test.js tests/request-148-a04-e2e.test.js tests/request-149-c01-e2e.test.js tests/request-152-d01-e2e.test.js"
   },
   "devDependencies": {
     "puppeteer-core": "^24.40.0",
