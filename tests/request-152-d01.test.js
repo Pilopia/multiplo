@@ -98,10 +98,31 @@ test('A01 rechaza estado parcial de agrupación inválido sin fabricar resoluci�
 });
 
 test('A01 operaciones sin clave explícita no deduplican estados mutables', () => {
-  const recovery = createSessionOrchestrator({ storage: storage(), namespace: 'guest' });
+  const backing = storage();
+  const recovery = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
   recovery.start(plan('monotonic-operations'));
   assert.equal(recovery.confirmInteraction({ activityId: 'activity-1', kind: 'partial', state: { groups: [1, 0, 0] } }).accepted, true);
-  assert.equal(recovery.confirmInteraction({ activityId: 'activity-1', kind: 'partial', state: { groups: [0, 1, 0] } }).accepted, true);
-  assert.deepEqual(recovery.current.state.activityStates['activity-1'].groups, [0, 1, 0]);
-  assert.equal(recovery.current.state.confirmedInteractions.length, 2);
+  const reloaded = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
+  assert.equal(reloaded.recover().status, 'recovered');
+  assert.equal(reloaded.confirmInteraction({ activityId: 'activity-1', kind: 'partial', state: { groups: [0, 1, 0] } }).accepted, true);
+  assert.deepEqual(reloaded.current.state.activityStates['activity-1'].groups, [0, 1, 0]);
+  assert.equal(reloaded.current.state.confirmedInteractions.length, 2);
+  assert.equal(reloaded.current.state.operationSequence, 2);
+});
+
+test('A01 aislamiento positivo: dos perfiles y regreso a invitado recuperan solo su namespace', () => {
+  const backing = storage();
+  const guest = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
+  const firstProfile = createSessionOrchestrator({ storage: backing, namespace: profile });
+  const secondProfileId = '22222222-2222-4222-8222-222222222222';
+  const secondProfile = createSessionOrchestrator({ storage: backing, namespace: secondProfileId });
+  guest.start(plan('guest-isolated'));
+  guest.confirmInteraction({ activityId: 'activity-1', state: { groups: [1, 0, 0], continuable: true } });
+  firstProfile.start(plan('profile-one'));
+  firstProfile.confirmInteraction({ activityId: 'activity-1', state: { groups: [2, 0, 0], continuable: true } });
+  secondProfile.start(plan('profile-two'));
+  secondProfile.confirmInteraction({ activityId: 'activity-1', state: { groups: [3, 0, 0], continuable: true } });
+  assert.deepEqual(createSessionOrchestrator({ storage: backing, namespace: profile }).recover().session.state.activityStates['activity-1'].groups, [2, 0, 0]);
+  assert.deepEqual(createSessionOrchestrator({ storage: backing, namespace: secondProfileId }).recover().session.state.activityStates['activity-1'].groups, [3, 0, 0]);
+  assert.deepEqual(createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover().session.state.activityStates['activity-1'].groups, [1, 0, 0]);
 });

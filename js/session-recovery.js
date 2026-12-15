@@ -31,6 +31,7 @@ export function validateSessionState(state, version = SESSION_CHECKPOINT_VERSION
   if (state.activityStates !== undefined && !record(state.activityStates)) throw error('activityStates inválido.');
   if (state.confirmedInteractions !== undefined && !Array.isArray(state.confirmedInteractions)) throw error('confirmedInteractions inválido.');
   if (state.contextGeneration !== undefined && !Number.isInteger(state.contextGeneration)) throw error('contextGeneration inválido.');
+  if (state.operationSequence !== undefined && (!Number.isInteger(state.operationSequence) || state.operationSequence < 0)) throw error('operationSequence inválido.');
   if (bytes(state) > SESSION_STATE_MAX_BYTES) throw error('state supera el límite de 16384 bytes.', 'state-too-large');
   return state;
 }
@@ -51,7 +52,7 @@ export function validateSessionCheckpoint(checkpoint) {
 }
 
 function defaultState() {
-  return { phase: 'warming', activityIndex: 0, roundIndex: 0, currentActivity: 0, seed: null, attempts: [], firstAttempt: [], hints: [], audio: { enabled: true }, review: [], activeSeconds: 0, resolvedQuestionIndexes: [], evidence: [], pendingOperations: [], idempotency: {}, events: {}, consecutiveErrors: 0, activityStates: {}, confirmedInteractions: [], contextGeneration: 0 };
+  return { phase: 'warming', activityIndex: 0, roundIndex: 0, currentActivity: 0, seed: null, attempts: [], firstAttempt: [], hints: [], audio: { enabled: true }, review: [], activeSeconds: 0, resolvedQuestionIndexes: [], evidence: [], pendingOperations: [], idempotency: {}, events: {}, consecutiveErrors: 0, activityStates: {}, confirmedInteractions: [], operationSequence: 0, contextGeneration: 0 };
 }
 
 function migrateV1Checkpoint(checkpoint) {
@@ -68,7 +69,7 @@ function migrateV1Checkpoint(checkpoint) {
 }
 
 function migrateCheckpoint(checkpoint) {
-  if (checkpoint.version === SESSION_CHECKPOINT_VERSION) return { ...clone(checkpoint), state: { ...clone(checkpoint.state), activityStates: checkpoint.state.activityStates || {}, confirmedInteractions: checkpoint.state.confirmedInteractions || [], contextGeneration: checkpoint.state.contextGeneration || 0 } };
+  if (checkpoint.version === SESSION_CHECKPOINT_VERSION) return { ...clone(checkpoint), state: { ...clone(checkpoint.state), activityStates: checkpoint.state.activityStates || {}, confirmedInteractions: checkpoint.state.confirmedInteractions || [], operationSequence: checkpoint.state.operationSequence || 0, contextGeneration: checkpoint.state.contextGeneration || 0 } };
   return migrateV1Checkpoint(checkpoint);
 }
 
@@ -82,19 +83,66 @@ function normalizeRecoveredActivityStates(plan, state) {
   const activities = new Map(plan.activities.map((activity) => [activity.id, activity]));
   return Object.fromEntries(Object.entries(state.activityStates || {}).map(([activityId, value]) => {
     const activity = activities.get(activityId);
-    const validGrouping = activity?.family !== 'agrupaciones' || (Array.isArray(value?.groups)
-      && value.groups.length === activity.payload.a
-      && value.groups.every((item) => Number.isInteger(item) && item >= 0 && item <= 10)
-      && ['rows', 'columns'].includes(value.orientation)
-      && value.variant === activity.payload.variant);
-    if (!validGrouping) return [activityId, { activityId, status: 'pending', accepted: false, continuable: false, recoveryInvalid: true }];
-    const solved = activity?.family === 'agrupaciones' && value.groups.every((item) => item === activity.payload.b)
-      && (activity.payload.variant !== 'redistribuir' || value.groups.reduce((sum, item) => sum + item, 0) === value.totalFixed);
+    if (!activity || !validRecoveredActivityState(activity, value)) return [activityId, invalidRecoveredActivity(activityId)];
+    const solved = recoveredStateSolved(activity, value);
     return [activityId, { ...clone(value), activityId, status: solved ? 'correct' : (value.status === 'error' ? 'error' : 'pending'), accepted: solved, continuable: true }];
   }));
 }
 
 const interactionKey = ({ cycleId, activityId, kind, key, sequence }) => String(key || `${cycleId || 'cycle'}:${activityId || 'activity'}:${kind || 'interaction'}:${sequence}`);
+
+function invalidRecoveredActivity(activityId) {
+  return { activityId, status: 'pending', accepted: false, continuable: false, recoveryInvalid: true };
+}
+
+function recoveredStateSolved(activity, value) {
+  if (activity.family === 'agrupaciones') return value.groups.every((item) => item === activity.payload.b)
+    && (activity.payload.variant !== 'redistribuir' || value.groups.reduce((sum, item) => sum + item, 0) === value.totalFixed);
+  if (activity.family === 'sumas-repetidas') return activity.payload.variant === 'construir'
+    ? value.terms.length === activity.payload.groups && value.terms.every((term) => term === activity.payload.value)
+    : Number(value.selected) === (activity.payload.variant === 'asociar' ? activity.payload.product : activity.payload.value);
+  if (activity.family === 'series-conteo') return activity.payload.direction === 'descendente'
+    ? value.terms.every((term, index) => term === (activity.payload.terms[index] ?? activity.payload.answer))
+    : Number(value.selected) === activity.payload.answer;
+  if (activity.family === 'patrones') return Number(value.selected) === activity.payload.answer || value.selected === activity.payload.rule;
+  if (activity.family === 'multiplicacion') return Number(value.selected) === activity.payload.product;
+  if (activity.family === 'memoria-asociacion') return value.resolvedPairIds.length === activity.payload.pairCount;
+  return false;
+}
+
+function validRecoveredActivityState(activity, value) {
+  if (!record(value) || value.activityId && value.activityId !== activity.id) return false;
+  if (value.status !== undefined && !['pending', 'error', 'correct'].includes(value.status)) return false;
+  if (value.status === 'correct') {
+    try { if (!recoveredStateSolved(activity, value)) return false; } catch { return false; }
+  }
+  if (activity.family === 'agrupaciones') {
+    return Array.isArray(value.groups) && value.groups.length === activity.payload.a
+      && value.groups.every((item) => Number.isInteger(item) && item >= 0 && item <= 10)
+      && ['rows', 'columns'].includes(value.orientation) && value.variant === activity.payload.variant;
+  }
+  if (activity.family === 'sumas-repetidas') {
+    if (value.variant !== activity.payload.variant) return false;
+    if (activity.payload.variant === 'construir') return Array.isArray(value.terms) && value.terms.length <= activity.payload.groups && value.terms.every((term) => term === activity.payload.value);
+    return value.selected === null || value.selected === undefined || Number.isInteger(value.selected);
+  }
+  if (activity.family === 'series-conteo') {
+    if (activity.payload.direction === 'descendente') return Array.isArray(value.terms) && value.terms.length === activity.payload.terms.length && value.terms.every(Number.isInteger);
+    return value.selected === null || value.selected === undefined || Number.isInteger(value.selected);
+  }
+  if (activity.family === 'patrones' || activity.family === 'multiplicacion') {
+    return value.selected === null || value.selected === undefined || typeof value.selected === 'string' || Number.isInteger(value.selected);
+  }
+  if (activity.family === 'memoria-asociacion') {
+    const cardIds = new Set(activity.payload.cards.map((card) => card.id));
+    const valid = record(value.cards) && Object.keys(value.cards).length === cardIds.size
+      && Object.keys(value.cards).every((cardId) => cardIds.has(cardId) && ['hidden', 'revealed', 'resolved'].includes(value.cards[cardId]))
+      && Array.isArray(value.selected) && value.selected.length <= 2 && value.selected.every((cardId) => cardIds.has(cardId))
+      && Array.isArray(value.resolvedPairIds) && new Set(value.resolvedPairIds).size === value.resolvedPairIds.length;
+    return valid && (value.status !== 'correct' || recoveredStateSolved(activity, value));
+  }
+  return value.status !== 'correct' || recoveredStateSolved(activity, value);
+}
 
 export function createMonotonicClock({ monotonicNow = () => globalThis.performance?.now?.() ?? Date.now(), isVisible = () => globalThis.document?.visibilityState !== 'hidden' } = {}) {
   let started = null;
@@ -123,11 +171,13 @@ export function createSessionOrchestrator({ storage = globalThis.localStorage, n
   function transition(phase, patch = {}) { if (!current || !(current.plan.version === 1 ? SESSION_PHASES : ADVENTURE_PHASES).includes(phase)) throw error('Transición de sesión inválida.'); const next = { ...current, state: { ...clone(current.state), ...clone(patch), phase, contextGeneration: activeGeneration } }; validateSessionState(next.state, current.plan.version); commit(next); return clone(current); }
   function confirmInteraction({ activityId, kind = 'interaction', key, state, patch = {}, generation = activeGeneration } = {}) {
     if (!current || generation !== activeGeneration || !activityId) return { accepted: false, ignored: true };
-    const stableKey = interactionKey({ cycleId: current.sessionId, activityId, kind, key, sequence: ++interactionSequence });
+    const nextSequence = Number.isInteger(current.state.operationSequence) ? current.state.operationSequence + 1 : interactionSequence + 1;
+    const stableKey = interactionKey({ cycleId: current.sessionId, activityId, kind, key, sequence: nextSequence });
     const confirmed = new Set(current.state.confirmedInteractions || []);
     if (confirmed.has(stableKey)) return { accepted: false, duplicate: true, snapshot: clone(current) };
     const nextActivity = { ...(current.state.activityStates?.[activityId] || {}), ...(state ? clone(state) : {}), ...clone(patch), activityId };
-    const nextState = { ...clone(current.state), activityStates: { ...(current.state.activityStates || {}), [activityId]: nextActivity }, confirmedInteractions: [...confirmed, stableKey], contextGeneration: activeGeneration };
+    interactionSequence = nextSequence;
+    const nextState = { ...clone(current.state), operationSequence: nextSequence, activityStates: { ...(current.state.activityStates || {}), [activityId]: nextActivity }, confirmedInteractions: [...confirmed, stableKey], contextGeneration: activeGeneration };
     validateSessionState(nextState, current.plan.version);
     commit({ ...current, state: nextState });
     return { accepted: true, duplicate: false, snapshot: clone(current) };

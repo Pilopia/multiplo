@@ -361,7 +361,10 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       : isMemoryActivity(activity) ? createMemoryAssociationState(activity.payload)
       : { status: 'pending', selected: null };
     const persistedActivity = sessionRecovery.current?.state?.activityStates?.[activity.id];
-    if (persistedActivity) Object.assign(state, structuredClone(persistedActivity));
+    if (persistedActivity?.recoveryInvalid === true) {
+      state.recoveryInvalid = true;
+      state.continuable = false;
+    } else if (persistedActivity) Object.assign(state, structuredClone(persistedActivity));
     const persistedSupport = sessionRecovery.current?.state?.c02Support;
     state.c02Support = createActivitySupportState({ activityId: activity.id, previous: persistedSupport?.activityId === activity.id ? persistedSupport : {} });
     state.hintsUsed = state.c02Support.hintUsed ? 1 : (state.hintsUsed || 0);
@@ -378,8 +381,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   function persistAdventureInteraction(activity, state, kind = 'partial') {
     if (!activity || !state || !sessionRecovery.current) return;
     const stableState = structuredClone(state);
-    const operationKey = `${activity.id}:${kind}:${++adventureInteractionSequence}`;
-    sessionRecovery.confirmInteraction({ activityId: activity.id, kind, key: operationKey, state: stableState });
+    sessionRecovery.confirmInteraction({ activityId: activity.id, kind, state: stableState });
   }
 
   function updateAdventureSupportAfterAnswer(current, result) {
@@ -692,7 +694,10 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (activity) {
       activity.replaceChildren();
       if (!current) activity.textContent = 'Preparamos una aventura nueva.';
-      else if (isProductActivity(current, session?.plan?.version)) {
+      else if (answerState?.recoveryInvalid) {
+        activity.dataset.safeExit = 'true';
+        activity.textContent = 'No pudimos continuar esta actividad con seguridad. Conservamos tu plan; puedes volver después para iniciar otra.';
+      } else if (isProductActivity(current, session?.plan?.version)) {
         const prompt = document.createElement('p');
         prompt.className = 'adventure-prompt';
         prompt.textContent = adventureText('adventure.multiplication.prompt', { a: current.payload.a, b: current.payload.b }, `Resuelve ${current.payload.expression}.`);
@@ -924,7 +929,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     }
     if (skip) skip.hidden = !isOptionalAdventureActivity(current);
     const next = document.getElementById('btn-adventure-next');
-    const connected = isConnectedAdventureActivity(current, session?.plan?.version);
+    const connected = isConnectedAdventureActivity(current, session?.plan?.version) && !answerState?.recoveryInvalid;
     const decision = adventureTransitionDecision({ activity: current, supported: connected, status: answerState?.status, skip: false });
     if (next) next.disabled = !decision.allowed;
     if (next) next.removeAttribute('aria-describedby');
@@ -954,8 +959,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (!session) return startAdventure();
     const current = session.plan.activities[session.state.activityIndex];
     if (!skip && lastAdventureAdvance === current?.id) return false;
-    const connected = isConnectedAdventureActivity(current, session.plan.version);
     const answerState = getAdventureAnswerState(current);
+    const connected = isConnectedAdventureActivity(current, session.plan.version) && !answerState?.recoveryInvalid;
     const skippable = isOptionalAdventureActivity(current);
     const decision = adventureTransitionDecision({ activity: current, supported: connected, status: answerState?.status, skip: skip && skippable });
     if (!decision.allowed) {

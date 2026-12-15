@@ -37,6 +37,7 @@ test('Request 152 D01 E2E: agrupación parcial, pista, recarga y continuación s
     state: { phase: grouping.phase, activityIndex: groupingIndex, roundIndex: 0, currentActivity: groupingIndex,
       seed: plan.seed, attempts: [], firstAttempt: [], hints: [], audio: { enabled: true }, review: [], activeSeconds: 0,
       resolvedQuestionIndexes: [], evidence: [], pendingOperations: [], idempotency: {}, events: {}, consecutiveErrors: 0,
+      c02Support: { version: 'c02.v1', activityId: grouping.id, consecutiveErrors: 1, hintUsed: false, hintOffered: true, hintDismissed: false, alternativeOffered: false, alternativeDismissed: false, alternativeSelected: false, assisted: false },
       activityStates: { [grouping.id]: { activityId: grouping.id, variant: grouping.payload.variant, orientation: 'rows',
         groups: grouping.payload.initialGroups.slice(), initialGroups: grouping.payload.initialGroups.slice(), selectedGroup: 0,
         status: 'pending', accepted: false, continuable: true } }, confirmedInteractions: [], contextGeneration: 0 }
@@ -48,13 +49,22 @@ test('Request 152 D01 E2E: agrupación parcial, pista, recarga y continuación s
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#btn-adventure-start:not([hidden])'); await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
   await page.waitForSelector('.adventure-grouping-card');
-  await page.click('#adventure-grouping-plus');
+  await page.select('#adventure-grouping-group-select', '1');
+  await page.click('#adventure-grouping-check');
+  await page.waitForSelector('#btn-adventure-c02-hint');
+  await page.click('#btn-adventure-c02-hint');
+  await page.waitForSelector('.c02-hint');
   await page.screenshot({ path: evidence, fullPage: true });
-  const before = await page.evaluate(() => ({ groups: window.__multiploApp.getAdventureAnswerState().groups, checkpoint: window.__multiploApp.getSessionRecovery().state.activityStates }));
-  assert.equal(before.groups[0], 1);
+  const before = await page.evaluate(() => ({ groups: window.__multiploApp.getAdventureAnswerState().groups, feedback: document.querySelector('.adventure-feedback')?.textContent, hint: document.querySelector('.c02-hint')?.textContent, operations: window.__multiploApp.getSessionRecovery().state.confirmedInteractions.length, checkpoint: window.__multiploApp.getSessionRecovery().state.activityStates }));
+  assert.ok(before.groups.some((items) => items < grouping.payload.b));
+  assert.match(before.feedback, /grupos deben ser iguales/);
+  assert.ok(before.hint);
   await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForSelector('#btn-adventure-start:not([hidden])'); await page.click('#btn-adventure-start'); await page.waitForSelector('.adventure-grouping-card');
-  const after = await page.evaluate(() => ({ groups: window.__multiploApp.getAdventureAnswerState().groups, attempts: window.__multiploApp.getSessionRecovery().state.evidence.length, support: window.__multiploApp.getSessionRecovery().state.activityStates }));
+  const after = await page.evaluate(() => ({ groups: window.__multiploApp.getAdventureAnswerState().groups, feedback: document.querySelector('.adventure-feedback')?.textContent, hint: document.querySelector('.c02-hint')?.textContent, attempts: window.__multiploApp.getSessionRecovery().state.evidence.length, operations: window.__multiploApp.getSessionRecovery().state.confirmedInteractions.length, support: window.__multiploApp.getSessionRecovery().state.activityStates }));
   assert.deepEqual(after.groups, before.groups);
-  assert.equal(after.attempts, 0, 'la modificación parcial no crea evidencia evaluable');
+  assert.equal(after.feedback, before.feedback);
+  assert.equal(after.hint, before.hint);
+  assert.equal(after.attempts, 1, 'la recarga no debe duplicar el intento parcial');
+  assert.equal(after.operations, before.operations, 'la recarga no debe duplicar la evidencia de interacción');
   assert.deepEqual(external, []);
 });
