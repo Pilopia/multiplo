@@ -25,6 +25,14 @@ openspec validate --changes --strict  # exit 0 — 1 change validado
 git diff --check               # exit 0
 ```
 
+Reejecución de recuperación contra el candidato activo `a66a16248627577fed213aabfffcfa5650472998`:
+
+```text
+npm run test:e2e               # exit 0 — 67 tests, 67 pass, 0 fail; red externa bloqueada
+npm run test:req148:a04:unit   # exit 0 — 5 tests, 5 pass, 0 fail
+npm run test:req148:a04:e2e    # exit 0 — 4 tests Chromium local, 4 pass, 0 fail
+```
+
 Correcciones de regresión aplicadas: los adaptadores de sumas repetidas,
 patrones y agrupaciones rechazan payloads incompletos de familia conocida y
 entran en salida segura; `includeMemory: true` permanece en la entrada normal
@@ -33,7 +41,7 @@ su plan B04.
 
 El E2E local cubre entrada visible Jugar, bloqueo tras respuesta ausente/incorrecta, respuesta correcta, avance único, primer intento inmutable, doble Continuar, viewports 360 y escritorio, omisión mediante el control visible únicamente para un reto opcional, bloqueo de omisión para una actividad obligatoria, salida mediante `btn-adventure-exit` para un payload desconocido con índice/evidencia intactos y red externa bloqueada. `MULTIPLO_STAGING_URL` queda soportada por el script `test:req148:a04:e2e:staging`, pero no se ejecutó por no existir una URL autorizada en este Apply.
 
-Artefacto de recorrido: `openspec/changes/req-148-a04-aventura-impedir-que-actividades-obl/artifacts/a04-adventure-entry.png`, generado por el E2E A04 al entrar desde `Jugar`; SHA-256 `046519cd4f2d30e24e2d6cc0f10fa429d8d4de4dbd8d37d803889d4288fe8aaa`.
+Artefacto de recorrido: `openspec/changes/req-148-a04-aventura-impedir-que-actividades-obl/artifacts/a04-adventure-entry.png`, generado por el E2E A04 al entrar desde `Jugar`; SHA-256 `30079ff7b578886d721274d5277fed29b75a343da2cd86b367f096073472231e`.
 
 ## Límites y revisión
 
