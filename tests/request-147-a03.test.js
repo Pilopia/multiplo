@@ -35,3 +35,26 @@ test('Request #147 A03: el mismo envío es idempotente y continuar/omitir no esc
   // Continuar/omitir no llaman a recordAdventureEvidence; el writer solo recibe envíos reales.
   assert.equal(duplicate.length, 1);
 });
+
+test('A04: patrones y memoria quedan fuera de evidencia acreditable', () => {
+  for (const family of ['agrupaciones', 'sumas-repetidas', 'patrones', 'memoria-asociacion']) {
+    const evidence = recordAdventureEvidence([], {
+      activity: { ...activity, id: `${family}:1`, family, evaluable: true },
+      cycleId: 'a04-non-evaluable', activityId: `${family}:1`, attempt: 1,
+      correct: true, evaluable: false, result: 'correct'
+    });
+    assert.equal(evidence[0].evaluable, false);
+    assert.equal(evidence[0].accredited, false);
+  }
+});
+
+test('A04: una actividad puede conservar un primer intento incorrecto en una sola evaluación', () => {
+  const evidence = recordAdventureEvidence([], {
+    activity: { ...activity, family: 'memoria-asociacion', evaluable: false },
+    cycleId: 'a04-memory', activityId: 'memory:1', attempt: 1,
+    correct: true, firstAttemptCorrect: false, evaluable: false, result: 'correct'
+  });
+  assert.deepEqual(evidence.map(({ attempt, firstAttemptCorrect, evaluable, accredited }) => ({ attempt, firstAttemptCorrect, evaluable, accredited })), [
+    { attempt: 1, firstAttemptCorrect: false, evaluable: false, accredited: false }
+  ]);
+});

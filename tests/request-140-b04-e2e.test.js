@@ -56,6 +56,19 @@ async function advanceVisibleActivity(page) {
     await page.click('#adventure-grouping-check');
     if (await nextEnabled(page)) { await page.click('#btn-adventure-next'); await waitForAdventureAdvance(page, previousIndex); return; }
   }
+  if (await page.$('.adventure-memory-card')) {
+    const pairs = await page.evaluate(() => {
+      const index = window.__multiploApp.getSessionRecovery().state.activityIndex;
+      return window.__multiploApp.getSessionRecovery().plan.activities[index].payload.pairs
+        .map((pair) => pair.cards.map((card) => card.id));
+    });
+    for (const [first, second] of pairs) {
+      await page.click(`[data-memory-card="${first}"]`);
+      await page.click(`[data-memory-card="${second}"]`);
+    }
+    assert.equal(await nextEnabled(page), true, 'La memoria debe aceptar las parejas visibles');
+    await page.click('#btn-adventure-next'); await waitForAdventureAdvance(page, previousIndex); return;
+  }
   if (await page.$('.adventure-pattern-card')) {
     const correct = await page.evaluate(() => {
       const index = window.__multiploApp.getSessionRecovery().state.activityIndex;

@@ -93,7 +93,7 @@ export function validateMemoryAssociationPayload(payload) {
 
 export function createMemoryAssociationState(payload) {
   if (!validateMemoryAssociationPayload(payload)) return null;
-  return { status: 'pending', selected: [], resolvedPairIds: [], cards: Object.fromEntries(payload.cards.map((card) => [card.id, 'hidden'])), lastAttempt: null };
+  return { status: 'pending', selected: [], resolvedPairIds: [], cards: Object.fromEntries(payload.cards.map((card) => [card.id, 'hidden'])), lastAttempt: null, firstAttemptCorrect: null };
 }
 
 export function selectMemoryCard(payload, state, cardId) {
@@ -104,6 +104,7 @@ export function selectMemoryCard(payload, state, cardId) {
   const [first, second] = state.selected.map((id) => payload.cards.find((card) => card.id === id));
   const compatible = first.pairId === second.pairId;
   state.lastAttempt = { cardIds: [first.id, second.id], compatible };
+  if (state.firstAttemptCorrect === null) state.firstAttemptCorrect = compatible;
   if (compatible) {
     state.cards[first.id] = 'resolved'; state.cards[second.id] = 'resolved';
     state.resolvedPairIds.push(first.pairId); state.status = state.resolvedPairIds.length === payload.pairCount ? 'correct' : 'pending';

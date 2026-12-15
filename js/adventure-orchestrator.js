@@ -263,7 +263,7 @@ export function recordAdventureEvidence(previous = [], input = {}) {
     && item?.activityId === (input.activityId || activity?.id || null)
     && item?.attempt === 1);
   const firstAttemptCorrect = attempt === 1
-    ? input.correct === true
+    ? (typeof input.firstAttemptCorrect === 'boolean' ? input.firstAttemptCorrect : input.correct === true)
     : firstAttempt ? firstAttempt.firstAttemptCorrect === true : Boolean(input.firstAttemptCorrect);
   const accredited = compatible && evaluable && provenance !== 'review' && hintsUsed === 0 && !representationHelped && firstAttemptCorrect;
   const entry = { id, activityId: input.activityId || activity?.id || null, attempt, objective: input.objective || activity?.objective || null, factor: Number.isInteger(input.factor) ? input.factor : (activity?.payload?.b ?? null), cycleId: input.cycleId || null, format: input.format || 'visual', firstAttemptCorrect, hintsUsed, representation: input.representation || null, provenance, evaluable, accredited, result: input.result || (input.correct === true ? 'correct' : 'incorrect'), occurredAtLocal: input.occurredAtLocal || new Date().toISOString() };
