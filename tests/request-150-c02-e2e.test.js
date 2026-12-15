@@ -33,6 +33,11 @@ test('C02 Chromium: dos errores, pista voluntaria, fallo posterior y alternativa
   await page.click('#btn-start-game'); await page.waitForSelector('#levels-section:not([hidden])');
   await page.screenshot({ path: `/tmp/request-150-c02-start-${process.pid}.png`, fullPage: true });
   await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
+  const beforeSupport = await page.evaluate(() => {
+    const session = window.__multiploApp.getSessionRecovery();
+    const activity = session.plan.activities[session.state.activityIndex];
+    return { activityId: activity.id, objective: activity.objective, progression: window.__multiploApp.getProgressionState() };
+  });
   const wrong = await page.$eval('.adventure-options button', (button) => {
     const operation = document.querySelector('.adventure-operation')?.textContent || '';
     const [a, b] = operation.split('×').map((value) => Number(value.trim()));
@@ -52,6 +57,18 @@ test('C02 Chromium: dos errores, pista voluntaria, fallo posterior y alternativa
   await page.screenshot({ path: `/tmp/request-150-c02-alternative-${process.pid}.png`, fullPage: true });
   await page.click('#btn-adventure-c02-alternative');
   assert.equal(await page.$('.c02-alternative') !== null, true);
+  const afterSupport = await page.evaluate((activityId) => {
+    const session = window.__multiploApp.getSessionRecovery();
+    const activity = session.plan.activities[session.state.activityIndex];
+    const evidence = session.state.evidence.filter((item) => item.activityId === activityId).at(-1);
+    return { activityId: activity.id, objective: activity.objective, progression: window.__multiploApp.getProgressionState(), evidence };
+  }, beforeSupport.activityId);
+  assert.equal(afterSupport.objective, beforeSupport.objective);
+  assert.deepEqual(afterSupport.progression, beforeSupport.progression);
+  assert.equal(afterSupport.evidence.objective, beforeSupport.objective);
+  assert.equal(afterSupport.evidence.assisted, true);
+  assert.equal(afterSupport.evidence.representation.helped, true);
+  assert.equal(afterSupport.evidence.accredited, false);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   assert.deepEqual(external, []);
 });

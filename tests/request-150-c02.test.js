@@ -36,3 +36,38 @@ test('C02 es determinista, tolera snapshots previos y no cambia el objetivo', ()
   assert.equal(chooseAdventureSupport({ consecutiveErrors: 2 }).kind, 'guided-help');
   assert.equal(chooseAdventureSupport({ consecutiveErrors: 3, hintUsed: true }).kind, 'alternative-representation');
 });
+
+test('C02 cierra ofertas y reinicia errores al resolver la actividad', () => {
+  let state = createActivitySupportState({ activityId: 'a1' });
+  state = recordActivityResponse(state, { activityId: 'a1', correct: false });
+  state = recordActivityResponse(state, { activityId: 'a1', correct: false });
+  state = acceptActivitySupport(state, 'hint');
+  state = recordActivityResponse(state, { activityId: 'a1', correct: false });
+  assert.equal(state.alternativeOffered, true);
+  state = recordActivityResponse(state, { activityId: 'a1', correct: true });
+  assert.equal(state.consecutiveErrors, 0);
+  assert.equal(state.hintOffered, false);
+  assert.equal(state.alternativeOffered, false);
+  assert.equal(chooseActivitySupport(state).type, null);
+});
+
+test('C02 rechazar alternativa es un disparador único y la solicitud explícita conserva su motivo', () => {
+  let state = createActivitySupportState({ activityId: 'a1' });
+  state = recordActivityResponse(state, { activityId: 'a1', correct: false });
+  state = recordActivityResponse(state, { activityId: 'a1', correct: false });
+  state = acceptActivitySupport(state, 'hint');
+  state = recordActivityResponse(state, { activityId: 'a1', correct: false });
+  state = rejectActivitySupport(state, 'alternative');
+  state = recordActivityResponse(state, { activityId: 'a1', correct: false });
+  assert.equal(state.alternativeDismissed, true);
+  assert.equal(chooseActivitySupport(state).type, null);
+  assert.equal(chooseAdventureSupport({ helpRequested: true }).reason, 'solicitud-explicita');
+});
+
+test('C02 crea una representación visual alternativa por familia sin cambiar objetivo', () => {
+  const representation = createEasierRepresentation({ family: 'sumas-repetidas', objective: 'tabla-4', payload: { groups: 3, value: 4 } });
+  assert.equal(representation.helped, true);
+  assert.equal(representation.objective, 'tabla-4');
+  assert.equal(representation.visualGroups.length, 3);
+  assert.equal(representation.visualGroups[0].length, 4);
+});

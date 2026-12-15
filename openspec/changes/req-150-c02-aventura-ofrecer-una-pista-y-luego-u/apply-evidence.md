@@ -13,3 +13,14 @@
 - `js/app.js` now skips C02 support rendering for unsupported/safe-exit activities whose answer state is `null`, preserving the A04 safe-exit contract.
 - `tests/adventure-product-activity-e2e.test.js` now uses an explicit five-product synthetic A02 plan and resolves each mandatory activity before asserting the closing index.
 - `node --test --test-concurrency=1 tests/adventure-product-activity-e2e.test.js tests/request-148-a04-e2e.test.js` — exit 0, 6/6 passed.
+
+## Correction pass evidence — 2026-12-15
+
+- Base `HEAD` at the start of this correction pass: `75606df4399f78dec9eac32ab6ca18a9d40bca08`; candidate SHA is not established until consolidation.
+- `npm run test:req150:c02:unit` — exit 0, 23/23 passed.
+- `npm run test:req150:c02:e2e` — exit 0, 1/1 Chromium passed with local server, 360px viewport, synthetic data, audio rejection fallback, screenshots, and external requests blocked.
+- `node --test --test-concurrency=1 tests/adventure-product-activity-e2e.test.js tests/request-148-a04-e2e.test.js tests/request-149-c01-e2e.test.js` — exit 0, 7/7 passed.
+- `npm run test:req146:unit && npm run test:req146:e2e` — exit 0, 13/13 unit and 2/2 E2E passed.
+- `npm test` — exit 0, 493/528 passed, 35 skipped, 0 failed.
+- The C02 E2E additionally observes unchanged objective and progression/reward snapshot, and records the assisted attempt with `assisted: true`, `representation.helped: true`, and `accredited: false`.
+- No staging URL, public URL, Pages, API, infrastructure, deployment, or commit was used in this correction pass.

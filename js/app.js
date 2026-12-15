@@ -365,7 +365,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   function updateAdventureSupportAfterAnswer(current, result) {
     const state = getAdventureAnswerState(current);
     state.c02Support = recordActivityResponse(state.c02Support, { activityId: current.id, correct: result.correct === true });
-    state.hintsUsed = state.c02Support.hintUsed ? 1 : 0;
+    state.hintsUsed = Math.max(state.hintsUsed || 0, state.c02Support.hintUsed ? 1 : 0);
     persistAdventureSupport(state.c02Support);
   }
 
@@ -373,7 +373,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const current = currentAdventureActivity();
     const state = getAdventureAnswerState(current);
     state.c02Support = accepted ? acceptActivitySupport(state.c02Support, type) : rejectActivitySupport(state.c02Support, type);
-    state.hintsUsed = state.c02Support.hintUsed ? 1 : 0;
+    state.hintsUsed = Math.max(state.hintsUsed || 0, state.c02Support.hintUsed ? 1 : 0);
     state.c02Representation = accepted && type === 'alternative' ? createEasierRepresentation(current) : null;
     persistAdventureSupport(state.c02Support);
     if (accepted) {
@@ -406,7 +406,11 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     }
     if (answerState.c02Support.alternativeSelected) {
       const representation = createEasierRepresentation(current);
-      const easy = document.createElement('p'); easy.className = 'c02-alternative'; easy.setAttribute('role', 'status'); easy.setAttribute('aria-live', 'polite'); easy.textContent = adventureText('adventure.support.alternative.text', { groups: representation.groups, value: representation.groupSize }, 'Mira {groups} grupos iguales de {value}.'); container.append(easy);
+      const easy = document.createElement('div'); easy.className = 'c02-alternative c02-easier-representation'; easy.dataset.family = representation.family; easy.dataset.objective = representation.objective || ''; easy.setAttribute('role', 'status'); easy.setAttribute('aria-live', 'polite');
+      const label = document.createElement('p'); label.textContent = adventureText('adventure.support.alternative.text', { groups: representation.groups, value: representation.groupSize }, 'Mira {groups} grupos iguales de {value}.');
+      const groups = document.createElement('div'); groups.className = 'c02-easier-groups'; groups.setAttribute('aria-label', `Representación alternativa de ${representation.objective || 'este objetivo'}`);
+      representation.visualGroups.forEach((items, index) => { const group = document.createElement('span'); group.className = 'c02-easier-group'; group.dataset.group = String(index + 1); group.textContent = items.join(' '); groups.append(group); });
+      easy.append(label, groups); container.append(easy);
     }
   }
 
@@ -420,7 +424,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (!session || isOptionalAdventureActivity(activity) || !isConnectedAdventureActivity(activity, session.plan.version)) return;
     const evaluable = !['agrupaciones', 'sumas-repetidas', 'patrones', 'memoria-asociacion'].includes(activity.family);
     const representationMode = activity.payload?.representation?.mode;
-    const representationHelped = answerState?.hintShown === true
+    const representationHelped = answerState?.c02Support?.assisted === true
+      || answerState?.hintShown === true
       || answerState?.hintsUsed > 0
       || (typeof representationMode === 'string' && representationMode !== 'none');
     const activityId = activity.id;
@@ -430,7 +435,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const evidence = recordAdventureEvidence(session.state.evidence || [], {
       id: `${session.plan.cycleId}:${activityId}:${attempt}`, activity, activityId, objective: activity.objective, cycleId: session.plan.cycleId,
       attempt, correct, firstAttemptCorrect,
-      hintsUsed: answerState?.hintsUsed || 0, representation: { mode: activity.payload?.representation?.mode || 'none', helped: representationHelped },
+      hintsUsed: answerState?.hintsUsed || 0, assisted: answerState?.c02Support?.assisted === true,
+      representation: { mode: answerState?.c02Representation?.mode || activity.payload?.representation?.mode || 'none', helped: representationHelped },
       representationHelped, format: activity.family, evaluable, result: correct ? 'correct' : 'incorrect'
     });
     sessionRecovery.transition(session.state.phase, { evidence });
@@ -531,6 +537,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (state.status === 'correct') return true;
     state.status = isGroupingStateValid(state) ? 'correct' : 'error';
     state.accepted = state.status === 'correct';
+    updateAdventureSupportAfterAnswer(current, { correct: state.status === 'correct' });
     persistAdventureEvidence(current, state, { correct: state.status === 'correct' });
     renderAdventureView();
     return state.status === 'correct';
@@ -546,6 +553,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const result = evaluateRepeatedSumVariant(current.payload, state);
     state.status = result.correct ? 'correct' : 'error';
     state.accepted = result.correct;
+    updateAdventureSupportAfterAnswer(current, result);
     persistAdventureEvidence(current, state, result);
     renderAdventureView();
     return result.correct;
@@ -574,8 +582,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (state.status === 'correct') return false;
     state.selected = typeof value === 'string' ? value : (Number.isFinite(Number(value)) ? Number(value) : state.selected);
     state.status = result.correct ? 'correct' : 'error';
-    persistAdventureEvidence(current, state, result);
     updateAdventureSupportAfterAnswer(current, result);
+    persistAdventureEvidence(current, state, result);
     renderAdventureView();
     if (isSeriesActivity(current)) {
       const selector = current.payload.direction === 'descendente'
@@ -622,6 +630,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const state = getAdventureAnswerState(current);
     const result = selectMemoryCard(current.payload, state, cardId);
     if (!result.applicable) return false;
+    if (result.complete) updateAdventureSupportAfterAnswer(current, { correct: result.compatible === true && state.status === 'correct' });
     if (result.complete && state.status === 'correct') {
       persistAdventureEvidence(current, state, {
         correct: true,

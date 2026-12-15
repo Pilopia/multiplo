@@ -298,7 +298,8 @@ export function recordAdventureEvidence(previous = [], input = {}) {
     ? (typeof input.firstAttemptCorrect === 'boolean' ? input.firstAttemptCorrect : input.correct === true)
     : firstAttempt ? firstAttempt.firstAttemptCorrect === true : Boolean(input.firstAttemptCorrect);
   const accredited = compatible && evaluable && provenance !== 'review' && hintsUsed === 0 && !representationHelped && firstAttemptCorrect;
-  const entry = { id, activityId: input.activityId || activity?.id || null, attempt, objective: input.objective || activity?.objective || null, factor: Number.isInteger(input.factor) ? input.factor : (activity?.payload?.b ?? null), cycleId: input.cycleId || null, format: input.format || 'visual', firstAttemptCorrect, hintsUsed, representation: input.representation || null, provenance, evaluable, accredited, result: input.result || (input.correct === true ? 'correct' : 'incorrect'), occurredAtLocal: input.occurredAtLocal || new Date().toISOString() };
+  const assisted = input.assisted === true || hintsUsed > 0 || representationHelped;
+  const entry = { id, activityId: input.activityId || activity?.id || null, attempt, objective: input.objective || activity?.objective || null, factor: Number.isInteger(input.factor) ? input.factor : (activity?.payload?.b ?? null), cycleId: input.cycleId || null, format: input.format || 'visual', firstAttemptCorrect, hintsUsed, representation: input.representation || null, assisted, provenance, evaluable, accredited, result: input.result || (input.correct === true ? 'correct' : 'incorrect'), occurredAtLocal: input.occurredAtLocal || new Date().toISOString() };
   return [...clone(previous), entry];
 }
 
@@ -315,7 +316,7 @@ export function chooseAdventureSupport({ consecutiveErrors = 0, helpRequested = 
   const offerAlternative = hintUsed && !alternativeOffered && consecutiveErrors >= 3;
   const representations = ['groups', 'sum', 'count', 'array'].filter((value) => value !== previousRepresentation);
   const kind = offerAlternative ? 'alternative-representation' : hintOffered || helpRequested ? 'guided-help' : null;
-  return Object.freeze({ offered: Boolean(kind), optional: true, phase: 'practice', kind, representation: kind ? choose(seed, representations) : previousRepresentation, reason: offerAlternative ? 'fallo-posterior-a-pista' : hintOffered || helpRequested ? 'dos-errores-consecutivos' : 'sin-disparador', penalized: false, hintOffered, alternativeOffered: offerAlternative });
+  return Object.freeze({ offered: Boolean(kind), optional: true, phase: 'practice', kind, representation: kind ? choose(seed, representations) : previousRepresentation, reason: offerAlternative ? 'fallo-posterior-a-pista' : helpRequested && !hintOffered ? 'solicitud-explicita' : hintOffered ? 'dos-errores-consecutivos' : 'sin-disparador', penalized: false, hintOffered, alternativeOffered: offerAlternative });
 }
 
 export function evaluateAdventureProgression({ table = 1, grade = 1, evidence = [], prerequisitesSatisfied = true } = {}) {
