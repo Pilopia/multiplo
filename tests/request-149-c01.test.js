@@ -44,7 +44,21 @@ test('Request #149 correction: el reto no repite plantilla ni mecánica de la pr
   assert.ok(challenge);
   assert.notEqual(challenge.templateId, previousPractice.templateId);
   assert.notEqual(challenge.mechanics[0], previousPractice.mechanics[0]);
+  const firstClosing = plan.activities.find((item) => item.phase === 'closing');
+  assert.notEqual(challenge.templateId, firstClosing.templateId);
+  assert.notEqual(challenge.mechanics[0], firstClosing.mechanics[0]);
+  assert.equal(challenge.grade, 'exploración visual');
   assert.equal(challenge.seed, 'req149-b10-adjacent-challenge:contextual-challenge');
+});
+
+test('Request #149 correction: no inserta reto si las dos plantillas candidatas son adyacentes', () => {
+  const plan = generateAdventurePlan({
+    seed: 'req149-exhaust-1', table: 3,
+    counts: { warming: 1, practice: 3, closing: 1 },
+    includeB10: true, optionalChallengePolicy: 'force'
+  });
+  assert.equal(plan.activities.some((item) => item.activityType === 'optional-challenge'), false);
+  assert.equal(plan.activities.length, 5);
 });
 
 test('Request #149: agrupación incorrecta conserva estado y omitir reto no escribe evidencia', () => {
