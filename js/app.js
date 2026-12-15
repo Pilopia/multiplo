@@ -310,7 +310,12 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   }
 
   function isMemoryActivity(activity) {
-    return Boolean(activity?.family === 'memoria-asociacion' && activity?.interaction === 'memory-association-v1' && validateMemoryAssociationPayload(activity?.payload));
+    // Las actividades de memoria pueden llegar por la inserción explícita de B06
+    // o por la selección normal del catálogo (incluido el cierre). El payload
+    // versionado y validado es el contrato común; no exigir un marcador que solo
+    // existe en una de esas dos rutas evita convertir una actividad obligatoria
+    // válida en una plantilla desconocida.
+    return Boolean(activity?.family === 'memoria-asociacion' && validateMemoryAssociationPayload(activity?.payload));
   }
 
   function isGroupingActivity(activity) {

@@ -91,3 +91,11 @@ test('Request #142 B06: catálogo y entrada de Aventura reservan B06 sin volverl
   assert.equal(memory.kind, 'practice');
   assert.equal(plan.activities.filter((item) => item.family === 'memoria-asociacion').length, 1);
 });
+
+test('A04: una memoria seleccionada por catálogo conserva un adaptador válido aunque no lleve marcador B06', () => {
+  const plan = generateAdventurePlan({ seed: 'a04-catalog-memory-0', table: 1, counts: { warming: 1, practice: 3, closing: 1 } });
+  const memory = plan.activities.find((item) => item.family === 'memoria-asociacion');
+  assert.ok(memory, 'el catálogo debe poder seleccionar memoria en una fase obligatoria');
+  assert.equal(memory.interaction, undefined);
+  assert.equal(validateMemoryAssociationPayload(memory.payload), true);
+});
