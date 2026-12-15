@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
 
 const root = process.cwd();
 const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
-const artifactDir = path.join(root, 'openspec', 'changes', 'req-148-a04-aventura-impedir-que-actividades-obl', 'artifacts');
+const artifactDir = os.tmpdir();
 function server() {
   return http.createServer((request, response) => {
     const file = path.resolve(root, decodeURIComponent((request.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html');
@@ -38,7 +39,7 @@ async function openAdventure(t) {
   await page.waitForSelector('#btn-adventure-start'); await page.click('#btn-adventure-start');
   await page.waitForSelector('#view-aventura.view-active');
   fs.mkdirSync(artifactDir, { recursive: true });
-  await page.screenshot({ path: path.join(artifactDir, 'a04-adventure-entry.png'), fullPage: true });
+  await page.screenshot({ path: path.join(artifactDir, `a04-adventure-entry-${process.pid}.png`), fullPage: true });
   return { page, external };
 }
 
