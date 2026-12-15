@@ -17,7 +17,7 @@ function server() {
   });
 }
 
-test('Request #147 A03 E2E local: respuesta real, reintento, continuar idempotente y omisión sin evidencia', async (t) => {
+test('Request #147 A03 E2E local: respuesta real, reintento, continuar idempotente y sin omisión ficticia', async (t) => {
   const httpServer = stagingUrl ? null : server();
   if (httpServer) await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
   const base = stagingUrl ? `${stagingUrl}/` : `http://127.0.0.1:${httpServer.address().port}/`;
@@ -57,16 +57,8 @@ test('Request #147 A03 E2E local: respuesta real, reintento, continuar idempoten
   await page.click('#btn-adventure-next');
   assert.equal((await page.evaluate(() => window.__multiploApp.getSessionRecovery())).state.activityIndex, indexAfterContinue);
 
-  let skipped = false;
-  for (let step = 0; step < 10 && !skipped; step += 1) {
-    if (await page.$('#btn-adventure-skip:not([hidden])')) {
-      const beforeSkip = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
-      await page.click('#btn-adventure-skip');
-      const afterSkip = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
-      assert.deepEqual(afterSkip.state.evidence, beforeSkip.state.evidence);
-      skipped = true;
-      break;
-    }
+  for (let step = 0; step < 10; step += 1) {
+    assert.equal(await page.$eval('#btn-adventure-skip', (node) => node.hidden), true);
     const choice = await page.evaluate(() => {
       const session = window.__multiploApp.getSessionRecovery();
       const activity = session.plan.activities[session.state.activityIndex];
@@ -80,7 +72,6 @@ test('Request #147 A03 E2E local: respuesta real, reintento, continuar idempoten
     if (!(await page.$('#btn-adventure-next:not([disabled])'))) break;
     await page.click('#btn-adventure-next');
   }
-  assert.equal(skipped, true, 'la entrada normal debe alcanzar un reto/actividad omitible');
   await page.screenshot({ path: '/tmp/request-147-a03-adventure.png', fullPage: true });
   assert.deepEqual(external, []);
 });

@@ -344,7 +344,10 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   function persistAdventureEvidence(activity, answerState, result = null) {
     const session = sessionRecovery.current;
     if (!session || activity?.optional === true || !isConnectedAdventureActivity(activity, session.plan.version)) return;
-    const representationHelped = answerState?.hintShown === true || answerState?.hintsUsed > 0 || activity.payload?.representation?.mode !== 'none';
+    const representationMode = activity.payload?.representation?.mode;
+    const representationHelped = answerState?.hintShown === true
+      || answerState?.hintsUsed > 0
+      || (typeof representationMode === 'string' && representationMode !== 'none');
     const activityId = activity.id;
     const attempt = (session.state.evidence || []).filter((item) => item?.cycleId === session.plan.cycleId && item?.activityId === activityId).length + 1;
     const correct = result?.correct === true || answerState?.status === 'correct';
@@ -764,7 +767,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     }
     // Las superficies heredadas pueden anunciar la oportunidad por su
     // adaptador; la transición sigue exigiendo optional === true en el guard.
-    if (skip) skip.hidden = !(current?.optional === true || current?.kind === 'contextual-challenge' || isGroupingActivity(current) || isRepeatedSumActivity(current));
+    if (skip) skip.hidden = current?.optional !== true;
     const next = document.getElementById('btn-adventure-next');
     const connected = isConnectedAdventureActivity(current, session?.plan?.version);
     const decision = adventureTransitionDecision({ activity: current, supported: connected, status: answerState?.status, skip: false });

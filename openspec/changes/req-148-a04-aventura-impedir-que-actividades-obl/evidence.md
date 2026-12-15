@@ -16,7 +16,7 @@ Base de trabajo inspeccionada: `36457cdd5ea6ca300d4ce7d75af373f0a568d996` (SHA c
 
 ```text
 npm run test:req148:a04:unit   # exit 0 — 5 tests
-npm run test:req148:a04:e2e    # exit 0 — 2 tests Chromium local, red externa bloqueada
+npm run test:req148:a04:e2e    # exit 0 — 3 tests Chromium local, red externa bloqueada
 npm run test:req142:unit       # exit 0 — 5 tests B06
 npm run test:req140:e2e        # exit 0 — Request #140 con B06 conectado desde Jugar/Continuar
 npm run test:unit              # exit 0 — 253 tests
@@ -31,7 +31,7 @@ familia y registra el intento de pareja antes de permitir la transición, y el
 E2E de Request #140 la completa mediante tarjetas visibles. La regresión amplia
 queda en 67/67 después de este cambio.
 
-El E2E local cubre entrada visible Jugar, bloqueo tras respuesta ausente/incorrecta, respuesta correcta, avance único, primer intento inmutable, doble Continuar, viewports 360 y escritorio, red externa bloqueada y payload obligatorio desconocido con salida segura. `MULTIPLO_STAGING_URL` queda soportada por el script `test:req148:a04:e2e:staging`, pero no se ejecutó por no existir una URL autorizada en este Apply.
+El E2E local cubre entrada visible Jugar, bloqueo tras respuesta ausente/incorrecta, respuesta correcta, avance único, primer intento inmutable, doble Continuar, viewports 360 y escritorio, omisión mediante el control visible únicamente para un reto opcional, bloqueo de omisión para una actividad obligatoria, salida mediante `btn-adventure-exit` para un payload desconocido con índice/evidencia intactos y red externa bloqueada. `MULTIPLO_STAGING_URL` queda soportada por el script `test:req148:a04:e2e:staging`, pero no se ejecutó por no existir una URL autorizada en este Apply.
 
 ## Límites y revisión
 

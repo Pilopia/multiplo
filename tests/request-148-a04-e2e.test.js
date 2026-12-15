@@ -101,5 +101,42 @@ test('A04 E2E local: un checkpoint obligatorio desconocido ofrece salida segura 
   const state = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(state.state.activityIndex, 0);
   assert.equal(state.state.evidence.length, 0);
+  await page.click('#btn-adventure-exit');
+  assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'inicio');
+  const afterExit = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
+  assert.equal(afterExit.state.activityIndex, 0);
+  assert.equal(afterExit.state.evidence.length, 0);
+  assert.deepEqual(external, []);
+});
+
+test('A04 E2E local: solo el reto opcional muestra Omitir y la omisión conserva el ciclo', async (t) => {
+  const { page, external } = await openAdventure(t);
+  const plan = await page.evaluate(() => {
+    const source = structuredClone(window.__multiploApp.getSessionRecovery().plan.activities[0]);
+    return {
+      ...window.__multiploApp.getSessionRecovery().plan,
+      activities: [
+        { ...source, id: 'a04-optional-visible', phase: 'warming', optional: true },
+        { ...source, id: 'a04-mandatory-visible', phase: 'practice', optional: false },
+        { ...source, id: 'a04-practice-2', phase: 'practice', optional: false },
+        { ...source, id: 'a04-practice-3', phase: 'practice', optional: false },
+        { ...source, id: 'a04-closing-visible', phase: 'closing', optional: false }
+      ],
+      counts: { warming: 1, practice: 3, closing: 1 }
+    };
+  });
+  await page.evaluate((nextPlan) => window.__multiploApp.startAdventureWithPlan(nextPlan), plan);
+  assert.equal(await page.$eval('#btn-adventure-skip', (node) => !node.hidden), true);
+  const beforeSkip = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
+  await page.click('#btn-adventure-skip');
+  const afterSkip = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
+  assert.equal(afterSkip.state.activityIndex, 1);
+  assert.equal(afterSkip.state.evidence.length, beforeSkip.state.evidence.length);
+  assert.equal(await page.$eval('#btn-adventure-skip', (node) => node.hidden), true);
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
+  await page.click('#btn-adventure-next');
+  const afterMandatorySkip = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
+  assert.equal(afterMandatorySkip.state.activityIndex, 1);
+  assert.equal(afterMandatorySkip.state.evidence.length, beforeSkip.state.evidence.length);
   assert.deepEqual(external, []);
 });
