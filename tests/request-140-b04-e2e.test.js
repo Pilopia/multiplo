@@ -1,4 +1,5 @@
 import test from 'node:test';
+import os from 'node:os';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -158,7 +159,7 @@ test('Request #140 B04 E2E local: completa, construye y asocia desde Jugar / Con
         }
       }
       assert.equal(await nextEnabled(page), true, `La variante ${variant} debe aceptar la acción visible correcta`);
-      await page.screenshot({ path: `/tmp/request-140-b04-${variant}.png`, fullPage: true });
+      await page.screenshot({ path: path.join(os.tmpdir(), `request-140-b04-${variant}-${process.pid}.png`), fullPage: true });
       const previousIndex = await page.evaluate(() => window.__multiploApp.getSessionRecovery()?.state?.activityIndex);
       await page.click('#btn-adventure-next'); await waitForAdventureAdvance(page, previousIndex);
   }

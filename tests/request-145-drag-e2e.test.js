@@ -1,4 +1,5 @@
 import test from 'node:test';
+import os from 'node:os';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -92,7 +93,7 @@ async function completeVisibleActivity(page) {
     const check = await page.$('#adventure-grouping-check'); const box = await check.boundingBox();
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false, 'la agrupación válida debe habilitar Continuar');
-    await page.screenshot({ path: '/tmp/req-145-grouping-visible.png', fullPage: true });
+    await page.screenshot({ path: path.join(os.tmpdir(), `req-145-grouping-visible-${process.pid}.png`), fullPage: true });
     await clickNextAndWait(page); return 'grouping-drag';
   }
   if (await page.$('.adventure-series') && await page.$('[data-series-index]')) {
@@ -116,7 +117,7 @@ async function completeVisibleActivity(page) {
     }
     assert.deepEqual(await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent))), [...keyboardChanged].sort((left, right) => right - left));
     await page.click('.adventure-series-check'); assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
-    await page.screenshot({ path: '/tmp/req-145-series-visible.png', fullPage: true });
+    await page.screenshot({ path: path.join(os.tmpdir(), `req-145-series-visible-${process.pid}.png`), fullPage: true });
     await clickNextAndWait(page); return 'series';
   }
   if (await page.$('.adventure-repeated-sum-card') && await page.$('#btn-adventure-skip:not([hidden])')) { await page.click('#btn-adventure-skip'); return 'skipped'; }

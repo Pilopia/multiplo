@@ -1,4 +1,5 @@
 import test from 'node:test';
+import os from 'node:os';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -64,14 +65,14 @@ test('A02 E2E local resuelve producto obligatorio en Entrenamiento y Cierre', as
   const { page, external } = await openLocal(t); await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true }); await syntheticPlan(page);
   await page.waitForSelector('#view-aventura.view-active');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
-  await page.screenshot({ path: '/tmp/a02-adventure-initial-360.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `a02-adventure-initial-360-${process.pid}.png`), fullPage: true });
   await answerVisible(page, false);
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
   const failedOptions = await page.$$eval('.adventure-options [data-answer]', (nodes) => nodes.map((node) => node.textContent));
   await page.focus('[data-answer]'); assert.equal(await page.evaluate(() => document.activeElement?.matches('[data-answer]')), true); await answerVisible(page, true, 'keyboard'); await page.click('#btn-adventure-next');
   assert.equal((await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.activityIndex)), 1);
   assert.match(await page.$eval('#adventure-phase-label', (node) => node.textContent), /Entrenamiento/);
-  await page.screenshot({ path: '/tmp/a02-adventure-training-360.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `a02-adventure-training-360-${process.pid}.png`), fullPage: true });
   assert.deepEqual(await page.$$eval('.adventure-options [data-answer]', (nodes) => nodes.map((node) => node.textContent)), failedOptions);
   await answerVisible(page, false); await answerVisible(page, true, 'touch'); await page.click('#btn-adventure-next');
   await answerVisible(page, true); await page.click('#btn-adventure-next');
@@ -79,7 +80,7 @@ test('A02 E2E local resuelve producto obligatorio en Entrenamiento y Cierre', as
   assert.equal((await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.activityIndex)), 4);
   assert.match(await page.$eval('#adventure-phase-label', (node) => node.textContent), /Estiramiento/);
   assert.doesNotMatch(await page.$eval('.adventure-feedback', (node) => node.textContent), /Inténtalo|Correcto/);
-  await page.screenshot({ path: '/tmp/a02-adventure-closing-360.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `a02-adventure-closing-360-${process.pid}.png`), fullPage: true });
   await answerVisible(page, false); await answerVisible(page, true); await page.click('#btn-adventure-next');
   assert.deepEqual(external, []);
 });

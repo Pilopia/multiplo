@@ -1,4 +1,5 @@
 import test from 'node:test';
+import os from 'node:os';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -72,6 +73,6 @@ test('Request #147 A03 E2E local: respuesta real, reintento, continuar idempoten
     if (!(await page.$('#btn-adventure-next:not([disabled])'))) break;
     await page.click('#btn-adventure-next');
   }
-  await page.screenshot({ path: '/tmp/request-147-a03-adventure.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `request-147-a03-adventure-${process.pid}.png`), fullPage: true });
   assert.deepEqual(external, []);
 });

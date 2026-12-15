@@ -1,4 +1,5 @@
 import test from 'node:test';
+import os from 'node:os';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -109,7 +110,7 @@ test('Request #139 E2E local: las tres variantes corrigen con clic, teclado y to
     await page.click('#adventure-grouping-check');
     assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
     assert.equal(await page.$$eval('#adventure-activity .grouping-control', (nodes) => nodes.every((node) => node.disabled)), true, 'una respuesta aceptada bloquea sus controles');
-    await page.screenshot({ path: `/tmp/req-139-grouping-${fixture.variant}.png`, fullPage: true });
+    await page.screenshot({ path: path.join(os.tmpdir(), `req-139-grouping-${fixture.variant}-${process.pid}.png`), fullPage: true });
     await page.click('#btn-adventure-next');
     assert.equal(await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.activityIndex), 2);
     await responsiveCheck(page);

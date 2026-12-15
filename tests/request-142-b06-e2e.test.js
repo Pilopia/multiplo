@@ -1,4 +1,5 @@
 import test from 'node:test';
+import os from 'node:os';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -100,6 +101,6 @@ test('Request #142 B06 E2E local: incompatible antes de compatible, teclado/toqu
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   await page.setViewport({ width: 1280, height: 800 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
-  await page.screenshot({ path: '/tmp/request-142-b06-memory.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `request-142-b06-memory-${process.pid}.png`), fullPage: true });
   assert.deepEqual(external.filter((url) => !url.startsWith('https://fonts.googleapis.com/') && !url.startsWith('https://fonts.gstatic.com/')), []);
 });

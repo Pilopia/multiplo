@@ -1,4 +1,5 @@
 import test from 'node:test';
+import os from 'node:os';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -155,7 +156,7 @@ test('Request #46 E2E: cada alternativa es un único control y conserva la ronda
   assert.equal(await page.$eval('#btn-aprende-sound', (element) => element.getAttribute('aria-label')), 'Repetir explicación');
   await page.click('#btn-sound-toggle');
   assert.equal(await page.$eval('#btn-sound-toggle', (element) => element.getAttribute('aria-pressed')), 'false', 'El sonido global conserva su contrato');
-  await page.screenshot({ path: '/tmp/multiplo-request-46-desktop.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `multiplo-request-46-desktop-${process.pid}.png`), fullPage: true });
 });
 
 test('Request #46 E2E: opciones legibles, enfocables y sin overflow en tres viewports', async (t) => {
@@ -195,7 +196,7 @@ test('Request #46 E2E: opciones legibles, enfocables y sin overflow en tres view
       return style.outlineStyle !== 'none' || style.boxShadow !== 'none';
     });
     assert.equal(focused, true, `${viewport.name}: foco visible en alternativa`);
-    await page.screenshot({ path: `/tmp/multiplo-request-46-${viewport.name}.png`, fullPage: true });
+    await page.screenshot({ path: path.join(os.tmpdir(), `multiplo-request-46-${viewport.name}-${process.pid}.png`), fullPage: true });
     await page.close();
   }
 });
