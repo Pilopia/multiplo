@@ -66,7 +66,18 @@ git diff --check               # exit 0
 
 El E2E local cubre entrada visible Jugar, bloqueo tras respuesta ausente/incorrecta, respuesta correcta, avance único, primer intento inmutable, doble Continuar, viewports 360 y escritorio, omisión mediante el control visible únicamente para un reto opcional, bloqueo de omisión para una actividad obligatoria, salida mediante `btn-adventure-exit` para un payload desconocido con índice/evidencia intactos y red externa bloqueada. `MULTIPLO_STAGING_URL` queda soportada por el script `test:req148:a04:e2e:staging`, pero no se ejecutó por no existir una URL autorizada en este Apply.
 
-Artefacto de recorrido: `openspec/changes/req-148-a04-aventura-impedir-que-actividades-obl/artifacts/a04-adventure-entry.png`, generado por el E2E A04 al entrar desde `Jugar`; SHA-256 `51f99a10a0828d7cd2fe9b2e17068dd9b046685be0cfa8760e05e340bcb3f11b`.
+Artefacto de recorrido: `openspec/changes/req-148-a04-aventura-impedir-que-actividades-obl/artifacts/a04-adventure-entry.png`, generado por el E2E A04 al entrar desde `Jugar`; SHA-256 `1b77ed1cb53da4429d3ec8f9b991fd7551d4b8a665f5ce68dc3045581b711223`.
+
+Verificación de recuperación contra el worktree activo `83bd5e3fae7c6f662d96729999e20020add11010`:
+
+```text
+npm run test:req148:a04:unit  # exit 0 — 7 tests, 7 pass, 0 fail
+npm run test:req148:a04:e2e   # exit 0 — 4 tests Chromium local, 4 pass, 0 fail
+npm run test:unit             # exit 0 — 255 tests, 255 pass, 0 fail
+npm run test:e2e              # exit 0 — 67 tests, 67 pass, 0 fail; red externa bloqueada
+openspec validate --changes --strict  # exit 0 — 1 change validado
+```
+
 
 ## Límites y revisión
 
