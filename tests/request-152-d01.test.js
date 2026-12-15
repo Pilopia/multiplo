@@ -110,6 +110,53 @@ test('A01 operaciones sin clave explícita no deduplican estados mutables', () =
   assert.equal(reloaded.current.state.operationSequence, 2);
 });
 
+test('A01 rehidratación conserva pendiente sin fabricar acierto y respeta opciones dirigidas', () => {
+  const adventure = generateAdventurePlan({ seed: 'pending-recovery', sessionId: 'pending-recovery', table: 3, counts: { warming: 1, practice: 6, closing: 1 }, includeB07: true, includeB10: true });
+  const sum = adventure.activities.find((item) => item.family === 'sumas-repetidas' && item.payload.variant === 'construir');
+  const representation = adventure.activities.find((item) => item.family === 'multiplicacion' && item.payload.version === 'b07.multiplication-representation.v1');
+  assert.ok(sum); assert.ok(representation);
+  const backing = storage();
+  const first = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
+  first.start(adventure);
+  first.confirmInteraction({ activityId: sum.id, state: { variant: 'construir', terms: [sum.payload.options[0]], status: 'pending', accepted: false, continuable: true } });
+  first.confirmInteraction({ activityId: representation.id, state: { selected: 'valid', status: 'correct', accepted: true, continuable: true } });
+  const recovered = createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover().session.state.activityStates;
+  assert.equal(recovered[sum.id].status, 'pending');
+  assert.equal(recovered[sum.id].accepted, false);
+  assert.equal(recovered[sum.id].recoveryInvalid, undefined);
+  assert.equal(recovered[representation.id].status, 'correct');
+});
+
+test('A01 recuperación de memoria exige pares y tarjetas coherentes', () => {
+  const adventure = generateAdventurePlan({ seed: 'memory-recovery', sessionId: 'memory-recovery', table: 3, counts: { warming: 1, practice: 6, closing: 1 }, includeB06: true });
+  const activity = adventure.activities.find((item) => item.family === 'memoria-asociacion');
+  assert.ok(activity);
+  const backing = storage();
+  const first = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
+  first.start(adventure);
+  const pair = activity.payload.pairs[0];
+  const cards = Object.fromEntries(activity.payload.cards.map((card) => [card.id, pair.cards.some((item) => item.id === card.id) ? 'resolved' : 'hidden']));
+  first.confirmInteraction({ activityId: activity.id, state: { cards, selected: [], resolvedPairIds: [pair.pairId], status: 'pending', accepted: false, continuable: true } });
+  const state = createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover().session.state.activityStates[activity.id];
+  assert.equal(state.recoveryInvalid, undefined);
+  assert.deepEqual(state.resolvedPairIds, [pair.pairId]);
+});
+
+test('A01 confirmación que supera 16 KiB queda en memoria y no reemplaza el checkpoint persistido', () => {
+  const backing = storage();
+  const warnings = [];
+  const recovery = createSessionOrchestrator({ storage: backing, namespace: 'guest', onWarning: (message) => warnings.push(message) });
+  recovery.start(plan('size-limit'));
+  const persisted = recovery.snapshot();
+  const result = recovery.confirmInteraction({ activityId: 'activity-1', state: { payload: 'x'.repeat(17000), continuable: true } });
+  assert.equal(result.memoryOnly, true);
+  assert.equal(recovery.isMemoryOnly(), true);
+  assert.ok(warnings.some((message) => /límite local/.test(message)));
+  const stored = JSON.parse(backing.values.get('multiplo_checkpoint_v1_guest_multiplo'));
+  assert.deepEqual(stored.state.activityStates, persisted.state.activityStates);
+  assert.equal(recovery.current.state.activityStates['activity-1'].payload.length, 17000);
+});
+
 test('A01 aislamiento positivo: dos perfiles y regreso a invitado recuperan solo su namespace', () => {
   const backing = storage();
   const guest = createSessionOrchestrator({ storage: backing, namespace: 'guest' });

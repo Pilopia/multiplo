@@ -696,7 +696,13 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       if (!current) activity.textContent = 'Preparamos una aventura nueva.';
       else if (answerState?.recoveryInvalid) {
         activity.dataset.safeExit = 'true';
-        activity.textContent = 'No pudimos continuar esta actividad con seguridad. Conservamos tu plan; puedes volver después para iniciar otra.';
+        const message = document.createElement('p');
+        message.textContent = 'No pudimos continuar esta actividad con seguridad. Conservamos tu plan y tu progreso válido.';
+        const safeStart = document.createElement('button');
+        safeStart.type = 'button'; safeStart.id = 'btn-adventure-safe-start'; safeStart.className = 'btn btn-secondary';
+        safeStart.textContent = 'Iniciar actividad segura';
+        safeStart.addEventListener('click', startSafeAdventureActivity);
+        activity.append(message, safeStart);
       } else if (isProductActivity(current, session?.plan?.version)) {
         const prompt = document.createElement('p');
         prompt.className = 'adventure-prompt';
@@ -944,6 +950,22 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       message.textContent = 'Usa “Volver después” para salir sin registrar una respuesta.';
       activity.append(message);
     }
+  }
+
+  function startSafeAdventureActivity() {
+    const session = sessionRecovery.current;
+    if (!session) return false;
+    const currentIndex = session.state.activityIndex;
+    const candidates = session.plan.activities
+      .map((activity, index) => ({ activity, index }))
+      .filter(({ activity, index }) => index !== currentIndex && isConnectedAdventureActivity(activity, session.plan.version));
+    const next = candidates.find(({ index }) => index > currentIndex) || candidates[0];
+    if (!next) return false;
+    adventureAnswerStates.delete(next.activity.id);
+    lastAdventureAdvance = null;
+    sessionRecovery.transition(next.activity.phase, { activityIndex: next.index, c02Support: resetActivitySupport(next.activity.id) });
+    renderAdventureView();
+    return true;
   }
 
   function startAdventure(level = 1, options = {}) {
