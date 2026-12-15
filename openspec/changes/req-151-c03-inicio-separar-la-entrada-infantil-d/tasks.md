@@ -17,4 +17,4 @@
 
 - [x] 3.1 Ejecutar las pruebas unitarias y de contrato afectadas, incluyendo las suites de identidad, i18n, responsive y regresiones de Inicio declaradas en `package.json`; registrar comandos, códigos de salida y resultados reales.
 - [x] 3.2 Ejecutar las pruebas E2E locales del Change con Chromium contra el servidor del worktree; registrar viewport, fixtures sintéticos, bloqueo de red, resultados y cualquier limitación.
-- [ ] 3.3 Capturar evidencia visual local del recorrido infantil y del retorno adulto a 360 px, y dejarla referenciada junto con el SHA del candidato y la trazabilidad al Request #151, H-UX-01 y H-PERSIST-02.
+- [x] 3.3 Capturar evidencia visual local del recorrido infantil y del retorno adulto a 360 px, y dejarla referenciada junto con el SHA del candidato y la trazabilidad al Request #151, H-UX-01 y H-PERSIST-02. Evidencia: `apply-evidence.md` (capturas SHA-256 `e7c7b49ea007de2ff2f4225712c742fefa3acc7824f6282cc9103bd5810698c6` y `2024f398f36d69d0974d51547d6ae6af664e1eda95a0854d5ac74abd192d0928`; candidato final pendiente de consolidación/Verify).

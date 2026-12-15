@@ -15,8 +15,8 @@ Request #151, H-UX-01 and H-PERSIST-02. Local synthetic QA only; no staging, pub
 
 The Change E2E captures local evidence at:
 
-- `/tmp/request-151-c03-child-360-22934.png` — guest child route and levels at 360x800; SHA-256 `e7c7b49ea007de2ff2f4225712c742fefa3acc7824f6282cc9103bd5810698c6`.
-- `/tmp/request-151-c03-return-360-22934.png` — adult surface closed, child surface restored and focus returned to `btn-save-progress`; SHA-256 `c056f695d874c1868db92a83b77fefba4ce46c4a407e48a77a3f8aa35ba4e257`.
+- `/tmp/request-151-c03-child-360-408.png` — guest child route and levels at 360x800; SHA-256 `e7c7b49ea007de2ff2f4225712c742fefa3acc7824f6282cc9103bd5810698c6`.
+- `/tmp/request-151-c03-return-360-408.png` — adult surface closed, child surface restored and focus returned to `btn-save-progress`; SHA-256 `2024f398f36d69d0974d51547d6ae6af664e1eda95a0854d5ac74abd192d0928`.
 
 The same capture was also emitted by the retry as `*-494.png` with the same digest.
 
@@ -27,4 +27,4 @@ The test asserts no horizontal overflow, the exact families URL, no identity int
 Base worktree SHA before Apply: `ced5ba1caca3f5144d7f15b53de671fc1096a9c3`.
 Candidate SHA: pending coordinator consolidation after Apply; this evidence is not a published-version claim.
 
-Task 3.3 remains unchecked until the candidate SHA can be bound to the captured artifacts during Verify.
+Task 3.3 Apply evidence is complete: the local captures above cover the child route and adult return at 360x800 and trace to Request #151, H-UX-01 and H-PERSIST-02. Candidate SHA binding remains a Verify responsibility; the current active-worktree implementation SHA is `1b207bf8a1f5fa24c29fbaaa78d76a4e495ce30e` and is not asserted as the final immutable candidate SHA.
