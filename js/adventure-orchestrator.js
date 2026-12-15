@@ -285,6 +285,7 @@ export function recordAdventureEvidence(previous = [], input = {}) {
   const evaluable = input.evaluable !== false && activity?.evaluable !== false;
   const hintsUsed = Number.isInteger(input.hintsUsed) ? Math.max(0, input.hintsUsed) : 0;
   const representationHelped = input.representationHelped === true || (typeof input.representation === 'object' && input.representation?.helped === true);
+  const assisted = input.assisted === true || hintsUsed > 0 || representationHelped;
   const attempt = Number.isInteger(input.attempt) && input.attempt > 0 ? input.attempt : 1;
   const id = input.id || `${input.cycleId || 'cycle'}:${input.activityId || activity?.id || 'activity'}:${attempt}`;
   const existing = previous.find((item) => item?.id === id);
@@ -297,27 +298,30 @@ export function recordAdventureEvidence(previous = [], input = {}) {
   const firstAttemptCorrect = attempt === 1
     ? (typeof input.firstAttemptCorrect === 'boolean' ? input.firstAttemptCorrect : input.correct === true)
     : firstAttempt ? firstAttempt.firstAttemptCorrect === true : Boolean(input.firstAttemptCorrect);
-  const accredited = compatible && evaluable && provenance !== 'review' && hintsUsed === 0 && !representationHelped && firstAttemptCorrect;
-  const entry = { id, activityId: input.activityId || activity?.id || null, attempt, objective: input.objective || activity?.objective || null, factor: Number.isInteger(input.factor) ? input.factor : (activity?.payload?.b ?? null), cycleId: input.cycleId || null, format: input.format || 'visual', firstAttemptCorrect, hintsUsed, representation: input.representation || null, provenance, evaluable, accredited, result: input.result || (input.correct === true ? 'correct' : 'incorrect'), occurredAtLocal: input.occurredAtLocal || new Date().toISOString() };
+  const accredited = compatible && evaluable && provenance !== 'review' && !assisted && hintsUsed === 0 && !representationHelped && firstAttemptCorrect;
+  const entry = { id, activityId: input.activityId || activity?.id || null, attempt, objective: input.objective || activity?.objective || null, factor: Number.isInteger(input.factor) ? input.factor : (activity?.payload?.b ?? null), cycleId: input.cycleId || null, format: input.format || 'visual', firstAttemptCorrect, hintsUsed, representation: input.representation || null, assisted, provenance, evaluable, accredited, result: input.result || (input.correct === true ? 'correct' : 'incorrect'), occurredAtLocal: input.occurredAtLocal || new Date().toISOString() };
   return [...clone(previous), entry];
 }
 
 export function evaluateAdventureMastery(evidence = [], objective) {
-  const opportunities = evidence.filter((item) => item?.objective === objective && item.accredited !== false && item.firstAttemptCorrect === true && item.hintsUsed === 0 && item.result === 'correct');
+  const opportunities = evidence.filter((item) => item?.objective === objective && item.assisted !== true && item.accredited !== false && item.firstAttemptCorrect === true && item.hintsUsed === 0 && item.result === 'correct');
   const cycles = new Set(opportunities.map((item) => item.cycleId).filter(Boolean));
   const formats = new Set(opportunities.map((item) => item.format).filter(Boolean));
   const recent = opportunities.slice(-4);
   return Object.freeze({ eligible: recent.length >= 3 && formats.size >= 2 && cycles.size >= 2, autonomous: recent.length, formats: formats.size, cycles: cycles.size, required: { opportunities: 3, formats: 2, cycles: 2 }, pending: { opportunities: Math.max(0, 3 - recent.length), formats: Math.max(0, 2 - formats.size), cycles: Math.max(0, 2 - cycles.size) } });
 }
 
-export function chooseAdventureSupport({ consecutiveErrors = 0, helpRequested = false, seed = 'support', previousRepresentation = 'groups' } = {}) {
-  const offered = helpRequested || consecutiveErrors >= 2;
+export function chooseAdventureSupport({ consecutiveErrors = 0, helpRequested = false, hintUsed = false, hintDismissed = false, alternativeOffered = false, seed = 'support', previousRepresentation = 'groups' } = {}) {
+  const hintOffered = !hintUsed && !hintDismissed && consecutiveErrors >= 2;
+  const offerAlternative = hintUsed && !alternativeOffered && consecutiveErrors >= 3;
   const representations = ['groups', 'sum', 'count', 'array'].filter((value) => value !== previousRepresentation);
-  return Object.freeze({ offered, optional: true, phase: 'practice', kind: offered ? (consecutiveErrors >= 2 ? 'alternative-representation' : 'guided-help') : null, representation: offered ? choose(seed, representations) : previousRepresentation, reason: offered ? (consecutiveErrors >= 2 ? 'dos-errores-consecutivos' : 'solicitud-explicita') : 'sin-disparador', penalized: false });
+  const kind = offerAlternative ? 'alternative-representation' : hintOffered || helpRequested ? 'guided-help' : null;
+  const reason = helpRequested ? 'solicitud-explicita' : offerAlternative ? 'fallo-posterior-a-pista' : hintOffered ? 'dos-errores-consecutivos' : 'sin-disparador';
+  return Object.freeze({ offered: Boolean(kind), optional: true, phase: 'practice', kind, representation: kind ? choose(seed, representations) : previousRepresentation, reason, penalized: false, hintOffered, alternativeOffered: offerAlternative });
 }
 
 export function evaluateAdventureProgression({ table = 1, grade = 1, evidence = [], prerequisitesSatisfied = true } = {}) {
-  const recent = evidence.filter((item) => item?.objective && item.accredited !== false && item.representation?.helped !== true && item.firstAttemptCorrect === true && item.hintsUsed === 0 && item.result === 'correct').slice(-2);
+  const recent = evidence.filter((item) => item?.objective && item.assisted !== true && item.accredited !== false && item.representation?.helped !== true && item.firstAttemptCorrect === true && item.hintsUsed === 0 && item.result === 'correct').slice(-2);
   const autonomousStreak = recent.length === 2 && recent.every((item, index) => index === 0 || item.cycleId !== recent[index - 1].cycleId) ? 2 : 0;
   const mastery = evaluateAdventureMastery(evidence, evidence.at(-1)?.objective);
   const canAdvance = prerequisitesSatisfied === true && autonomousStreak >= 2 && (mastery.eligible || evidence.length === 0);
