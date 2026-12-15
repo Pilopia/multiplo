@@ -65,32 +65,37 @@
       <section id="view-inicio" class="view view-active" aria-labelledby="heading-inicio">
         <div class="view-card">
           <p id="audio-status" class="audio-status" role="status" aria-live="polite" hidden></p>
-          <div class="mascot-wrapper">
+          <div id="child-home-surface" class="child-home-surface">
+            <div class="mascot-wrapper">
             <img id="mascot-img-inicio" src="assets/mascot/normal.svg" alt="Mascota estrella Múltiplo sonriendo alegremente" class="mascot-img mascot-normal" width="160" height="160">
             <div id="mascot-status-inicio" class="mascot-status-tag" data-state="normal" aria-live="polite" hidden>
               <span class="status-icon" aria-hidden="true">⭐</span>
               <span class="status-text">Lista</span>
             </div>
-          </div>
-          <h1 id="heading-inicio" class="view-title">¡Hola! Soy Múltiplo</h1>
-          <p class="instruction-text" hidden>¡Vamos a aprender jugando!</p>
-          <div id="storage-status-banner" class="storage-banner" role="status" aria-live="polite" hidden></div>
+            </div>
+            <h1 id="heading-inicio" class="view-title">¡Hola! Soy Múltiplo</h1>
+            <p class="instruction-text" hidden>¡Vamos a aprender jugando!</p>
+            <div id="storage-status-banner" class="storage-banner" role="status" aria-live="polite" hidden></div>
 
-          <div class="actions-group">
-            <button id="btn-start-game" class="btn btn-primary btn-large btn-start-invitation" type="button">
-              Jugar gratis
-            </button>
-            <button id="btn-adventure-start" class="btn btn-primary btn-large" type="button" hidden>
-              Jugar / Continuar aventura
-            </button>
-            <button id="btn-save-progress" class="btn btn-secondary btn-large" type="button">Opciones para adultos</button>
-            <button id="btn-welcome-continue" class="btn btn-secondary btn-large" type="button" hidden>
-              Continuar
-            </button>
+            <div class="actions-group">
+              <button id="btn-start-game" class="btn btn-primary btn-large btn-start-invitation" type="button">
+                Jugar gratis
+              </button>
+              <button id="btn-adventure-start" class="btn btn-primary btn-large" type="button" hidden>
+                Jugar / Continuar aventura
+              </button>
+              <button id="btn-save-progress" class="btn btn-secondary btn-large adult-entry" type="button" aria-controls="identity-surface" aria-expanded="false">Opciones para adultos</button>
+              <button id="btn-welcome-continue" class="btn btn-secondary btn-large" type="button" hidden>
+                Continuar
+              </button>
+            </div>
           </div>
 
-          <section id="identity-surface" class="identity-surface" aria-labelledby="identity-heading" hidden>
-            <h2 id="identity-heading" class="section-subtitle">Área para adultos</h2>
+          <section id="identity-surface" class="identity-surface adult-surface" aria-labelledby="identity-heading" aria-describedby="identity-status" hidden>
+            <div class="adult-surface-header">
+              <h2 id="identity-heading" class="section-subtitle">Área para adultos</h2>
+              <button id="btn-adult-back" class="btn btn-link" type="button">Volver a Inicio</button>
+            </div>
             <p id="identity-status" class="instruction-text" role="status" aria-live="polite"></p>
             <button id="btn-logout" class="btn btn-secondary" type="button" hidden>Cerrar sesión</button>
             <div id="identity-options" class="actions-group">

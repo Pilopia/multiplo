@@ -566,6 +566,12 @@ button.adventure-series-term[aria-pressed="true"] { outline: 4px solid var(--col
 }
 
 .identity-surface { margin-top: 1rem; padding: 1rem; border: 2px solid var(--color-primary, #2D6CDF); border-radius: 1rem; }
+.adult-surface { text-align: left; background: var(--color-light-blue); }
+.adult-surface-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.adult-surface-header .section-subtitle { margin: 0; }
+.adult-surface-header .btn-link { flex: 0 0 auto; padding-inline: .5rem; font-size: 1rem; }
+.child-home-surface[hidden] { display: none; }
+.adult-surface[hidden] { display: none; }
 .identity-surface form { display: grid; gap: .5rem; margin-top: 1rem; text-align: left; }
 .identity-surface input { min-height: 2.75rem; border: 2px solid #9aa8bd; border-radius: .6rem; padding: .5rem; font: inherit; }
 .identity-surface a { display: inline-block; margin-top: 1rem; }
