@@ -275,6 +275,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   const adventureAnswerStates = new Map();
   const adventureChallengeHelp = new Set();
   let adventureGroupingEnabled = false;
+  adventureGroupingEnabled = sessionRecovery.current?.plan?.activities?.some((activity) => activity?.family === 'agrupaciones') === true;
   let lastAdventureAdvance = null;
   const optionalStore = createOptionalPracticeStore({ storage: globalThis.localStorage });
   const BASE_VIEWS = [...VALID_VIEWS];
@@ -353,6 +354,8 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       : isSeriesActivity(activity) ? createSeriesAnswerState(activity)
       : isMemoryActivity(activity) ? createMemoryAssociationState(activity.payload)
       : { status: 'pending', selected: null };
+    const persistedActivity = sessionRecovery.current?.state?.activityStates?.[activity.id];
+    if (persistedActivity) Object.assign(state, structuredClone(persistedActivity));
     const persistedSupport = sessionRecovery.current?.state?.c02Support;
     state.c02Support = createActivitySupportState({ activityId: activity.id, previous: persistedSupport?.activityId === activity.id ? persistedSupport : {} });
     state.hintsUsed = state.c02Support.hintUsed ? 1 : (state.hintsUsed || 0);
@@ -364,6 +367,18 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     const session = sessionRecovery.current;
     if (!session || !state) return;
     sessionRecovery.transition(session.state.phase, { c02Support: state });
+  }
+
+  function persistAdventureInteraction(activity, state, kind = 'partial') {
+    if (!activity || !state || !sessionRecovery.current) return;
+    const stableState = structuredClone(state);
+    const serialized = JSON.stringify(stableState);
+    let fingerprint = 2166136261;
+    for (let index = 0; index < serialized.length; index += 1) {
+      fingerprint ^= serialized.charCodeAt(index);
+      fingerprint = Math.imul(fingerprint, 16777619);
+    }
+    sessionRecovery.confirmInteraction({ activityId: activity.id, kind, key: `${activity.id}:${kind}:${(fingerprint >>> 0).toString(16)}`, state: stableState });
   }
 
   function updateAdventureSupportAfterAnswer(current, result) {
@@ -553,6 +568,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     state.status = isGroupingStateValid(state) ? 'correct' : 'error';
     state.accepted = state.status === 'correct';
     updateAdventureSupportAfterAnswer(current, { correct: state.status === 'correct' });
+    persistAdventureInteraction(current, state, 'check');
     persistAdventureEvidence(current, state, { correct: state.status === 'correct' });
     renderAdventureView();
     return state.status === 'correct';
@@ -569,6 +585,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     state.status = result.correct ? 'correct' : 'error';
     state.accepted = result.correct;
     updateAdventureSupportAfterAnswer(current, result);
+    persistAdventureInteraction(current, state, 'check');
     persistAdventureEvidence(current, state, result);
     renderAdventureView();
     return result.correct;
@@ -598,6 +615,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     state.selected = typeof value === 'string' ? value : (Number.isFinite(Number(value)) ? Number(value) : state.selected);
     state.status = result.correct ? 'correct' : 'error';
     updateAdventureSupportAfterAnswer(current, result);
+    persistAdventureInteraction(current, state, 'check');
     persistAdventureEvidence(current, state, result);
     renderAdventureView();
     if (isSeriesActivity(current)) {
@@ -857,7 +875,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       } else if (isGroupingActivity(current)) {
         const grouping = document.createElement('div'); grouping.className = 'adventure-grouping-card'; grouping.dataset.variant = current.payload.variant;
         const groupingState = answerState;
-        renderGroupingPractice(grouping, groupingState, { idPrefix: 'adventure-grouping', onAction: (next) => { Object.assign(groupingState, next); renderAdventureView(); }, onDrag: (next) => { Object.assign(groupingState, next); renderAdventureView(); } });
+        renderGroupingPractice(grouping, groupingState, { idPrefix: 'adventure-grouping', onAction: (next) => { Object.assign(groupingState, next); persistAdventureInteraction(current, groupingState, 'partial'); renderAdventureView(); }, onDrag: (next) => { Object.assign(groupingState, next); persistAdventureInteraction(current, groupingState, 'partial'); renderAdventureView(); } });
         const check = document.createElement('button'); check.type = 'button'; check.id = 'adventure-grouping-check'; check.className = 'btn btn-primary'; check.textContent = 'Comprobar agrupación'; check.disabled = groupingState.status === 'correct'; check.addEventListener('click', checkAdventureGrouping);
         const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
         if (groupingState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = 'Los grupos deben ser iguales. Conservamos tus elementos para que puedas corregirlos.'; }
@@ -953,7 +971,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   }
 
   function startAdventureWithPlan(plan) {
-    adventureGroupingEnabled = false;
+    adventureGroupingEnabled = plan?.activities?.some((activity) => activity?.family === 'agrupaciones') === true;
     adventureAnswerStates.clear();
     lastAdventureAdvance = null;
     adventureChallengeHelp.clear();

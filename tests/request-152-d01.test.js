@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSessionOrchestrator, migrateSessionCheckpoint, validateSessionCheckpoint } from '../js/session-recovery.js';
+import { createGroupingState, isGroupingStateValid } from '../js/agrupaciones.js';
+import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
+
+const profile = '11111111-1111-4111-8111-111111111111';
+const storage = (initial = {}) => {
+  const values = new Map(Object.entries(initial));
+  return { values, getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)), removeItem: (key) => values.delete(key) };
+};
+const plan = (sessionId = 'req152-cycle') => ({ version: 1, sessionId, seed: 'req152-seed', table: 3, activities: Array.from({ length: 4 }, (_, index) => ({ index, id: `activity-${index}`, a: 3, b: 2 })), phases: ['warming', 'practice', 'reinforcement', 'closing'] });
+
+test('A01 checkpoint extendido conserva identidad, parcial, ayuda, feedback y plan fuera de state', () => {
+  const backing = storage();
+  const recovery = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
+  recovery.start(generateAdventurePlan({ seed: 'req152-seed', sessionId: 'req152-cycle', table: 3, counts: { warming: 1, practice: 3, closing: 1 } }));
+  const grouping = createGroupingState({ a: 3, b: 2, initialGroups: [2, 1, 0], variant: 'construir' });
+  recovery.confirmInteraction({ activityId: 'activity-1', kind: 'partial', state: { variant: 'construir', orientation: 'rows', groups: grouping.groups, position: 1, attempt: 1, hints: ['hint-1'], feedback: 'corrige', continuable: true } });
+  const checkpoint = recovery.snapshot();
+  assert.equal(checkpoint.version, 2);
+  assert.equal(checkpoint.plan.sessionId, 'req152-cycle');
+  assert.deepEqual(checkpoint.state.activityStates['activity-1'].groups, [2, 1, 0]);
+  assert.equal(checkpoint.state.activityStates['activity-1'].continuable, true);
+  assert.doesNotThrow(() => validateSessionCheckpoint(checkpoint));
+  assert.ok(new TextEncoder().encode(JSON.stringify(checkpoint.state)).byteLength < 16384);
+});
+
+test('A01 regresión negativa reproducible: la línea base efímera pierde la agrupación al recargar/cambiar namespace', () => {
+  const backing = storage();
+  const legacy = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
+  legacy.start(plan('legacy-grouping'));
+  legacy.transition('practice', { activityIndex: 1 });
+  const reloadedLegacy = createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover();
+  assert.equal(reloadedLegacy.session.state.activityStates?.['activity-1'], undefined, 'la regresión documenta la pérdida del estado parcial de la línea base');
+  assert.equal(createSessionOrchestrator({ storage: backing, namespace: profile }).recover().status, 'none', 'cambiar namespace no debe mezclar la agrupación');
+});
+
+test('A01 escritura fallida continúa en memoria y conserva el último snapshot válido', () => {
+  const writes = [];
+  const blocked = { getItem: () => writes.at(-1)?.[0] ? writes.at(-1)[1] : null, setItem(key, value) { if (writes.length > 0) throw new DOMException('full', 'QuotaExceededError'); writes.push([key, String(value)]); }, removeItem() {} };
+  const warnings = [];
+  const recovery = createSessionOrchestrator({ storage: blocked, namespace: 'guest', onWarning: (message) => warnings.push(message) });
+  recovery.start(plan('memory'));
+  const before = recovery.snapshot();
+  recovery.confirmInteraction({ activityId: 'activity-1', state: { groups: [1, 0, 0], continuable: true } });
+  assert.deepEqual(recovery.snapshot().state.activityStates['activity-1'].groups, [1, 0, 0]);
+  assert.ok(warnings.length > 0);
+  assert.equal(before.plan.sessionId, 'memory');
+});
+
+test('A01 migración repetible conserva desconocidos y no mezcla namespaces ni respuestas tardías', () => {
+  const legacy = { version: 2, sessionId: 'legacy', cycleId: 'legacy', namespace: 'guest', profileId: null, productId: 'multiplo', terminal: false, plan: plan('legacy'), state: { phase: 'practice', activityIndex: 1, roundIndex: 0, attempts: [{ id: 'first' }], resolvedQuestionIndexes: [], unknownField: { keep: true } }, unknownEnvelope: 'keep-me' };
+  const first = migrateSessionCheckpoint(legacy);
+  const second = migrateSessionCheckpoint(first);
+  assert.deepEqual(second, first);
+  assert.deepEqual(second.state.unknownField, { keep: true });
+  assert.equal(second.unknownEnvelope, 'keep-me');
+  const recovery = createSessionOrchestrator({ storage: storage(), namespace: 'guest' });
+  recovery.start(plan('generation'));
+  recovery.setContextGeneration(2);
+  assert.equal(recovery.confirmInteraction({ activityId: 'activity-1', generation: 1, state: { groups: [9] } }).ignored, true);
+  assert.equal(recovery.confirmInteraction({ activityId: 'activity-1', generation: 2, state: { groups: [1] } }).accepted, true);
+  assert.deepEqual(recovery.current.state.activityStates['activity-1'].groups, [1]);
+});
+
+test('A01 confirmación repetida no duplica intento y una corrección conserva procedencia', () => {
+  const recovery = createSessionOrchestrator({ storage: storage(), namespace: 'guest' });
+  recovery.start(plan('idempotent'));
+  const incorrect = { attempts: [{ key: 'attempt-1', result: 'incorrect', first: true }], feedback: 'corrige', continuable: true };
+  assert.equal(recovery.confirmInteraction({ activityId: 'activity-1', kind: 'attempt', key: 'attempt-1', state: incorrect }).accepted, true);
+  assert.equal(recovery.confirmInteraction({ activityId: 'activity-1', kind: 'attempt', key: 'attempt-1', state: incorrect }).duplicate, true);
+  assert.equal(recovery.confirmInteraction({ activityId: 'activity-1', kind: 'attempt', key: 'attempt-2', state: { attempts: [...incorrect.attempts, { key: 'attempt-2', result: 'correct', first: false }] } }).accepted, true);
+  assert.deepEqual(recovery.current.state.activityStates['activity-1'].attempts.map((item) => item.key), ['attempt-1', 'attempt-2']);
+});

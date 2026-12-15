@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+import { chromeExecutablePath } from './chrome-executable.js';
+
+const root = process.cwd();
+const configuredUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
+const server = () => http.createServer((request, response) => {
+  const file = path.resolve(root, decodeURIComponent((request.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html');
+  if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); response.end(); return; }
+  const ext = path.extname(file); const type = ext === '.js' ? 'application/javascript' : ext === '.css' ? 'text/css' : ext === '.svg' ? 'image/svg+xml' : 'text/html';
+  response.writeHead(200, { 'content-type': type }); fs.createReadStream(file).pipe(response);
+});
+
+test('Request 152 D01 E2E: agrupación parcial, pista, recarga y continuación sin tráfico externo', async (t) => {
+  const local = configuredUrl ? null : server();
+  if (local) await new Promise((resolve) => local.listen(0, '127.0.0.1', resolve));
+  const base = configuredUrl || `http://127.0.0.1:${local.address().port}`;
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] });
+  const page = await browser.newPage(); const external = []; const evidence = `/tmp/request-152-d01-${process.pid}.png`;
+  await page.setRequestInterception(true);
+  page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else if (/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//.test(request.url())) request.abort(); else { external.push(request.url()); request.abort(); } });
+  await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true });
+  t.after(async () => { await browser.close(); if (local) await new Promise((resolve) => local.close(resolve)); });
+  await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.click('#btn-start-game'); await page.waitForSelector('#levels-section:not([hidden])');
+  await page.click('#btn-level-1'); await page.waitForSelector('#view-aprende.view-active'); await page.click('#btn-aprende-back');
+  await page.waitForSelector('#btn-adventure-start:not([hidden])'); await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
+  await page.evaluate(async () => {
+    const { generateAdventurePlan } = await import('/js/adventure-orchestrator.js');
+    const { generateCatalogActivity } = await import('/js/activity-catalog.js');
+    const plan = generateAdventurePlan({ seed: 'req152-e2e', sessionId: 'req152-e2e', table: 3, counts: { warming: 1, practice: 3, closing: 1 }, includeGrouping: true, includeB10: true });
+    const grouping = plan.activities.find((item) => item.family === 'agrupaciones') || { ...generateCatalogActivity({ family: 'agrupaciones', templateId: 'agrupaciones-template-1', grade: 'exploración visual', phase: 'calentamiento', seed: 'req152-grouping' }), phase: 'warming', objective: 'tabla-3', table: 3, reason: 'req152-e2e', selection: { seed: 'req152-e2e', version: 2, phase: 'warming', objective: 'tabla-3', reason: 'req152-e2e' }, activityType: 'required', optional: false, evaluable: false, provenance: 'practice' };
+    const activities = [{ ...grouping, index: 0, phase: 'warming' }, ...plan.activities.filter((item) => item.id !== grouping.id).map((item, index) => ({ ...item, index: index + 1, phase: index === 0 ? 'practice' : item.phase }))];
+    window.__multiploApp.startAdventureWithPlan({ ...plan, activities, counts: { warming: 1, practice: 3, closing: 1 } }); window.__multiploApp.startAdventure();
+  });
+  assert.equal(await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[0].family), 'agrupaciones');
+  await page.waitForSelector('.adventure-grouping-card');
+  await page.click('#adventure-grouping-plus');
+  await page.screenshot({ path: evidence, fullPage: true });
+  const before = await page.evaluate(() => ({ groups: window.__multiploApp.getAdventureAnswerState().groups, checkpoint: window.__multiploApp.getSessionRecovery().state.activityStates }));
+  assert.equal(before.groups[0], 1);
+  await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => Boolean(window.__multiploApp?.getSessionRecovery?.()));
+  await page.evaluate(() => window.__multiploApp.navigateTo('aventura')); await page.waitForSelector('.adventure-grouping-card');
+  const after = await page.evaluate(() => ({ groups: window.__multiploApp.getAdventureAnswerState().groups, attempts: window.__multiploApp.getSessionRecovery().state.evidence.length, support: window.__multiploApp.getSessionRecovery().state.activityStates }));
+  assert.deepEqual(after.groups, before.groups);
+  assert.equal(after.attempts, 0, 'la modificación parcial no crea evidencia evaluable');
+  assert.deepEqual(external, []);
+});
