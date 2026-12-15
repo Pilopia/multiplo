@@ -359,7 +359,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   function persistAdventureEvidence(activity, answerState, result = null) {
     const session = sessionRecovery.current;
     if (!session || activity?.optional === true || !isConnectedAdventureActivity(activity, session.plan.version)) return;
-    const evaluable = !['patrones', 'memoria-asociacion'].includes(activity.family);
+    const evaluable = !['agrupaciones', 'sumas-repetidas', 'patrones', 'memoria-asociacion'].includes(activity.family);
     const representationMode = activity.payload?.representation?.mode;
     const representationHelped = answerState?.hintShown === true
       || answerState?.hintsUsed > 0

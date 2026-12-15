@@ -37,7 +37,7 @@ test('Request #147 A03: el mismo envío es idempotente y continuar/omitir no esc
 });
 
 test('A04: patrones y memoria quedan fuera de evidencia acreditable', () => {
-  for (const family of ['patrones', 'memoria-asociacion']) {
+  for (const family of ['agrupaciones', 'sumas-repetidas', 'patrones', 'memoria-asociacion']) {
     const evidence = recordAdventureEvidence([], {
       activity: { ...activity, id: `${family}:1`, family, evaluable: true },
       cycleId: 'a04-non-evaluable', activityId: `${family}:1`, attempt: 1,
