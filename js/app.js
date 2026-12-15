@@ -2659,8 +2659,26 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   function initIdentitySurface() {
     const surface = document.getElementById('identity-surface');
     const save = document.getElementById('btn-save-progress');
+    const adultBack = document.getElementById('btn-adult-back');
     if (!surface || !save) return;
-    save.addEventListener('click', () => { surface.hidden = false; save.hidden = true; document.getElementById('btn-google-login')?.focus(); });
+    let previousLevelsVisibility = false;
+    const openAdultSurface = () => {
+      previousLevelsVisibility = levelsVisible;
+      setLevelsVisibility(false);
+      surface.hidden = false;
+      save.setAttribute('aria-expanded', 'true');
+      document.getElementById('btn-google-login')?.focus();
+    };
+    const closeAdultSurface = () => {
+      surface.hidden = true;
+      setLevelsVisibility(previousLevelsVisibility);
+      save.hidden = false;
+      save.setAttribute('aria-expanded', 'false');
+      if (document.contains(save) && !save.hidden && !save.disabled) save.focus();
+      else document.getElementById('heading-inicio')?.focus();
+    };
+    save.addEventListener('click', openAdultSurface);
+    adultBack?.addEventListener('click', closeAdultSurface);
     document.getElementById('btn-google-login')?.addEventListener('click', async () => {
     try { const result = await authSession.startGoogle(); if (result.ok) navigateToAuthorization(window, result.authorizationUrl); else setIdentityStatus(identityErrorMessage({ status: 0 }, { locale: i18n.effectiveLocale() })); } catch (error) { setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })); }
     });
@@ -2668,8 +2686,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       const result = await authSession.logout();
       updateIdentityUi({ status: 'guest' });
       setIdentityStatus(result.confirmed ? 'Sesión cerrada.' : 'Sesión cerrada en este dispositivo. No se pudo confirmar el cierre remoto.');
-      save.hidden = false;
-      surface.hidden = true;
+      closeAdultSurface();
     });
     document.getElementById('btn-load-profiles')?.addEventListener('click', loadAdultProfiles);
     document.getElementById('btn-enable-progress-sync')?.addEventListener('click', () => {
