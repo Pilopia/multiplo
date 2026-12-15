@@ -150,7 +150,7 @@ test('A01 operaciones sin clave explícita no deduplican estados mutables', () =
 });
 
 test('A01 rehidratación conserva pendiente sin fabricar acierto y respeta opciones dirigidas', () => {
-  const adventure = generateAdventurePlan({ seed: 'pending-recovery', sessionId: 'pending-recovery', table: 3, counts: { warming: 1, practice: 6, closing: 1 }, includeB07: true, includeB10: true });
+  const adventure = generateAdventurePlan({ seed: 'pending-recovery', sessionId: 'pending-recovery', table: 3, counts: { warming: 1, practice: 6, closing: 1 }, includeB07: true, includeB10: true, includeRepeatedSums: true });
   const sum = adventure.activities.find((item) => item.family === 'sumas-repetidas' && item.payload.variant === 'construir');
   const representation = adventure.activities.find((item) => item.family === 'multiplicacion' && item.payload.version === 'b07.multiplication-representation.v1');
   assert.ok(sum); assert.ok(representation);
@@ -167,7 +167,7 @@ test('A01 rehidratación conserva pendiente sin fabricar acierto y respeta opcio
 });
 
 test('A01 recuperación de memoria exige pares y tarjetas coherentes', () => {
-  const adventure = generateAdventurePlan({ seed: 'memory-recovery', sessionId: 'memory-recovery', table: 3, counts: { warming: 1, practice: 6, closing: 1 }, includeB06: true });
+  const adventure = generateAdventurePlan({ seed: 'memory-recovery', sessionId: 'memory-recovery', table: 3, counts: { warming: 1, practice: 6, closing: 1 }, includeMemory: true });
   const activity = adventure.activities.find((item) => item.family === 'memoria-asociacion');
   assert.ok(activity);
   const backing = storage();
@@ -211,4 +211,48 @@ test('A01 aislamiento positivo: dos perfiles y regreso a invitado recuperan solo
   assert.deepEqual(createSessionOrchestrator({ storage: backing, namespace: profile }).recover().session.state.activityStates['activity-1'].groups, [2, 0, 0]);
   assert.deepEqual(createSessionOrchestrator({ storage: backing, namespace: secondProfileId }).recover().session.state.activityStates['activity-1'].groups, [3, 0, 0]);
   assert.deepEqual(createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover().session.state.activityStates['activity-1'].groups, [1, 0, 0]);
+});
+
+test('A01 interacciones confirmadas quedan acotadas a la actividad activa', () => {
+  const backing = storage();
+  const recovery = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
+  recovery.start(plan('bounded-interactions'));
+  recovery.confirmInteraction({ activityId: 'activity-1', key: 'first', state: { groups: [1, 0, 0] } });
+  recovery.transition('practice', { activityIndex: 2 });
+  recovery.confirmInteraction({ activityId: 'activity-2', key: 'second', state: { groups: [0, 1, 0] } });
+  assert.deepEqual(recovery.current.state.confirmedInteractions, ['bounded-interactions:activity-2:interaction:second']);
+});
+
+test('A01 transición demasiado grande conserva la sesión en memoria', () => {
+  const backing = storage();
+  const warnings = [];
+  const recovery = createSessionOrchestrator({ storage: backing, namespace: 'guest', onWarning: (message) => warnings.push(message) });
+  recovery.start(plan('transition-size-limit'));
+  const persisted = recovery.snapshot();
+  assert.doesNotThrow(() => recovery.transition('practice', { payload: 'x'.repeat(17000) }));
+  assert.equal(recovery.isMemoryOnly(), true);
+  assert.ok(warnings.some((message) => /límite local/.test(message)));
+  const storedState = JSON.parse(backing.values.get('multiplo_checkpoint_v1_guest_multiplo')).state;
+  const { activeSeconds: _storedSeconds, ...storedWithoutClock } = storedState;
+  const { activeSeconds: _persistedSeconds, ...persistedWithoutClock } = persisted.state;
+  assert.deepEqual(storedWithoutClock, persistedWithoutClock);
+  assert.equal(recovery.current.state.payload.length, 17000);
+});
+
+test('A01 recuperación de agrupación valida payload y deriva accepted del status', () => {
+  const adventure = generateAdventurePlan({ seed: 'grouping-validation', sessionId: 'grouping-validation', table: 3, counts: { warming: 1, practice: 3, closing: 1 }, includeGrouping: true });
+  const activity = adventure.activities.find((item) => item.family === 'agrupaciones');
+  const backing = storage();
+  const recovery = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
+  recovery.start(adventure);
+  recovery.confirmInteraction({ activityId: activity.id, state: {
+    a: activity.payload.a, b: activity.payload.b, variant: activity.payload.variant, orientation: 'rows',
+    groups: activity.payload.initialGroups.slice(), initialGroups: activity.payload.initialGroups.slice(),
+    totalFixed: activity.payload.variant === 'redistribuir' ? activity.payload.product : null, selectedGroup: 0,
+    status: 'pending', accepted: true, continuable: true
+  } });
+  const recovered = createSessionOrchestrator({ storage: backing, namespace: 'guest' }).recover().session.state.activityStates[activity.id];
+  assert.equal(recovered.recoveryInvalid, undefined);
+  assert.equal(recovered.accepted, false);
+  assert.equal(recovered.status, 'pending');
 });

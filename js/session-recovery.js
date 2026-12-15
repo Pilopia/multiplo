@@ -62,7 +62,7 @@ function migrateV1Checkpoint(checkpoint) {
     reason: item.reason || 'compatibilidad-v1', audio_id: item.audio_id || 'adv_mechanic_keyboard',
     selection: item.selection || { seed: checkpoint.plan.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: `tabla-${checkpoint.plan.table}`, reason: 'compatibilidad-v1' }
   }));
-  if (activities.filter((item) => item.phase === 'practice').length < 3) activities.push({ id: `${checkpoint.sessionId}:legacy:compatibility-practice`, index: activities.length, phase: 'practice', reason: 'compatibilidad-v1', audio_id: 'adv_mechanic_keyboard', selection: { seed: checkpoint.plan.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: `tabla-${checkpoint.plan.table}`, reason: 'compatibilidad-v1' }, family: 'compatibilidad', provenance: 'legacy', evaluable: false });
+  if (activities.filter((item) => item.phase === 'practice').length < 3) activities.push({ id: `${checkpoint.sessionId}:legacy:compatibility-practice`, index: activities.length, phase: 'practice', reason: 'compatibilidad-v1', audio_id: 'adv_mechanic_keyboard', selection: { seed: checkpoint.plan.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: `tabla-${checkpoint.plan.table}`, reason: 'compatibilidad-v1' }, family: 'compatibilidad', provenance: 'legacy', activityType: 'optional-challenge', optional: true, evaluable: false });
   activities.forEach((item, index) => { item.index = index; });
   const plan = { ...clone(checkpoint.plan), version: ADVENTURE_PLAN_VERSION, phases: ADVENTURE_PHASES, activities, counts: { warming: 1, practice: 3, closing: 1 }, objective: checkpoint.plan.objective || `tabla-${checkpoint.plan.table}` };
   return { ...clone(checkpoint), version: SESSION_CHECKPOINT_VERSION, plan, state: { ...clone(checkpoint.state), phase: checkpoint.state.phase === 'reinforcement' ? 'practice' : checkpoint.state.phase } };
@@ -84,11 +84,11 @@ function normalizeRecoveredActivityStates(plan, state) {
   return Object.fromEntries(Object.entries(state.activityStates || {}).map(([activityId, value]) => {
     const activity = activities.get(activityId);
     if (!activity || !validRecoveredActivityState(activity, value)) return [activityId, invalidRecoveredActivity(activityId)];
-    return [activityId, { ...clone(value), activityId, status: value.status || 'pending', accepted: value.accepted === true, continuable: value.continuable !== false }];
+    return [activityId, { ...clone(value), activityId, status: value.status || 'pending', accepted: value.status === 'correct', continuable: value.continuable !== false }];
   }));
 }
 
-const interactionKey = ({ cycleId, activityId, kind, key, sequence }) => String(key || `${cycleId || 'cycle'}:${activityId || 'activity'}:${kind || 'interaction'}:${sequence}`);
+const interactionKey = ({ cycleId, activityId, kind, key, sequence }) => `${cycleId || 'cycle'}:${activityId || 'activity'}:${kind || 'interaction'}:${String(key || sequence)}`;
 
 function invalidRecoveredActivity(activityId) {
   return { activityId, status: 'pending', accepted: false, continuable: false, recoveryInvalid: true };
@@ -124,9 +124,17 @@ function validRecoveredActivityState(activity, value) {
     try { if (!recoveredStateSolved(activity, value)) return false; } catch { return false; }
   }
   if (activity.family === 'agrupaciones') {
+    const expectedInitialGroups = activity.payload.initialGroups || activity.payload.groups;
+    const expectedTotalFixed = activity.payload.variant === 'redistribuir' ? activity.payload.product : null;
     return Array.isArray(value.groups) && value.groups.length === activity.payload.a
       && value.groups.every((item) => Number.isInteger(item) && item >= 0 && item <= 10)
-      && ['rows', 'columns'].includes(value.orientation) && value.variant === activity.payload.variant;
+      && ['rows', 'columns'].includes(value.orientation) && value.variant === activity.payload.variant
+      && value.a === activity.payload.a && value.b === activity.payload.b
+      && value.totalFixed === expectedTotalFixed
+      && Array.isArray(value.initialGroups) && Array.isArray(expectedInitialGroups)
+      && value.initialGroups.length === expectedInitialGroups.length
+      && value.initialGroups.every((item, index) => item === expectedInitialGroups[index])
+      && Number.isInteger(value.selectedGroup) && value.selectedGroup >= 0 && value.selectedGroup < activity.payload.a;
   }
   if (activity.family === 'sumas-repetidas') {
     if (value.variant !== activity.payload.variant) return false;
@@ -180,12 +188,12 @@ export function createSessionOrchestrator({ storage = globalThis.localStorage, n
   function persist(source = current, terminal = false) { if (!source) return false; const checkpoint = makeCheckpoint(source, terminal); try { const ok = memoryOnly ? false : store.write(checkpoint); if (!ok) warn('No se pudo guardar la sesión; continúa en memoria.'); return ok; } catch (cause) { warn('El almacenamiento de la sesión no está disponible; continúa en memoria.'); return false; } }
   function commit(next) { const saved = persist(next); current = next; return saved; }
   function start(planInput = {}) { const legacy = planInput.version === 1 || (planInput.version === undefined && (planInput.activities || []).length === 4); const plan = validateSessionPlan({ ...clone(planInput), version: legacy ? 1 : ADVENTURE_PLAN_VERSION, sessionId: planInput.sessionId || uuid('session'), seed: String(planInput.seed || uuid('seed')), table: Number(planInput.table || 1), activities: clone(planInput.activities || []), phases: legacy ? SESSION_PHASES : ADVENTURE_PHASES }); current = { sessionId: plan.sessionId, plan, state: { ...defaultState(), seed: plan.seed, contextGeneration: activeGeneration } }; clock.reset(); clock.start(); persist(); return clone(current); }
-  function transition(phase, patch = {}) { if (!current || !(current.plan.version === 1 ? SESSION_PHASES : ADVENTURE_PHASES).includes(phase)) throw error('Transición de sesión inválida.'); const next = { ...current, state: { ...clone(current.state), ...clone(patch), phase, contextGeneration: activeGeneration } }; validateSessionState(next.state, current.plan.version); commit(next); return clone(current); }
+  function transition(phase, patch = {}) { if (!current || !(current.plan.version === 1 ? SESSION_PHASES : ADVENTURE_PHASES).includes(phase)) throw error('Transición de sesión inválida.'); const next = { ...current, state: { ...clone(current.state), ...clone(patch), phase, contextGeneration: activeGeneration } }; const previousActivityIndex = current.state.activityIndex; if (next.state.activityIndex !== previousActivityIndex) next.state.confirmedInteractions = []; try { validateSessionState(next.state, current.plan.version); } catch (cause) { if (cause?.code !== 'state-too-large') throw cause; warn('La sesión supera el límite local; conservamos el último checkpoint y continuamos en memoria.'); current = next; return clone(current); } commit(next); return clone(current); }
   function confirmInteraction({ activityId, kind = 'interaction', key, state, patch = {}, generation = activeGeneration } = {}) {
     if (!current || generation !== activeGeneration || !activityId) return { accepted: false, ignored: true };
     const nextSequence = Number.isInteger(current.state.operationSequence) ? current.state.operationSequence + 1 : interactionSequence + 1;
     const stableKey = interactionKey({ cycleId: current.sessionId, activityId, kind, key, sequence: nextSequence });
-    const confirmed = new Set(current.state.confirmedInteractions || []);
+    const confirmed = new Set((current.state.confirmedInteractions || []).filter((entry) => entry.includes(`:${activityId}:`)));
     if (confirmed.has(stableKey)) return { accepted: false, duplicate: true, snapshot: clone(current) };
     const nextActivity = { ...(current.state.activityStates?.[activityId] || {}), ...(state ? clone(state) : {}), ...clone(patch), activityId };
     interactionSequence = nextSequence;

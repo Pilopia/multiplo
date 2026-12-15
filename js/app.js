@@ -364,7 +364,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (persistedActivity?.recoveryInvalid === true) {
       state.recoveryInvalid = true;
       state.continuable = false;
-    } else if (persistedActivity) Object.assign(state, structuredClone(persistedActivity));
+    } else if (persistedActivity) { Object.assign(state, structuredClone(persistedActivity)); state.accepted = state.status === 'correct'; }
     const persistedSupport = sessionRecovery.current?.state?.c02Support;
     state.c02Support = createActivitySupportState({ activityId: activity.id, previous: persistedSupport?.activityId === activity.id ? persistedSupport : {} });
     state.hintsUsed = state.c02Support.hintUsed ? 1 : (state.hintsUsed || 0);
