@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
@@ -95,7 +96,7 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
   }
   await page.click('#adventure-grouping-check');
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false, JSON.stringify(await page.evaluate(() => ({ state: window.__multiploApp.getAdventureAnswerState(), text: document.querySelector('#adventure-activity')?.textContent }))));
-  await page.screenshot({ path: 'openspec/changes/req-149-c01-aventura-ofrecer-retos-y-agrupacione/artifacts/req149-grouping.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `req149-grouping-${process.pid}.png`), fullPage: true });
   await page.click('#btn-adventure-next');
   for (let step = 0; step < 12 && !(await page.$('#btn-adventure-skip:not([hidden])')); step += 1) {
     if (await page.$('.adventure-grouping-card')) {
@@ -124,7 +125,7 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
   assert.equal(challenge.activityType, 'optional-challenge', JSON.stringify(await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); return { index: s.state.activityIndex, activities: s.plan.activities.map((item) => ({ index: item.index, phase: item.phase, family: item.family, type: item.activityType, reason: item.reason })) }; })));
   await page.waitForSelector('#btn-adventure-skip:not([hidden])');
   const beforeSkip = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
-  await page.screenshot({ path: 'openspec/changes/req-149-c01-aventura-ofrecer-retos-y-agrupacione/artifacts/req149-challenge.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `req149-challenge-${process.pid}.png`), fullPage: true });
   await page.click('#btn-adventure-skip');
   const afterSkip = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(afterSkip.state.activityIndex, challengeIndex + 1);
@@ -133,7 +134,7 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
   assert.deepEqual(afterSkip.state.domain, beforeSkip.state.domain);
   assert.equal(afterSkip.plan.seed, beforeSkip.plan.seed);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
-  await page.screenshot({ path: 'openspec/changes/req-149-c01-aventura-ofrecer-retos-y-agrupacione/artifacts/req149-after-skip.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `req149-after-skip-${process.pid}.png`), fullPage: true });
   for (let index = 0; index < 15 && await page.$('#view-aventura.view-active'); index += 1) {
     if (await page.$('#btn-adventure-skip:not([hidden])')) { await page.click('#btn-adventure-skip'); continue; }
     if (await page.$('.adventure-grouping-card')) { await resolveVisibleGrouping(page); continue; }
@@ -152,7 +153,7 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
     }
     if (!(await page.$eval('#btn-adventure-next', (node) => node.disabled))) await page.click('#btn-adventure-next');
   }
-  await page.screenshot({ path: 'openspec/changes/req-149-c01-aventura-ofrecer-retos-y-agrupacione/artifacts/req149-closing.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `req149-closing-${process.pid}.png`), fullPage: true });
   assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'fin', JSON.stringify(await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); return { index: s?.state.activityIndex, activity: s?.plan.activities[s?.state.activityIndex], text: document.querySelector('#adventure-activity')?.textContent }; })));
   assert.equal(await page.$('#audio-status') !== null, true);
   assert.deepEqual(external, []);
