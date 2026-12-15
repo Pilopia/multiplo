@@ -1,4 +1,5 @@
 import test from 'node:test';
+import os from 'node:os';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -100,6 +101,6 @@ test('Request #141 B05 E2E local: Jugar/Continuar completa tres variantes con ne
   }
   assert.deepEqual([...found].sort(), ['continue-pattern', 'interior-gap', 'recognize-rule']);
   for (const viewport of [{ width: 360, height: 800 }, { width: 1280, height: 800 }]) { await page.setViewport(viewport); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true); }
-  await page.screenshot({ path: '/tmp/request-141-b05-patterns.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `request-141-b05-patterns-${process.pid}.png`), fullPage: true });
   assert.deepEqual(external.filter((url) => !url.startsWith('https://fonts.googleapis.com/') && !url.startsWith('https://fonts.gstatic.com/')), []);
 });

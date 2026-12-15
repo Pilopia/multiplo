@@ -1,4 +1,5 @@
 import test from 'node:test';
+import os from 'node:os';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -49,7 +50,7 @@ test('B02 E2E: hueco interior muestra error, conserva intento y acepta solución
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
   await page.click(`[data-series-answer="${initial.payload.answer}"]`);
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
-  await page.screenshot({ path: '/tmp/req-138-b02-gap-interior.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `req-138-b02-gap-interior-${process.pid}.png`), fullPage: true });
   await page.click('#btn-adventure-next');
   assert.equal((await page.evaluate(() => window.__multiploApp.getSessionRecovery())).state.activityIndex, 1);
   assert.deepEqual(external, []);
@@ -87,7 +88,7 @@ test('B02 E2E: ordenar descendente funciona con toque y teclado, tiene foco y no
   assert.deepEqual(await page.$$eval('[data-series-index]', (nodes) => nodes.map((node) => Number(node.textContent))), solution);
   await page.click('.adventure-series-check');
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
-  await page.screenshot({ path: '/tmp/req-138-b02-descending.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `req-138-b02-descending-${process.pid}.png`), fullPage: true });
   for (const viewport of [{ width: 360, height: 800 }, { width: 1280, height: 800 }]) { await page.setViewport(viewport); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)); }
   assert.deepEqual(external, []);
 });

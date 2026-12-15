@@ -1,4 +1,5 @@
 import test from 'node:test';
+import os from 'node:os';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -34,6 +35,6 @@ test('Request #143 B07 E2E local: error visible antes del acierto, avance único
     const next = await page.$('#btn-adventure-next:not([disabled])'); if (next) await next.click(); else { const choice = await page.$('[data-answer], [data-series-answer], [data-pattern-answer], [data-pattern-rule]'); if (choice) await choice.click(); else throw new Error('No hay control visible para llegar a B07.'); }
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
-  await page.screenshot({ path: '/tmp/request-143-b07.png', fullPage: true });
+  await page.screenshot({ path: path.join(os.tmpdir(), `request-143-b07-${process.pid}.png`), fullPage: true });
   assert.deepEqual(external.filter((url) => !url.startsWith('https://fonts.googleapis.com/') && !url.startsWith('https://fonts.gstatic.com/')), []);
 });
