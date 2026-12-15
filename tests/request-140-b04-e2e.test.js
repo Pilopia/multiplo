@@ -35,19 +35,6 @@ async function startFromVisiblePlay(page) {
 
 async function advanceVisibleActivity(page) {
   const previousIndex = await page.evaluate(() => window.__multiploApp.getSessionRecovery()?.state?.activityIndex);
-  if (await page.$('.adventure-memory-card')) {
-    const pairs = await page.evaluate(() => {
-      const session = window.__multiploApp.getSessionRecovery();
-      const activity = session.plan.activities[session.state.activityIndex];
-      return activity.payload.pairs.map((pair) => pair.cards.map((card) => card.id));
-    });
-    for (const [first, second] of pairs) {
-      await page.click(`[data-memory-card="${first}"]`);
-      await page.click(`[data-memory-card="${second}"]`);
-    }
-    assert.equal(await nextEnabled(page), true, 'La memoria/asociación debe aceptar todas las parejas válidas');
-    await page.click('#btn-adventure-next'); await waitForAdventureAdvance(page, previousIndex); return;
-  }
   if (await page.$('.adventure-grouping-card')) {
     const target = await page.evaluate(() => {
       const index = window.__multiploApp.getSessionRecovery().state.activityIndex;

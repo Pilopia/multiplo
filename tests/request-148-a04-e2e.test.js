@@ -8,6 +8,7 @@ import { chromeExecutablePath } from './chrome-executable.js';
 
 const root = process.cwd();
 const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
+const artifactDir = path.join(root, 'openspec', 'changes', 'req-148-a04-aventura-impedir-que-actividades-obl', 'artifacts');
 function server() {
   return http.createServer((request, response) => {
     const file = path.resolve(root, decodeURIComponent((request.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html');
@@ -36,6 +37,8 @@ async function openAdventure(t) {
   if (await page.$eval('#btn-welcome-continue', (node) => !node.hidden)) await page.click('#btn-welcome-continue');
   await page.waitForSelector('#btn-adventure-start'); await page.click('#btn-adventure-start');
   await page.waitForSelector('#view-aventura.view-active');
+  fs.mkdirSync(artifactDir, { recursive: true });
+  await page.screenshot({ path: path.join(artifactDir, 'a04-adventure-entry.png'), fullPage: true });
   return { page, external };
 }
 
@@ -106,6 +109,22 @@ test('A04 E2E local: un checkpoint obligatorio desconocido ofrece salida segura 
   const afterExit = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(afterExit.state.activityIndex, 0);
   assert.equal(afterExit.state.evidence.length, 0);
+  assert.deepEqual(external, []);
+});
+
+test('A04 E2E local: un payload incompleto de familia conocida ofrece salida segura', async (t) => {
+  const { page, external } = await openAdventure(t);
+  await page.evaluate(() => {
+    const plan = window.__multiploApp.getSessionRecovery().plan;
+    plan.activities[0] = { ...plan.activities[0], family: 'patrones', templateId: 'patrones-template-1', payload: { variant: 'continue-pattern' }, optional: false };
+    window.__multiploApp.startAdventureWithPlan(plan);
+  });
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
+  assert.match(await page.$eval('#adventure-activity', (node) => node.textContent), /no está disponible|Volver después/);
+  const state = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
+  assert.equal(state.state.activityIndex, 0);
+  assert.equal(state.state.evidence.length, 0);
+  await page.click('#btn-adventure-exit');
   assert.deepEqual(external, []);
 });
 

@@ -16,22 +16,24 @@ Base de trabajo inspeccionada: `36457cdd5ea6ca300d4ce7d75af373f0a568d996` (SHA c
 
 ```text
 npm run test:req148:a04:unit   # exit 0 — 5 tests
-npm run test:req148:a04:e2e    # exit 0 — 3 tests Chromium local, red externa bloqueada
+npm run test:req148:a04:e2e    # exit 0 — 4 tests Chromium local, red externa bloqueada
 npm run test:req142:unit       # exit 0 — 5 tests B06
 npm run test:req140:e2e        # exit 0 — Request #140 con B06 conectado desde Jugar/Continuar
-npm run test:unit              # exit 0 — 253 tests
+npm run test:unit              # exit 0 — 253 tests, 253 pass, 0 fail
 npm run test:e2e               # exit 0 — 67 tests, 67 pass, 0 fail; red externa bloqueada
 openspec validate --changes --strict  # exit 0 — 1 change validado
 git diff --check               # exit 0
 ```
 
-Corrección de regresión aplicada: la entrada normal de Aventura reserva la
-actividad `memoria-asociacion`, `selectMemoryCard` conserva su validación de
-familia y registra el intento de pareja antes de permitir la transición, y el
-E2E de Request #140 la completa mediante tarjetas visibles. La regresión amplia
-queda en 67/67 después de este cambio.
+Correcciones de regresión aplicadas: los adaptadores de sumas repetidas,
+patrones y agrupaciones rechazan payloads incompletos de familia conocida y
+entran en salida segura; `includeMemory: true` permanece en la entrada normal
+de Aventura. Request #140 conserva únicamente las ramas que realmente ejecuta
+su plan B04.
 
 El E2E local cubre entrada visible Jugar, bloqueo tras respuesta ausente/incorrecta, respuesta correcta, avance único, primer intento inmutable, doble Continuar, viewports 360 y escritorio, omisión mediante el control visible únicamente para un reto opcional, bloqueo de omisión para una actividad obligatoria, salida mediante `btn-adventure-exit` para un payload desconocido con índice/evidencia intactos y red externa bloqueada. `MULTIPLO_STAGING_URL` queda soportada por el script `test:req148:a04:e2e:staging`, pero no se ejecutó por no existir una URL autorizada en este Apply.
+
+Artefacto de recorrido: `openspec/changes/req-148-a04-aventura-impedir-que-actividades-obl/artifacts/a04-adventure-entry.png`, generado por el E2E A04 al entrar desde `Jugar`; SHA-256 `046519cd4f2d30e24e2d6cc0f10fa429d8d4de4dbd8d37d803889d4288fe8aaa`.
 
 ## Límites y revisión
 

@@ -29,7 +29,8 @@ import {
   changeGroupCount,
   resetGrouping,
   setGroupingTarget,
-  isGroupingStateValid
+  isGroupingStateValid,
+  validateGroupingActivityPayload
 } from './agrupaciones.js';
 
 import {
@@ -90,11 +91,12 @@ import {
   evaluateOptionalActivity,
   createRepeatedSumVariantState,
   evaluateRepeatedSumVariant,
+  validateRepeatedSumVariantActivity,
   createOptionalPracticeStore,
   renderOptionalCatalog
 } from './optional-practice.js';
 import { generateCatalogActivity, renderAdventureCatalog, ACTIVITY_CATALOG } from './activity-catalog.js';
-import { evaluatePatternAction } from './pattern-activity.js';
+import { evaluatePatternAction, validatePatternPayload } from './pattern-activity.js';
 import { createMemoryAssociationState, selectMemoryCard, validateMemoryAssociationPayload } from './memory-association-activity.js';
 import { adventureTransitionDecision, classifyAdventureActivity, ADVENTURE_ACTIVITY_STATES } from './adventure-transition-guard.js';
 import {
@@ -295,11 +297,16 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
   }
 
   function isRepeatedSumActivity(activity) {
-    return Boolean(adventureGroupingEnabled && activity?.family === 'sumas-repetidas' && activity?.payload?.variant);
+    return Boolean(adventureGroupingEnabled
+      && activity?.family === 'sumas-repetidas'
+      && activity?.payload?.variant
+      && validateRepeatedSumVariantActivity(activity.payload));
   }
 
   function isPatternActivity(activity) {
-    return Boolean(activity?.family === 'patrones' && activity?.payload?.variant);
+    return Boolean(activity?.family === 'patrones'
+      && activity?.payload?.variant
+      && validatePatternPayload(activity.payload));
   }
 
   function isMemoryActivity(activity) {
@@ -308,7 +315,10 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
 
   function isGroupingActivity(activity) {
     return Boolean(adventureGroupingEnabled
-      && activity?.family === 'agrupaciones' && activity?.interaction === 'grouping-practice-v2' && activity?.payload?.variant);
+      && activity?.family === 'agrupaciones'
+      && activity?.interaction === 'grouping-practice-v2'
+      && activity?.payload?.variant
+      && validateGroupingActivityPayload(activity.payload));
   }
 
   function isConnectedAdventureActivity(activity, planVersion) {
