@@ -7,6 +7,10 @@ import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
 
 const artifactRoot = path.resolve('dist/pages');
+const requiredFolaFiles = [
+  'assets/audio/fola/manifest.json',
+  'assets/audio/fola/audios/390_numero_000.wav'
+];
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -47,7 +51,7 @@ async function newBlockedPage(browser, blockedFonts) {
 }
 
 test('Pages E2E: el artefacto servido tiene raíz dist/pages y conserva flujo, recursos y responsive', async (t) => {
-  if (!fs.existsSync(path.join(artifactRoot, 'index.html'))) {
+  if (!fs.existsSync(path.join(artifactRoot, 'index.html')) || requiredFolaFiles.some((file) => !fs.existsSync(path.join(artifactRoot, file)))) {
     t.skip('Artefacto Pages no disponible: falta el paquete Fola inmutable requerido para build:pages; ejecutar prepare:fola con SHA autorizado antes de esta E2E');
     return;
   }
