@@ -14,6 +14,53 @@ test('cliente usa API objetivo y rutas de progreso inyectables, nunca endpoint l
   assert.equal(PROGRESS_API_BASE_URL, 'https://api.pilopia.com'); assert.match(calls[0].request, /\/api\/v1\/progress\/.+\/multiplo$/); assert.doesNotMatch(calls[0].request, /8100|legacy|metrics/); assert.equal(calls[0].options.headers.Authorization, 'Bearer memory-token');
 });
 
+test('resume rechaza la ruta histórica con sessionId y documenta el contrato canónico', async () => {
+  const calls = [];
+  const api = createProgressApi({
+    baseUrl: 'http://contract.test',
+    transport: async (request, options) => {
+      calls.push({ request, options });
+      assert.equal(new URL(request).pathname, `/api/v1/progress/${id}/multiplo/sessions/resume`);
+      assert.equal(new URL(request).search, '');
+      assert.doesNotMatch(request, /sessions\/[^/]+\/resume/);
+      return { ok: true, status: 200, json: async () => ({ profileId: id, productId: 'multiplo', sessionId: 'fixture-session-1', state: { questionIndex: 1 } }) };
+    },
+  });
+  const response = await api.resumeSession(id, 'fixture-session-1');
+  assert.deepEqual(response, { profileId: id, productId: 'multiplo', sessionId: 'fixture-session-1', state: { questionIndex: 1 } });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.method, 'GET');
+  assert.equal(calls[0].options.body, undefined);
+
+  let productionUrl = null;
+  const productionApi = createProgressApi({ transport: async (request) => {
+    productionUrl = request;
+    return { ok: true, status: 200, json: async () => null };
+  } });
+  await productionApi.resumeSession(id, 'fixture-session-1');
+  assert.equal(productionUrl, `https://api.pilopia.com/api/v1/progress/${id}/multiplo/sessions/resume`);
+});
+
+test('resume conserva el checkpoint local y no sincroniza ante ausencia, errores o red caída', async () => {
+  const checkpoint = { profileId: id, productId: 'multiplo', sessionId: 'fixture-session-1', state: { questionIndex: 1 } };
+  for (const failure of [null, 401, 403, 423, 429, 0]) {
+    const backing = storage();
+    const store = createCheckpointStore({ storage: backing, namespace: id });
+    store.write(checkpoint);
+    const context = createContextController(); context.change({ profileId: id });
+    let syncCalls = 0;
+    const api = { resumeSession: async () => { syncCalls += 1; if (failure === null) return null; throw Object.assign(new Error('remote failure'), { status: failure }); } };
+    const controller = createProgressController({ api, context, storage: backing, enabled: true });
+    await assert.rejects(() => controller.resumeCheckpoint(checkpoint.sessionId), failure === null ? /Checkpoint ausente/ : undefined);
+    assert.deepEqual(store.read(), checkpoint);
+    assert.equal(syncCalls, 1);
+  }
+  const context = createContextController(); context.change({ profileId: id }); let calls = 0;
+  const controller = createProgressController({ context, enabled: false, api: { resumeSession: async () => { calls += 1; } } });
+  assert.equal(await controller.resumeCheckpoint('fixture-session-1'), null);
+  assert.equal(calls, 0);
+});
+
 test('validadores cubren UUID, versiones, estados, privacidad y límites UTF-8 sin red', () => {
   assert.doesNotThrow(() => validateSummary({ expectedVersion: 0, contentVersion: 'content-v1', rulesVersion: 'rules-v1', summary: { total: 2 }, domainStatus: 'sin evaluar' }));
   assert.throws(() => validateSummary({ expectedVersion: 0, contentVersion: '', rulesVersion: 'v1', summary: {} }));

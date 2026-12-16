@@ -83,7 +83,10 @@ export function createProgressApi({ baseUrl = PROGRESS_API_BASE_URL, transport =
     sendEvent: (profileId, event, options = {}) => request(`/api/v1/progress/${validateProfileId(profileId)}/${productId}/events`, { method: 'POST', body: event, ...options }),
     importEvents: (profileId, events, options = {}) => request(`/api/v1/progress/${validateProfileId(profileId)}/${productId}/import`, { method: 'POST', body: { events: validateImport(events), consent: true }, ...options }),
     createSession: (profileId, body, options = {}) => request(`/api/v1/progress/${validateProfileId(profileId)}/${productId}/sessions`, { method: 'POST', body, ...options }),
-    resumeSession: (profileId, sessionId, options = {}) => request(`/api/v1/progress/${validateProfileId(profileId)}/${productId}/sessions/${encodeURIComponent(sessionId)}/resume`, options),
+    // El contrato de resume identifica el contexto por perfil y producto. El
+    // sessionId se conserva en la respuesta para validar el checkpoint, pero no
+    // se envía como segmento ni como parámetro alternativo de la solicitud.
+    resumeSession: (profileId, _sessionId, options = {}) => request(`/api/v1/progress/${validateProfileId(profileId)}/${productId}/sessions/resume`, options),
     checkpoint: (profileId, sessionId, body, options = {}) => request(`/api/v1/progress/${validateProfileId(profileId)}/${productId}/sessions/${encodeURIComponent(sessionId)}/checkpoint`, { method: 'PATCH', body, ...options })
   });
 }
