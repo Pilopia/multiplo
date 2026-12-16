@@ -51,8 +51,42 @@ test('Request #156 E01: conteo parcial y cada defecto impiden certificar el lote
     const result = importEditorialManifest(options(current));
     const diagnostic = result.diagnostics.find((entry) => entry.rule === item.rule && entry.locale === target.locale && entry.audio_id === target.audio_id);
     assert.ok(diagnostic, `${item.name} debe conservar locale e ID`);
+    assert.equal(diagnostic.line, REQUEST_156_ROWS.findIndex((row) => row.locale === target.locale && row.audio_id === target.audio_id) + 2);
+    assert.equal(diagnostic.origin, null);
     assert.equal(result.certified, false);
   }
+});
+
+test('Request #156 E01: un permiso de lectura denegado impide certificar y conserva la fila de origen', () => {
+  const fixture = createRequest156Fixture();
+  const target = fixture.rows.find((row) => row.locale === 'pt-BR' && row.audio_id === 'evento_bienvenida');
+  const originalReadFileSync = fs.readFileSync;
+  fs.readFileSync = function readFileSyncWithDeniedFixture(file, ...args) {
+    if (String(file) === path.join(fixture.root, target.filename)) {
+      const error = new Error('permiso de lectura insuficiente.');
+      error.code = 'EACCES';
+      throw error;
+    }
+    return originalReadFileSync.call(this, file, ...args);
+  };
+  try {
+    const result = importEditorialManifest(options(fixture));
+    const diagnostic = result.diagnostics.find((entry) => entry.rule === 'audio.permission_denied' && entry.locale === target.locale && entry.audio_id === target.audio_id);
+    assert.equal(result.certified, false);
+    assert.ok(diagnostic);
+    assert.equal(diagnostic.line, REQUEST_156_ROWS.findIndex((row) => row.locale === target.locale && row.audio_id === target.audio_id) + 2);
+    assert.equal(diagnostic.origin, null);
+  } finally {
+    fs.readFileSync = originalReadFileSync;
+  }
+});
+
+test('Request #156 E01: la certificación ignora locales y conteos solicitados por el llamador', () => {
+  const fixture = createRequest156Fixture();
+  const result = importEditorialManifest({ ...options(fixture), locales: ['es-419'], expectedCount: 1 });
+  assert.equal(result.certified, true);
+  assert.deepEqual(result.manifest.scope, ['es-419', 'pt-BR', 'en-US']);
+  assert.deepEqual(result.manifest.certification, { mode: 'approved-batch', expected_per_locale: 641, expected_total: 1923 });
 });
 
 test('Request #156 E01: fixture y transporte real permanecen distinguidos', () => {
