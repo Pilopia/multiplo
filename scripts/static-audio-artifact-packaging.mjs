@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 export const EDITORIAL_AUDIO_ROOT = 'assets/audio/editorial';
 export const EDITORIAL_MANIFEST = `${EDITORIAL_AUDIO_ROOT}/manifest.json`;
 export const EDITORIAL_LOCALES = Object.freeze(['es-419', 'pt-BR', 'en-US']);
+export const EDITORIAL_LOCALE_MANIFESTS = Object.freeze(Object.fromEntries(
+  EDITORIAL_LOCALES.map((locale) => [locale, `${EDITORIAL_AUDIO_ROOT}/${locale}/manifest.json`])
+));
 export const EDITORIAL_COUNT_PER_LOCALE = 641;
 export const EDITORIAL_TOTAL = EDITORIAL_LOCALES.length * EDITORIAL_COUNT_PER_LOCALE;
 export const EFFECT_AUDIO_FILES = Object.freeze([
@@ -54,7 +57,7 @@ function loadEditorialManifest(root, manifestPath = EDITORIAL_MANIFEST) {
   return manifest;
 }
 
-function validateEditorialManifest(manifest, artifactRoot, sourceRoot = artifactRoot) {
+function validateEditorialManifest(manifest, artifactRoot, sourceRoot = artifactRoot, { expectedTotal = EDITORIAL_TOTAL, expectedCounts = true, expectedLocale = null, checkAllMp3 = true, manifestLabel = EDITORIAL_MANIFEST } = {}) {
   const diagnostics = [];
   const entries = manifest.entries;
   const seenKeys = new Set();
@@ -80,14 +83,41 @@ function validateEditorialManifest(manifest, artifactRoot, sourceRoot = artifact
   }
   for (const locale of EDITORIAL_LOCALES) {
     const count = entries.filter((entry) => entry.locale === locale).length;
-    if (count !== EDITORIAL_COUNT_PER_LOCALE) diagnostics.push(`locale=${locale}: se requieren ${EDITORIAL_COUNT_PER_LOCALE} entradas, hay ${count}`);
+    if (expectedCounts && count !== EDITORIAL_COUNT_PER_LOCALE) diagnostics.push(`locale=${locale}: se requieren ${EDITORIAL_COUNT_PER_LOCALE} entradas, hay ${count}`);
+    if (!expectedCounts && locale === expectedLocale && count !== entries.length) diagnostics.push(`manifiesto=${manifestLabel}: contiene entradas de más de un locale`);
+    if (!expectedCounts && locale !== expectedLocale && count > 0) diagnostics.push(`manifiesto=${manifestLabel}: contiene entradas de más de un locale`);
   }
-  if (entries.length !== EDITORIAL_TOTAL) diagnostics.push(`catálogo: se requieren ${EDITORIAL_TOTAL} entradas, hay ${entries.length}`);
-  const actualMp3 = walkFiles(path.join(artifactRoot, EDITORIAL_AUDIO_ROOT)).filter((file) => file.endsWith('.mp3')).sort();
+  if (entries.length !== expectedTotal) diagnostics.push(`catálogo: se requieren ${expectedTotal} entradas, hay ${entries.length}`);
+  const actualMp3 = checkAllMp3 ? walkFiles(path.join(artifactRoot, EDITORIAL_AUDIO_ROOT)).filter((file) => file.endsWith('.mp3')).sort() : [];
   const expectedMp3 = entries.map((entry) => `${entry.locale}/${entry.audio_id}.mp3`).sort();
-  if (actualMp3.length !== expectedMp3.length || actualMp3.some((file, index) => file !== expectedMp3[index])) diagnostics.push('catálogo: los MP3 del artefacto no coinciden exactamente con el manifiesto');
+  if (checkAllMp3 && (actualMp3.length !== expectedMp3.length || actualMp3.some((file, index) => file !== expectedMp3[index]))) diagnostics.push('catálogo: los MP3 del artefacto no coinciden exactamente con el manifiesto');
   if (diagnostics.length) throw new Error(`Validación editorial post-build fallida: ${diagnostics[0]}`);
-  return Object.freeze({ total: entries.length, counts: Object.fromEntries(EDITORIAL_LOCALES.map((locale) => [locale, entries.filter((entry) => entry.locale === locale).length])), manifestPath: path.relative(sourceRoot, path.join(sourceRoot, EDITORIAL_MANIFEST)) });
+  return Object.freeze({ total: entries.length, counts: Object.fromEntries(EDITORIAL_LOCALES.map((locale) => [locale, entries.filter((entry) => entry.locale === locale).length])), manifestPath: path.relative(sourceRoot, path.join(sourceRoot, manifestLabel)) });
+}
+
+function localeEntries(manifest, locale) {
+  return manifest.entries.filter((entry) => entry.locale === locale);
+}
+
+function writeLocaleManifests(manifest, destinationRoot) {
+  for (const locale of EDITORIAL_LOCALES) {
+    const destination = safePath(destinationRoot, EDITORIAL_LOCALE_MANIFESTS[locale], 'manifiesto editorial por locale');
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.writeFileSync(destination, JSON.stringify({ ...manifest, entries: localeEntries(manifest, locale) }, null, 2) + '\n');
+  }
+}
+
+function validateLocaleManifests(manifest, artifactRoot) {
+  for (const locale of EDITORIAL_LOCALES) {
+    const manifestPath = EDITORIAL_LOCALE_MANIFESTS[locale];
+    const file = safePath(artifactRoot, manifestPath, 'manifiesto editorial por locale');
+    if (!fs.existsSync(file)) throw new Error(`Falta el manifiesto editorial del locale ${locale}: ${manifestPath}`);
+    let localeManifest;
+    try { localeManifest = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (error) { throw new Error(`Manifiesto editorial inválido para ${locale}: ${error.message}`); }
+    if (localeManifest?.certified !== true || !Array.isArray(localeManifest.entries)) throw new Error(`El manifiesto editorial de ${locale} debe estar certificado y contener entries.`);
+    if (JSON.stringify(localeManifest.entries) !== JSON.stringify(localeEntries(manifest, locale))) throw new Error(`Manifiesto editorial de ${locale} no concuerda con el catálogo certificado`);
+    validateEditorialManifest(localeManifest, artifactRoot, artifactRoot, { expectedTotal: EDITORIAL_COUNT_PER_LOCALE, expectedCounts: false, expectedLocale: locale, checkAllMp3: false, manifestLabel: manifestPath });
+  }
 }
 
 export function validateStaticAudioArtifact({ artifactRoot, manifestPath = EDITORIAL_MANIFEST } = {}) {
@@ -96,6 +126,7 @@ export function validateStaticAudioArtifact({ artifactRoot, manifestPath = EDITO
   const manifestFile = safePath(root, manifestPath, 'manifiesto editorial');
   const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
   const summary = validateEditorialManifest(manifest, root, root);
+  validateLocaleManifests(manifest, root);
   for (const relative of EFFECT_AUDIO_FILES) {
     const file = safePath(root, relative, 'efecto WAV');
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`Efecto WAV ausente: ${relative}`);
@@ -118,6 +149,7 @@ export function copyAndValidateEditorialAudio({ sourceRoot, destinationRoot, man
   fs.mkdirSync(path.dirname(destinationManifest), { recursive: true });
   fs.copyFileSync(safePath(sourceRoot, manifestPath, 'manifiesto editorial'), destinationManifest);
   for (const entry of manifest.entries) copyFile(sourceRoot, destinationRoot, `${EDITORIAL_AUDIO_ROOT}/${entry.relative_path ?? entry.filename}`);
+  writeLocaleManifests(manifest, destinationRoot);
   validateStaticAudioArtifact({ artifactRoot: destinationRoot, manifestPath });
   return manifest;
 }

@@ -33,15 +33,16 @@ test('Request #157 E02 E2E local: Chromium sirve exactamente dist/pages y resuel
   await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
   const result = await page.evaluate(async () => {
     const manifest = await (await fetch('/assets/audio/editorial/manifest.json')).json();
+    const localeManifests = await Promise.all(['es-419', 'pt-BR', 'en-US'].map(async (locale) => [locale, await (await fetch(`/assets/audio/editorial/${locale}/manifest.json`)).json()]));
     const first = manifest.entries.find((entry) => entry.locale === 'es-419');
     const [manifestResponse, effectResponse, mp3Response] = await Promise.all([
       fetch('/assets/audio/editorial/manifest.json'), fetch('/assets/audio/acierto.wav'), fetch(`/assets/audio/editorial/${first.filename}`)
     ]);
-    return { total: manifest.entries.length, locales: [...new Set(manifest.entries.map((entry) => entry.locale))].sort(), manifestStatus: manifestResponse.status, effectStatus: effectResponse.status, mp3Status: mp3Response.status, relative: !first.filename.startsWith('/') };
+    return { total: manifest.entries.length, locales: [...new Set(manifest.entries.map((entry) => entry.locale))].sort(), localeManifestCounts: Object.fromEntries(localeManifests.map(([locale, value]) => [locale, value.entries.length])), manifestStatus: manifestResponse.status, effectStatus: effectResponse.status, mp3Status: mp3Response.status, relative: !first.filename.startsWith('/') };
   });
   const screenshot = path.join(os.tmpdir(), `multiplo-request-157-e02-${process.pid}-${Date.now()}.png`);
   await page.screenshot({ path: screenshot });
-  assert.deepEqual(result, { total: 1923, locales: ['en-US', 'es-419', 'pt-BR'], manifestStatus: 200, effectStatus: 200, mp3Status: 200, relative: true });
+  assert.deepEqual(result, { total: 1923, locales: ['en-US', 'es-419', 'pt-BR'], localeManifestCounts: { 'es-419': 641, 'pt-BR': 641, 'en-US': 641 }, manifestStatus: 200, effectStatus: 200, mp3Status: 200, relative: true });
   assert.deepEqual(external, []);
   assert.ok(blockedFonts.length >= 0);
   assert.ok(fs.statSync(screenshot).size > 0);

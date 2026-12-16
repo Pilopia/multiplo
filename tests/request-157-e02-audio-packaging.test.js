@@ -14,6 +14,12 @@ test('Request #157 E02: build local incluye 641 MP3 por locale, manifiesto y cua
   const manifest = JSON.parse(fs.readFileSync(path.join(fixture.output, 'assets/audio/editorial/manifest.json'), 'utf8'));
   assert.equal(manifest.entries.length, shape.total);
   assert.ok(manifest.entries.every((entry) => entry.filename === `${entry.locale}/${entry.audio_id}.mp3` && entry.sha256));
+  for (const locale of shape.locales) {
+    const localeManifest = JSON.parse(fs.readFileSync(path.join(fixture.output, 'assets/audio/editorial', locale, 'manifest.json'), 'utf8'));
+    assert.equal(localeManifest.entries.length, shape.perLocale);
+    assert.ok(localeManifest.entries.every((entry) => entry.locale === locale));
+    assert.deepEqual(localeManifest.entries, manifest.entries.filter((entry) => entry.locale === locale));
+  }
   assert.ok(shape.effects.every((file) => fs.statSync(path.join(fixture.output, file)).isFile()));
 });
 
@@ -43,4 +49,10 @@ test('Request #157 E02: validación reproducible inspecciona el artefacto real y
   fs.rmSync(path.join(fixture.root, 'assets/audio/editorial/es-419/evento_bienvenida.mp3'));
   assert.doesNotThrow(() => validateStaticAudioArtifact({ artifactRoot: fixture.output }));
   assert.equal(JSON.parse(fs.readFileSync(path.join(fixture.output, 'assets/audio/editorial/manifest.json'))).entries.length, 1923);
+});
+
+test('Request #157 E02: falta un manifiesto por locale no certifica el artefacto', () => {
+  const fixture = createRequest157Artifact();
+  fs.rmSync(path.join(fixture.output, 'assets/audio/editorial/pt-BR/manifest.json'));
+  assert.throws(() => validateStaticAudioArtifact({ artifactRoot: fixture.output }), /pt-BR/);
 });
