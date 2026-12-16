@@ -62,6 +62,8 @@
     "test:req154:g02:unit": "node --test tests/request-154-g02.test.js tests/progress-sync.test.js",
     "test:req156:e01:unit": "node --test tests/request-156-e01-audio-importer.test.js tests/request-75-manifest-importer.test.js tests/request-76-audio.test.js tests/request-77-audio.test.js tests/request-78-audio.test.js",
     "test:req156:e01:e2e": "env -u MULTIPLO_STAGING_URL node --test --test-concurrency=1 tests/request-156-e01-audio-importer-e2e.test.js",
+    "test:req157:e02:unit": "node --test tests/request-157-e02-audio-packaging.test.js",
+    "test:req157:e02:e2e": "env -u MULTIPLO_STAGING_URL node --test --test-concurrency=1 tests/request-157-e02-audio-packaging-e2e.test.js",
     "test:req154:g02:e2e": "env -u MULTIPLO_STAGING_URL node --test --test-concurrency=1 tests/request-154-g02-e2e.test.js",
     "test:req155:g03:unit": "node --test tests/request-155-g03.test.js tests/auth-unit.test.js tests/request-151-c03.test.js",
     "test:req155:g03:e2e": "env -u MULTIPLO_STAGING_URL node --test --test-concurrency=1 tests/request-155-g03-e2e.test.js",
