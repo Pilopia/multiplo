@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -64,6 +65,7 @@ test('Request 152 D01 E2E: agrupación parcial, pista, recarga y continuación s
   await page.click('#btn-adventure-c02-hint');
   await page.waitForSelector('.c02-hint');
   await page.screenshot({ path: evidence, fullPage: true });
+  console.log(`E2E evidence: ${evidence} sha256=${crypto.createHash('sha256').update(fs.readFileSync(evidence)).digest('hex')}`);
   const before = await page.evaluate(() => ({ groups: window.__multiploApp.getAdventureAnswerState().groups, feedback: document.querySelector('.adventure-feedback')?.textContent, hint: document.querySelector('.c02-hint')?.textContent, operations: window.__multiploApp.getSessionRecovery().state.confirmedInteractions.length, checkpoint: window.__multiploApp.getSessionRecovery().state.activityStates }));
   assert.ok(before.groups.some((items) => items < grouping.payload.b));
   assert.match(before.feedback, /grupos deben ser iguales/);
