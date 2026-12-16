@@ -1,4 +1,5 @@
 import { AUTH_MARKER_KEY, AUTH_STATES, createContextController, isCanonicalProfileId } from './auth-context.js';
+import { safeIdentityLog } from './auth-error.js';
 
 export function createAuthSession({ api, storage = globalThis.sessionStorage, context = createContextController(), logger = () => {}, onChange = () => {} } = {}) {
   let memory = { accessToken: null, csrfToken: null, identity: null, profileId: null, expiresAt: 0 };
@@ -46,6 +47,6 @@ export function createAuthSession({ api, storage = globalThis.sessionStorage, co
     try { const result = await refresh(); if (!result) return { restored: false, reason: 'profileId-ausente' }; return { restored: true, profileId: result.profileId || null }; }
     catch (error) { if ([401, 403].includes(error.status)) clearMemory(); return { restored: false, reason: error.status === 429 ? 'rate-limited' : 'unavailable' }; }
   }
-  async function logout() { const token = memory.accessToken; const csrf = memory.csrfToken; writeMarker('cierre-local'); clearMemory(); if (!token || !csrf) return { confirmed: false, attempted: false }; try { const request = snapshot(); const result = await api.revoke(token, csrf, { signal: request.signal, generation: request.generation }); return { confirmed: isCurrent(request), attempted: true, result }; } catch (error) { logger('logout remoto no confirmado', { status: error.status }); return { confirmed: false, attempted: true }; } }
+  async function logout() { const token = memory.accessToken; const csrf = memory.csrfToken; writeMarker('cierre-local'); clearMemory(); if (!token || !csrf) return { confirmed: false, attempted: false }; try { const request = snapshot(); const result = await api.revoke(token, csrf, { signal: request.signal, generation: request.generation }); return { confirmed: isCurrent(request), attempted: true, result }; } catch (error) { safeIdentityLog(logger, error); return { confirmed: false, attempted: true }; } }
   return Object.freeze({ startGoogle, callbackFromLocation, childLogin, listProfiles, selectProfile, refresh, restore, logout, getMemory: () => ({ ...memory }), getMarker: readMarker, setMarker: writeMarker, clearMarker, clearMemory, context });
 }
