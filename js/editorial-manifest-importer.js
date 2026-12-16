@@ -10,6 +10,9 @@ const LOCALES = Object.freeze(['es-419', 'pt-BR', 'en-US']);
 export const REQUIRED_PREFLIGHT_MP3_LOCALES = LOCALES;
 export const REQUEST_76_LOCALE = 'es-419';
 export const REQUEST_76_EXPECTED_RESOURCES = 641;
+export const APPROVED_AUDIO_LOCALES = LOCALES;
+export const APPROVED_AUDIO_RESOURCES_PER_LOCALE = 641;
+export const APPROVED_AUDIO_RESOURCE_TOTAL = APPROVED_AUDIO_RESOURCES_PER_LOCALE * APPROVED_AUDIO_LOCALES.length;
 
 export function sha256(value) {
   return crypto.createHash('sha256').update(value).digest('hex');
@@ -59,6 +62,34 @@ function readResource(audioDir, filename) {
   return fs.readFileSync(resolved);
 }
 
+function validateFilename(row, audioDir) {
+  if (typeof row?.filename !== 'string' || !row.filename) throw new Error('ruta de audio ausente.');
+  if (path.isAbsolute(row.filename) || row.filename.includes('..')) throw new Error('ruta de audio fuera de la carpeta autorizada.');
+  const expected = `${row.locale}/${row.audio_id}.mp3`;
+  if (row.filename !== expected) throw new Error(`nombre/ruta no coincide: esperado ${expected}.`);
+  const resolved = path.resolve(audioDir, row.filename);
+  if (!resolved.startsWith(`${path.resolve(audioDir)}${path.sep}`)) throw new Error('ruta de audio fuera de la carpeta autorizada.');
+}
+
+function readResourceWithCause(audioDir, row) {
+  let nameError = null;
+  try {
+    validateFilename(row, audioDir);
+  } catch (error) {
+    if (error.message.includes('nombre/ruta')) nameError = error;
+    else return { error, rule: 'audio.path_invalid' };
+  }
+  try {
+    const stat = fs.statSync(path.resolve(audioDir, row.filename));
+    if (!stat.isFile()) return { error: new Error('recurso no es un archivo.'), rule: 'association.missing', nameError };
+    if (stat.size === 0) return { error: new Error('archivo vacío.'), rule: 'audio.empty' };
+    return { bytes: fs.readFileSync(path.resolve(audioDir, row.filename)), nameError };
+  } catch (error) {
+    const code = error?.code === 'EACCES' || error?.code === 'EPERM' ? 'audio.permission_denied' : 'association.missing';
+    return { error: new Error(code === 'audio.permission_denied' ? 'permiso de lectura insuficiente.' : 'archivo ausente.'), rule: code, nameError };
+  }
+}
+
 function mp3Metadata(bytes) {
   if (!Buffer.isBuffer(bytes) || bytes.length < 4) throw new Error('MP3 vacío o truncado.');
   let offset = 0; let frames = 0; let sampleRate = 0; let bitrate = 0;
@@ -99,22 +130,29 @@ function visibleText(row) {
   return row?.texto_es_original ?? row?.text_visible ?? row?.texto_es_tts_v4;
 }
 
-export function importEditorialManifest({ tsv, audioDir, catalogVersion, provenance = 'fixture', expectedTransport = null, locales = LOCALES, expectedRows = null } = {}) {
+export function importEditorialManifest({ tsv, audioDir, catalogVersion, provenance = 'fixture', expectedTransport = null, locales = LOCALES, expectedRows = null, enforceApprovedCounts = false, expectedCount = APPROVED_AUDIO_RESOURCES_PER_LOCALE } = {}) {
   if (!catalogVersion) throw new TypeError('catalogVersion requerido.');
   if (!MANIFEST_PROVENANCE.includes(provenance)) throw new TypeError(`provenance inválida: ${provenance}`);
+  const enforceCounts = enforceApprovedCounts || String(catalogVersion).startsWith('req-156');
   let rows;
   try { rows = Array.isArray(tsv) ? tsv : parseEditorialTsv(tsv); } catch (error) { return { manifest: null, diagnostics: [diagnostic(null, 'tsv.invalid', error.message)], transport: expectedTransport }; }
   const allowedLocales = new Set(Array.isArray(locales) ? locales : LOCALES);
   const expectedByKey = new Map((Array.isArray(expectedRows) ? expectedRows : []).map((row) => [`${row.locale}:${row.audio_id}`, row]));
-  const seen = new Set(); const entries = []; const diagnostics = [];
+  const seen = new Set(); const seenFiles = new Set(); const entries = []; const diagnostics = [];
   for (const row of rows) {
     const key = `${row.locale}:${row.audio_id}`;
     if (!allowedLocales.has(row.locale)) continue;
     if (!LOCALES.includes(row.locale)) { diagnostics.push(diagnostic(row, 'locale.invalid', 'locale no autorizado.')); continue; }
     if (seen.has(key)) { diagnostics.push(diagnostic(row, 'audio_id.ambiguous', 'locale/audio_id duplicado o ambiguo.')); continue; }
     seen.add(key);
-    let bytes;
-    try { bytes = readResource(audioDir, row.filename); } catch (error) { diagnostics.push(diagnostic(row, 'association.missing', error.message)); continue; }
+    const resource = readResourceWithCause(audioDir, row);
+    if (resource.nameError) diagnostics.push(diagnostic(row, 'audio.name_mismatch', resource.nameError.message));
+    if (resource.error) { diagnostics.push(diagnostic(row, resource.rule, resource.error.message)); continue; }
+    const filenameKey = `${row.locale}:${row.filename}`;
+    const fileDuplicate = seenFiles.has(filenameKey);
+    if (fileDuplicate) diagnostics.push(diagnostic(row, 'audio.file_duplicate', 'archivo MP3 asociado a más de un audio_id.'));
+    else seenFiles.add(filenameKey);
+    const bytes = resource.bytes;
     const actualHash = sha256(bytes);
     if (row.sha256 && row.sha256 !== actualHash) { diagnostics.push(diagnostic(row, 'hash.mismatch', `SHA-256 esperado ${row.sha256}, obtenido ${actualHash}.`)); continue; }
     let metadata;
@@ -124,7 +162,7 @@ export function importEditorialManifest({ tsv, audioDir, catalogVersion, provena
       const expected = expectedByKey.get(key);
       if (expected && expected.text !== undefined && expected.text !== visibleText(row)) throw new Error(`texto ${row.locale} no coincide con la fila editorial.`);
       if (expected && expected.context !== undefined && expected.context !== row.context) throw new Error('contexto editorial no coincide con la fila editorial.');
-      entries.push({ locale: row.locale, audio_id: row.audio_id, filename: row.filename, ...(row.url ? { url: row.url } : {}), ...text, context: row.context, event: row.event, sha256: actualHash, bytes: bytes.length, duration_ms: metadata.duration_ms, format: metadata.format, catalog_version: catalogVersion, provenance, status: 'validated' });
+      if (!fileDuplicate) entries.push({ locale: row.locale, audio_id: row.audio_id, filename: row.filename, ...(row.url ? { url: row.url } : {}), ...text, context: row.context, event: row.event, sha256: actualHash, bytes: bytes.length, duration_ms: metadata.duration_ms, format: metadata.format, catalog_version: catalogVersion, provenance, status: 'validated' });
     } catch (error) { diagnostics.push(diagnostic(row, 'tsv.invalid', error.message)); }
   }
   for (const [key, expected] of expectedByKey) {
@@ -132,9 +170,19 @@ export function importEditorialManifest({ tsv, audioDir, catalogVersion, provena
       diagnostics.push(diagnostic(expected, 'association.missing', 'recurso esperado no fue validado.'));
     }
   }
+  if (enforceCounts) {
+    for (const locale of allowedLocales) {
+      const rowCount = rows.filter((row) => row.locale === locale).length;
+      const validCount = entries.filter((entry) => entry.locale === locale).length;
+      if (rowCount !== expectedCount || validCount !== expectedCount) {
+        diagnostics.push(diagnostic({ locale, audio_id: null, filename: null }, 'catalog.count_mismatch', `se requieren ${expectedCount} filas y archivos válidos para ${locale}; filas=${rowCount}, válidos=${validCount}.`));
+      }
+    }
+  }
   entries.sort((a, b) => `${a.locale}\u0000${a.audio_id}`.localeCompare(`${b.locale}\u0000${b.audio_id}`));
   const pending = Object.freeze(diagnostics.map((item) => Object.freeze({ ...item, status: 'pending' })));
-  const manifest = { schema_version: MANIFEST_SCHEMA_VERSION, catalog_version: catalogVersion, provenance, scope: [...allowedLocales], entries, pending, certified: pending.length === 0 && entries.length > 0 };
+  const expectedTotal = enforceCounts ? expectedCount * allowedLocales.size : null;
+  const manifest = { schema_version: MANIFEST_SCHEMA_VERSION, catalog_version: catalogVersion, provenance, scope: [...allowedLocales], entries, pending, certified: pending.length === 0 && entries.length > 0 && (!expectedTotal || entries.length === expectedTotal), certification: enforceCounts ? { mode: 'approved-batch', expected_per_locale: expectedCount, expected_total: expectedTotal } : { mode: 'scoped' } };
   return Object.freeze({ manifest: Object.freeze(manifest), diagnostics: Object.freeze(diagnostics), pending, certified: manifest.certified, transport: expectedTransport ?? null });
 }
 
