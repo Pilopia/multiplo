@@ -208,12 +208,22 @@ export function migrateNamespaceStorage({ storage = globalThis.localStorage, nam
 }
 
 export function createProgressController({ api, context, storage = globalThis.localStorage, enabled = false, productId = PROGRESS_PRODUCT_ID } = {}) {
-  let suspended = false; let conflict = null;
+  let suspended = false; let conflict = null; let importPromise = null;
   const current = () => context?.get?.() || { profileId: null, generation: 0 };
   const allowed = () => Boolean(enabled && !suspended && current().profileId);
   async function getSummary() { if (!allowed()) return null; const requestGeneration = current().generation; const requestProfile = current().profileId; const result = await api.getSummary(requestProfile); if (requestGeneration !== current().generation) return { ignored: true }; if (result && (result.playerId !== requestProfile || result.productId !== productId)) throw jsonError('Resumen fuera de contexto.', 'context'); return result; }
   async function putSummary(summary, confirm = false) { if (!confirm) throw jsonError('Publicación requiere confirmación explícita.', 'confirmation-required'); const valid = validateSummary(summary); if (!allowed()) return { skipped: true }; try { return await api.putSummary(current().profileId, valid); } catch (error) { if (error.status === 403) suspended = true; if (error.status === 409) conflict = { local: valid, remote: error.body }; throw error; } }
   async function saveCheckpoint(checkpoint, confirm = false) { if (!confirm) throw jsonError('Checkpoint requiere confirmación explícita.', 'confirmation-required'); if (!allowed()) return { skipped: true }; const valid = { ...checkpoint, profileId: current().profileId, productId }; return api.checkpoint(current().profileId, checkpoint.sessionId, valid); }
   async function resumeCheckpoint(sessionId) { if (!allowed()) return null; const response = await api.resumeSession(current().profileId, sessionId); if (!response || response.profileId !== current().profileId || response.productId !== productId || response.sessionId !== sessionId || response.revoked) throw jsonError('Checkpoint ausente o fuera de contexto.', 'checkpoint-context'); return response; }
-  return Object.freeze({ enabled: () => enabled, setEnabled: (value) => { enabled = value === true; }, getSummary, putSummary, saveCheckpoint, resumeCheckpoint, getConflict: () => conflict, suspend: () => { suspended = true; }, resume: () => { suspended = false; }, isSuspended: () => suspended, context: current });
+  function importPending({ consent = false } = {}) {
+    if (!consent || !allowed()) return Promise.resolve(null);
+    if (importPromise) return importPromise;
+    const request = current();
+    const outbox = createProgressOutbox({ storage, namespace: request.profileId });
+    importPromise = outbox.importPending(api, { consent: true, signal: context?.signal?.() })
+      .then((result) => context?.isCurrent?.(request.generation) === false ? { ...result, ignored: true } : result)
+      .finally(() => { importPromise = null; });
+    return importPromise;
+  }
+  return Object.freeze({ enabled: () => enabled, setEnabled: (value) => { enabled = value === true; }, getSummary, putSummary, saveCheckpoint, resumeCheckpoint, importPending, getConflict: () => conflict, suspend: () => { suspended = true; }, resume: () => { suspended = false; }, isSuspended: () => suspended, context: current });
 }

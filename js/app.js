@@ -2692,6 +2692,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
           authSession.selectProfile(profile.id);
           list.querySelectorAll('button').forEach((item) => item.setAttribute('aria-selected', String(item === button)));
           setProfilesStatus(`Perfil seleccionado: ${profile.identifier}.`);
+          document.getElementById('progress-sync-panel').hidden = false;
         } catch (error) {
           setProfilesStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() }));
         }
@@ -2746,8 +2747,44 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       document.getElementById('progress-sync-status').textContent = 'Sincronización elegida. Requiere confirmar cada envío.';
       document.getElementById('btn-import-progress').hidden = false;
     });
+    let importInFlight = null;
     document.getElementById('btn-import-progress')?.addEventListener('click', () => {
-      document.getElementById('progress-sync-status').textContent = 'La importación está preparada para una confirmación adulta explícita.';
+      const button = document.getElementById('btn-import-progress');
+      const status = document.getElementById('progress-sync-status');
+      const activeProfile = authContext.get().profileId;
+      if (!progressSync.enabled()) {
+        status.textContent = 'Falta confirmar el consentimiento para importar.';
+        return;
+      }
+      if (!activeProfile) {
+        status.textContent = 'Elige un único perfil autorizado antes de importar.';
+        return;
+      }
+      if (importInFlight) return;
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      status.textContent = 'Importación en curso…';
+      importInFlight = progressSync.importPending({ consent: true })
+        .then((result) => {
+          if (!result) {
+            status.textContent = 'No se pudo iniciar la importación: falta autorización adulta.';
+            return;
+          }
+          if (result.ignored) {
+            status.textContent = 'La importación terminó fuera del perfil activo.';
+            return;
+          }
+          status.textContent = `Importación completada. Pendientes: ${result.pending.length}. Rechazados: ${result.rejected.length}.`;
+        })
+        .catch((error) => {
+          const suffix = error?.status ? ` (HTTP ${error.status})` : '';
+          status.textContent = `No se pudo importar${suffix}. El progreso local se conserva.`;
+        })
+        .finally(() => {
+          importInFlight = null;
+          button.disabled = false;
+          button.removeAttribute('aria-busy');
+        });
     });
     document.getElementById('btn-child-login')?.addEventListener('click', () => { document.getElementById('child-login-form').hidden = false; document.getElementById('child-recovery-form').hidden = true; });
     document.getElementById('btn-child-recovery')?.addEventListener('click', () => { document.getElementById('child-recovery-form').hidden = false; document.getElementById('child-login-form').hidden = true; });
