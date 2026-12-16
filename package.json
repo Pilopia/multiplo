@@ -61,6 +61,8 @@
     "test:req153:g01:e2e:staging": "MULTIPLO_STAGING_URL=${MULTIPLO_STAGING_URL:?set MULTIPLO_STAGING_URL in CI} node --test --test-concurrency=1 tests/progress-sync-e2e.test.js",
     "test:req154:g02:unit": "node --test tests/request-154-g02.test.js tests/progress-sync.test.js",
     "test:req154:g02:e2e": "env -u MULTIPLO_STAGING_URL node --test --test-concurrency=1 tests/request-154-g02-e2e.test.js",
+    "test:req155:g03:unit": "node --test tests/request-155-g03.test.js tests/auth-unit.test.js tests/request-151-c03.test.js",
+    "test:req155:g03:e2e": "env -u MULTIPLO_STAGING_URL node --test --test-concurrency=1 tests/request-155-g03-e2e.test.js",
     "test:req154:g02:e2e:staging": "MULTIPLO_STAGING_URL=${MULTIPLO_STAGING_URL:?set MULTIPLO_STAGING_URL in CI} node --test --test-concurrency=1 tests/request-154-g02-e2e.test.js",
     "test:req150:c02:e2e:staging": "MULTIPLO_STAGING_URL=${MULTIPLO_STAGING_URL:?set MULTIPLO_STAGING_URL in CI} node --test --test-concurrency=1 tests/request-150-c02-e2e.test.js",
     "test:req148:a04:e2e:staging": "MULTIPLO_STAGING_URL=${MULTIPLO_STAGING_URL:?set MULTIPLO_STAGING_URL in CI} node --test --test-concurrency=1 tests/request-148-a04-e2e.test.js",

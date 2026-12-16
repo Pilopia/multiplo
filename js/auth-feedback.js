@@ -1,23 +1,27 @@
 import { EDITORIAL_GLOSSARY_ES_419, EDITORIAL_GLOSSARY_PT_BR, EDITORIAL_GLOSSARY_EN_US } from './editorial-contract.js';
+import { classifyIdentityFailure } from './auth-error.js';
 
 const MESSAGES = Object.freeze({
   'es-419': Object.freeze({
-    401: EDITORIAL_GLOSSARY_ES_419.unauthorized.replace('.', '. Puedes jugar gratis o volver a iniciar sesión.'),
-    403: `${EDITORIAL_GLOSSARY_ES_419.forbidden} Puedes jugar gratis sin perder tu progreso.`,
-    423: 'El acceso infantil está temporalmente indisponible. Puedes jugar gratis sin perder tu progreso.',
-    429: `${EDITORIAL_GLOSSARY_ES_419.rateLimited} Tu progreso local está a salvo.`
+    'session-unavailable': `La sesión no está disponible. No estás autorizado para continuar ahora. Puedes jugar gratis sin perder tu progreso.`,
+    'service-unavailable': 'El servicio para adultos está temporalmente indisponible. Puedes jugar gratis sin perder tu progreso.',
+    'rate-limited': `${EDITORIAL_GLOSSARY_ES_419.rateLimited} Tu progreso local está a salvo.`,
+    connection: 'No hay conexión con el acceso. Puedes jugar gratis sin perder tu progreso.',
+    undetermined: 'El acceso no está disponible y no se pudo determinar la causa. Puedes jugar gratis sin perder tu progreso.'
   }),
   'pt-BR': Object.freeze({
-    401: `${EDITORIAL_GLOSSARY_PT_BR.unauthorized} Você pode jogar grátis ou entrar novamente.`,
-    403: `${EDITORIAL_GLOSSARY_PT_BR.forbidden} Você pode jogar grátis sem perder seu progresso.`,
-    423: 'O acesso infantil está temporariamente indisponível. Você pode jogar grátis sem perder seu progresso.',
-    429: `${EDITORIAL_GLOSSARY_PT_BR.rateLimited} Seu progresso local está salvo.`
+    'session-unavailable': `${EDITORIAL_GLOSSARY_PT_BR.unauthorized} Você não está autorizado a continuar agora. Você pode jogar grátis sem perder seu progresso.`,
+    'service-unavailable': 'O serviço para adultos está temporariamente indisponível. Você pode jogar grátis sem perder seu progresso.',
+    'rate-limited': `${EDITORIAL_GLOSSARY_PT_BR.rateLimited} Seu progresso local está salvo.`,
+    connection: 'Não há conexão com o acesso. Você pode jogar grátis sem perder seu progresso.',
+    undetermined: 'O acesso não está disponível e não foi possível determinar a causa. Você pode jogar grátis sem perder seu progresso.'
   }),
   'en-US': Object.freeze({
-    401: `${EDITORIAL_GLOSSARY_EN_US.unauthorized} You can play for free or sign in again.`,
-    403: `${EDITORIAL_GLOSSARY_EN_US.forbidden} You can play for free without losing your progress.`,
-    423: 'Child access is temporarily unavailable. You can play for free without losing your progress.',
-    429: `${EDITORIAL_GLOSSARY_EN_US.rateLimited} Your local progress is safe.`
+    'session-unavailable': `${EDITORIAL_GLOSSARY_EN_US.unauthorized} You are not authorized to continue now. You can play for free without losing your progress.`,
+    'service-unavailable': 'The adult service is temporarily unavailable. You can play for free without losing your progress.',
+    'rate-limited': `${EDITORIAL_GLOSSARY_EN_US.rateLimited} Your local progress is safe.`,
+    connection: 'There is no connection to access. You can play for free without losing your progress.',
+    undetermined: 'Access is unavailable and its cause could not be determined. You can play for free without losing your progress.'
   })
 });
 
@@ -40,19 +44,6 @@ export function recoveryErrorMessage(error) {
 }
 
 export function identityErrorMessage(error, { locale = 'es-419' } = {}) {
-  const status = Number(error?.status || 0);
   const messages = MESSAGES[locale] || MESSAGES['es-419'];
-  if (messages[status]) return messages[status];
-  if (locale === 'pt-BR' && (status === 0 || error?.name === 'TypeError' || /network/i.test(error?.message || ''))) {
-    return 'Não há conexão com o acesso. Você pode jogar grátis sem perder seu progresso.';
-  }
-  if (locale === 'pt-BR') return 'Não foi possível concluir o acesso. Tente novamente.';
-  if (locale === 'en-US') {
-    if (status === 0 || error?.name === 'TypeError' || /network/i.test(error?.message || '')) return 'There is no connection to access. You can play for free without losing your progress.';
-    return 'We could not complete access. You can play for free or try again.';
-  }
-  if (status === 0 || error?.name === 'TypeError' || /network/i.test(error?.message || '')) {
-    return 'No hay conexión con el acceso. Puedes jugar gratis sin perder tu progreso.';
-  }
-  return 'No se pudo completar el acceso. Puedes jugar gratis o reintentar.';
+  return messages[classifyIdentityFailure(error)];
 }
