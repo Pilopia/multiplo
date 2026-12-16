@@ -154,7 +154,7 @@ export function copyAndValidateEditorialAudio({ sourceRoot, destinationRoot, man
   return manifest;
 }
 
-export function buildPagesArtifact({ root, output, manifestPath = EDITORIAL_MANIFEST } = {}) {
+export function buildPagesArtifact({ root, output, manifestPath = EDITORIAL_MANIFEST, allowMissingEditorialAudio = false } = {}) {
   const sourceRoot = path.resolve(root ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'));
   const finalOutput = path.resolve(output ?? path.join(sourceRoot, 'dist', 'pages'));
   fs.mkdirSync(path.dirname(finalOutput), { recursive: true });
@@ -162,16 +162,23 @@ export function buildPagesArtifact({ root, output, manifestPath = EDITORIAL_MANI
   try {
     for (const relative of ['index.html', 'manifest.webmanifest', ...walkFiles(path.join(sourceRoot, 'css')).map((file) => `css/${file}`), ...walkFiles(path.join(sourceRoot, 'js')).map((file) => `js/${file}`)]) copyFile(sourceRoot, staging, relative);
     for (const relative of walkFiles(path.join(sourceRoot, 'assets'))) {
-      const allowed = ['.svg', '.wav', '.json'].includes(path.extname(relative).toLowerCase()) || relative.startsWith('audio/editorial/') && relative.endsWith('.mp3');
+      const allowed = ['.svg', '.wav', '.json'].includes(path.extname(relative).toLowerCase());
       if (allowed) copyFile(sourceRoot, staging, `assets/${relative}`);
     }
-    copyAndValidateEditorialAudio({ sourceRoot, destinationRoot: staging, manifestPath });
-    validateStaticAudioArtifact({ artifactRoot: staging, manifestPath });
+    const editorialManifest = safePath(sourceRoot, manifestPath, 'manifiesto editorial');
+    let summary;
+    if (fs.existsSync(editorialManifest)) {
+      copyAndValidateEditorialAudio({ sourceRoot, destinationRoot: staging, manifestPath });
+      summary = validateStaticAudioArtifact({ artifactRoot: staging, manifestPath });
+    } else if (!allowMissingEditorialAudio) {
+      loadEditorialManifest(sourceRoot, manifestPath);
+    }
     const existing = fs.existsSync(finalOutput) ? fs.mkdtempSync(path.join(path.dirname(finalOutput), `.pages-old-${process.pid}-`)) : null;
     if (existing) { fs.rmSync(existing, { recursive: true, force: true }); fs.renameSync(finalOutput, existing); }
     fs.renameSync(staging, finalOutput);
     if (existing) fs.rmSync(existing, { recursive: true, force: true });
-    return validateStaticAudioArtifact({ artifactRoot: finalOutput, manifestPath });
+    if (summary) return validateStaticAudioArtifact({ artifactRoot: finalOutput, manifestPath });
+    return Object.freeze({ effects: EFFECT_AUDIO_FILES.map((relative) => relative), editorialMp3: 0 });
   } catch (error) {
     fs.rmSync(staging, { recursive: true, force: true });
     throw error;

@@ -56,3 +56,10 @@ test('Request #157 E02: falta un manifiesto por locale no certifica el artefacto
   fs.rmSync(path.join(fixture.output, 'assets/audio/editorial/pt-BR/manifest.json'));
   assert.throws(() => validateStaticAudioArtifact({ artifactRoot: fixture.output }), /pt-BR/);
 });
+
+test('Request #157 E02: build Pages rechaza MP3 sin manifiesto certificado', () => {
+  const fixture = createRequest157SourceFixture();
+  fs.rmSync(path.join(fixture.root, 'assets/audio/editorial'), { recursive: true, force: true });
+  assert.throws(() => buildPagesArtifact(fixture), /manifiesto editorial certificado/);
+  assert.equal(fs.existsSync(fixture.output), false);
+});
