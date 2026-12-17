@@ -336,8 +336,13 @@ test('H04: package.json integra scripts req164 y docs de calidad y trazabilidad 
   assert.match(lanWorkflow, /MULTIPLO_STAGING_SCHOOL_PASS: \$\{\{ secrets\.MULTIPLO_STAGING_SCHOOL_PASS \}\}/);
   const testStep = lanWorkflow.split('      - name: Run #164 against isolated LAN staging\n')[1]
     ?.split('\n      - name: Preserve #164 report and screenshots')[0] || '';
+  const preflightStep = lanWorkflow.split('      - name: Verify isolated frontend and API provenance\n')[1]
+    ?.split('\n      - name: Install locked test dependencies')[0] || '';
   assert.equal((lanWorkflow.match(/\$\{\{ secrets\.MULTIPLO_STAGING_/g) || []).length, 4);
   assert.equal((testStep.match(/\$\{\{ secrets\.MULTIPLO_STAGING_/g) || []).length, 4);
+  assert.equal((lanWorkflow.match(/\$\{\{ secrets\.PILOPIA_API_ACTIONS_READ_TOKEN \}\}/g) || []).length, 1);
+  assert.match(preflightStep, /PILOPIA_API_ACTIONS_READ_TOKEN: \$\{\{ secrets\.PILOPIA_API_ACTIONS_READ_TOKEN \}\}/);
+  assert.doesNotMatch(testStep, /PILOPIA_API_ACTIONS_READ_TOKEN/);
   for (const file of changeFiles) {
     if (file === '.github/workflows/deploy.yaml' || file === '.github/workflows/promote-pages.yaml') continue;
     for (const triggerFile of ['deploy.yaml', 'promote-pages.yaml']) {
