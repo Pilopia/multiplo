@@ -614,5 +614,15 @@ La validación Apply usa servidor local, datos sintéticos, Chromium/Puppeteer y
 Dependencias trazadas: `#149`–`#152`, `#159`–`#160`. No modifica `.github/workflows/*`, GitHub Pages, DNS ni `https://api.pilopia.com`. `[PUBLISHED_EVIDENCE source="none"; sha=unknown]`.
 | Preservación de `.github/workflows/*` e infraestructura sin llamadas remotas | Sin cambios en `.github/workflows/*` | `git diff --stat` y red externa bloqueada en E2E |
 
+## Request #163 — Gate H03 de QA de audio: paquete único y reproducción audible real (`H-AUDIO-01`, `H-QA-05`)
+
+| Hallazgo / requisito | Implementación y pruebas | Evidencia local |
+|---|---|---|
+| `H-AUDIO-01` (paquete único): validar 1.923 MP3 (`641` por `es-419`, `pt-BR`, `en-US`), manifiestos raíz y por locale, rutas relativas, `audio_id`s, 4 WAV de efectos separados y rechazo de WAV históricos Fola o fixtures | `tests/request-163-h03-audio-qa-helpers.js`, `tests/request-163-h03-audio-qa.test.js`, `tests/request-163-h03-audio-qa-e2e.test.js` | `npm run test:req163:unit`, `npm run test:req163:e2e` |
+| `H-AUDIO-01` (reproducción audible real y opciones sin narración): recorrido por UI normal (`Inicio`/`Jugar` -> `Aventura` y `#language-selector-header select.language-selector`) sin llamadas internas, verificando decodificación y reproducción audible real para `entry` (`phase:warming`), `instruction` (`activity:*`) y `feedback` (`feedback:retry` / `feedback:success`) en los 3 locales, y `0` narraciones en `[data-answer]` | `tests/request-163-h03-audio-qa-e2e.test.js`, `tests/request-163-h03-audio-qa-helpers.js` | `npm run test:req163:e2e`, `npm run test:e2e` |
+| `H-QA-05` (pruebas negativa/positiva, aislamiento de red y scripts): rechazo `NO APTO` ante HTTP 200 sin reproducción audible o clip 404, capturas con SHA-256 en `os.tmpdir()`, integración en `package.json` (`test:req163:unit`, `test:req163:e2e`, `test:req163:e2e:staging`, `test:unit`, `test:e2e`, `test:e2e:staging`) y separación pre-PR1 vs. `MULTIPLO_STAGING_URL` | `package.json`, `docs/QUALITY_AND_VALIDATION.md`, `docs/TRACEABILITY.md`, `tests/request-163-h03-audio-qa.test.js`, `tests/request-163-h03-audio-qa-e2e.test.js` | `npm run test:unit`, `npm run test:req163:e2e` |
+
+Dependencias trazadas: `#157`, `#158`, `#159`, `#162`. No modifica `.github/workflows/*`, GitHub Pages, DNS ni `https://api.pilopia.com`. `[PUBLISHED_EVIDENCE source="none"; sha=unknown]`.
+
 - **Gherkin aplicado (`H-QA-02`):** **DADO** los scripts `npm run test:unit` y `npm run test:e2e` en `package.json`, **CUANDO** se ejecutan localmente con red externa bloqueada, **ENTONCES** ejecutan explícitamente las suites de `#81` y `#82–#86` (incluyendo `#84–#86`), registran los archivos en el log y propagan código de salida distinto de cero ante cualquier fallo.
 - **Gherkin aplicado (`H-QA-03`):** **DADO** que las suites de `#81` y `#82–#86` operan con fixtures sintéticos, mocks locales y red bloqueada, **CUANDO** se reporta su resultado en verde, **ENTONCES** se clasifica explícitamente como evidencia sintética; un fixture en verde **no emite dictamen** de aceptación real de **voz real** ni de **tres recorridos reales** sobre el artefacto.
