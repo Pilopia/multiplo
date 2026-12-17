@@ -45,6 +45,11 @@ def verify_live_api_digest(image_id, repo_digests):
         raise RuntimeError("Live API container image ID/RepoDigest differs from verified build digest")
 
 
+def require_api_actions_token(token):
+    if not token:
+        raise RuntimeError("PILOPIA_API_ACTIONS_READ_TOKEN is required to verify the private official API build")
+
+
 def api(url, token):
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(req, timeout=30) as response:
@@ -91,6 +96,8 @@ def job_logs(repo, job_id, token):
 
 def main():
     token = os.environ["GITHUB_TOKEN"]
+    api_token = os.environ.get("PILOPIA_API_ACTIONS_READ_TOKEN", "")
+    require_api_actions_token(api_token)
     fr = gh_json(OWNER, f"actions/runs/{FRONT_RUN}", token)
     arts = gh_json(OWNER, f"actions/runs/{FRONT_RUN}/artifacts?per_page=100", token)["artifacts"]
     art = next((a for a in arts if str(a["id"]) == FRONT_ARTIFACT), None)
@@ -117,10 +124,10 @@ def main():
     if served_index != FRONT_INDEX:
         raise RuntimeError("Isolated :8106 index no longer matches the accepted artifact")
 
-    ar = gh_json(API_OWNER, f"actions/runs/{API_RUN}", token)
-    jobs = gh_json(API_OWNER, f"actions/runs/{API_RUN}/jobs?per_page=100", token)["jobs"]
+    ar = gh_json(API_OWNER, f"actions/runs/{API_RUN}", api_token)
+    jobs = gh_json(API_OWNER, f"actions/runs/{API_RUN}/jobs?per_page=100", api_token)["jobs"]
     build = next((j for j in jobs if j["name"].startswith("build") and j["conclusion"] == "success"), None)
-    log_zip = job_logs(API_OWNER, build["id"], token)
+    log_zip = job_logs(API_OWNER, build["id"], api_token)
     with zipfile.ZipFile(BytesIO(log_zip)) as zf:
         log = "\n".join(zf.read(n).decode("utf-8", "replace") for n in zf.namelist())
     verify_api_build(ar, build, log)

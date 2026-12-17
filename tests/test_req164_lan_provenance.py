@@ -42,6 +42,11 @@ class LanProvenanceGateTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             gate.verify_live_api_digest(gate.API_DIGEST, ["ghcr.io/pilopia/pilopia-api@sha256:" + "0" * 64])
 
+    def test_private_api_build_evidence_requires_a_read_only_actions_token(self):
+        with self.assertRaisesRegex(RuntimeError, "PILOPIA_API_ACTIONS_READ_TOKEN"):
+            gate.require_api_actions_token("")
+        gate.require_api_actions_token("configured-token-not-read-or-printed")
+
 
 if __name__ == "__main__":
     unittest.main()

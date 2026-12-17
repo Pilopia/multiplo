@@ -34,12 +34,20 @@ jobs:
       - name: Verify isolated frontend and API provenance
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          PILOPIA_API_ACTIONS_READ_TOKEN: ${{ secrets.PILOPIA_API_ACTIONS_READ_TOKEN }}
+        shell: bash
         run: |
-          artifact_index=$(sha256sum "${RUNNER_TEMP}/req164-artifact/index.html" | cut -d' ' -f1)
-          served_index=$(curl --fail --silent http://192.168.0.194:8106/index.html | sha256sum | cut -d' ' -f1)
-          test "$artifact_index" = "abaaeac73f40e882000bfb13e89d23177cdc7f6773c430cc21bd73ac421d3954"
-          test "$served_index" = "$artifact_index"
-          python3 scripts/verify_req164_lan_staging.py
+          set +e
+          bash -eo pipefail -c '
+            artifact_index=$(sha256sum "${RUNNER_TEMP}/req164-artifact/index.html" | cut -d" " -f1)
+            served_index=$(curl --fail --silent http://192.168.0.194:8106/index.html | sha256sum | cut -d" " -f1)
+            test "$artifact_index" = "abaaeac73f40e882000bfb13e89d23177cdc7f6773c430cc21bd73ac421d3954"
+            test "$served_index" = "$artifact_index"
+            python3 scripts/verify_req164_lan_staging.py
+          ' 2>&1 | tee "${RUNNER_TEMP}/req164-h04/preflight.log"
+          result=${PIPESTATUS[0]}
+          printf '%s\n' "$result" > "${RUNNER_TEMP}/req164-h04/preflight-exit-code.txt"
+          exit "$result"
 
       - name: Install locked test dependencies
         run: npm ci
