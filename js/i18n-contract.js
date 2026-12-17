@@ -27,6 +27,181 @@ const NAME_RE = /^[a-z][a-z0-9]*$/;
 const SIMPLE_MARKER_RE = /\{([a-z][a-z0-9]*)\}/g;
 const SOURCE_DEFAULT = 'catalogo-local';
 
+const REQUEST_159_ADVENTURE_ENTRIES = [
+  // Bienvenida y regreso infantil
+  { key: 'adventure.welcome.subtitle', context: 'inicio', parameters: {}, es: '¡Qué alegría jugar contigo!', pt: 'Que alegria jogar com você!', en: 'So happy to play with you!' },
+  { key: 'adventure.welcome.returning.title', context: 'inicio', parameters: {}, es: '¡Qué bueno verte de nuevo!', pt: 'Que bom ver você de novo!', en: 'Good to see you again!' },
+  { key: 'adventure.welcome.returning.subtitle', context: 'inicio', parameters: {}, es: '¿Jugamos otra ronda?', pt: 'Vamos jogar outra rodada?', en: 'Shall we play another round?' },
+  { key: 'adventure.welcome.returning.spoken', context: 'inicio', parameters: {}, es: '¡Qué bueno verte de nuevo! ¿Jugamos otra ronda?', pt: 'Que bom ver você de novo! Vamos jogar outra rodada?', en: 'Good to see you again! Shall we play another round?' },
+  { key: 'adventure.welcome.spoken', context: 'inicio', parameters: {}, es: '¡Hola! Soy Múltiplo. ¡Qué alegría jugar contigo!', pt: 'Olá! Eu sou o Múltiplo. Que alegria jogar com você!', en: 'Hi! I am Múltiplo. So happy to play with you!' },
+  { key: 'adventure.start.action', context: 'inicio', parameters: {}, es: 'Jugar / Continuar aventura', pt: 'Jogar / Continuar aventura', en: 'Play / Continue adventure' },
+  { key: 'adventure.mascot.ready', context: 'inicio', parameters: {}, es: 'Lista', pt: 'Pronta', en: 'Ready' },
+
+  // Encabezado, fases, salida y recuperación de Aventura
+  { key: 'adventure.section.tag', context: 'aventura', parameters: {}, es: 'Aventura', pt: 'Aventura', en: 'Adventure' },
+  { key: 'adventure.heading', context: 'aventura', parameters: {}, es: 'Seguimos juntos', pt: 'Seguimos juntos', en: 'Let us keep going together' },
+  { key: 'adventure.guidance.default', context: 'aventura', parameters: {}, es: 'Vamos paso a paso. Puedes continuar o volver después.', pt: 'Vamos passo a passo. Você pode continuar ou voltar depois.', en: 'Let us go step by step. You can continue or come back later.' },
+  { key: 'adventure.phase.warming', context: 'aventura', parameters: {}, es: 'Calentamiento', pt: 'Aquecimento', en: 'Warm-up' },
+  { key: 'adventure.phase.practice', context: 'aventura', parameters: {}, es: 'Entrenamiento', pt: 'Treinamento', en: 'Practice' },
+  { key: 'adventure.phase.closing', context: 'aventura', parameters: {}, es: 'Estiramiento', pt: 'Alongamento', en: 'Wrap-up' },
+  { key: 'adventure.skip.action', context: 'aventura', parameters: {}, es: 'Omitir reto', pt: 'Pular desafio', en: 'Skip challenge' },
+  { key: 'adventure.exit.action', context: 'aventura', parameters: {}, es: 'Volver después', pt: 'Voltar depois', en: 'Come back later' },
+  { key: 'adventure.exit.interrupted', context: 'aventura', parameters: {}, es: 'Tu partida quedó lista para volver luego, sin castigo.', pt: 'Sua partida ficou pronta para voltar depois, sem punição.', en: 'Your game is saved so you can come back later, with no penalty.' },
+  { key: 'adventure.empty', context: 'aventura', parameters: {}, es: 'Preparamos una aventura nueva.', pt: 'Preparamos uma nova aventura.', en: 'We are preparing a new adventure.' },
+  { key: 'adventure.recovery.invalid', context: 'aventura', parameters: {}, es: 'No pudimos continuar esta actividad con seguridad. Conservamos tu plan y tu progreso válido.', pt: 'Não foi possível continuar esta atividade com segurança. Mantivemos seu plano e seu progresso válido.', en: 'We could not safely continue this activity. We kept your plan and valid progress.' },
+  { key: 'adventure.recovery.safe', context: 'aventura', parameters: {}, es: 'Iniciar actividad segura', pt: 'Iniciar atividade segura', en: 'Start safe activity' },
+  { key: 'adventure.safeexit.hint', context: 'aventura', parameters: {}, es: 'Usa “Volver después” para salir sin registrar una respuesta.', pt: 'Use “Voltar depois” para sair sem registrar uma resposta.', en: 'Use “Come back later” to exit without recording an answer.' },
+  { key: 'adventure.unavailable', context: 'aventura', parameters: {}, es: 'Esta actividad no está disponible ahora. Conservamos tu progreso; puedes volver después.', pt: 'Esta atividade não está disponível agora. Mantivemos seu progresso; você pode voltar depois.', en: 'This activity is not available right now. We kept your progress; you can come back later.' },
+
+  // Reto opcional y ayuda de reto
+  { key: 'adventure.challenge.offer', context: 'aventura', parameters: {}, es: '¡Encontramos un reto! ¿Quieres probarlo?', pt: 'Encontramos um desafio! Quer tentar?', en: 'We found a challenge! Want to try it?' },
+  { key: 'adventure.challenge.prompt', context: 'aventura', parameters: { objective: 'string' }, es: 'Reto opcional: {objective}. Puedes omitirlo sin penalización.', pt: 'Desafio opcional: {objective}. Você pode pular sem penalidade.', en: 'Optional challenge: {objective}. You can skip it with no penalty.' },
+  { key: 'adventure.challenge.complete', context: 'aventura', parameters: {}, es: '¡Terminaste el reto!', pt: 'Você terminou o desafio!', en: 'You finished the challenge!' },
+  { key: 'adventure.challenge.help.action', context: 'aventura', parameters: {}, es: 'Pedir ayuda', pt: 'Pedir ajuda', en: 'Ask for help' },
+  { key: 'adventure.challenge.help.aria', context: 'accesibilidad', parameters: {}, es: 'Pedir ayuda para el reto opcional', pt: 'Pedir ajuda para o desafio opcional', en: 'Ask for help with the optional challenge' },
+  { key: 'adventure.challenge.help.text', context: 'aventura', parameters: {}, es: 'Puedes mirar la operación y probar una respuesta. Si quieres, también puedes omitir el reto.', pt: 'Você pode olhar a operação e tentar uma resposta. Se quiser, também pode pular o desafio.', en: 'You can look at the operation and try an answer. If you want, you can also skip the challenge.' },
+
+  // Multiplicación B07 / B10 y soporte gradual
+  { key: 'adventure.b10.grade.label', context: 'aventura', parameters: { grade: 'string' }, es: 'Grado: {grade}.', pt: 'Nível: {grade}.', en: 'Level: {grade}.' },
+  { key: 'adventure.grade.visual', context: 'aventura', parameters: {}, es: 'exploración visual', pt: 'exploração visual', en: 'visual exploration' },
+  { key: 'adventure.grade.supported', context: 'aventura', parameters: {}, es: 'resolución con apoyo', pt: 'resolução com apoio', en: 'guided solving' },
+  { key: 'adventure.grade.independent', context: 'aventura', parameters: {}, es: 'autónoma', pt: 'autônoma', en: 'independent' },
+  { key: 'adventure.b10.guidance.visual', context: 'aventura', parameters: {}, es: 'Mira la representación completa y descubre el objetivo.', pt: 'Olhe a representação completa e descubra o objetivo.', en: 'Look at the full representation and find the goal.' },
+  { key: 'adventure.b10.guidance.supported', context: 'aventura', parameters: {}, es: 'Puedes pedir una pista para completar la representación.', pt: 'Você pode pedir uma dica para completar a representação.', en: 'You can ask for a hint to complete the representation.' },
+  { key: 'adventure.b10.guidance.independent', context: 'aventura', parameters: {}, es: 'Resuelve el objetivo con tus propias estrategias.', pt: 'Resolva o objetivo com suas próprias estratégias.', en: 'Solve the goal using your own strategies.' },
+  { key: 'adventure.b10.representation.complete', context: 'aventura', parameters: {}, es: 'Representación visible completa.', pt: 'Representação visível completa.', en: 'Full visible representation.' },
+  { key: 'adventure.b10.representation.incomplete', context: 'aventura', parameters: {}, es: 'Representación visible incompleta.', pt: 'Representação visível incompleta.', en: 'Incomplete visible representation.' },
+  { key: 'adventure.b10.representation.none', context: 'aventura', parameters: {}, es: 'Sin representación ni pista inicial.', pt: 'Sem representação nem dica inicial.', en: 'No initial representation or hint.' },
+  { key: 'adventure.b10.groups.aria', context: 'accesibilidad', parameters: {}, es: 'Representación matemática de grupos', pt: 'Representação matemática de grupos', en: 'Mathematical representation of groups' },
+  { key: 'adventure.b10.hint.button', context: 'aventura', parameters: {}, es: 'Pedir pista', pt: 'Pedir dica', en: 'Ask for hint' },
+  { key: 'adventure.b10.hint.aria', context: 'accesibilidad', parameters: {}, es: 'Pedir pista voluntaria', pt: 'Pedir dica voluntária', en: 'Ask for a voluntary hint' },
+  { key: 'adventure.b10.hint.groups', context: 'aventura', parameters: { groups: 'number', value: 'number' }, es: 'Pista: piensa en {groups} grupos de {value}.', pt: 'Dica: pense em {groups} grupos de {value}.', en: 'Hint: think of {groups} groups of {value}.' },
+  { key: 'adventure.b10.hint.fallback', context: 'aventura', parameters: {}, es: 'Puedes mirar una representación de apoyo.', pt: 'Você pode olhar uma representação de apoio.', en: 'You can look at a support representation.' },
+  { key: 'adventure.b10.multiplication.product', context: 'aventura', parameters: { product: 'number' }, es: 'Encuentra la operación que representa {product}.', pt: 'Encontre a operação que representa {product}.', en: 'Find the operation that represents {product}.' },
+  { key: 'adventure.b10.multiplication.groups', context: 'aventura', parameters: {}, es: 'Relaciona los grupos con su expresión.', pt: 'Relacione os grupos à sua expressão.', en: 'Match the groups to their expression.' },
+  { key: 'adventure.b10.group.item', context: 'aventura', parameters: { index: 'number', items: 'number' }, es: 'Grupo {index}: {items}', pt: 'Grupo {index}: {items}', en: 'Group {index}: {items}' },
+  { key: 'adventure.b10.distractors.aria', context: 'accesibilidad', parameters: {}, es: 'Opciones para explorar', pt: 'Opções para explorar', en: 'Options to explore' },
+  { key: 'adventure.b10.distractor.aria', context: 'accesibilidad', parameters: { value: 'number' }, es: 'Opción {value}', pt: 'Opção {value}', en: 'Option {value}' },
+  { key: 'adventure.b07.options.aria', context: 'accesibilidad', parameters: {}, es: 'Opciones de representación', pt: 'Opções de representação', en: 'Representation options' },
+  { key: 'adventure.b07.option.aria', context: 'accesibilidad', parameters: { expression: 'string' }, es: 'Elegir {expression}', pt: 'Escolher {expression}', en: 'Choose {expression}' },
+  { key: 'adventure.b07.accessible.alternative', context: 'accesibilidad', parameters: {}, es: 'Selecciona una opción con clic, toque o teclado; no necesitas arrastrar objetos.', pt: 'Selecione uma opção com clique, toque ou teclado; não precisa arrastar objetos.', en: 'Select an option with click, touch, or keyboard; you do not need to drag objects.' },
+  { key: 'adventure.b07.feedback.correct', context: 'aventura', parameters: { expression: 'string', a: 'number', b: 'number' }, es: '¡Muy bien! {expression} representa {a} grupos de {b}.', pt: 'Muito bem! {expression} representa {a} grupos de {b}.', en: 'Great job! {expression} represents {a} groups of {b}.' },
+  { key: 'adventure.b07.feedback.incorrect', context: 'aventura', parameters: {}, es: 'Aún no. Mira cuántos grupos hay y cuántos elementos tiene cada grupo.', pt: 'Ainda não. Olhe quantos grupos há e quantos elementos cada grupo tem.', en: 'Not yet. Look at how many groups there are and how many items are in each group.' },
+  { key: 'adventure.support.alternative.aria.objective', context: 'accesibilidad', parameters: { objective: 'string' }, es: 'Representación alternativa de {objective}', pt: 'Representação alternativa de {objective}', en: 'Alternative representation of {objective}' },
+  { key: 'adventure.support.alternative.objective.default', context: 'accesibilidad', parameters: {}, es: 'este objetivo', pt: 'este objetivo', en: 'this goal' },
+
+  // Series y conteo
+  { key: 'adventure.series.prompt.ascending', context: 'aventura', parameters: {}, es: 'Completa la serie', pt: 'Complete a sequência', en: 'Complete the sequence' },
+  { key: 'adventure.series.prompt.descending', context: 'aventura', parameters: {}, es: 'Ordena de mayor a menor', pt: 'Ordene do maior para o menor', en: 'Order from greatest to least' },
+  { key: 'adventure.series.aria.ascending', context: 'accesibilidad', parameters: {}, es: 'Serie para completar', pt: 'Sequência para completar', en: 'Sequence to complete' },
+  { key: 'adventure.series.aria.descending', context: 'accesibilidad', parameters: {}, es: 'Términos para ordenar', pt: 'Termos para ordenar', en: 'Terms to order' },
+  { key: 'adventure.series.options.aria', context: 'accesibilidad', parameters: { position: 'number' }, es: 'Opciones para la posición {position}', pt: 'Opções para a posição {position}', en: 'Options for position {position}' },
+  { key: 'adventure.series.option.aria', context: 'accesibilidad', parameters: { value: 'number' }, es: 'Elegir {value}', pt: 'Escolher {value}', en: 'Choose {value}' },
+  { key: 'adventure.series.term.aria', context: 'accesibilidad', parameters: { position: 'number', term: 'number' }, es: 'Término {position}: {term}', pt: 'Termo {position}: {term}', en: 'Term {position}: {term}' },
+  { key: 'adventure.series.orderterm.aria', context: 'accesibilidad', parameters: { term: 'number', position: 'number' }, es: 'Término {term} en posición {position}', pt: 'Termo {term} na posição {position}', en: 'Term {term} at position {position}' },
+  { key: 'adventure.series.move.left', context: 'accesibilidad', parameters: { term: 'number' }, es: 'Mover a la izquierda: {term}', pt: 'Mover para a esquerda: {term}', en: 'Move left: {term}' },
+  { key: 'adventure.series.move.right', context: 'accesibilidad', parameters: { term: 'number' }, es: 'Mover a la derecha: {term}', pt: 'Mover para a direita: {term}', en: 'Move right: {term}' },
+  { key: 'adventure.series.check', context: 'aventura', parameters: {}, es: 'Comprobar serie', pt: 'Verificar sequência', en: 'Check sequence' },
+  { key: 'adventure.series.retry', context: 'aventura', parameters: {}, es: 'Aún no. Conservamos tu intento para que puedas corregirlo.', pt: 'Ainda não. Mantivemos sua tentativa para que você possa corrigir.', en: 'Not yet. We kept your attempt so you can fix it.' },
+  { key: 'adventure.series.correct', context: 'aventura', parameters: {}, es: '¡Correcto! Puedes continuar.', pt: 'Correto! Você pode continuar.', en: 'Correct! You can continue.' },
+  { key: 'adventure.series.pending', context: 'aventura', parameters: {}, es: 'Completa o ordena la serie y compruébala.', pt: 'Complete ou ordene a sequência e verifique.', en: 'Complete or order the sequence and check it.' },
+
+  // Patrones
+  { key: 'adventure.patterns.prompt.rule', context: 'aventura', parameters: {}, es: '¿Qué regla sigue el patrón?', pt: 'Qual regra segue o padrão?', en: 'What rule does the pattern follow?' },
+  { key: 'adventure.patterns.prompt.continue', context: 'aventura', parameters: {}, es: 'Continúa el patrón.', pt: 'Continue o padrão.', en: 'Continue the pattern.' },
+  { key: 'adventure.patterns.prompt.gap', context: 'aventura', parameters: {}, es: 'Completa el hueco interior.', pt: 'Complete o espaço vazio.', en: 'Fill in the missing spot.' },
+  { key: 'adventure.patterns.aria', context: 'accesibilidad', parameters: {}, es: 'Patrón matemático', pt: 'Padrão matemático', en: 'Math pattern' },
+  { key: 'adventure.patterns.options.rule', context: 'accesibilidad', parameters: {}, es: 'Reglas posibles', pt: 'Regras possíveis', en: 'Possible rules' },
+  { key: 'adventure.patterns.options.term', context: 'accesibilidad', parameters: {}, es: 'Términos posibles', pt: 'Termos possíveis', en: 'Possible terms' },
+  { key: 'adventure.patterns.option.rule', context: 'accesibilidad', parameters: { value: 'string' }, es: 'Elegir regla {value}', pt: 'Escolher regra {value}', en: 'Choose rule {value}' },
+  { key: 'adventure.patterns.option.term', context: 'accesibilidad', parameters: { value: 'number' }, es: 'Elegir término {value}', pt: 'Escolher termo {value}', en: 'Choose term {value}' },
+  { key: 'adventure.patterns.retry', context: 'aventura', parameters: {}, es: 'Aún no. Conservamos el patrón para que puedas corregirlo.', pt: 'Ainda não. Mantivemos o padrão para que você possa corrigir.', en: 'Not yet. We kept the pattern so you can fix it.' },
+  { key: 'adventure.patterns.correct.rule', context: 'aventura', parameters: { rule: 'string' }, es: '¡Correcto! La regla es {rule}.', pt: 'Correto! A regra é {rule}.', en: 'Correct! The rule is {rule}.' },
+  { key: 'adventure.patterns.correct.step', context: 'aventura', parameters: { step: 'number' }, es: '¡Correcto! Cada término aumenta {step}.', pt: 'Correto! Cada termo aumenta {step}.', en: 'Correct! Each term increases by {step}.' },
+  { key: 'adventure.patterns.pending', context: 'aventura', parameters: {}, es: 'Elige una opción para continuar.', pt: 'Escolha uma opção para continuar.', en: 'Choose an option to continue.' },
+
+  // Sumas repetidas
+  { key: 'adventure.repeatedsum.prompt.complete', context: 'aventura', parameters: {}, es: 'Completa el sumando que falta.', pt: 'Complete a parcela que falta.', en: 'Fill in the missing addend.' },
+  { key: 'adventure.repeatedsum.prompt.build', context: 'aventura', parameters: { groups: 'number' }, es: 'Construye una suma con {groups} términos iguales.', pt: 'Monte uma soma com {groups} termos iguais.', en: 'Build an addition with {groups} equal terms.' },
+  { key: 'adventure.repeatedsum.prompt.match', context: 'aventura', parameters: {}, es: 'Asocia la suma repetida con su producto.', pt: 'Associe a soma repetida ao seu produto.', en: 'Match the repeated addition to its product.' },
+  { key: 'adventure.repeatedsum.build.target', context: 'aventura', parameters: { groups: 'number', total: 'number' }, es: 'Construye una suma de {groups} términos iguales que dé {total}.', pt: 'Monte uma soma de {groups} termos iguais que dê {total}.', en: 'Build an addition of {groups} equal terms that equals {total}.' },
+  { key: 'adventure.repeatedsum.options.aria', context: 'accesibilidad', parameters: {}, es: 'Opciones de suma repetida', pt: 'Opções de soma repetida', en: 'Repeated addition options' },
+  { key: 'adventure.repeatedsum.add', context: 'aventura', parameters: { value: 'number' }, es: 'Añadir {value}', pt: 'Adicionar {value}', en: 'Add {value}' },
+  { key: 'adventure.repeatedsum.remove', context: 'aventura', parameters: {}, es: 'Quitar último', pt: 'Remover último', en: 'Remove last' },
+  { key: 'adventure.repeatedsum.check', context: 'aventura', parameters: {}, es: 'Comprobar suma', pt: 'Verificar soma', en: 'Check sum' },
+  { key: 'adventure.repeatedsum.retry.build', context: 'aventura', parameters: { groups: 'number', value: 'number' }, es: 'Necesitas {groups} términos iguales de {value}.', pt: 'Você precisa de {groups} termos iguais de {value}.', en: 'You need {groups} equal terms of {value}.' },
+  { key: 'adventure.repeatedsum.retry.other', context: 'aventura', parameters: {}, es: 'Aún no. Conservamos tu representación para que puedas corregirla.', pt: 'Ainda não. Mantivemos sua representação para que você possa corrigir.', en: 'Not yet. We kept your representation so you can fix it.' },
+  { key: 'adventure.repeatedsum.correct', context: 'aventura', parameters: { explanation: 'string' }, es: '¡Correcto! {explanation}', pt: 'Correto! {explanation}', en: 'Correct! {explanation}' },
+  { key: 'adventure.repeatedsum.explanation', context: 'aventura', parameters: { groups: 'number', value: 'number', sum: 'string', total: 'number' }, es: 'Son {groups} grupos de {value}. {sum} = {total}.', pt: 'São {groups} grupos de {value}. {sum} = {total}.', en: 'That is {groups} groups of {value}. {sum} = {total}.' },
+  { key: 'adventure.repeatedsum.pending', context: 'aventura', parameters: {}, es: 'Elige o construye la representación y compruébala.', pt: 'Escolha ou monte a representação e verifique.', en: 'Choose or build the representation and check it.' },
+
+  // Agrupaciones
+  { key: 'adventure.grouping.target.redistribute', context: 'aventura', parameters: { total: 'number', groups: 'number', size: 'number' }, es: 'Redistribuye {total} elementos en {groups} grupos iguales de {size}.', pt: 'Redistribua {total} elementos em {groups} grupos iguais de {size}.', en: 'Redistribute {total} items into {groups} equal groups of {size}.' },
+  { key: 'adventure.grouping.target.complete', context: 'aventura', parameters: { groups: 'number', size: 'number' }, es: 'Completa {groups} grupos de {size}.', pt: 'Complete {groups} grupos de {size}.', en: 'Complete {groups} groups of {size}.' },
+  { key: 'adventure.grouping.target.build', context: 'aventura', parameters: { groups: 'number', size: 'number' }, es: 'Construye {groups} grupos de {size}.', pt: 'Monte {groups} grupos de {size}.', en: 'Build {groups} groups of {size}.' },
+  { key: 'adventure.grouping.controls.aria', context: 'accesibilidad', parameters: {}, es: 'Controles de agrupaciones', pt: 'Controles de agrupamentos', en: 'Grouping controls' },
+  { key: 'adventure.grouping.selected', context: 'aventura', parameters: { index: 'number' }, es: 'Grupo {index} seleccionado', pt: 'Grupo {index} selecionado', en: 'Group {index} selected' },
+  { key: 'adventure.grouping.select.aria', context: 'accesibilidad', parameters: {}, es: 'Seleccionar grupo', pt: 'Selecionar grupo', en: 'Select group' },
+  { key: 'adventure.grouping.group.label', context: 'aventura', parameters: { index: 'number' }, es: 'Grupo {index}', pt: 'Grupo {index}', en: 'Group {index}' },
+  { key: 'adventure.grouping.item.remove', context: 'aventura', parameters: {}, es: 'Quitar manzana', pt: 'Remover maçã', en: 'Remove apple' },
+  { key: 'adventure.grouping.item.add', context: 'aventura', parameters: {}, es: 'Añadir manzana', pt: 'Adicionar maçã', en: 'Add apple' },
+  { key: 'adventure.grouping.transfer.aria', context: 'accesibilidad', parameters: {}, es: 'Grupo de destino', pt: 'Grupo de destino', en: 'Target group' },
+  { key: 'adventure.grouping.transfer.option', context: 'aventura', parameters: { index: 'number' }, es: 'Mover al grupo {index}', pt: 'Mover para o grupo {index}', en: 'Move to group {index}' },
+  { key: 'adventure.grouping.transfer.action', context: 'aventura', parameters: {}, es: 'Trasladar manzana', pt: 'Mover maçã', en: 'Move apple' },
+  { key: 'adventure.grouping.transfer.buttonaria', context: 'accesibilidad', parameters: {}, es: 'Trasladar una manzana al grupo elegido', pt: 'Mover uma maçã para o grupo escolhido', en: 'Move one apple to the chosen group' },
+  { key: 'adventure.grouping.group.add', context: 'aventura', parameters: {}, es: 'Añadir grupo', pt: 'Adicionar grupo', en: 'Add group' },
+  { key: 'adventure.grouping.group.remove', context: 'aventura', parameters: {}, es: 'Quitar grupo', pt: 'Remover grupo', en: 'Remove group' },
+  { key: 'adventure.grouping.orientation', context: 'aventura', parameters: { rows: 'number', columns: 'number' }, es: 'Representación: {rows} filas de {columns} columnas.', pt: 'Representação: {rows} linhas de {columns} colunas.', en: 'Representation: {rows} rows of {columns} columns.' },
+  { key: 'adventure.grouping.group.aria', context: 'accesibilidad', parameters: { index: 'number', count: 'number' }, es: 'Grupo {index} con {count} manzanas', pt: 'Grupo {index} com {count} maçãs', en: 'Group {index} with {count} apples' },
+  { key: 'adventure.grouping.apple.alt', context: 'accesibilidad', parameters: {}, es: 'Manzana roja', pt: 'Maçã vermelha', en: 'Red apple' },
+  { key: 'adventure.grouping.apple.aria', context: 'accesibilidad', parameters: { item: 'number', group: 'number' }, es: 'Manzana {item} del grupo {group}', pt: 'Maçã {item} do grupo {group}', en: 'Apple {item} of group {group}' },
+  { key: 'adventure.grouping.math.items', context: 'aventura', parameters: {}, es: 'Elementos por grupo:', pt: 'Elementos por grupo:', en: 'Items per group:' },
+  { key: 'adventure.grouping.math.total', context: 'aventura', parameters: {}, es: 'Total:', pt: 'Total:', en: 'Total:' },
+  { key: 'adventure.grouping.math.sum', context: 'aventura', parameters: {}, es: 'Suma repetida:', pt: 'Soma repetida:', en: 'Repeated addition:' },
+  { key: 'adventure.grouping.check', context: 'aventura', parameters: {}, es: 'Comprobar agrupación', pt: 'Verificar agrupamento', en: 'Check grouping' },
+  { key: 'adventure.grouping.retry', context: 'aventura', parameters: {}, es: 'Los grupos deben ser iguales. Conservamos tus elementos para que puedas corregirlos.', pt: 'Os grupos devem ser iguais. Mantivemos seus elementos para que você possa corrigir.', en: 'The groups must be equal. We kept your items so you can fix them.' },
+  { key: 'adventure.grouping.correct', context: 'aventura', parameters: { product: 'number' }, es: '¡Correcto! Hay {product} elementos. Puedes continuar.', pt: 'Correto! Há {product} elementos. Você pode continuar.', en: 'Correct! There are {product} items. You can continue.' },
+  { key: 'adventure.grouping.pending.redistribute', context: 'aventura', parameters: {}, es: 'Traslada elementos sin cambiar el total.', pt: 'Mova elementos sem mudar o total.', en: 'Move items without changing the total.' },
+  { key: 'adventure.grouping.pending.default', context: 'aventura', parameters: {}, es: 'Puedes probar sin afectar tus estrellas.', pt: 'Você pode tentar sem afetar suas estrelas.', en: 'You can try without affecting your stars.' },
+
+  // Memoria y asociación
+  { key: 'adventure.memory.heading', context: 'aventura', parameters: { relation: 'string', grade: 'string', paircount: 'number' }, es: 'Memoria/asociación · Relación: {relation} · Grado: {grade} · {paircount} pares', pt: 'Memória/associação · Relação: {relation} · Nível: {grade} · {paircount} pares', en: 'Memory/matching · Relation: {relation} · Level: {grade} · {paircount} pairs' },
+  { key: 'adventure.memory.instruction', context: 'aventura', parameters: {}, es: 'Elige dos tarjetas para descubrir si forman pareja.', pt: 'Escolha duas cartas para descobrir se formam par.', en: 'Choose two cards to see if they form a pair.' },
+  { key: 'adventure.memory.grid.aria', context: 'accesibilidad', parameters: {}, es: 'Tarjetas de memoria', pt: 'Cartas de memória', en: 'Memory cards' },
+  { key: 'adventure.memory.card.hidden', context: 'aventura', parameters: {}, es: 'Tarjeta oculta', pt: 'Carta oculta', en: 'Hidden card' },
+  { key: 'adventure.memory.card.hiddenaria', context: 'accesibilidad', parameters: { position: 'number' }, es: 'Tarjeta oculta {position}', pt: 'Carta oculta {position}', en: 'Hidden card {position}' },
+  { key: 'adventure.memory.card.revealedaria', context: 'accesibilidad', parameters: { text: 'string' }, es: 'Tarjeta {text}', pt: 'Carta {text}', en: 'Card {text}' },
+  { key: 'adventure.memory.retry', context: 'aventura', parameters: {}, es: 'No forman pareja. Las tarjetas vuelven a estar disponibles.', pt: 'Não formam par. As cartas estão disponíveis novamente.', en: 'They do not form a pair. The cards are available again.' },
+  { key: 'adventure.memory.correct', context: 'aventura', parameters: {}, es: '¡Encontraste todas las parejas! Puedes continuar.', pt: 'Você encontrou todos os pares! Você pode continuar.', en: 'You found all the pairs! You can continue.' },
+  { key: 'adventure.memory.pairfound', context: 'aventura', parameters: { remaining: 'number' }, es: 'Pareja encontrada. Faltan {remaining}.', pt: 'Par encontrado. Faltam {remaining}.', en: 'Pair found. {remaining} left.' },
+  { key: 'adventure.memory.pending', context: 'aventura', parameters: { paircount: 'number' }, es: 'Busca {paircount} pares sin prisa. Puedes usar texto y teclado.', pt: 'Encontre {paircount} pares sem pressa. Você pode usar texto e teclado.', en: 'Find {paircount} pairs at your own pace. You can use text and keyboard.' },
+
+  // Pantalla final infantil (view-fin)
+  { key: 'fin.mascot.status', context: 'fin', parameters: {}, es: '¡Muy bien!', pt: 'Muito bem!', en: 'Great job!' },
+  { key: 'fin.stars.aria', context: 'accesibilidad', parameters: {}, es: 'Estrellas obtenidas en la ronda', pt: 'Estrelas obtidas na rodada', en: 'Stars earned in the round' },
+  { key: 'fin.summary.aria', context: 'accesibilidad', parameters: {}, es: 'Resumen de aciertos de la ronda', pt: 'Resumo de acertos da rodada', en: 'Round score summary' },
+  { key: 'fin.stars.count', context: 'fin', parameters: { stars: 'number' }, es: '{stars} de 4 estrellas', pt: '{stars} de 4 estrelas', en: '{stars} of 4 stars' },
+  { key: 'fin.score.text', context: 'fin', parameters: { stars: 'number' }, es: 'Aciertos al primer intento: {stars} de 4', pt: 'Acertos na primeira tentativa: {stars} de 4', en: 'First-attempt correct answers: {stars} of 4' },
+  { key: 'fin.domain.summary', context: 'fin', parameters: { current: 'number', target: 'number' }, es: 'Rondas válidas: {current} de {target}.', pt: 'Rodadas válidas: {current} de {target}.', en: 'Valid rounds: {current} of {target}.' },
+  { key: 'fin.domain.pending', context: 'fin', parameters: { count: 'number' }, es: ' Factores pendientes: {count}.', pt: ' Fatores pendentes: {count}.', en: ' Pending factors: {count}.' },
+  { key: 'fin.factors.missing', context: 'fin', parameters: { factors: 'string' }, es: 'Faltan los factores: {factors}.', pt: 'Faltam os fatores: {factors}.', en: 'Missing factors: {factors}.' },
+  { key: 'fin.factors.complete', context: 'fin', parameters: {}, es: 'Todos los factores necesarios están cubiertos.', pt: 'Todos os fatores necessários estão cobertos.', en: 'All required factors are covered.' },
+  { key: 'fin.heading.four', context: 'fin', parameters: {}, es: '¡Fantástico!', pt: 'Fantástico!', en: 'Fantastic!' },
+  { key: 'fin.message.four', context: 'fin', parameters: {}, es: '¡Excelente trabajo! Acertaste todas al primer intento.', pt: 'Excelente trabalho! Você acertou todas na primeira tentativa.', en: 'Excellent work! You got all of them right on the first try.' },
+  { key: 'fin.heading.three', context: 'fin', parameters: {}, es: '¡Muy bien hecho!', pt: 'Muito bem!', en: 'Very well done!' },
+  { key: 'fin.message.three.unlocked', context: 'fin', parameters: {}, es: '¡Muy bien hecho! Desbloqueaste el siguiente nivel.', pt: 'Muito bem! Você desbloqueou o próximo nível.', en: 'Very well done! You unlocked the next level.' },
+  { key: 'fin.message.three.default', context: 'fin', parameters: {}, es: '¡Muy bien hecho! Puedes repetir o practicar otra tabla disponible.', pt: 'Muito bem! Você pode repetir ou praticar outra tabuada disponível.', en: 'Very well done! You can repeat or practice another available table.' },
+  { key: 'fin.heading.effort', context: 'fin', parameters: {}, es: '¡Buen esfuerzo!', pt: 'Bom esforço!', en: 'Good effort!' },
+  { key: 'fin.message.two', context: 'fin', parameters: {}, es: '¡Buen esfuerzo! Puedes repetir la ronda para ganar más estrellas.', pt: 'Bom esforço! Você pode repetir a rodada para ganhar mais estrelas.', en: 'Good effort! You can repeat the round to earn more stars.' },
+  { key: 'fin.message.one', context: 'fin', parameters: {}, es: '¡Buen esfuerzo! Gracias por participar. Puedes repetir la ronda cuando quieras.', pt: 'Bom esforço! Obrigado por participar. Você pode repetir a rodada quando quiser.', en: 'Good effort! Thanks for taking part. You can repeat the round whenever you want.' },
+  { key: 'fin.message.zero', context: 'fin', parameters: {}, es: '¡Buen esfuerzo! Gracias por jugar y participar. Puedes repetir la ronda cuando quieras.', pt: 'Bom esforço! Obrigado por jogar e participar. Você pode repetir a rodada quando quiser.', en: 'Good effort! Thanks for playing and taking part. You can repeat the round whenever you want.' },
+  { key: 'fin.unlock.level', context: 'fin', parameters: { level: 'number' }, es: '🌟 ¡Desbloqueaste el Nivel {level}!', pt: '🌟 Você desbloqueou o Nível {level}!', en: '🌟 You unlocked Level {level}!' },
+  { key: 'fin.next.action', context: 'fin', parameters: {}, es: 'Siguiente nivel', pt: 'Próximo nível', en: 'Next level' },
+  { key: 'fin.next.aria', context: 'accesibilidad', parameters: { table: 'number' }, es: 'Siguiente nivel: Tabla del {table}', pt: 'Próximo nível: Tabuada do {table}', en: 'Next level: Times table {table}' },
+  { key: 'fin.repeat.action', context: 'fin', parameters: {}, es: 'Repetir ronda', pt: 'Repetir rodada', en: 'Repeat round' },
+  { key: 'fin.home.action', context: 'fin', parameters: {}, es: 'Volver a niveles', pt: 'Voltar aos níveis', en: 'Back to levels' }
+];
+
 export const CONTRACT_INVENTORY_KEYS = Object.freeze([
   'adventure.welcome', 'adventure.continue', 'adventure.hint',
   'adventure.multiplication.prompt', 'adventure.multiplication.pending', 'adventure.multiplication.retry', 'adventure.multiplication.correct', 'adventure.multiplication.options', 'adventure.support.hint.offer', 'adventure.support.hint.action', 'adventure.support.hint.aria', 'adventure.support.hint.text', 'adventure.support.hint.series', 'adventure.support.hint.patterns', 'adventure.support.hint.patterns.step', 'adventure.support.hint.memory', 'adventure.support.alternative.offer', 'adventure.support.alternative.action', 'adventure.support.alternative.aria', 'adventure.support.alternative.text', 'adventure.support.alternative.series', 'adventure.support.alternative.patterns', 'adventure.support.alternative.patterns.step', 'adventure.support.alternative.memory', 'adventure.support.keep.action',
@@ -40,7 +215,8 @@ export const CONTRACT_INVENTORY_KEYS = Object.freeze([
   'accessibility.audio.fallback', 'accessibility.focus', 'errors.generic', 'errors.network', 'errors.unauthorized',
   'errors.forbidden', 'errors.locked', 'errors.ratelimited', 'offline.unavailable',
   'game.questionprogress', 'game.items', 'game.groups', 'game.operation', 'rewards.status', 'rewards.persistence.warning'
-  , 'celebration.title', 'celebration.continue', 'wardrobe.title', 'wardrobe.equip', 'wardrobe.remove', 'wardrobe.empty', 'wardrobe.mute', 'editorial.audio.missing'
+  , 'celebration.title', 'celebration.continue', 'wardrobe.title', 'wardrobe.equip', 'wardrobe.remove', 'wardrobe.empty', 'wardrobe.mute', 'editorial.audio.missing',
+  ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => entry.key)
 ]);
 
 const REQUEST_74_ES = [
@@ -115,7 +291,8 @@ export const BASE_CATALOG = Object.freeze([
   { key: 'game.operation', locale: 'es-419', text: '{a} × {b} = {a} grupos de {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } },
   { key: 'rewards.status', locale: 'es-419', text: 'Logros guardados: {count}.', context: 'recompensas', parameters: { count: 'number' } },
   { key: 'rewards.persistence.warning', locale: 'es-419', text: 'El progreso de recompensas no se puede guardar ahora; puedes seguir jugando, pero la persistencia no está garantizada.', context: 'recompensas', parameters: {} },
-  ...REQUEST_74_ES
+  ...REQUEST_74_ES,
+  ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'es-419', text: entry.es, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
 ].map((entry) => Object.freeze(entry)));
 
 // Catálogo editorial completo de pt-BR para el inventario real de #62. Se
@@ -182,7 +359,8 @@ export const PT_BR_CATALOG = Object.freeze([
   { key: 'game.operation', locale: 'pt-BR', text: '{a} × {b} = {a} grupos de {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } },
   { key: 'rewards.status', locale: 'pt-BR', text: 'Conquistas salvas: {count}.', context: 'recompensas', parameters: { count: 'number' } },
   { key: 'rewards.persistence.warning', locale: 'pt-BR', text: 'O progresso das conquistas não pode ser salvo agora; você pode continuar jogando, mas a persistência não está garantida.', context: 'recompensas', parameters: {} },
-  ...REQUEST_74_ES.map((entry) => Object.freeze({ ...entry, locale: 'pt-BR', text: ({ 'celebration.title': 'Nova conquista!', 'celebration.continue': 'Continuar', 'wardrobe.title': 'Guarda-roupa da Fola', 'wardrobe.equip': 'Vestir', 'wardrobe.remove': 'Tirar', 'wardrobe.empty': 'Ainda não há acessórios desbloqueados.', 'wardrobe.mute': 'Silenciar celebração', 'editorial.audio.missing': 'O áudio não está disponível; você pode continuar lendo.' })[entry.key] }))
+  ...REQUEST_74_ES.map((entry) => Object.freeze({ ...entry, locale: 'pt-BR', text: ({ 'celebration.title': 'Nova conquista!', 'celebration.continue': 'Continuar', 'wardrobe.title': 'Guarda-roupa da Fola', 'wardrobe.equip': 'Vestir', 'wardrobe.remove': 'Tirar', 'wardrobe.empty': 'Ainda não há acessórios desbloqueados.', 'wardrobe.mute': 'Silenciar celebração', 'editorial.audio.missing': 'O áudio não está disponível; você pode continuar lendo.' })[entry.key] })),
+  ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'pt-BR', text: entry.pt, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
 ].map((entry) => Object.freeze(entry)));
 
 // Catálogo editorial completo de English (US) para el inventario congelado de
@@ -248,7 +426,8 @@ export const EN_US_CATALOG = Object.freeze([
   { key: 'game.operation', locale: 'en-US', text: '{a} × {b} = {a} groups of {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } },
   { key: 'rewards.status', locale: 'en-US', text: 'Achievements saved: {count}.', context: 'rewards', parameters: { count: 'number' } },
   { key: 'rewards.persistence.warning', locale: 'en-US', text: 'Reward progress cannot be saved right now; you can keep playing, but persistence is not guaranteed.', context: 'rewards', parameters: {} },
-  ...REQUEST_74_ES.map((entry) => Object.freeze({ ...entry, locale: 'en-US', text: ({ 'celebration.title': 'New achievement!', 'celebration.continue': 'Continue', 'wardrobe.title': "Fola's wardrobe", 'wardrobe.equip': 'Equip', 'wardrobe.remove': 'Remove', 'wardrobe.empty': 'No accessories unlocked yet.', 'wardrobe.mute': 'Mute celebration', 'editorial.audio.missing': 'Audio is unavailable; you can continue reading.' })[entry.key] }))
+  ...REQUEST_74_ES.map((entry) => Object.freeze({ ...entry, locale: 'en-US', text: ({ 'celebration.title': 'New achievement!', 'celebration.continue': 'Continue', 'wardrobe.title': "Fola's wardrobe", 'wardrobe.equip': 'Equip', 'wardrobe.remove': 'Remove', 'wardrobe.empty': 'No accessories unlocked yet.', 'wardrobe.mute': 'Mute celebration', 'editorial.audio.missing': 'Audio is unavailable; you can continue reading.' })[entry.key] })),
+  ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'en-US', text: entry.en, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
 ].map((entry) => Object.freeze(entry)));
 
 export const CONTRACT_FIXTURES = Object.freeze({
