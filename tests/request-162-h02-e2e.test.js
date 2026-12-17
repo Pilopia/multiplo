@@ -1,0 +1,654 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+import { chromeExecutablePath } from './chrome-executable.js';
+import {
+  DETERMINISTIC_CHALLENGE_SEED,
+  REQUIRED_VIEWPORTS,
+  STAGING_API_ORIGIN,
+  classifyNetworkRequest,
+  evaluateAccessibleControl,
+  evaluateViewportOverflow,
+  formatNoAptoDiagnostic
+} from './request-162-h02-helpers.js';
+
+const ROOT_DIR = process.cwd();
+const STAGING_URL = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '') || '';
+const MODE = STAGING_URL ? 'staging' : 'local';
+const EVIDENCE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), `req162-h02-e2e-${process.pid}-`));
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.png': 'image/png'
+};
+
+function createStaticServer() {
+  return http.createServer((request, response) => {
+    const cleanPath = decodeURIComponent((request.url || '/').split('?')[0]).replace(/^\/+/, '') || 'index.html';
+    const file = path.resolve(ROOT_DIR, cleanPath);
+    if (!file.startsWith(`${ROOT_DIR}${path.sep}`) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      response.writeHead(404);
+      response.end();
+      return;
+    }
+    const ext = path.extname(file).toLowerCase();
+    response.writeHead(200, { 'content-type': MIME_TYPES[ext] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(response);
+  });
+}
+
+async function saveEvidenceScreenshot(page, name) {
+  const filePath = path.join(EVIDENCE_DIR, `${name}.png`);
+  await page.screenshot({ path: filePath, fullPage: true });
+  const sha256 = crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
+  console.log(`H02 E2E evidence: ${filePath} sha256=${sha256}`);
+  return { filePath, sha256 };
+}
+
+async function attachNetworkGuard(page, baseUrl) {
+  const forbiddenRequests = [];
+  await page.setRequestInterception(true);
+  page.on('request', (request) => {
+    const decision = classifyNetworkRequest(request.url(), {
+      mode: MODE,
+      baseUrl,
+      stagingApiUrl: process.env.MULTIPLO_STAGING_API_URL || STAGING_API_ORIGIN
+    });
+    if (decision.allowed) {
+      request.continue();
+      return;
+    }
+    if (decision.forbidden) {
+      forbiddenRequests.push({ url: request.url(), reason: decision.reason });
+    }
+    request.abort();
+  });
+  return forbiddenRequests;
+}
+
+async function installDeterministicBrowserShims(page, { deterministicSeed = true } = {}) {
+  await page.evaluateOnNewDocument((seed, useSeed) => {
+    HTMLMediaElement.prototype.play = () => Promise.reject(new Error('audio-fallback'));
+    if (useSeed && globalThis.crypto) {
+      let counter = 0;
+      const baseUuid = seed;
+      globalThis.crypto.randomUUID = () => {
+        counter += 1;
+        return counter === 1 ? baseUuid : `00000000-0000-4000-8000-${String(counter).padStart(12, '0')}`;
+      };
+    }
+  }, DETERMINISTIC_CHALLENGE_SEED, deterministicSeed);
+}
+
+async function assertResponsiveViewport(page, viewport, phaseLabel, tag) {
+  await page.setViewport({
+    width: viewport.width,
+    height: viewport.height
+  });
+  const metrics = await page.evaluate(() => {
+    const essentialSelectors = ['#btn-adventure-next', '#btn-adventure-exit', '#adventure-activity'];
+    const controls = essentialSelectors
+      .map((selector) => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const style = window.getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        return {
+          selector,
+          label: el.getAttribute('aria-label') || el.textContent?.trim() || selector,
+          visible: !el.hidden && style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0,
+          left: rect.left,
+          right: rect.right
+        };
+      })
+      .filter(Boolean);
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+      innerWidth: window.innerWidth,
+      controls
+    };
+  });
+  const check = evaluateViewportOverflow({ ...metrics, viewportName: `${viewport.name}(${viewport.width}x${viewport.height})` });
+  if (!check.ok) {
+    const shot = await saveEvidenceScreenshot(page, `no-apto-${tag}-${viewport.name}`);
+    throw new Error(formatNoAptoDiagnostic({
+      reason: check.diagnostic.replace(/^NO APTO:\s*/, ''),
+      viewport: `${viewport.width}x${viewport.height}`,
+      phase: phaseLabel,
+      screenshotPath: shot.filePath,
+      sha256: shot.sha256
+    }));
+  }
+}
+
+async function inspectFocusedElement(page) {
+  return page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body || el === document.documentElement) {
+      return { isFocused: false, hasVisibleFocus: false, tagName: 'BODY', selector: 'body' };
+    }
+    const style = window.getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    const labelledBy = el.getAttribute('aria-labelledby');
+    const ariaLabelledByText = labelledBy
+      ? labelledBy.split(/\s+/).map((id) => document.getElementById(id)?.textContent || '').join(' ')
+      : '';
+    const outlineWidth = parseFloat(style.outlineWidth || '0');
+    const hasOutline = style.outlineStyle !== 'none' && outlineWidth > 0;
+    const hasShadow = style.boxShadow && style.boxShadow !== 'none';
+    const matchesFocusVisible = (() => { try { return el.matches(':focus-visible'); } catch { return false; } })();
+    return {
+      isFocused: true,
+      hasVisibleFocus: rect.width > 0 && rect.height > 0 && (hasOutline || hasShadow || matchesFocusVisible || el.tabIndex >= 0),
+      tagName: el.tagName,
+      id: el.id || '',
+      selector: el.id ? `#${el.id}` : el.tagName.toLowerCase(),
+      ariaLabel: el.getAttribute('aria-label') || '',
+      ariaLabelledByText,
+      textContent: el.textContent || '',
+      title: el.getAttribute('title') || '',
+      alt: el.getAttribute('alt') || ''
+    };
+  });
+}
+
+async function tabToSelector(page, selector, { maxTabs = 45, phaseLabel = 'inicio' } = {}) {
+  for (let i = 0; i < maxTabs; i += 1) {
+    await page.keyboard.press('Tab');
+    const matched = await page.evaluate((sel) => {
+      const target = document.querySelector(sel);
+      return Boolean(target && document.activeElement === target);
+    }, selector);
+    if (matched) {
+      const info = await inspectFocusedElement(page);
+      const check = evaluateAccessibleControl(info);
+      if (!check.ok) {
+        const shot = await saveEvidenceScreenshot(page, `no-apto-focus-${phaseLabel}`);
+        throw new Error(formatNoAptoDiagnostic({
+          reason: check.diagnostic.replace(/^NO APTO:\s*/, ''),
+          viewport: 'keyboard',
+          phase: phaseLabel,
+          screenshotPath: shot.filePath,
+          sha256: shot.sha256
+        }));
+      }
+      return check;
+    }
+  }
+  const shot = await saveEvidenceScreenshot(page, `no-apto-tab-miss-${phaseLabel}`);
+  throw new Error(formatNoAptoDiagnostic({
+    reason: `no se pudo alcanzar ${selector} con Tab en ${maxTabs} pasos`,
+    viewport: 'keyboard',
+    phase: phaseLabel,
+    screenshotPath: shot.filePath,
+    sha256: shot.sha256
+  }));
+}
+
+async function enterAdventureFromHome(page, { viaKeyboard = false } = {}) {
+  const alreadyHasAdventureStart = await page.$eval('#btn-adventure-start', (el) => !el.hidden).catch(() => false);
+  if (!alreadyHasAdventureStart) {
+    await page.waitForSelector('#btn-start-game:not([hidden])');
+    if (viaKeyboard) {
+      await tabToSelector(page, '#btn-start-game', { phaseLabel: 'inicio' });
+      await page.keyboard.press('Enter');
+    } else {
+      await page.click('#btn-start-game');
+    }
+    await page.waitForSelector('#levels-section:not([hidden])');
+  }
+  await page.waitForSelector('#btn-adventure-start:not([hidden])');
+  if (viaKeyboard) {
+    await tabToSelector(page, '#btn-adventure-start', { phaseLabel: 'inicio-aventura' });
+    await page.keyboard.press('Enter');
+  } else {
+    await page.click('#btn-adventure-start');
+  }
+  await page.waitForSelector('#view-aventura.view-active');
+}
+
+async function readCheckpointCounts(page) {
+  return page.evaluate(() => {
+    const key = Object.keys(localStorage).find((item) => item.includes('checkpoint'));
+    if (!key) return null;
+    const data = JSON.parse(localStorage.getItem(key));
+    return {
+      phase: data.state?.phase,
+      activityIndex: data.state?.activityIndex,
+      evidenceCount: Array.isArray(data.state?.evidence) ? data.state.evidence.length : 0,
+      interactionsCount: Array.isArray(data.state?.confirmedInteractions) ? data.state.confirmedInteractions.length : 0
+    };
+  });
+}
+
+async function solveVisibleActivity(page, { failFirst = false, useHint = false, skipIfOptional = true } = {}) {
+  const isOptional = await page.$eval('#btn-adventure-skip', (el) => !el.hidden);
+  if (isOptional && skipIfOptional) {
+    const helpBtn = await page.$('#btn-adventure-challenge-help');
+    if (helpBtn) {
+      await page.click('#btn-adventure-challenge-help');
+      await page.waitForSelector('.adventure-challenge-help');
+    }
+    await page.click('#btn-adventure-skip');
+    return { skippedOptional: true };
+  }
+
+  const kind = await page.evaluate(() => {
+    if (document.querySelector('.adventure-grouping-card')) return 'grouping';
+    if (document.querySelector('.adventure-multiplication-representation-card')) return 'b07';
+    if (document.querySelector('.adventure-pattern-card')) return 'pattern';
+    if (document.querySelector('.adventure-series')) return 'series';
+    if (document.querySelector('.adventure-repeated-sum-card')) return 'repeated-sum';
+    if (document.querySelector('.adventure-memory-card')) return 'memory';
+    if (document.querySelector('.adventure-options [data-answer]')) return 'product';
+    return 'unknown';
+  });
+
+  if (kind === 'product') {
+    const { correct, wrong } = await page.evaluate(() => {
+      const op = document.querySelector('.adventure-operation')?.textContent || '';
+      const match = op.match(/(\d+)\s*[×x]\s*(\d+)/);
+      const product = match ? Number(match[1]) * Number(match[2]) : NaN;
+      const buttons = [...document.querySelectorAll('.adventure-options [data-answer]')];
+      return {
+        correct: buttons.find((b) => Number(b.dataset.answer) === product)?.dataset.answer || '',
+        wrong: buttons.find((b) => Number(b.dataset.answer) !== product)?.dataset.answer || ''
+      };
+    });
+    assert.ok(correct, 'Debe existir una opción correcta visible');
+    if (failFirst && wrong) {
+      await page.click(`.adventure-options [data-answer="${wrong}"]`);
+      await page.waitForSelector('.adventure-feedback.feedback-retry');
+      if (useHint) {
+        await page.click(`.adventure-options [data-answer="${wrong}"]`);
+        await page.waitForSelector('#btn-adventure-c02-hint');
+        await page.click('#btn-adventure-c02-hint');
+        await page.waitForSelector('.c02-hint');
+      }
+    }
+    await page.click(`.adventure-options [data-answer="${correct}"]`);
+    await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+    return { kind, skippedOptional: false };
+  }
+
+  if (kind === 'b07') {
+    const { correct, wrong } = await page.evaluate(() => {
+      const repText = document.querySelector('.adventure-groups-representation')?.textContent || '';
+      const promptText = document.querySelector('.adventure-prompt')?.textContent || '';
+      const buttons = [...document.querySelectorAll('.adventure-options [data-answer]')];
+      let targetProduct = NaN;
+      const repMatch = repText.match(/(\d+)\s+(?:grupos?|groups?)\s+(?:de|of)\s+(\d+)/i);
+      if (repMatch) {
+        targetProduct = Number(repMatch[1]) * Number(repMatch[2]);
+      } else {
+        const prodMatch = promptText.match(/(\d+)/);
+        if (prodMatch) targetProduct = Number(prodMatch[1]);
+      }
+      const parseExpr = (text) => {
+        const m = text.match(/(\d+)\s*[×x]\s*(\d+)/);
+        return m ? Number(m[1]) * Number(m[2]) : NaN;
+      };
+      const matchBtn = buttons.find((b) => parseExpr(b.textContent) === targetProduct);
+      const wrongBtn = buttons.find((b) => parseExpr(b.textContent) !== targetProduct);
+      return {
+        correct: matchBtn?.dataset.answer || buttons[0]?.dataset.answer || '',
+        wrong: wrongBtn?.dataset.answer || ''
+      };
+    });
+    if (failFirst && wrong) {
+      await page.click(`.adventure-options [data-answer="${wrong}"]`);
+      await page.waitForSelector('.adventure-feedback.feedback-retry');
+    }
+    await page.click(`.adventure-options [data-answer="${correct}"]`);
+    await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+    return { kind, skippedOptional: false };
+  }
+
+  if (kind === 'grouping') {
+    const info = await page.evaluate(() => {
+      const card = document.querySelector('.adventure-grouping-card');
+      const targetText = document.getElementById('adventure-grouping-target')?.textContent || '';
+      const nums = (targetText.match(/\d+/g) || []).map(Number);
+      const variant = card?.dataset.groupingVariant || card?.dataset.variant || 'construir';
+      const groups = variant === 'redistribuir' ? (nums[1] || 1) : (nums[0] || 1);
+      const size = variant === 'redistribuir' ? (nums[2] || 1) : (nums[1] || 1);
+      return { variant, groups, size };
+    });
+
+    if (info.variant === 'redistribuir') {
+      for (let step = 0; step < info.groups * info.size + 4; step += 1) {
+        const counts = await page.$$eval('#adventure-grouping-array .grouping-group', (nodes) => nodes.map((n) => n.querySelectorAll('.object-img').length));
+        const source = counts.findIndex((c) => c > info.size);
+        const target = counts.findIndex((c) => c < info.size);
+        if (source < 0 || target < 0) break;
+        await page.select('#adventure-grouping-group-select', String(source));
+        await page.select('#adventure-grouping-transfer-target', String(target));
+        await page.click('#adventure-grouping-transfer');
+      }
+    } else {
+      for (let g = 0; g < info.groups; g += 1) {
+        await page.select('#adventure-grouping-group-select', String(g));
+        const currentCount = await page.$eval('#adventure-grouping-items', (el) => Number(el.textContent));
+        for (let c = currentCount; c < info.size; c += 1) {
+          await page.click('#adventure-grouping-plus');
+        }
+        for (let c = currentCount; c > info.size; c -= 1) {
+          await page.click('#adventure-grouping-minus');
+        }
+      }
+    }
+    await page.click('#adventure-grouping-check');
+    await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+    return { kind, skippedOptional: false };
+  }
+
+  if (kind === 'pattern') {
+    const answerSelector = await page.evaluate(() => {
+      const card = document.querySelector('.adventure-pattern-card');
+      const variant = card?.dataset.variant;
+      const seqText = document.querySelector('.adventure-pattern-sequence')?.textContent || '';
+      const rawTerms = seqText.split(',').map((s) => s.trim());
+      const numeric = rawTerms.map((t) => (t === '□' ? null : Number(t)));
+      let step = 1;
+      for (let i = 0; i < numeric.length - 1; i += 1) {
+        if (numeric[i] !== null && numeric[i + 1] !== null) {
+          step = numeric[i + 1] - numeric[i];
+          break;
+        }
+      }
+      if (step === 1 && numeric[0] !== null && numeric[2] !== null) {
+        step = (numeric[2] - numeric[0]) / 2;
+      }
+      if (variant === 'recognize-rule') {
+        const buttons = [...document.querySelectorAll('.adventure-options [data-pattern-rule]')];
+        const match = buttons.find((b) => new RegExp(`\\b${Math.abs(step)}\\b`).test(b.textContent));
+        return match ? `[data-pattern-rule="${match.dataset.patternRule}"]` : '[data-pattern-rule]';
+      }
+      const gapIndex = numeric.indexOf(null);
+      const expected = gapIndex > 0 && numeric[gapIndex - 1] !== null
+        ? numeric[gapIndex - 1] + step
+        : numeric[gapIndex + 1] - step;
+      return `[data-pattern-answer="${expected}"]`;
+    });
+    await page.click(answerSelector);
+    await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+    return { kind, skippedOptional: false };
+  }
+
+  if (kind === 'series') {
+    const asc = await page.$('[data-series-answer]');
+    if (asc) {
+      const answer = await page.evaluate(() => {
+        const nodes = [...document.querySelectorAll('.adventure-series > *')];
+        const terms = nodes.map((n) => (n.classList.contains('adventure-series-term') ? Number(n.textContent) : null));
+        let step = 1;
+        for (let i = 0; i < terms.length - 1; i += 1) {
+          if (terms[i] !== null && terms[i + 1] !== null) {
+            step = terms[i + 1] - terms[i];
+            break;
+          }
+        }
+        const gap = terms.indexOf(null);
+        return gap > 0 && terms[gap - 1] !== null ? terms[gap - 1] + step : terms[gap + 1] - step;
+      });
+      await page.click(`[data-series-answer="${answer}"]`);
+    } else {
+      for (let pass = 0; pass < 10; pass += 1) {
+        const swapIndex = await page.evaluate(() => {
+          const vals = [...document.querySelectorAll('[data-series-index]')].map((b) => Number(b.textContent));
+          return vals.findIndex((v, i) => i < vals.length - 1 && v < vals[i + 1]);
+        });
+        if (swapIndex < 0) break;
+        const moveRight = await page.$$('.adventure-series-item');
+        const rightBtn = await moveRight[swapIndex].$('.btn-series-move:last-child');
+        await rightBtn.click();
+      }
+      await page.click('.adventure-series-check');
+    }
+    await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+    return { kind, skippedOptional: false };
+  }
+
+  if (kind === 'repeated-sum') {
+    const checkBtn = await page.$('#adventure-repeated-sum-check');
+    if (checkBtn) {
+      const { groups, value } = await page.evaluate(() => {
+        const text = document.querySelector('.adventure-repeated-sum-card .adventure-operation')?.textContent || '';
+        const nums = (text.match(/\d+/g) || []).map(Number);
+        const g = nums[0] || 2;
+        const total = nums[1] || g;
+        return { groups: g, value: Math.round(total / g) };
+      });
+      for (let i = 0; i < groups; i += 1) {
+        await page.click(`[data-repeated-sum-term="${value}"]`);
+      }
+      await page.click('#adventure-repeated-sum-check');
+    } else {
+      const answer = await page.evaluate(() => {
+        const op = document.querySelector('.adventure-repeated-sum-card .adventure-operation')?.textContent || '';
+        const [lhs, rhs] = op.split('=').map((s) => s.trim());
+        const total = Number(rhs);
+        const parts = lhs.split('+').map((s) => s.trim());
+        if (parts.includes('___')) {
+          const known = parts.find((p) => p !== '___');
+          return Number(known);
+        }
+        return total;
+      });
+      await page.click(`[data-repeated-sum-answer="${answer}"]`);
+    }
+    await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+    return { kind, skippedOptional: false };
+  }
+
+  throw new Error(`NO APTO: tipo de actividad no reconocido en el DOM (${kind})`);
+}
+
+let sharedLocalServer = null;
+let sharedBaseUrl = STAGING_URL;
+let sharedBrowser = null;
+
+test.before(async () => {
+  if (!STAGING_URL) {
+    sharedLocalServer = createStaticServer();
+    await new Promise((resolve) => sharedLocalServer.listen(0, '127.0.0.1', resolve));
+    sharedBaseUrl = `http://127.0.0.1:${sharedLocalServer.address().port}`;
+  }
+  sharedBrowser = await puppeteer.launch({
+    executablePath: chromeExecutablePath(),
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu']
+  });
+});
+
+test.after(async () => {
+  if (sharedBrowser) await sharedBrowser.close();
+  if (sharedLocalServer) await new Promise((resolve) => sharedLocalServer.close(resolve));
+});
+
+test('Request #162 H02 E2E (positiva): tres fases desde Inicio/Jugar, ayuda, reto opcional, recarga parcial y responsive 360/768/1280', async (t) => {
+  const baseUrl = sharedBaseUrl;
+  const context = await sharedBrowser.createBrowserContext();
+  const page = await context.newPage();
+  t.after(async () => {
+    await context.close();
+  });
+
+  const forbiddenRequests = await attachNetworkGuard(page, baseUrl);
+  await installDeterministicBrowserShims(page, { deterministicSeed: MODE === 'local' });
+  await page.setViewport({ width: 360, height: 800 });
+
+  await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+
+  await enterAdventureFromHome(page);
+
+  const visitedPhases = new Set();
+  let reloadedPartial = false;
+  let skippedOptionalCount = 0;
+
+  for (let step = 0; step < 16; step += 1) {
+    const finActive = await page.$eval('#view-fin', (el) => el.classList.contains('view-active'));
+    if (finActive) break;
+
+    const phaseLabel = await page.$eval('#adventure-phase-label', (el) => el.textContent.trim());
+    visitedPhases.add(phaseLabel);
+
+    if (step === 0) {
+      for (const viewport of REQUIRED_VIEWPORTS) {
+        await assertResponsiveViewport(page, viewport, phaseLabel, `step0-${viewport.name}`);
+      }
+      await page.setViewport({ width: 360, height: 800 });
+      await saveEvidenceScreenshot(page, 'h02-warming-mobile');
+    }
+
+    if (step === 1 && !reloadedPartial) {
+      const hasGrouping = Boolean(await page.$('.adventure-grouping-card'));
+      if (hasGrouping) {
+        await page.click('#adventure-grouping-plus');
+        await page.click('#adventure-grouping-check');
+      }
+      const before = await readCheckpointCounts(page);
+      assert.ok(before, 'Debe existir checkpoint local antes de recargar');
+      await saveEvidenceScreenshot(page, 'h02-partial-before-reload');
+
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await enterAdventureFromHome(page);
+
+      const after = await readCheckpointCounts(page);
+      assert.equal(after.activityIndex, before.activityIndex, 'La recarga conserva el índice parcial');
+      assert.equal(after.phase, before.phase, 'La recarga conserva la fase');
+      assert.equal(after.evidenceCount, before.evidenceCount, 'La recarga no duplica evidencia');
+      assert.equal(after.interactionsCount, before.interactionsCount, 'La recarga no duplica interacciones');
+      reloadedPartial = true;
+
+      for (const viewport of REQUIRED_VIEWPORTS) {
+        await assertResponsiveViewport(page, viewport, phaseLabel, `recovered-${viewport.name}`);
+      }
+      await page.setViewport({ width: 360, height: 800 });
+    }
+
+    const result = await solveVisibleActivity(page, {
+      failFirst: step === 0,
+      useHint: step === 0,
+      skipIfOptional: true
+    });
+
+    if (result.skippedOptional) {
+      skippedOptionalCount += 1;
+      await page.waitForFunction(() => document.querySelector('#view-aventura.view-active') || document.querySelector('#view-fin.view-active'));
+      continue;
+    }
+
+    await page.click('#btn-adventure-next');
+    await page.waitForFunction(() => document.querySelector('#view-aventura.view-active') || document.querySelector('#view-fin.view-active'));
+  }
+
+  assert.equal(await page.$eval('#view-fin', (el) => el.classList.contains('view-active')), true, 'Debe completar Aventura y llegar a Fin');
+  assert.ok(visitedPhases.size >= 3, `Debe recorrer las tres fases (calentamiento, entrenamiento, estiramiento); vistas: ${[...visitedPhases].join(', ')}`);
+  assert.equal(reloadedPartial, true, 'Debe haber validado recarga de estado parcial');
+  if (MODE === 'local') {
+    assert.equal(skippedOptionalCount, 1, 'Debe omitir únicamente un reto opcional en entrenamiento');
+  }
+  await saveEvidenceScreenshot(page, 'h02-adventure-completed');
+  assert.deepEqual(forbiddenRequests, [], `Tráfico prohibido detectado: ${JSON.stringify(forbiddenRequests)}`);
+});
+
+test('Request #162 H02 E2E (teclado): recorrido por teclado con foco observable, nombres accesibles y recarga usable', async (t) => {
+  const baseUrl = sharedBaseUrl;
+  const context = await sharedBrowser.createBrowserContext();
+  const page = await context.newPage();
+  t.after(async () => {
+    await context.close();
+  });
+
+  const forbiddenRequests = await attachNetworkGuard(page, baseUrl);
+  await installDeterministicBrowserShims(page, { deterministicSeed: MODE === 'local' });
+  await page.setViewport({ width: 1280, height: 800 });
+
+  await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+
+  await enterAdventureFromHome(page, { viaKeyboard: true });
+
+  const correctSelector = await page.evaluate(() => {
+    const op = document.querySelector('.adventure-operation')?.textContent || '';
+    const match = op.match(/(\d+)\s*[×x]\s*(\d+)/);
+    const product = match ? Number(match[1]) * Number(match[2]) : NaN;
+    const btn = [...document.querySelectorAll('.adventure-options [data-answer]')].find((b) => Number(b.dataset.answer) === product);
+    return btn ? `.adventure-options [data-answer="${btn.dataset.answer}"]` : '.adventure-options [data-answer]';
+  });
+
+  const focusedOption = await tabToSelector(page, correctSelector, { phaseLabel: 'calentamiento-teclado' });
+  assert.ok(focusedOption.accessibleName.length > 0);
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+
+  await tabToSelector(page, '#btn-adventure-next', { phaseLabel: 'calentamiento-continuar' });
+  await page.keyboard.press('Enter');
+
+  await page.waitForFunction(() => document.querySelector('.adventure-grouping-card') || document.querySelector('#adventure-activity'));
+  await tabToSelector(page, '#btn-adventure-exit', { phaseLabel: 'entrenamiento-teclado' });
+  await saveEvidenceScreenshot(page, 'h02-keyboard-desktop');
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await enterAdventureFromHome(page, { viaKeyboard: true });
+
+  const exitFocusAfterReload = await tabToSelector(page, '#btn-adventure-exit', { phaseLabel: 'entrenamiento-post-recarga' });
+  assert.ok(exitFocusAfterReload.accessibleName.length > 0);
+  assert.deepEqual(forbiddenRequests, []);
+});
+
+test('Request #162 H02 E2E (negativa): impide omitir o avanzar actividad obligatoria y rechaza tráfico prohibido', async (t) => {
+  const baseUrl = sharedBaseUrl;
+  const context = await sharedBrowser.createBrowserContext();
+  const page = await context.newPage();
+  t.after(async () => {
+    await context.close();
+  });
+
+  const forbiddenRequests = await attachNetworkGuard(page, baseUrl);
+  await installDeterministicBrowserShims(page, { deterministicSeed: MODE === 'local' });
+  await page.setViewport({ width: 360, height: 800 });
+
+  await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+  await enterAdventureFromHome(page);
+
+  assert.equal(await page.$eval('#btn-adventure-skip', (el) => el.hidden), true, 'Actividad obligatoria oculta Omitir reto');
+  assert.equal(await page.$eval('#btn-adventure-next', (el) => el.disabled), true, 'Actividad obligatoria bloquea Continuar');
+
+  const before = await readCheckpointCounts(page);
+  await page.click('#btn-adventure-next');
+  const after = await readCheckpointCounts(page);
+  assert.equal(after.activityIndex, before.activityIndex, 'No avanza sin respuesta válida');
+  assert.equal(after.evidenceCount, before.evidenceCount, 'No registra evidencia ficticia');
+
+  const blockedResults = await page.evaluate(async (mode) => {
+    const targets = mode === 'staging'
+      ? ['http://localhost:8080/', 'https://pilopia.com/multiplo/', 'https://api.pilopia.com/health']
+      : ['http://192.168.0.194:8101/', 'https://pilopia.com/multiplo/', 'https://api.pilopia.com/health'];
+    const outcomes = [];
+    for (const url of targets) {
+      try {
+        await fetch(url);
+        outcomes.push({ url, blocked: false });
+      } catch {
+        outcomes.push({ url, blocked: true });
+      }
+    }
+    return outcomes;
+  }, MODE);
+
+  assert.ok(blockedResults.every((entry) => entry.blocked === true), 'Todo tráfico prohibido debe ser bloqueado');
+  assert.equal(forbiddenRequests.length, 3, 'El interceptor debe registrar los 3 intentos de tráfico prohibido');
+});

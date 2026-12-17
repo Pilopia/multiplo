@@ -600,6 +600,18 @@ La validación Apply usa servidor local, datos sintéticos, Chromium/Puppeteer y
 |---|---|---|
 | `H-QA-02`: inclusión de #81 y #84–#86 en `npm run test:unit` y `npm run test:e2e` (junto a #82–#83) con `--test-concurrency=1`, trazabilidad en log y propagación de fallos | `package.json` (`test:unit`, `test:e2e`), `tests/request-161-h01-qa-local.test.js` | `npm run test:unit`, `npm run test:e2e` |
 | `H-QA-03`: separación explícita entre pruebas sintéticas con fixtures/mocks y aceptación del artefacto real (voz real y tres recorridos reales), sin presentar fixtures como dictamen | `docs/QUALITY_AND_VALIDATION.md`, `docs/TRACEABILITY.md`, `tests/request-161-h01-qa-local.test.js` | Validación documental y contractual |
+
+## Request #162 — QA infantil de Aventura, accesibilidad, responsive y staging (`H-UX-01`, `H-UX-03`, `H-UX-04`, `H-PERSIST-01`, `H-QA-04`)
+
+| Hallazgo / requisito | Implementación y pruebas | Evidencia local |
+|---|---|---|
+| `H-UX-01`: entrada infantil clara desde `Inicio`/`Jugar` y recorrido por `calentamiento`, `entrenamiento` y `estiramiento` (responder, fallar, reintentar, ayuda y omisión solo de reto opcional) | `tests/request-162-h02-e2e.test.js`, `tests/request-162-h02-helpers.js` | `npm run test:req162:e2e`, `npm run test:e2e` |
+| `H-UX-03`: validación responsive en `360×800`, `768×1024` y `1280×800` sin desbordamiento horizontal ni controles ocultos/recortados | `tests/request-162-h02-e2e.test.js`, `tests/request-162-h02.test.js` | `npm run test:req162:unit`, `npm run test:req162:e2e` |
+| `H-UX-04`: recorrido completo por teclado con foco observable, nombres accesibles en controles esenciales y diagnóstico `NO APTO` con captura ante fallo | `tests/request-162-h02-e2e.test.js`, `tests/request-162-h02.test.js` | `npm run test:req162:e2e` |
+| `H-PERSIST-01`: recarga en estado parcial conservando fase/índice sin duplicar evidencia ni interacciones | `tests/request-162-h02-e2e.test.js` | `npm run test:req162:e2e` |
+| `H-QA-04`: prueba negativa reproducible, evidencias locales con SHA-256 y aislamiento pre-PR1 (local) vs. `MULTIPLO_STAGING_URL` (`test:req162:e2e:staging` / `test:e2e:staging`) | `package.json`, `tests/request-162-h02.test.js`, `tests/request-162-h02-e2e.test.js`, `docs/QUALITY_AND_VALIDATION.md`, `docs/TRACEABILITY.md` | `npm run test:unit`, `npm run test:e2e` |
+
+Dependencias trazadas: `#149`–`#152`, `#159`–`#160`. No modifica `.github/workflows/*`, GitHub Pages, DNS ni `https://api.pilopia.com`. `[PUBLISHED_EVIDENCE source="none"; sha=unknown]`.
 | Preservación de `.github/workflows/*` e infraestructura sin llamadas remotas | Sin cambios en `.github/workflows/*` | `git diff --stat` y red externa bloqueada en E2E |
 
 - **Gherkin aplicado (`H-QA-02`):** **DADO** los scripts `npm run test:unit` y `npm run test:e2e` en `package.json`, **CUANDO** se ejecutan localmente con red externa bloqueada, **ENTONCES** ejecutan explícitamente las suites de `#81` y `#82–#86` (incluyendo `#84–#86`), registran los archivos en el log y propagan código de salida distinto de cero ante cualquier fallo.
