@@ -133,20 +133,60 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       applyI18nToDocument();
       renderLanguageControls();
       syncSoundControls();
+      const banner = document.getElementById('storage-status-banner');
+      if (banner && !banner.hidden && banner.dataset.i18nKey) {
+        banner.textContent = i18n.fallback(banner.dataset.i18nKey, banner.textContent);
+      }
+      if (currentView === 'inicio') {
+        const subtitle = document.querySelector('#view-inicio .instruction-text');
+        if (subtitle && !subtitle.hidden) prepareWelcomeCopy(hasPreviousProgress());
+        else {
+          const heading = document.getElementById('heading-inicio');
+          if (heading) heading.textContent = i18n.fallback('adventure.welcome', '¡Hola! Soy Múltiplo');
+        }
+      } else if (currentView === 'aventura') {
+        renderAdventureView();
+      } else if (currentView === 'fin') {
+        renderFinView(lastFinSummary, lastFinProgressionResult);
+        renderCelebrationSurface();
+      }
       document.dispatchEvent(new CustomEvent('multiplo:languagechange', { detail: change }));
     }
   });
   document.documentElement.lang = i18n.effectiveLocale() === 'es-419' ? 'es' : i18n.effectiveLocale();
   const I18N_NODES = Object.freeze({
-    'btn-start-game': 'adult.guest', 'btn-welcome-continue': 'adventure.continue',
-    'identity-heading': 'adult.area', 'families-link': 'adult.familieslink',
-    'btn-load-profiles': 'adult.chooseprofile', 'heading-aventura': 'adventure.continue',
-    'btn-adventure-next': 'adventure.continue', 'btn-aprende-continue': 'adventure.continue'
+    'btn-start-game': 'adult.guest',
+    'btn-welcome-continue': 'adventure.continue',
+    'btn-adventure-start': 'adventure.start.action',
+    'mascot-status-inicio-text': 'adventure.mascot.ready',
+    'identity-heading': 'adult.area',
+    'families-link': 'adult.familieslink',
+    'btn-load-profiles': 'adult.chooseprofile',
+    'adventure-section-tag': 'adventure.section.tag',
+    'heading-aventura': 'adventure.heading',
+    'adventure-guidance': 'adventure.guidance.default',
+    'btn-adventure-next': 'adventure.continue',
+    'btn-adventure-skip': 'adventure.skip.action',
+    'btn-adventure-exit': 'adventure.exit.action',
+    'btn-aprende-continue': 'adventure.continue',
+    'mascot-status-fin-text': 'fin.mascot.status',
+    'btn-fin-continue': 'celebration.continue',
+    'btn-fin-open-wardrobe': 'wardrobe.title',
+    'btn-fin-repeat': 'fin.repeat.action',
+    'btn-fin-home': 'fin.home.action'
+  });
+  const I18N_ARIA_NODES = Object.freeze({
+    'fin-stars-container': 'fin.stars.aria',
+    'fin-summary-box': 'fin.summary.aria'
   });
   function applyI18nToDocument() {
     for (const [id, key] of Object.entries(I18N_NODES)) {
       const node = document.getElementById(id);
       if (node) node.textContent = i18n.fallback(key, node.textContent);
+    }
+    for (const [id, key] of Object.entries(I18N_ARIA_NODES)) {
+      const node = document.getElementById(id);
+      if (node) node.setAttribute('aria-label', i18n.fallback(key, node.getAttribute('aria-label') || ''));
     }
     const families = document.getElementById('families-link');
     if (families) families.href = 'https://pilopia.com/familias/';
@@ -158,13 +198,15 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
   // Identificadores de las cuatro vistas aprobadas en el MVP
   const VALID_VIEWS = ['inicio', 'aventura', 'aprende', 'juego', 'fin'];
   let currentView = 'inicio';
+  let lastFinSummary = null;
+  let lastFinProgressionResult = null;
 
   // Estado persistido y en memoria de la progresión de niveles
   const authContext = createContextController();
   const contextStorage = createContextStorage(globalThis.localStorage, authContext);
   const sessionRecoveryCallbacks = {
-    onWarning: (message) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = message; } },
-    onInterrupt: () => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.textContent = 'Tu partida quedó lista para volver luego, sin castigo.'; } }
+    onWarning: (message) => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; delete banner.dataset.i18nKey; banner.textContent = message; } },
+    onInterrupt: () => { const banner = document.getElementById('storage-status-banner'); if (banner) { banner.hidden = false; banner.dataset.i18nKey = 'adventure.exit.interrupted'; banner.textContent = i18n.fallback('adventure.exit.interrupted', 'Tu partida quedó lista para volver luego, sin castigo.'); } }
   };
   const makeSessionRecovery = (namespace) => createSessionOrchestrator({ storage: globalThis.localStorage, namespace, ...sessionRecoveryCallbacks });
   let sessionRecovery = makeSessionRecovery('guest');
@@ -286,14 +328,45 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
   let adventureInteractionSequence = 0;
   const optionalStore = createOptionalPracticeStore({ storage: globalThis.localStorage });
   const BASE_VIEWS = [...VALID_VIEWS];
-  const ADVENTURE_PHASE_LABELS = Object.freeze({ warming: 'Calentamiento', practice: 'Entrenamiento', closing: 'Estiramiento' });
-
+  const ADVENTURE_PHASE_KEYS = Object.freeze({
+    warming: 'adventure.phase.warming',
+    practice: 'adventure.phase.practice',
+    closing: 'adventure.phase.closing'
+  });
   const adventureText = (key, parameters, fallback) => i18n.t(key, parameters) || fallback;
+  const adventurePhaseLabel = (phase) => adventureText(ADVENTURE_PHASE_KEYS[phase] || ADVENTURE_PHASE_KEYS.warming, {}, 'Calentamiento');
   function adventureSupportText(kind, activity, fallback) {
     const message = getActivitySupportMessage(activity, kind);
     return adventureText(message.key, message.parameters, fallback);
   }
+  const B10_I18N_KEY_MAP = Object.freeze({
+    b10_grade_label: 'adventure.b10.grade.label',
+    b10_guidance_visual: 'adventure.b10.guidance.visual',
+    b10_guidance_supported: 'adventure.b10.guidance.supported',
+    b10_guidance_independent: 'adventure.b10.guidance.independent',
+    b10_representation_complete: 'adventure.b10.representation.complete',
+    b10_representation_incomplete: 'adventure.b10.representation.incomplete',
+    b10_no_representation: 'adventure.b10.representation.none',
+    b10_groups_aria: 'adventure.b10.groups.aria',
+    b10_hint_button: 'adventure.b10.hint.button',
+    b10_hint_aria: 'adventure.b10.hint.aria',
+    b10_hint_groups: 'adventure.b10.hint.groups',
+    b10_multiplication_product_prompt: 'adventure.b10.multiplication.product',
+    b10_multiplication_groups_prompt: 'adventure.b10.multiplication.groups'
+  });
+  const ADVENTURE_GRADE_KEYS = Object.freeze({
+    'exploración visual': 'adventure.grade.visual',
+    'resolución con apoyo': 'adventure.grade.supported',
+    'autónoma': 'adventure.grade.independent'
+  });
+  const localizedGrade = (grade) => {
+    const key = ADVENTURE_GRADE_KEYS[grade];
+    return key ? adventureText(key, {}, grade) : String(grade || '');
+  };
   const b10Text = (key, parameters = {}, fallback = '') => {
+    const i18nKey = B10_I18N_KEY_MAP[key] || key;
+    const translated = i18n.t(i18nKey, parameters);
+    if (translated) return translated;
     const template = getFolaText(key) || fallback;
     return template.replace(/\{(\w+)\}/g, (_, name) => parameters[name] ?? '');
   };
@@ -436,7 +509,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       if (!representation) return;
       const easy = document.createElement('div'); easy.className = 'c02-alternative c02-easier-representation'; easy.dataset.family = representation.family; easy.dataset.objective = representation.objective || ''; easy.setAttribute('role', 'status'); easy.setAttribute('aria-live', 'polite');
       const label = document.createElement('p');
-      const groups = document.createElement('div'); groups.className = 'c02-easier-groups'; groups.setAttribute('aria-label', `Representación alternativa de ${representation.objective || 'este objetivo'}`);
+      const groups = document.createElement('div'); groups.className = 'c02-easier-groups'; groups.setAttribute('aria-label', adventureText('adventure.support.alternative.aria.objective', { objective: representation.objective || adventureText('adventure.support.alternative.objective.default', {}, 'este objetivo') }, `Representación alternativa de ${representation.objective || 'este objetivo'}`));
       if (representation.family === 'series-conteo' || representation.family === 'patrones') {
         label.textContent = adventureSupportText('alternative', current, representation.family === 'series-conteo' ? 'Mira los saltos iguales de la serie.' : 'Mira los términos y busca la regla que se repite.');
         representation.terms.forEach((term, index) => { const item = document.createElement('span'); item.className = 'c02-easier-group'; item.dataset.term = String(index + 1); item.textContent = term === null ? '?' : String(term); groups.append(item); });
@@ -489,14 +562,14 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       if (!isOptionalAdventureActivity(current)) return;
       const help = document.createElement('button');
       help.type = 'button'; help.id = 'btn-adventure-challenge-help'; help.className = 'btn btn-secondary';
-      help.textContent = 'Pedir ayuda'; help.setAttribute('aria-label', 'Pedir ayuda para el reto opcional');
+      help.textContent = adventureText('adventure.challenge.help.action', {}, 'Pedir ayuda'); help.setAttribute('aria-label', adventureText('adventure.challenge.help.aria', {}, 'Pedir ayuda para el reto opcional'));
       help.addEventListener('click', () => {
         adventureChallengeHelp.add(current.id);
         const state = getAdventureAnswerState(current);
         state.challengeHelpShown = true;
         persistAdventureInteraction(current, state, 'challenge-help');
         renderAdventureView();
-        guide.speakInstruction('Puedes mirar la operación y probar una respuesta. Si quieres, también puedes omitir el reto.', {
+        guide.speakInstruction(adventureText('adventure.challenge.help.text', {}, 'Puedes mirar la operación y probar una respuesta. Si quieres, también puedes omitir el reto.'), {
           event: 'challenge:help',
           editorialOnly: true,
           activity: current,
@@ -506,7 +579,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       support.append(help);
       if (adventureChallengeHelp.has(current.id) || answerState?.challengeHelpShown === true) {
         const helpText = document.createElement('p'); helpText.className = 'adventure-challenge-help';
-        helpText.setAttribute('role', 'status'); helpText.textContent = 'Puedes mirar la operación y probar una respuesta. Si quieres, también puedes omitir el reto.';
+        helpText.setAttribute('role', 'status'); helpText.textContent = adventureText('adventure.challenge.help.text', {}, 'Puedes mirar la operación y probar una respuesta. Si quieres, también puedes omitir el reto.');
         support.append(helpText);
       }
     };
@@ -527,7 +600,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     support.dataset.b10Support = payload.representation?.mode || 'none';
     const status = document.createElement('p');
     status.className = 'adventure-guidance';
-    status.textContent = `${b10Text('b10_grade_label', { grade: payload.grade }, 'Grado: {grade}')}. ${b10Text(payload.guidanceKey, {}, payload.guidance || '')}`;
+    status.textContent = `${b10Text('b10_grade_label', { grade: localizedGrade(payload.grade) }, 'Grado: {grade}.')} ${b10Text(payload.guidanceKey, {}, payload.guidance || '')}`;
     support.append(status);
     const representation = document.createElement('p');
     representation.className = 'b10-representation-status';
@@ -541,7 +614,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       visual.className = 'b10-representation-visual';
       visual.setAttribute('role', 'img');
       visual.setAttribute('aria-label', b10Text('b10_groups_aria', {}, 'Representación matemática de grupos'));
-      visual.textContent = payload.representation.items.map((items, index) => `Grupo ${index + 1}: ${items}`).join(' · ');
+      visual.textContent = payload.representation.items.map((items, index) => adventureText('adventure.b10.group.item', { index: index + 1, items }, `Grupo ${index + 1}: ${items}`)).join(' · ');
       support.append(visual);
     }
     if (payload.representation?.mode === 'none') {
@@ -559,7 +632,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         answerState.hintsUsed = (answerState.hintsUsed || 0) + 1;
         persistAdventureInteraction(current, answerState, 'b10-hint');
         renderAdventureView();
-        const hintText = b10Text(payload.hintTextKey, { groups: payload.representation?.groups, value: payload.representation?.groupSize }, payload.hintText || 'Puedes mirar una representación de apoyo.');
+        const hintText = b10Text(payload.hintTextKey, { groups: payload.representation?.groups, value: payload.representation?.groupSize }, payload.hintText || adventureText('adventure.b10.hint.fallback', {}, 'Puedes mirar una representación de apoyo.'));
         guide.speakInstruction(hintText, {
           event: 'hint:activity',
           audioId: resolveActivitySupportAudioId(current, 'hint'),
@@ -572,18 +645,18 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     }
     appendOptionalChallengeHelp(support);
     if (answerState?.hintShown) {
-      const hintText = document.createElement('p'); hintText.className = 'b10-hint'; hintText.dataset.b10HintShown = 'true'; hintText.textContent = b10Text(payload.hintTextKey, { groups: payload.representation?.groups, value: payload.representation?.groupSize }, payload.hintText || 'Puedes mirar una representación de apoyo.'); support.append(hintText);
+      const hintText = document.createElement('p'); hintText.className = 'b10-hint'; hintText.dataset.b10HintShown = 'true'; hintText.textContent = b10Text(payload.hintTextKey, { groups: payload.representation?.groups, value: payload.representation?.groupSize }, payload.hintText || adventureText('adventure.b10.hint.fallback', {}, 'Puedes mirar una representación de apoyo.')); support.append(hintText);
     }
     if (payload.grade === 'exploración visual' && Array.isArray(payload.distractors) && payload.distractors.length > 0) {
       const distractors = document.createElement('div');
       distractors.className = 'b10-distractors';
       distractors.setAttribute('role', 'group');
-      distractors.setAttribute('aria-label', 'Opciones para explorar');
+      distractors.setAttribute('aria-label', adventureText('adventure.b10.distractors.aria', {}, 'Opciones para explorar'));
       payload.distractors.forEach((value) => {
         const option = document.createElement('span');
         option.className = 'b10-distractor';
         option.textContent = String(value);
-        option.setAttribute('aria-label', `Opción ${value}`);
+        option.setAttribute('aria-label', adventureText('adventure.b10.distractor.aria', { value }, `Opción ${value}`));
         distractors.append(option);
       });
       support.append(distractors);
@@ -723,18 +796,18 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     const activity = document.getElementById('adventure-activity');
     const skip = document.getElementById('btn-adventure-skip');
     const current = session?.plan.activities[session.state.activityIndex];
-    if (phaseLabel) phaseLabel.textContent = ADVENTURE_PHASE_LABELS[session?.state.phase] || ADVENTURE_PHASE_LABELS.warming;
+    if (phaseLabel) phaseLabel.textContent = adventurePhaseLabel(session?.state.phase);
     const answerState = getAdventureAnswerState(current);
     if (activity) {
       activity.replaceChildren();
-      if (!current) activity.textContent = 'Preparamos una aventura nueva.';
+      if (!current) activity.textContent = adventureText('adventure.empty', {}, 'Preparamos una aventura nueva.');
       else if (answerState?.recoveryInvalid) {
         activity.dataset.safeExit = 'true';
         const message = document.createElement('p');
-        message.textContent = 'No pudimos continuar esta actividad con seguridad. Conservamos tu plan y tu progreso válido.';
+        message.textContent = adventureText('adventure.recovery.invalid', {}, 'No pudimos continuar esta actividad con seguridad. Conservamos tu plan y tu progreso válido.');
         const safeStart = document.createElement('button');
         safeStart.type = 'button'; safeStart.id = 'btn-adventure-safe-start'; safeStart.className = 'btn btn-secondary';
-        safeStart.textContent = 'Iniciar actividad segura';
+        safeStart.textContent = adventureText('adventure.recovery.safe', {}, 'Iniciar actividad segura');
         safeStart.addEventListener('click', startSafeAdventureActivity);
         activity.append(message, safeStart);
       } else if (isProductActivity(current, session?.plan?.version)) {
@@ -779,44 +852,46 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
           representation.textContent = '';
         } else {
           representation.textContent = payload.representation?.mode === 'incomplete'
-            ? `${payload.representation.items.map((items, index) => `Grupo ${index + 1}: ${items}`).join(' · ')}`
-            : `${payload.a} grupos de ${payload.b}`;
+            ? payload.representation.items.map((items, index) => adventureText('adventure.b10.group.item', { index: index + 1, items }, `Grupo ${index + 1}: ${items}`)).join(' · ')
+            : adventureText('game.groups', { count: payload.a, size: payload.b }, `${payload.a} grupos de ${payload.b}`);
           representation.setAttribute('aria-label', representation.textContent);
         }
-        const guidance = document.createElement('p'); guidance.className = 'adventure-guidance'; guidance.textContent = payload.guidance;
-        const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de representación');
+        const guidance = document.createElement('p'); guidance.className = 'adventure-guidance'; guidance.textContent = payload.guidanceKey ? b10Text(payload.guidanceKey, {}, payload.guidance || '') : payload.guidance;
+        const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', adventureText('adventure.b07.options.aria', {}, 'Opciones de representación'));
         for (const option of payload.options) {
           const button = document.createElement('button'); button.type = 'button'; button.className = 'btn-option'; button.dataset.b07Option = option.id; button.dataset.answer = option.id;
-          button.textContent = option.expression; button.setAttribute('aria-label', `Elegir ${option.expression}`); button.disabled = answerState.status === 'correct';
+          button.textContent = option.expression; button.setAttribute('aria-label', adventureText('adventure.b07.option.aria', { expression: option.expression }, `Elegir ${option.expression}`)); button.disabled = answerState.status === 'correct';
           button.addEventListener('click', () => answerAdventure(option.id)); options.append(button);
         }
         const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
-        if (answerState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = payload.feedback.incorrect; }
-        else if (answerState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = payload.feedback.correct; }
-        else feedback.textContent = payload.accessibleAlternative;
+        if (answerState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = adventureText('adventure.b07.feedback.incorrect', {}, payload.feedback.incorrect); }
+        else if (answerState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = adventureText('adventure.b07.feedback.correct', { expression: `${payload.a} × ${payload.b}`, a: payload.a, b: payload.b }, payload.feedback.correct); }
+        else feedback.textContent = adventureText('adventure.b07.accessible.alternative', {}, payload.accessibleAlternative);
         card.append(prompt, representation, guidance, options, feedback); appendB10Support(card, payload, answerState); activity.append(card);
       } else if (isSeriesActivity(current, session?.plan?.version)) {
         const payload = current.payload;
         const operation = document.createElement('p');
         operation.className = 'adventure-operation adventure-series-operation';
         operation.textContent = payload.direction === 'ascendente'
-          ? 'Completa la serie'
-          : 'Ordena de mayor a menor';
+          ? adventureText('adventure.series.prompt.ascending', {}, 'Completa la serie')
+          : adventureText('adventure.series.prompt.descending', {}, 'Ordena de mayor a menor');
         const series = document.createElement('div');
         series.className = 'adventure-series';
         series.setAttribute('role', 'group');
-        series.setAttribute('aria-label', payload.direction === 'ascendente' ? 'Serie para completar' : 'Términos para ordenar');
+        series.setAttribute('aria-label', payload.direction === 'ascendente'
+          ? adventureText('adventure.series.aria.ascending', {}, 'Serie para completar')
+          : adventureText('adventure.series.aria.descending', {}, 'Términos para ordenar'));
         const seriesState = answerState;
         if (payload.direction === 'ascendente') {
           payload.terms.forEach((term, index) => {
             if (term === null) {
               const options = document.createElement('div');
               options.className = 'options-grid adventure-options';
-              options.setAttribute('aria-label', `Opciones para la posición ${index + 1}`);
+              options.setAttribute('aria-label', adventureText('adventure.series.options.aria', { position: index + 1 }, `Opciones para la posición ${index + 1}`));
               for (const value of createSeriesOptions(payload)) {
                 const button = document.createElement('button');
                 button.type = 'button'; button.className = 'btn-option'; button.dataset.seriesAnswer = String(value);
-                button.textContent = String(value); button.setAttribute('aria-label', `Elegir ${value}`);
+                button.textContent = String(value); button.setAttribute('aria-label', adventureText('adventure.series.option.aria', { value }, `Elegir ${value}`));
                 button.disabled = seriesState.status === 'correct';
                 button.addEventListener('click', () => answerAdventure(value));
                 options.append(button);
@@ -825,7 +900,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
             } else {
               const termNode = document.createElement('span');
               termNode.className = 'adventure-series-term'; termNode.textContent = String(term);
-              termNode.setAttribute('aria-label', `Término ${index + 1}: ${term}`);
+              termNode.setAttribute('aria-label', adventureText('adventure.series.term.aria', { position: index + 1, term }, `Término ${index + 1}: ${term}`));
               series.append(termNode);
             }
           });
@@ -834,7 +909,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
             const item = document.createElement('div'); item.className = 'adventure-series-item';
             const termButton = document.createElement('button'); termButton.type = 'button'; termButton.className = 'adventure-series-term';
             termButton.textContent = String(term); termButton.dataset.seriesIndex = String(index);
-            termButton.setAttribute('aria-label', `Término ${term} en posición ${index + 1}`);
+            termButton.setAttribute('aria-label', adventureText('adventure.series.orderterm.aria', { term, position: index + 1 }, `Término ${term} en posición ${index + 1}`));
             termButton.setAttribute('aria-pressed', String(seriesState.selected === index));
             termButton.addEventListener('click', () => { seriesState.selected = index; persistAdventureInteraction(current, seriesState, 'series-select'); renderAdventureView(); document.querySelector(`[data-series-index="${index}"]`)?.focus(); });
             termButton.addEventListener('keydown', (event) => {
@@ -843,9 +918,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
               }
             });
             const controls = document.createElement('span'); controls.className = 'adventure-series-controls';
-            for (const [label, delta] of [['Mover a la izquierda', -1], ['Mover a la derecha', 1]]) {
+            for (const [key, fallbackLabel, delta] of [['adventure.series.move.left', 'Mover a la izquierda: {term}', -1], ['adventure.series.move.right', 'Mover a la derecha: {term}', 1]]) {
               const control = document.createElement('button'); control.type = 'button'; control.className = 'btn btn-secondary btn-series-move';
-              control.textContent = delta < 0 ? '←' : '→'; control.setAttribute('aria-label', `${label}: ${term}`);
+              control.textContent = delta < 0 ? '←' : '→'; control.setAttribute('aria-label', adventureText(key, { term }, fallbackLabel.replace('{term}', String(term))));
               control.disabled = seriesState.status === 'correct' || index + delta < 0 || index + delta >= seriesState.terms.length;
               control.addEventListener('click', () => moveAdventureSeriesTerm(index, delta)); controls.append(control);
             }
@@ -858,79 +933,113 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         }
         if (payload.direction === 'descendente') {
           const check = document.createElement('button'); check.type = 'button'; check.className = 'btn btn-primary adventure-series-check';
-          check.textContent = 'Comprobar serie'; check.disabled = seriesState.status === 'correct';
+          check.textContent = adventureText('adventure.series.check', {}, 'Comprobar serie'); check.disabled = seriesState.status === 'correct';
           check.addEventListener('click', () => answerAdventure(null));
           series.append(check);
         }
         const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
-        if (seriesState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = 'Aún no. Conservamos tu intento para que puedas corregirlo.'; }
-        else if (seriesState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = '¡Correcto! Puedes continuar.'; }
-        else feedback.textContent = 'Completa o ordena la serie y compruébala.';
+        if (seriesState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = adventureText('adventure.series.retry', {}, 'Aún no. Conservamos tu intento para que puedas corregirlo.'); }
+        else if (seriesState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = adventureText('adventure.series.correct', {}, '¡Correcto! Puedes continuar.'); }
+        else feedback.textContent = adventureText('adventure.series.pending', {}, 'Completa o ordena la serie y compruébala.');
         activity.append(operation, series, feedback);
       } else if (isPatternActivity(current)) {
         const payload = current.payload;
         const pattern = document.createElement('div'); pattern.className = 'adventure-pattern-card'; pattern.dataset.variant = payload.variant;
         const prompt = document.createElement('p'); prompt.className = 'adventure-prompt';
-        prompt.textContent = payload.variant === 'recognize-rule' ? '¿Qué regla sigue el patrón?' : payload.variant === 'continue-pattern' ? 'Continúa el patrón.' : 'Completa el hueco interior.';
+        prompt.textContent = payload.variant === 'recognize-rule'
+          ? adventureText('adventure.patterns.prompt.rule', {}, '¿Qué regla sigue el patrón?')
+          : payload.variant === 'continue-pattern'
+            ? adventureText('adventure.patterns.prompt.continue', {}, 'Continúa el patrón.')
+            : adventureText('adventure.patterns.prompt.gap', {}, 'Completa el hueco interior.');
         const representation = document.createElement('p'); representation.className = 'adventure-operation adventure-pattern-sequence';
-        representation.setAttribute('aria-label', 'Patrón matemático');
+        representation.setAttribute('aria-label', adventureText('adventure.patterns.aria', {}, 'Patrón matemático'));
         representation.textContent = payload.terms.map((term) => term === null ? '□' : String(term)).join(', ');
         const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group');
-        options.setAttribute('aria-label', payload.variant === 'recognize-rule' ? 'Reglas posibles' : 'Términos posibles');
+        options.setAttribute('aria-label', payload.variant === 'recognize-rule'
+          ? adventureText('adventure.patterns.options.rule', {}, 'Reglas posibles')
+          : adventureText('adventure.patterns.options.term', {}, 'Términos posibles'));
         const values = payload.variant === 'recognize-rule' ? payload.options : [payload.answer, payload.answer - payload.step, payload.answer + payload.step].filter((value, index, list) => Number.isInteger(value) && value >= 1 && value <= 100 && list.indexOf(value) === index);
         for (const value of values) {
           const button = document.createElement('button'); button.type = 'button'; button.className = 'btn-option';
           if (payload.variant === 'recognize-rule') button.dataset.patternRule = value; else button.dataset.patternAnswer = String(value);
-          button.textContent = String(value); button.setAttribute('aria-label', payload.variant === 'recognize-rule' ? `Elegir regla ${value}` : `Elegir término ${value}`);
+          button.textContent = String(value); button.setAttribute('aria-label', payload.variant === 'recognize-rule'
+            ? adventureText('adventure.patterns.option.rule', { value }, `Elegir regla ${value}`)
+            : adventureText('adventure.patterns.option.term', { value }, `Elegir término ${value}`));
           button.disabled = answerState.status === 'correct'; button.addEventListener('click', () => answerAdventure(value)); options.append(button);
         }
         const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
-        if (answerState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = 'Aún no. Conservamos el patrón para que puedas corregirlo.'; }
-        else if (answerState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = payload.variant === 'recognize-rule' ? `¡Correcto! La regla es ${payload.rule}.` : `¡Correcto! Cada término aumenta ${payload.step}.`; }
-        else feedback.textContent = 'Elige una opción para continuar.';
+        if (answerState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = adventureText('adventure.patterns.retry', {}, 'Aún no. Conservamos el patrón para que puedas corregirlo.'); }
+        else if (answerState.status === 'correct') {
+          feedback.classList.add('feedback-success');
+          feedback.textContent = payload.variant === 'recognize-rule'
+            ? adventureText('adventure.patterns.correct.rule', { rule: payload.rule }, `¡Correcto! La regla es ${payload.rule}.`)
+            : adventureText('adventure.patterns.correct.step', { step: payload.step }, `¡Correcto! Cada término aumenta ${payload.step}.`);
+        }
+        else feedback.textContent = adventureText('adventure.patterns.pending', {}, 'Elige una opción para continuar.');
         pattern.append(prompt, representation, options, feedback); activity.append(pattern);
       } else if (isRepeatedSumActivity(current)) {
         const payload = current.payload;
         const repeated = document.createElement('div'); repeated.className = 'adventure-repeated-sum-card'; repeated.dataset.variant = payload.variant;
         const heading = document.createElement('p'); heading.className = 'adventure-prompt';
-        heading.textContent = payload.variant === 'completar' ? 'Completa el sumando que falta.' : payload.variant === 'construir' ? `Construye una suma con ${payload.groups} términos iguales.` : 'Asocia la suma repetida con su producto.';
+        heading.textContent = payload.variant === 'completar'
+          ? adventureText('adventure.repeatedsum.prompt.complete', {}, 'Completa el sumando que falta.')
+          : payload.variant === 'construir'
+            ? adventureText('adventure.repeatedsum.prompt.build', { groups: payload.groups }, `Construye una suma con ${payload.groups} términos iguales.`)
+            : adventureText('adventure.repeatedsum.prompt.match', {}, 'Asocia la suma repetida con su producto.');
         repeated.append(heading);
         const representation = document.createElement('p'); representation.className = 'adventure-operation';
         const terms = Array.isArray(payload.terms) ? payload.terms : Array.from({ length: payload.groups }, () => payload.value);
         if (payload.variant === 'construir') {
           representation.textContent = answerState.terms.length > 0
             ? `${answerState.terms.join(' + ')} = ${payload.total}`
-            : `Construye una suma de ${payload.groups} términos iguales que dé ${payload.total}.`;
+            : adventureText('adventure.repeatedsum.build.target', { groups: payload.groups, total: payload.total }, `Construye una suma de ${payload.groups} términos iguales que dé ${payload.total}.`);
         } else {
           const visibleTerms = terms.map((term) => term === null ? '___' : term).join(' + ');
           representation.textContent = `${visibleTerms} = ${payload.total}`;
         }
         repeated.append(representation);
-        const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', 'Opciones de suma repetida');
+        const options = document.createElement('div'); options.className = 'options-grid adventure-options'; options.setAttribute('role', 'group'); options.setAttribute('aria-label', adventureText('adventure.repeatedsum.options.aria', {}, 'Opciones de suma repetida'));
         if (payload.variant === 'construir') {
-          payload.options.forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-option'; button.dataset.repeatedSumTerm = String(value); button.textContent = `Añadir ${value}`; button.disabled = answerState.status === 'correct' || answerState.terms.length >= payload.groups; button.addEventListener('click', () => addAdventureRepeatedSumTerm(value)); options.append(button); });
-          const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-secondary'; remove.textContent = 'Quitar último'; remove.disabled = answerState.status === 'correct' || !answerState.terms.length; remove.addEventListener('click', () => { answerState.terms.pop(); persistAdventureInteraction(current, answerState, 'repeated-sum-remove'); renderAdventureView(); }); options.append(remove);
+          payload.options.forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-option'; button.dataset.repeatedSumTerm = String(value); button.textContent = adventureText('adventure.repeatedsum.add', { value }, `Añadir ${value}`); button.disabled = answerState.status === 'correct' || answerState.terms.length >= payload.groups; button.addEventListener('click', () => addAdventureRepeatedSumTerm(value)); options.append(button); });
+          const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-secondary'; remove.textContent = adventureText('adventure.repeatedsum.remove', {}, 'Quitar último'); remove.disabled = answerState.status === 'correct' || !answerState.terms.length; remove.addEventListener('click', () => { answerState.terms.pop(); persistAdventureInteraction(current, answerState, 'repeated-sum-remove'); renderAdventureView(); }); options.append(remove);
         } else {
           const values = payload.variant === 'completar' ? payload.options : payload.productOptions;
-          values.forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-option'; button.dataset.repeatedSumAnswer = String(value); button.textContent = String(value); button.setAttribute('aria-label', `Elegir ${value}`); button.disabled = answerState.status === 'correct'; button.addEventListener('click', () => checkAdventureRepeatedSum(value)); options.append(button); });
+          values.forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-option'; button.dataset.repeatedSumAnswer = String(value); button.textContent = String(value); button.setAttribute('aria-label', adventureText('adventure.series.option.aria', { value }, `Elegir ${value}`)); button.disabled = answerState.status === 'correct'; button.addEventListener('click', () => checkAdventureRepeatedSum(value)); options.append(button); });
         }
         repeated.append(options); activity.append(repeated);
-        if (payload.variant === 'construir') { const check = document.createElement('button'); check.type = 'button'; check.id = 'adventure-repeated-sum-check'; check.className = 'btn btn-primary'; check.textContent = 'Comprobar suma'; check.disabled = answerState.status === 'correct'; check.addEventListener('click', () => checkAdventureRepeatedSum()); activity.append(check); }
+        if (payload.variant === 'construir') { const check = document.createElement('button'); check.type = 'button'; check.id = 'adventure-repeated-sum-check'; check.className = 'btn btn-primary'; check.textContent = adventureText('adventure.repeatedsum.check', {}, 'Comprobar suma'); check.disabled = answerState.status === 'correct'; check.addEventListener('click', () => checkAdventureRepeatedSum()); activity.append(check); }
         const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
-        if (answerState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = payload.variant === 'construir' ? `Necesitas ${payload.groups} términos iguales de ${payload.value}.` : 'Aún no. Conservamos tu representación para que puedas corregirla.'; }
-        else if (answerState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = `¡Correcto! ${payload.explanation}`; }
-        else feedback.textContent = 'Elige o construye la representación y compruébala.';
+        if (answerState.status === 'error') {
+          feedback.classList.add('feedback-retry');
+          feedback.textContent = payload.variant === 'construir'
+            ? adventureText('adventure.repeatedsum.retry.build', { groups: payload.groups, value: payload.value }, `Necesitas ${payload.groups} términos iguales de ${payload.value}.`)
+            : adventureText('adventure.repeatedsum.retry.other', {}, 'Aún no. Conservamos tu representación para que puedas corregirla.');
+        } else if (answerState.status === 'correct') {
+          feedback.classList.add('feedback-success');
+          const sumString = Array.from({ length: payload.groups }, () => payload.value).join(' + ');
+          const localizedExplanation = adventureText('adventure.repeatedsum.explanation', { groups: payload.groups, value: payload.value, sum: sumString, total: payload.total }, payload.explanation);
+          feedback.textContent = adventureText('adventure.repeatedsum.correct', { explanation: localizedExplanation }, `¡Correcto! ${payload.explanation}`);
+        }
+        else feedback.textContent = adventureText('adventure.repeatedsum.pending', {}, 'Elige o construye la representación y compruébala.');
         appendB10Support(repeated, payload, answerState);
         activity.append(feedback);
       } else if (isGroupingActivity(current)) {
         const grouping = document.createElement('div'); grouping.className = 'adventure-grouping-card'; grouping.dataset.variant = current.payload.variant;
         const groupingState = answerState;
-        renderGroupingPractice(grouping, groupingState, { idPrefix: 'adventure-grouping', fixedGroupCount: true, onAction: (next) => { Object.assign(groupingState, next); persistAdventureInteraction(current, groupingState, 'partial'); renderAdventureView(); }, onDrag: (next) => { Object.assign(groupingState, next); persistAdventureInteraction(current, groupingState, 'partial'); renderAdventureView(); } });
-        const check = document.createElement('button'); check.type = 'button'; check.id = 'adventure-grouping-check'; check.className = 'btn btn-primary'; check.textContent = 'Comprobar agrupación'; check.disabled = groupingState.status === 'correct'; check.addEventListener('click', checkAdventureGrouping);
+        renderGroupingPractice(grouping, groupingState, {
+          idPrefix: 'adventure-grouping',
+          fixedGroupCount: true,
+          t: (key, params, fallback) => adventureText(key, params, fallback),
+          onAction: (next) => { Object.assign(groupingState, next); persistAdventureInteraction(current, groupingState, 'partial'); renderAdventureView(); },
+          onDrag: (next) => { Object.assign(groupingState, next); persistAdventureInteraction(current, groupingState, 'partial'); renderAdventureView(); }
+        });
+        const check = document.createElement('button'); check.type = 'button'; check.id = 'adventure-grouping-check'; check.className = 'btn btn-primary'; check.textContent = adventureText('adventure.grouping.check', {}, 'Comprobar agrupación'); check.disabled = groupingState.status === 'correct'; check.addEventListener('click', checkAdventureGrouping);
         const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
-        if (groupingState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = 'Los grupos deben ser iguales. Conservamos tus elementos para que puedas corregirlos.'; }
-        else if (groupingState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = `¡Correcto! Hay ${current.payload.product} elementos. Puedes continuar.`; }
-        else feedback.textContent = current.payload.variant === 'redistribuir' ? 'Traslada elementos sin cambiar el total.' : 'Puedes probar sin afectar tus estrellas.';
+        if (groupingState.status === 'error') { feedback.classList.add('feedback-retry'); feedback.textContent = adventureText('adventure.grouping.retry', {}, 'Los grupos deben ser iguales. Conservamos tus elementos para que puedas corregirlos.'); }
+        else if (groupingState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = adventureText('adventure.grouping.correct', { product: current.payload.product }, `¡Correcto! Hay ${current.payload.product} elementos. Puedes continuar.`); }
+        else feedback.textContent = current.payload.variant === 'redistribuir'
+          ? adventureText('adventure.grouping.pending.redistribute', {}, 'Traslada elementos sin cambiar el total.')
+          : adventureText('adventure.grouping.pending.default', {}, 'Puedes probar sin afectar tus estrellas.');
         appendB10Support(grouping, current.payload, answerState);
         activity.append(grouping, check, feedback);
       } else if (isMemoryActivity(current)) {
@@ -938,15 +1047,17 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         const memory = document.createElement('div'); memory.className = 'adventure-memory-card';
         memory.dataset.relation = payload.relation; memory.dataset.grade = payload.grade;
         const heading = document.createElement('p'); heading.className = 'adventure-prompt';
-        heading.textContent = `Memoria/asociación · Relación: ${payload.relation} · Grado: ${payload.grade} · ${payload.pairCount} pares`;
+        heading.textContent = adventureText('adventure.memory.heading', { relation: payload.relation, grade: localizedGrade(payload.grade), paircount: payload.pairCount }, `Memoria/asociación · Relación: ${payload.relation} · Grado: ${payload.grade} · ${payload.pairCount} pares`);
         const instruction = document.createElement('p'); instruction.className = 'adventure-memory-instruction';
-        instruction.textContent = 'Elige dos tarjetas para descubrir si forman pareja.';
-        const grid = document.createElement('div'); grid.className = 'adventure-memory-grid'; grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Tarjetas de memoria');
+        instruction.textContent = adventureText('adventure.memory.instruction', {}, 'Elige dos tarjetas para descubrir si forman pareja.');
+        const grid = document.createElement('div'); grid.className = 'adventure-memory-grid'; grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', adventureText('adventure.memory.grid.aria', {}, 'Tarjetas de memoria'));
         for (const card of payload.cards) {
           const button = document.createElement('button'); button.type = 'button'; button.className = 'btn adventure-memory-tile'; button.dataset.memoryCard = card.id;
           const status = answerState.cards[card.id];
-          button.textContent = status === 'hidden' ? 'Tarjeta oculta' : card.text;
-          button.setAttribute('aria-label', status === 'hidden' ? `Tarjeta oculta ${card.position + 1}` : `Tarjeta ${card.text}`);
+          button.textContent = status === 'hidden' ? adventureText('adventure.memory.card.hidden', {}, 'Tarjeta oculta') : card.text;
+          button.setAttribute('aria-label', status === 'hidden'
+            ? adventureText('adventure.memory.card.hiddenaria', { position: card.position + 1 }, `Tarjeta oculta ${card.position + 1}`)
+            : adventureText('adventure.memory.card.revealedaria', { text: card.text }, `Tarjeta ${card.text}`));
           button.setAttribute('aria-pressed', String(status !== 'hidden'));
           button.disabled = status === 'resolved' || answerState.selected.length >= 2;
           if (status === 'revealed') button.classList.add('is-revealed');
@@ -954,16 +1065,16 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
           button.addEventListener('click', () => selectAdventureMemoryCard(card.id)); grid.append(button);
         }
         const feedback = document.createElement('div'); feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
-        if (answerState.lastAttempt?.compatible === false) { feedback.classList.add('feedback-retry'); feedback.textContent = 'No forman pareja. Las tarjetas vuelven a estar disponibles.'; }
-        else if (answerState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = '¡Encontraste todas las parejas! Puedes continuar.'; }
-        else if (answerState.lastAttempt?.compatible === true) { feedback.classList.add('feedback-success'); feedback.textContent = `Pareja encontrada. Faltan ${payload.pairCount - answerState.resolvedPairIds.length}.`; }
-        else feedback.textContent = `Busca ${payload.pairCount} pares sin prisa. Puedes usar texto y teclado.`;
+        if (answerState.lastAttempt?.compatible === false) { feedback.classList.add('feedback-retry'); feedback.textContent = adventureText('adventure.memory.retry', {}, 'No forman pareja. Las tarjetas vuelven a estar disponibles.'); }
+        else if (answerState.status === 'correct') { feedback.classList.add('feedback-success'); feedback.textContent = adventureText('adventure.memory.correct', {}, '¡Encontraste todas las parejas! Puedes continuar.'); }
+        else if (answerState.lastAttempt?.compatible === true) { feedback.classList.add('feedback-success'); feedback.textContent = adventureText('adventure.memory.pairfound', { remaining: payload.pairCount - answerState.resolvedPairIds.length }, `Pareja encontrada. Faltan ${payload.pairCount - answerState.resolvedPairIds.length}.`); }
+        else feedback.textContent = adventureText('adventure.memory.pending', { paircount: payload.pairCount }, `Busca ${payload.pairCount} pares sin prisa. Puedes usar texto y teclado.`);
         memory.append(heading, instruction, grid, feedback); activity.append(memory);
       } else if (isOptionalAdventureActivity(current)) {
-        activity.textContent = `Reto opcional: ${current.objective}. Puedes omitirlo sin penalización.`;
+        activity.textContent = adventureText('adventure.challenge.prompt', { objective: current.objective }, `Reto opcional: ${current.objective}. Puedes omitirlo sin penalización.`);
       } else {
         activity.dataset.safeExit = 'true';
-        activity.textContent = 'Esta actividad no está disponible ahora. Conservamos tu progreso; puedes volver después.';
+        activity.textContent = adventureText('adventure.unavailable', {}, 'Esta actividad no está disponible ahora. Conservamos tu progreso; puedes volver después.');
       }
       if (answerState) renderC02Support(activity, current, answerState);
     }
@@ -981,7 +1092,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     if (current && !connected && !optionalChallenge && activity) {
       const message = document.createElement('p');
       message.id = 'adventure-safe-exit'; message.className = 'adventure-safe-exit';
-      message.textContent = 'Usa “Volver después” para salir sin registrar una respuesta.';
+      message.textContent = adventureText('adventure.safeexit.hint', {}, 'Usa “Volver después” para salir sin registrar una respuesta.');
       activity.append(message);
     }
   }
@@ -1016,9 +1127,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     const current = currentAdventureActivity();
     const phase = session?.state?.phase || 'warming';
     if (phaseChanged) {
-      const phaseText = ADVENTURE_PHASE_LABELS[phase]
+      const phaseText = adventurePhaseLabel(phase)
         || document.getElementById('adventure-guidance')?.textContent
-        || 'Seguimos juntos.';
+        || adventureText('adventure.heading', {}, 'Seguimos juntos.');
       return guide.speakInstruction(phaseText, {
         event: `phase:${phase}`,
         editorialOnly: true,
@@ -1037,7 +1148,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
   function speakAdventureFeedback(correct, activity) {
     if (correct && isOptionalAdventureActivity(activity)) {
       guide.playEffect('acierto');
-      return guide.speakInstruction('¡Terminaste el reto!', {
+      return guide.speakInstruction(adventureText('adventure.challenge.complete', {}, '¡Terminaste el reto!'), {
         event: 'challenge:complete',
         editorialOnly: true,
         activity,
@@ -1264,13 +1375,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     if (subtitle) subtitle.hidden = false;
     if (mascotStatus) mascotStatus.hidden = false;
     if (isReturning) {
-      if (heading) heading.textContent = '¡Qué bueno verte de nuevo!';
-      if (subtitle) subtitle.textContent = '¿Jugamos otra ronda?';
-      return { text: '¡Qué bueno verte de nuevo! ¿Jugamos otra ronda?', event: 'bienvenidaRegreso' };
+      if (heading) heading.textContent = adventureText('adventure.welcome.returning.title', {}, '¡Qué bueno verte de nuevo!');
+      if (subtitle) subtitle.textContent = adventureText('adventure.welcome.returning.subtitle', {}, '¿Jugamos otra ronda?');
+      return { text: adventureText('adventure.welcome.returning.spoken', {}, '¡Qué bueno verte de nuevo! ¿Jugamos otra ronda?'), event: 'bienvenidaRegreso' };
     }
-      if (heading) heading.textContent = i18n.fallback('adventure.welcome', '¡Hola! Soy Múltiplo');
-      if (subtitle) subtitle.textContent = i18n.effectiveLocale() === 'pt-BR' ? 'Que alegria jogar com você!' : '¡Qué alegría jugar contigo!';
-    return { text: '¡Hola! Soy Múltiplo. ¡Qué alegría jugar contigo!', event: 'bienvenida' };
+    if (heading) heading.textContent = i18n.fallback('adventure.welcome', '¡Hola! Soy Múltiplo');
+    if (subtitle) subtitle.textContent = adventureText('adventure.welcome.subtitle', {}, '¡Qué alegría jugar contigo!');
+    return { text: adventureText('adventure.welcome.spoken', {}, '¡Hola! Soy Múltiplo. ¡Qué alegría jugar contigo!'), event: 'bienvenida' };
   }
 
   function setLevelsVisibility(visible) {
@@ -2247,6 +2358,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
    * Renderiza el resumen accesible en la vista Fin de ronda (0..4 aciertos)
    */
   function renderFinView(summary, progressionResult) {
+    lastFinSummary = summary;
+    lastFinProgressionResult = progressionResult;
     const stars = summary ? Number(summary.firstAttemptSuccesses) || 0 : 0;
     const currentLevel = currentRound ? currentRound.level : 1;
     const nextLevel = currentLevel + 1;
@@ -2262,13 +2375,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     // 2. Conteo visible de estrellas
     const starsCount = document.getElementById('fin-stars-count');
     if (starsCount) {
-      starsCount.textContent = `${stars} de 4 estrellas`;
+      starsCount.textContent = adventureText('fin.stars.count', { stars }, `${stars} de 4 estrellas`);
     }
 
     // 3. Resumen accesible de aciertos al primer intento
     const scoreText = document.getElementById('fin-score-text');
     if (scoreText) {
-      scoreText.textContent = `Aciertos al primer intento: ${stars} de 4`;
+      scoreText.textContent = adventureText('fin.score.text', { stars }, `Aciertos al primer intento: ${stars} de 4`);
     }
 
     const domain = progressionResult?.domain || getTableDomainSummary(
@@ -2277,18 +2390,16 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     );
     const domainText = document.getElementById('fin-domain-summary');
     if (domainText) {
-      if (currentLevel === 1) {
-        domainText.textContent = `Rondas válidas: ${domain.requirements.rounds.current} de ${domain.requirements.rounds.target}.`;
-      } else {
-        domainText.textContent = `Rondas válidas: ${domain.requirements.rounds.current} de ${domain.requirements.rounds.target}.`;
-        if (!domain.mastered) domainText.textContent += ` Factores pendientes: ${domain.pendingFactors.length}.`;
+      domainText.textContent = adventureText('fin.domain.summary', { current: domain.requirements.rounds.current, target: domain.requirements.rounds.target }, `Rondas válidas: ${domain.requirements.rounds.current} de ${domain.requirements.rounds.target}.`);
+      if (currentLevel !== 1 && !domain.mastered) {
+        domainText.textContent += adventureText('fin.domain.pending', { count: domain.pendingFactors.length }, ` Factores pendientes: ${domain.pendingFactors.length}.`);
       }
     }
     const pendingText = document.getElementById('fin-pending-factors');
     if (pendingText) {
       pendingText.textContent = domain.pendingFactors.length
-        ? `Faltan los factores: ${domain.pendingFactors.join(', ')}.`
-        : 'Todos los factores necesarios están cubiertos.';
+        ? adventureText('fin.factors.missing', { factors: domain.pendingFactors.join(', ') }, `Faltan los factores: ${domain.pendingFactors.join(', ')}.`)
+        : adventureText('fin.factors.complete', {}, 'Todos los factores necesarios están cubiertos.');
       pendingText.hidden = currentLevel === 1 || domain.mastered || domain.pendingFactors.length === 0;
     }
 
@@ -2298,31 +2409,31 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     let spokenText = '';
 
     if (stars === 4) {
-      if (heading) heading.textContent = '¡Fantástico!';
-      if (message) message.textContent = '¡Excelente trabajo! Acertaste todas al primer intento.';
-      spokenText = '¡Fantástico! Acertaste todas las preguntas al primer intento.';
+      if (heading) heading.textContent = adventureText('fin.heading.four', {}, '¡Fantástico!');
+      if (message) message.textContent = adventureText('fin.message.four', {}, '¡Excelente trabajo! Acertaste todas al primer intento.');
+      spokenText = message?.textContent || '';
     } else if (stars === 3) {
-      if (heading) heading.textContent = '¡Muy bien hecho!';
+      if (heading) heading.textContent = adventureText('fin.heading.three', {}, '¡Muy bien hecho!');
       if (progressionResult?.unlockedNewLevel && nextLevel <= MAX_LEVEL) {
-        if (message) message.textContent = '¡Muy bien hecho! Desbloqueaste el siguiente nivel.';
-        spokenText = '¡Muy bien hecho! Desbloqueaste el siguiente nivel.';
+        if (message) message.textContent = adventureText('fin.message.three.unlocked', {}, '¡Muy bien hecho! Desbloqueaste el siguiente nivel.');
+        spokenText = message?.textContent || '';
       } else {
-        if (message) message.textContent = '¡Muy bien hecho! Puedes repetir o practicar otra tabla disponible.';
-        spokenText = '¡Muy bien hecho! Puedes repetir o practicar otra tabla disponible.';
+        if (message) message.textContent = adventureText('fin.message.three.default', {}, '¡Muy bien hecho! Puedes repetir o practicar otra tabla disponible.');
+        spokenText = message?.textContent || '';
       }
     } else if (stars === 2) {
-      if (heading) heading.textContent = '¡Buen esfuerzo!';
-      if (message) message.textContent = '¡Buen esfuerzo! Puedes repetir la ronda para ganar más estrellas.';
-      spokenText = '¡Buen esfuerzo! Puedes repetir la ronda para ganar más estrellas.';
+      if (heading) heading.textContent = adventureText('fin.heading.effort', {}, '¡Buen esfuerzo!');
+      if (message) message.textContent = adventureText('fin.message.two', {}, '¡Buen esfuerzo! Puedes repetir la ronda para ganar más estrellas.');
+      spokenText = message?.textContent || '';
     } else if (stars === 1) {
-      if (heading) heading.textContent = '¡Buen esfuerzo!';
-      if (message) message.textContent = '¡Buen esfuerzo! Gracias por participar. Puedes repetir la ronda cuando quieras.';
-      spokenText = '¡Buen esfuerzo! Gracias por participar. Puedes repetir la ronda cuando quieras.';
+      if (heading) heading.textContent = adventureText('fin.heading.effort', {}, '¡Buen esfuerzo!');
+      if (message) message.textContent = adventureText('fin.message.one', {}, '¡Buen esfuerzo! Gracias por participar. Puedes repetir la ronda cuando quieras.');
+      spokenText = message?.textContent || '';
     } else {
       // 0 de 4
-      if (heading) heading.textContent = '¡Buen esfuerzo!';
-      if (message) message.textContent = '¡Buen esfuerzo! Gracias por jugar y participar. Puedes repetir la ronda cuando quieras.';
-      spokenText = '¡Buen esfuerzo! Gracias por jugar. Puedes repetir la ronda cuando quieras.';
+      if (heading) heading.textContent = adventureText('fin.heading.effort', {}, '¡Buen esfuerzo!');
+      if (message) message.textContent = adventureText('fin.message.zero', {}, '¡Buen esfuerzo! Gracias por jugar y participar. Puedes repetir la ronda cuando quieras.');
+      spokenText = message?.textContent || '';
     }
 
     // 5. Mensaje de desbloqueo si aplica
@@ -2342,7 +2453,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     if (result && result.unlockedNewLevel && result.nextLevel) {
       if (unlockText) {
         unlockText.hidden = false;
-        unlockText.textContent = `🌟 ¡Desbloqueaste el Nivel ${result.nextLevel}!`;
+        unlockText.textContent = adventureText('fin.unlock.level', { level: result.nextLevel }, `🌟 ¡Desbloqueaste el Nivel ${result.nextLevel}!`);
       }
     } else {
       if (unlockText) {
@@ -2357,8 +2468,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       // Invariante de MVP: nunca ofrecer un Nivel 5
       if (nextLevel <= MAX_LEVEL && domain.mastered && isLevelUnlocked(nextLevel, progressionState.highestUnlockedLevel)) {
         btnNext.hidden = false;
-        btnNext.textContent = 'Siguiente nivel';
-        btnNext.setAttribute('aria-label', `Siguiente nivel: Tabla del ${getLevelConfig(nextLevel).table}`);
+        btnNext.textContent = adventureText('fin.next.action', {}, 'Siguiente nivel');
+        btnNext.setAttribute('aria-label', adventureText('fin.next.aria', { table: getLevelConfig(nextLevel).table }, `Siguiente nivel: Tabla del ${getLevelConfig(nextLevel).table}`));
       } else {
         btnNext.hidden = true;
       }

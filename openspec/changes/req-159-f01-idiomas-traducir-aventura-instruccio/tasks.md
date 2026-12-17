@@ -1,0 +1,18 @@
+# Tasks
+
+## 1. Catálogo i18n y prueba negativa previa
+
+- [x] 1.1 Agregar la prueba negativa inicial en `tests/request-159-f01-adventure-i18n.test.js` que falle antes del cambio al verificar que los estados infantiles de Aventura (fases, familias, ayudas, abandono y cierre) tienen cobertura trilingüe en el catálogo y en la UI; verificar que falla antes de implementar y pasa tras completar las tareas 1.2–2.3.
+- [x] 1.2 Ampliar `js/i18n-inventory.js` (`MESSAGE_INVENTORY`) y `js/i18n-contract.js` (`CONTRACT_INVENTORY_KEYS`, `BASE_CATALOG`, `PT_BR_CATALOG`, `EN_US_CATALOG`) con todas las claves tipadas en `es-419`, `pt-BR` y `en-US` para bienvenida/regreso infantil, fases de Aventura, consignas y controles de las seis familias (`multiplicacion` B07/B10, `agrupaciones`, `sumas-repetidas`, `series-conteo`, `patrones`, `memoria-asociacion`), retroalimentación de error/acierto, pistas y ayudas (C02, B10 y reto opcional), salida segura/abandono y vista final infantil (`view-fin`), verificando con `node --test tests/i18n-contract.test.js tests/editorial-contract.test.js tests/request-67-portuguese-editorial.test.js tests/request-68-english-editorial.test.js`.
+
+## 2. Integración de UI infantil y cambio de idioma sin reiniciar
+
+- [x] 2.1 Actualizar `js/agrupaciones.js` (`renderGroupingPractice`) para aceptar un traductor opcional `t(key, parameters, fallback)` que localice consignas, controles, etiquetas `aria-label` y cajas matemáticas conservando compatibilidad con llamadas unitarias sin runtime i18n; verificar mediante pruebas unitarias de `agrupaciones` en los tres locales.
+- [x] 2.2 Actualizar `js/app.js` (`renderAdventureView`, `appendB10Support`, `b10Text`, `ADVENTURE_PHASE_LABELS`, `startWelcome`, `sessionRecoveryCallbacks.onInterrupt`, `renderFinView`, `I18N_NODES`) e `index.html` (atributos/etiquetas iniciales compatibles) para resolver mediante `i18n` todos los textos visibles y accesibles de los estados infantiles de Aventura sin introducir audio nuevo ni traducir opciones adultas; verificar inspeccionando que no queden cadenas fijas en español en esos flujos.
+- [x] 2.3 Actualizar `onLanguageChange` en `js/app.js` para re-renderizar de forma reactiva la vista infantil activa (`inicio`, `aventura` o `fin`) y sus controles/etiquetas accesibles al cambiar de idioma sin reiniciar `sessionRecovery.current`, `adventureAnswerStates`, `currentRound` ni `learningHistory`; verificar que `cycleId`, progreso, posición e intentos permanecen intactos.
+
+## 3. Pruebas positivas, E2E local/staging y regresiones
+
+- [x] 3.1 Completar las pruebas unitarias positivas en `tests/request-159-f01-adventure-i18n.test.js` cubriendo todos los estados infantiles de Aventura y ejemplos reales por familia en `es-419`, `pt-BR` y `en-US`, y verificar con `npm run test:req159:unit`.
+- [x] 3.2 Crear la prueba E2E de navegador en `tests/request-159-f01-adventure-i18n-e2e.test.js` con soporte para `MULTIPLO_STAGING_URL` y red externa bloqueada en modo local, recorriendo Aventura desde la entrada normal (`Jugar`), observando una ayuda y un reintento en los tres locales, verificando el cambio de idioma en medio de una actividad empezada sin reiniciar la partida, y guardando capturas locales del recorrido; registrar `test:req159:unit`, `test:req159:e2e`, `test:req159:e2e:staging` y añadir la suite a `test:e2e:staging` en `package.json`.
+- [x] 3.3 Ejecutar las pruebas locales de verificación (`npm run test:req159:unit`, `npm run test:req159:e2e`, `npm run test:unit` y regresiones E2E de `#148` y `#150`: `npm run test:req148:a04:e2e`, `npm run test:req150:c02:e2e`) y confirmar que todas pasan sin tráfico externo.
