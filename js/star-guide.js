@@ -15,6 +15,23 @@
 
 import { selectFolaClip, isMathTextCompatible, FOLA_BASE_PATH } from './fola-catalog.js';
 import { resolveAdventureVoice } from './editorial-contract.js';
+import {
+  EDITORIAL_MANIFEST_PATH,
+  isAdventureEditorialEvent,
+  resolveAdventureAudioTrigger,
+  resolveEditorialManifestEntry
+} from './adventure-audio.js';
+
+async function defaultEditorialManifestLoader() {
+  if (typeof fetch !== 'function') return null;
+  try {
+    const response = await fetch(EDITORIAL_MANIFEST_PATH, { cache: 'no-store' });
+    if (!response?.ok) return null;
+    return await response.json();
+  } catch (_e) {
+    return null;
+  }
+}
 
 export const MASCOT_ASSETS = {
   normal: 'assets/mascot/normal.svg',
@@ -125,6 +142,11 @@ export class StarGuideCoordinator {
     this.storage = options.storage !== undefined ? options.storage : (typeof localStorage !== 'undefined' ? localStorage : null);
     this.audioFactory = options.audioFactory !== undefined ? options.audioFactory : (typeof Audio !== 'undefined' ? (src) => new Audio(src) : null);
     this.audioCache = options.audioCache || null;
+    this.editorialManifest = options.editorialManifest || null;
+    this.editorialManifestLoader = options.editorialManifestLoader !== undefined
+      ? options.editorialManifestLoader
+      : defaultEditorialManifestLoader;
+    this._editorialManifestPromise = null;
     this.catalogVersion = options.catalogVersion || 'unknown';
     this.namespace = options.namespace || 'guest';
     this.localeProvider = options.localeProvider || (() => options.locale || 'es-419');
@@ -266,13 +288,33 @@ export class StarGuideCoordinator {
     }
   }
 
+  async preloadEditorialManifest() {
+    if (this.editorialManifest) return this.editorialManifest;
+    if (this._editorialManifestPromise) return this._editorialManifestPromise;
+    if (typeof this.editorialManifestLoader !== 'function') return null;
+    this._editorialManifestPromise = Promise.resolve()
+      .then(() => this.editorialManifestLoader())
+      .then((manifest) => {
+        if (manifest && Array.isArray(manifest.entries)) {
+          this.editorialManifest = manifest;
+        }
+        this._editorialManifestPromise = null;
+        return this.editorialManifest;
+      })
+      .catch(() => {
+        this._editorialManifestPromise = null;
+        return null;
+      });
+    return this._editorialManifestPromise;
+  }
+
   /**
    * Presenta una instrucción en texto y la narra si el navegador y la preferencia lo permiten.
    * La instrucción escrita siempre se actualiza.
    * Cancela cualquier narración previa antes de comenzar la nueva para evitar solapamientos.
    */
   speakInstruction(text, options = {}) {
-    if (!text) return;
+    if (!text) return null;
     this.lastInstruction = text;
     this.onInstructionChange(text);
 
@@ -281,6 +323,16 @@ export class StarGuideCoordinator {
 
     const returnState = options.returnState || GUIDE_STATES.NORMAL;
     const narrationId = ++this.activeNarrationId;
+    const isEditorial = Boolean(
+      options.editorialOnly
+      || options.mode === 'editorial'
+      || isAdventureEditorialEvent(options.event)
+      || (typeof options.audioId === 'string' && options.audioId.startsWith('adv_'))
+    );
+    if (isEditorial) {
+      return this._speakEditorialInstruction(text, options, narrationId, returnState);
+    }
+
     const association = options.editorialAssociation || resolveAdventureVoice(options.event, options.locale || 'es-419');
     const directClip = selectFolaClip(options.event || 'custom', options.context || {}, { clipId: options.clipId });
     const clip = options.clip || directClip || (association?.audio_id
@@ -296,13 +348,62 @@ export class StarGuideCoordinator {
       this.setState(returnState);
       return null;
     }
+    return this._playClipWithCacheOrDirect({ clip, text, locale: this.localeProvider(), narrationId, returnState, onComplete });
+  }
+
+  _speakEditorialInstruction(text, options, narrationId, returnState) {
+    const { onComplete, ...replayOptions } = options;
+    this.lastNarration = { text, options: replayOptions, clip: null, attemptGestureEpoch: this._gestureEpoch };
+    if (!this.soundEnabled || !this._hasUserGesture) {
+      this.setState(returnState);
+      return null;
+    }
+    const locale = options.locale || this.localeProvider() || 'es-419';
+    const trigger = resolveAdventureAudioTrigger(options.event, { locale, activity: options.activity });
+    const targetAudioId = options.audioId || trigger?.audio_id || null;
+    if (!targetAudioId) {
+      this.onAudioStatusChange({ code: 'resource-missing', text, audio_id: null, locale });
+      this.setState(returnState);
+      try { onComplete?.('resource-missing'); } catch (_e) { /* Completion must not break the textual fallback. */ }
+      return null;
+    }
+
+    const playWithManifest = (manifest) => {
+      if (this.activeNarrationId !== narrationId) return null;
+      if (!this.soundEnabled || !this._hasUserGesture) {
+        this.setState(returnState);
+        return null;
+      }
+      const entry = resolveEditorialManifestEntry(manifest, { audioId: targetAudioId, locale });
+      if (!entry) {
+        this.onAudioStatusChange({ code: 'resource-missing', text, audio_id: targetAudioId, locale });
+        this.setState(returnState);
+        try { onComplete?.('resource-missing'); } catch (_e) { /* Completion must not break the textual fallback. */ }
+        return null;
+      }
+      const clip = {
+        id: entry.audio_id,
+        file: entry.staticPath,
+        expectedText: entry.text || text,
+        locale: entry.locale
+      };
+      this.lastNarration = { text, options: replayOptions, clip, attemptGestureEpoch: this._gestureEpoch };
+      return this._playClipWithCacheOrDirect({ clip, text, locale, narrationId, returnState, onComplete });
+    };
+
+    if (this.editorialManifest) {
+      return playWithManifest(this.editorialManifest);
+    }
+    return this.preloadEditorialManifest().then((manifest) => playWithManifest(manifest));
+  }
+
+  _playClipWithCacheOrDirect({ clip, text, locale, narrationId, returnState, onComplete }) {
     const createAudio = (source) => {
       let audio;
       try { audio = this.audioFactory?.(source); } catch (_e) { audio = null; }
       return audio;
     };
     if (this.isOffline() && this.audioCache?.get) {
-      const locale = this.localeProvider();
       const cacheRequest = this.audioCache.get({ catalogVersion: this.catalogVersion, locale, audioId: clip.id, namespace: this.namespace });
       const offlinePlayback = Promise.resolve(cacheRequest).then((cached) => {
         if (this.activeNarrationId !== narrationId) return;
@@ -330,7 +431,6 @@ export class StarGuideCoordinator {
       });
       return offlinePlayback;
     }
-    const locale = this.localeProvider();
     void this.cacheOnlineNarration({ audioId: clip.id, locale, resource: { url: clip.file } });
     const audio = createAudio(clip.file);
     return this._startNarrationAudio({ audio, text, clip, narrationId, returnState, onComplete, url: clip.file, objectUrl: null });
