@@ -593,3 +593,14 @@ Gherkin aplicado: **DADO** un invitado con aventura nueva, **CUANDO** intenta co
 Gherkin aplicado: **DADO** una tarjeta B07 con objetivo y opciones visibles, **CUANDO** el niño elige una opción incompatible, **ENTONCES** la actividad conserva sus grupos, muestra reintento y `Continuar` permanece bloqueado; **CUANDO** elige la opción dirigida válida, **ENTONCES** confirma sin pedir el producto y permite un único avance.
 
 La validación Apply usa servidor local, datos sintéticos, Chromium/Puppeteer y bloqueo de red. `MULTIPLO_STAGING_URL` queda reservado para CI posterior a PR1; no se contactan GitHub Pages, `https://api.pilopia.com` ni staging LAN en Apply.
+
+## Request #161 — QA local: incluir suites de persistencia (#81) y QA trilingüe (#84–#86) (`H-QA-02`, `H-QA-03`)
+
+| Hallazgo / requisito | Implementación y pruebas | Evidencia local |
+|---|---|---|
+| `H-QA-02`: inclusión de #81 y #84–#86 en `npm run test:unit` y `npm run test:e2e` (junto a #82–#83) con `--test-concurrency=1`, trazabilidad en log y propagación de fallos | `package.json` (`test:unit`, `test:e2e`), `tests/request-161-h01-qa-local.test.js` | `npm run test:unit`, `npm run test:e2e` |
+| `H-QA-03`: separación explícita entre pruebas sintéticas con fixtures/mocks y aceptación del artefacto real (voz real y tres recorridos reales), sin presentar fixtures como dictamen | `docs/QUALITY_AND_VALIDATION.md`, `docs/TRACEABILITY.md`, `tests/request-161-h01-qa-local.test.js` | Validación documental y contractual |
+| Preservación de `.github/workflows/*` e infraestructura sin llamadas remotas | Sin cambios en `.github/workflows/*` | `git diff --stat` y red externa bloqueada en E2E |
+
+- **Gherkin aplicado (`H-QA-02`):** **DADO** los scripts `npm run test:unit` y `npm run test:e2e` en `package.json`, **CUANDO** se ejecutan localmente con red externa bloqueada, **ENTONCES** ejecutan explícitamente las suites de `#81` y `#82–#86` (incluyendo `#84–#86`), registran los archivos en el log y propagan código de salida distinto de cero ante cualquier fallo.
+- **Gherkin aplicado (`H-QA-03`):** **DADO** que las suites de `#81` y `#82–#86` operan con fixtures sintéticos, mocks locales y red bloqueada, **CUANDO** se reporta su resultado en verde, **ENTONCES** se clasifica explícitamente como evidencia sintética; un fixture en verde **no emite dictamen** de aceptación real de **voz real** ni de **tres recorridos reales** sobre el artefacto.
