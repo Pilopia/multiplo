@@ -274,6 +274,21 @@ test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-41
 
   const page = await browser.newPage();
   const forbiddenRequests = [];
+  const browserApiResponses = [];
+
+  page.on('response', (response) => {
+    try {
+      const url = new URL(response.url());
+      if (url.origin !== new URL(apiBaseUrl).origin) return;
+      browserApiResponses.push({
+        method: response.request().method(),
+        path: url.pathname.replace(/\/[0-9a-f-]{36}(?=\/|$)/gi, '/{id}'),
+        status: response.status()
+      });
+    } catch {
+      // Keep only well-formed API responses in the evidence report.
+    }
+  });
 
   await page.setRequestInterception(true);
   page.on('request', (request) => {
@@ -424,8 +439,9 @@ test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-41
     apiServer: verdict.apiServer,
     apiRoutes: apiReport.routes.map((route) => ({
       ...route,
-      path: route.id === 'progress-summary' ? '/api/v1/progress/{profileId}/multiplo' : route.path
+      path: route.path
     })),
+    browserApiResponses,
     combinations: combinationResults.map(({ profile, locale, passed, frontendSha, screenshotPath, screenshotSha256, error }) => ({
       profile, locale, passed, frontendSha, screenshotPath, screenshotSha256, error
     })),
@@ -435,6 +451,14 @@ test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-41
   }, null, 2)}\n`);
 
   assert.deepEqual(forbiddenRequests, [], `Tráfico prohibido detectado: ${JSON.stringify(forbiddenRequests)}`);
+  const successfulChildLogins = browserApiResponses.filter((response) =>
+    response.method === 'POST' && response.path === '/api/v1/auth/child' && response.status === 200
+  );
+  assert.equal(
+    successfulChildLogins.length,
+    ACCEPTED_LOCALES.length * 2,
+    'familia y colegio deben autenticarse en el navegador en los tres idiomas'
+  );
   assert.equal(
     verdict.globalVerdict,
     'APTO',

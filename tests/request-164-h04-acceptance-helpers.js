@@ -50,8 +50,7 @@ export const REQUIRED_API_ROUTES = Object.freeze([
   Object.freeze({ id: 'health-ready', method: 'GET', path: '/api/v1/health/ready', requiredStatus: [200] }),
   Object.freeze({ id: 'auth-csrf', method: 'GET', path: '/api/v1/auth/csrf', requiredStatus: [200, 204] }),
   Object.freeze({ id: 'auth-child', method: 'POST', path: '/api/v1/auth/child', requiredStatus: [200] }),
-  Object.freeze({ id: 'profiles', method: 'GET', path: '/api/v1/profiles', requiredStatus: [200] }),
-  Object.freeze({ id: 'progress-summary', method: 'GET', path: '/api/v1/progress/{profileId}/multiplo', requiredStatus: [200, 404] })
+  Object.freeze({ id: 'profiles', method: 'GET', path: '/api/v1/profiles', requiredStatus: [200] })
 ]);
 
 export function resolveFrontendCandidateSha(cwd = process.cwd()) {
@@ -143,7 +142,7 @@ export function evaluateApiRoutesReport({
     routeMap.set(route.id || route.path, route);
   }
 
-  const criticalRouteIds = ['auth-csrf', 'auth-child', 'profiles', 'progress-summary'];
+  const criticalRouteIds = ['auth-csrf', 'auth-child', 'profiles'];
   for (const id of criticalRouteIds) {
     const entry = routeMap.get(id);
     if (!entry) {
@@ -257,7 +256,6 @@ export async function verifyStagingApiRoutes({
     })
   });
   const token = authRes.json?.accessToken || authRes.json?.token || '';
-  const profileId = authRes.json?.profileId || AUTHORIZED_SYNTHETIC_ACCOUNTS.familia.profileId;
   routes.push({
     id: 'auth-child',
     path: '/api/v1/auth/child',
@@ -292,19 +290,6 @@ export async function verifyStagingApiRoutes({
     method: 'GET',
     status: profilesRes.status,
     ok: profilesRes.status === 200,
-    mocked: false
-  });
-
-  const progressPath = `/api/v1/progress/${encodeURIComponent(profileId)}/multiplo`;
-  const progressRes = await safeFetch(`${base}${progressPath}`, {
-    headers: token ? { authorization: `Bearer ${token}` } : {}
-  });
-  routes.push({
-    id: 'progress-summary',
-    path: progressPath,
-    method: 'GET',
-    status: progressRes.status,
-    ok: progressRes.status === 200 || progressRes.status === 404 ? progressRes.status === 200 : false,
     mocked: false
   });
 

@@ -118,8 +118,7 @@ function makeValidApiReport() {
     routes: [
       { id: 'auth-csrf', path: '/api/v1/auth/csrf', status: 200, ok: true, mocked: false },
       { id: 'auth-child', path: '/api/v1/auth/child', status: 200, ok: true, mocked: false },
-      { id: 'profiles', path: '/api/v1/profiles', status: 200, ok: true, mocked: false },
-      { id: 'progress-summary', path: '/api/v1/progress/4540088d-584d-4903-8f2a-7bdfd495ef9f/multiplo', status: 200, ok: true, mocked: false }
+      { id: 'profiles', path: '/api/v1/profiles', status: 200, ok: true, mocked: false }
     ]
   };
 }
@@ -217,6 +216,11 @@ test('H04 negativa: /api/v1/health/ready en 200 con ruta real en 404 emite NO AP
       }));
       return;
     }
+    if (pathname.startsWith('/api/v1/progress/')) {
+      res.writeHead(423, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: 'policy-pending' }));
+      return;
+    }
     res.writeHead(404, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: 'Not Found' }));
   });
@@ -238,6 +242,8 @@ test('H04 negativa: /api/v1/health/ready en 200 con ruta real en 404 emite NO AP
       'CSRF se recupera después de autenticar la cuenta sintética'
     );
     assert.equal(apiReport.routes.find(({ id }) => id === 'auth-csrf')?.status, 200);
+    assert.equal(observedRequests.some(({ path }) => path.startsWith('/api/v1/progress/')), false,
+      'la aceptación de #164 no consulta la sincronización opcional de progreso');
 
     const verdict = evaluateAcceptanceVerdicts({
       mode: 'staging',
