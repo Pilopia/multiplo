@@ -33,7 +33,7 @@ Ver [proposal.md](proposal.md) para la motivación. El repositorio ya cuenta con
    - *Alternativa considerada:* Hacer skip silencioso si faltan credenciales o rutas en staging. Se descartó porque el requisito exige explícitamente `NO APTO / BLOQUEADO` cuando falte cualquier ruta o combinación.
 
 4. **Integración en `package.json` siguiendo el patrón de H01–H03**
-   - *Decisión:* Añadir `test:req164:unit`, `test:req164:e2e` (con `env -u MULTIPLO_STAGING_URL`), `test:req164:e2e:staging` (exigiendo `MULTIPLO_STAGING_URL`) y agregar `tests/request-164-h04-acceptance.test.js` a `test:unit` y `tests/request-164-h04-acceptance-e2e.test.js` a `test:e2e` y `test:e2e:staging`.
+   - *Decisión:* Añadir `test:req164:unit`, `test:req164:e2e` (con `env -u MULTIPLO_STAGING_URL`), `test:req164:e2e:staging` (exigiendo `MULTIPLO_STAGING_URL`), agregar `tests/request-164-h04-acceptance.test.js` a `test:unit` y `tests/request-164-h04-acceptance-e2e.test.js` a `test:e2e`. `tests/request-164-h04-acceptance-e2e.test.js` queda excluida de `test:e2e:staging` y solo se ejecuta mediante `test:req164:e2e:staging`.
 
 ## Risks / Trade-offs
 

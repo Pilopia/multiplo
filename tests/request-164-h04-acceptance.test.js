@@ -177,8 +177,13 @@ test('H04 negativa: /api/v1/health/ready en 200 con ruta real en 404 emite NO AP
 test('H04 negativa: rechaza credenciales fuera de inventario sintético y tráfico prohibido en pre-PR1/staging', () => {
   const badFam = validateSyntheticCredential({ profile: 'familia', username: 'real_parent@example.com' });
   assert.equal(badFam.ok, false);
+  assert.match(badFam.reason, /familia/);
+  assert.match(badFam.reason, /staging_familia/);
+  assert.doesNotMatch(badFam.reason, /real_parent@example\.com/);
   const badChild = validateSyntheticCredential({ profile: 'niño', username: 'staging_familia' });
   assert.equal(badChild.ok, false);
+  assert.match(badChild.reason, /niño/);
+  assert.doesNotMatch(badChild.reason, /staging_familia/);
   assert.equal(validateSyntheticCredential({ profile: 'familia', username: 'staging_familia' }).ok, true);
   assert.equal(validateSyntheticCredential({ profile: 'colegio', username: 'staging_colegio' }).ok, true);
 

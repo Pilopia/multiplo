@@ -227,6 +227,25 @@ test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-41
 
   const staticServer = MODE === 'local' ? createStaticServer() : null;
   const syntheticApiServer = MODE === 'local' ? createSyntheticApiServer() : null;
+  let browser = null;
+
+  t.after(async () => {
+    if (browser) {
+      await browser.close();
+    }
+    if (staticServer) {
+      staticServer.closeAllConnections?.();
+      if (staticServer.listening) {
+        await new Promise((resolve) => staticServer.close(resolve));
+      }
+    }
+    if (syntheticApiServer) {
+      syntheticApiServer.closeAllConnections?.();
+      if (syntheticApiServer.listening) {
+        await new Promise((resolve) => syntheticApiServer.close(resolve));
+      }
+    }
+  });
 
   if (staticServer) await new Promise((resolve) => staticServer.listen(0, '127.0.0.1', resolve));
   if (syntheticApiServer) await new Promise((resolve) => syntheticApiServer.listen(0, '127.0.0.1', resolve));
@@ -250,21 +269,9 @@ test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-41
     `Verificación real de rutas API falló (${apiReport.verdict}): ${apiReport.diagnostics.join('; ')}`
   );
 
-  const browser = await puppeteer.launch({
+  browser = await puppeteer.launch({
     executablePath: chromeExecutablePath(),
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu']
-  });
-
-  t.after(async () => {
-    await browser.close();
-    if (staticServer) {
-      staticServer.closeAllConnections?.();
-      await new Promise((resolve) => staticServer.close(resolve));
-    }
-    if (syntheticApiServer) {
-      syntheticApiServer.closeAllConnections?.();
-      await new Promise((resolve) => syntheticApiServer.close(resolve));
-    }
   });
 
   const page = await browser.newPage();

@@ -75,7 +75,7 @@ export function validateSyntheticCredential({ profile, username } = {}) {
     if (username && String(username).trim() !== '') {
       return {
         ok: false,
-        reason: `El perfil niño debe operar como invitado/infantil sin cuenta adulta externa (recibido: ${username})`
+        reason: 'El perfil niño debe operar como invitado/infantil sin cuenta adulta externa'
       };
     }
     return { ok: true, account: null };
@@ -87,7 +87,7 @@ export function validateSyntheticCredential({ profile, username } = {}) {
   if (String(username || '').trim() !== authorized.username) {
     return {
       ok: false,
-      reason: `Credencial fuera del inventario sintético autorizado para ${profile}: esperado ${authorized.username}, recibido ${username || '(vacío)'}`
+      reason: `Credencial fuera del inventario sintético autorizado para ${profile}: esperado ${authorized.username}`
     };
   }
   return { ok: true, account: authorized };
