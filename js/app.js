@@ -137,6 +137,15 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       if (banner && !banner.hidden && banner.dataset.i18nKey) {
         banner.textContent = i18n.fallback(banner.dataset.i18nKey, banner.textContent);
       }
+      updateLevelsView();
+      refreshDynamicStatusText(document.getElementById('identity-status'));
+      refreshDynamicStatusText(document.getElementById('profiles-status'));
+      refreshDynamicStatusText(document.getElementById('progress-sync-status'));
+      const wardrobeSurface = document.getElementById('wardrobe-surface');
+      const wardrobeFinSurface = document.getElementById('wardrobe-surface-fin');
+      if ((wardrobeSurface && !wardrobeSurface.hidden) || (currentView === 'fin' && wardrobeFinSurface && !wardrobeFinSurface.hidden)) {
+        renderWardrobeSurface();
+      }
       if (currentView === 'inicio') {
         const subtitle = document.querySelector('#view-inicio .instruction-text');
         if (subtitle && !subtitle.hidden) prepareWelcomeCopy(hasPreviousProgress());
@@ -158,10 +167,21 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     'btn-start-game': 'adult.guest',
     'btn-welcome-continue': 'adventure.continue',
     'btn-adventure-start': 'adventure.start.action',
+    'btn-save-progress': 'home.adults.entry',
     'mascot-status-inicio-text': 'adventure.mascot.ready',
     'identity-heading': 'adult.area',
+    'btn-adult-back': 'adult.back',
+    'btn-logout': 'adult.logout',
+    'btn-google-login': 'adult.google.login',
+    'btn-child-login': 'adult.child.login',
+    'btn-child-recovery': 'adult.child.recovery',
     'families-link': 'adult.familieslink',
-    'btn-load-profiles': 'adult.chooseprofile',
+    'btn-load-profiles': 'adult.profiles.load',
+    'btn-enable-progress-sync': 'adult.sync.enable',
+    'btn-import-progress': 'adult.sync.import',
+    'language-settings-heading': 'adult.language.heading',
+    'heading-levels': 'home.levels.heading',
+    'btn-open-wardrobe': 'wardrobe.title',
     'adventure-section-tag': 'adventure.section.tag',
     'heading-aventura': 'adventure.heading',
     'adventure-guidance': 'adventure.guidance.default',
@@ -176,9 +196,25 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     'btn-fin-home': 'fin.home.action'
   });
   const I18N_ARIA_NODES = Object.freeze({
+    'header-logo': 'home.logo.aria',
+    'profiles-list': 'adult.profiles.aria',
     'fin-stars-container': 'fin.stars.aria',
     'fin-summary-box': 'fin.summary.aria'
   });
+  const I18N_ALT_NODES = Object.freeze({
+    'mascot-img-inicio': 'home.mascot.aria',
+    'mascot-img-aprende': 'aprende.mascot.aria',
+    'mascot-img-juego': 'juego.mascot.aria',
+    'mascot-img-fin': 'fin.mascot.aria'
+  });
+  function refreshDynamicStatusText(node) {
+    if (!node || !node.dataset?.i18nKey) return;
+    let params = {};
+    if (node.dataset.i18nParams) {
+      try { params = JSON.parse(node.dataset.i18nParams); } catch (_) { params = {}; }
+    }
+    node.textContent = i18n.t(node.dataset.i18nKey, params) ?? node.textContent;
+  }
   function applyI18nToDocument() {
     for (const [id, key] of Object.entries(I18N_NODES)) {
       const node = document.getElementById(id);
@@ -188,6 +224,18 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       const node = document.getElementById(id);
       if (node) node.setAttribute('aria-label', i18n.fallback(key, node.getAttribute('aria-label') || ''));
     }
+    for (const [id, key] of Object.entries(I18N_ALT_NODES)) {
+      const node = document.getElementById(id);
+      if (node) node.setAttribute('alt', i18n.fallback(key, node.getAttribute('alt') || ''));
+    }
+    document.querySelectorAll('[data-i18n]').forEach((node) => {
+      const key = node.getAttribute('data-i18n');
+      if (key) node.textContent = i18n.fallback(key, node.textContent);
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach((node) => {
+      const key = node.getAttribute('data-i18n-aria');
+      if (key) node.setAttribute('aria-label', i18n.fallback(key, node.getAttribute('aria-label') || ''));
+    });
     const families = document.getElementById('families-link');
     if (families) families.href = 'https://pilopia.com/familias/';
   }
@@ -2233,6 +2281,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       const btn = document.getElementById(`btn-level-${item.level}`);
       if (!btn) return;
       const unlocked = isLevelUnlocked(item.level, progressionState.highestUnlockedLevel);
+      const titleEl = btn.querySelector('.level-title');
+      if (titleEl) {
+        titleEl.textContent = i18n.t('home.levels.title', { level: item.level }) ?? item.title;
+      }
 
       if (unlocked) {
         btn.disabled = false;
@@ -2244,20 +2296,25 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         progress.className = 'level-progress';
         if (!progress.parentElement) btn.appendChild(progress);
         if (domain.mastered) {
-          progress.textContent = 'Completada';
-          btn.setAttribute('aria-label', `${item.ariaLabel}. Tabla completada`);
+          progress.textContent = i18n.fallback('home.levels.completed', 'Completada');
+          btn.setAttribute('aria-label', i18n.t('home.levels.aria.completed', { level: item.level }) ?? `${item.ariaLabel}. Tabla completada`);
         } else if (domain.qualifyingRounds > 0 || domain.coveredFactors.length > 0) {
-          progress.textContent = `En progreso · ${domain.requirements.rounds.current}/${domain.requirements.rounds.target} rondas`;
-          btn.setAttribute('aria-label', `${item.ariaLabel}. En progreso`);
+          progress.textContent = i18n.t('home.levels.inprogress', {
+            current: domain.requirements.rounds.current,
+            target: domain.requirements.rounds.target
+          }) ?? `En progreso · ${domain.requirements.rounds.current}/${domain.requirements.rounds.target} rondas`;
+          btn.setAttribute('aria-label', i18n.t('home.levels.aria.inprogress', { level: item.level }) ?? `${item.ariaLabel}. En progreso`);
         } else {
-          progress.textContent = 'Disponible';
-          btn.setAttribute('aria-label', `${item.ariaLabel}. Nivel disponible`);
+          progress.textContent = i18n.fallback('home.levels.available', 'Disponible');
+          btn.setAttribute('aria-label', i18n.t('home.levels.aria.available', { level: item.level }) ?? `${item.ariaLabel}. Nivel disponible`);
         }
         const badge = btn.querySelector('.level-badge');
         if (badge) {
           badge.className = 'level-badge available-badge';
           badge.removeAttribute('aria-hidden');
-          badge.textContent = domain.mastered ? 'Completada' : 'Disponible';
+          badge.textContent = domain.mastered
+            ? i18n.fallback('home.levels.completed', 'Completada')
+            : i18n.fallback('home.levels.available', 'Disponible');
         }
       } else {
         btn.disabled = true;
@@ -2269,14 +2326,17 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         progress.className = 'level-progress';
         if (!progress.parentElement) btn.appendChild(progress);
         progress.textContent = domain.qualifyingRounds > 0 || domain.coveredFactors.length > 0
-          ? `En progreso · ${domain.requirements.rounds.current}/${domain.requirements.rounds.target} rondas`
+          ? (i18n.t('home.levels.inprogress', {
+            current: domain.requirements.rounds.current,
+            target: domain.requirements.rounds.target
+          }) ?? `En progreso · ${domain.requirements.rounds.current}/${domain.requirements.rounds.target} rondas`)
           : '';
-        btn.setAttribute('aria-label', `${item.ariaLabel}. Bloqueado`);
+        btn.setAttribute('aria-label', i18n.t('home.levels.aria.locked', { level: item.level }) ?? `${item.ariaLabel}. Bloqueado`);
         const badge = btn.querySelector('.level-badge');
         if (badge) {
           badge.className = 'level-badge locked-badge';
           badge.setAttribute('aria-hidden', 'true');
-          badge.textContent = '🔒 Bloqueado';
+          badge.textContent = i18n.fallback('home.levels.locked', '🔒 Bloqueado');
         }
       }
     });
@@ -2891,13 +2951,28 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     renderAllAccessoryLayers();
   }
 
-  function setIdentityStatus(message) {
-    const node = document.getElementById('identity-status');
-    if (node) node.textContent = message;
+  function setDynamicNodeStatus(id, message, key = null, params = null) {
+    const node = document.getElementById(id);
+    if (!node) return;
+    if (key) {
+      node.dataset.i18nKey = key;
+      if (params) node.dataset.i18nParams = JSON.stringify(params);
+      else delete node.dataset.i18nParams;
+      node.textContent = i18n.t(key, params || {}) ?? message;
+    } else {
+      delete node.dataset.i18nKey;
+      delete node.dataset.i18nParams;
+      node.textContent = message;
+    }
   }
-  function setProfilesStatus(message) {
-    const node = document.getElementById('profiles-status');
-    if (node) node.textContent = message;
+  function setIdentityStatus(message, key = null, params = null) {
+    setDynamicNodeStatus('identity-status', message, key, params);
+  }
+  function setProfilesStatus(message, key = null, params = null) {
+    setDynamicNodeStatus('profiles-status', message, key, params);
+  }
+  function setSyncStatus(key, fallback, params = null) {
+    setDynamicNodeStatus('progress-sync-status', fallback, key, params);
   }
   function updateIdentityUi(change = {}) {
     const surface = document.getElementById('identity-surface');
@@ -2928,10 +3003,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     panel.hidden = false;
     list.replaceChildren();
     if (!profiles.length) {
-      setProfilesStatus('No hay perfiles autorizados todavía. Puedes jugar gratis o consultar a tu familia.');
+      setProfilesStatus('No hay perfiles autorizados todavía. Puedes jugar gratis o consultar a tu familia.', 'adult.profile.none');
       return;
     }
-    setProfilesStatus('Elige un solo perfil para continuar.');
+    setProfilesStatus('Elige un solo perfil para continuar.', 'adult.selectprofile');
     profiles.forEach((profile) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -2943,7 +3018,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         try {
           authSession.selectProfile(profile.id);
           list.querySelectorAll('button').forEach((item) => item.setAttribute('aria-selected', String(item === button)));
-          setProfilesStatus(`Perfil seleccionado: ${profile.identifier}.`);
+          setProfilesStatus(`Perfil seleccionado: ${profile.identifier}.`, 'adult.profile.selected', { name: profile.identifier });
           document.getElementById('progress-sync-panel').hidden = false;
         } catch (error) {
           setProfilesStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() }));
@@ -2990,47 +3065,54 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     document.getElementById('btn-logout')?.addEventListener('click', async () => {
       const result = await authSession.logout();
       updateIdentityUi({ status: 'guest' });
-      setIdentityStatus(result.confirmed ? 'Sesión cerrada.' : 'Sesión cerrada en este dispositivo. No se pudo confirmar el cierre remoto.');
+      if (result.confirmed) setIdentityStatus('Sesión cerrada.', 'adult.logout.done');
+      else setIdentityStatus('Sesión cerrada en este dispositivo. No se pudo confirmar el cierre remoto.', 'adult.logout.localonly');
       closeAdultSurface();
     });
     document.getElementById('btn-load-profiles')?.addEventListener('click', loadAdultProfiles);
     document.getElementById('btn-enable-progress-sync')?.addEventListener('click', () => {
       progressSync.setEnabled(true);
-      document.getElementById('progress-sync-status').textContent = 'Sincronización elegida. Requiere confirmar cada envío.';
+      setSyncStatus('adult.sync.status.enabled', 'Sincronización elegida. Requiere confirmar cada envío.');
       document.getElementById('btn-import-progress').hidden = false;
     });
     let importInFlight = null;
     document.getElementById('btn-import-progress')?.addEventListener('click', () => {
       const button = document.getElementById('btn-import-progress');
-      const status = document.getElementById('progress-sync-status');
       const activeProfile = authContext.get().profileId;
       if (!progressSync.enabled()) {
-        status.textContent = 'Falta confirmar el consentimiento para importar.';
+        setSyncStatus('adult.sync.status.needconsent', 'Falta confirmar el consentimiento para importar.');
         return;
       }
       if (!activeProfile) {
-        status.textContent = 'Elige un único perfil autorizado antes de importar.';
+        setSyncStatus('adult.sync.status.needprofile', 'Elige un único perfil autorizado antes de importar.');
         return;
       }
       if (importInFlight) return;
       button.disabled = true;
       button.setAttribute('aria-busy', 'true');
-      status.textContent = 'Importación en curso…';
+      setSyncStatus('adult.sync.status.importing', 'Importación en curso…');
       importInFlight = progressSync.importPending({ consent: true })
         .then((result) => {
           if (!result) {
-            status.textContent = 'No se pudo iniciar la importación: falta autorización adulta.';
+            setSyncStatus('adult.sync.status.noauth', 'No se pudo iniciar la importación: falta autorización adulta.');
             return;
           }
           if (result.ignored) {
-            status.textContent = 'La importación terminó fuera del perfil activo.';
+            setSyncStatus('adult.sync.status.ignored', 'La importación terminó fuera del perfil activo.');
             return;
           }
-          status.textContent = `Importación completada. Pendientes: ${result.pending.length}. Rechazados: ${result.rejected.length}.`;
+          setSyncStatus('adult.sync.status.completed', `Importación completada. Pendientes: ${result.pending.length}. Rechazados: ${result.rejected.length}.`, {
+            pending: result.pending.length,
+            rejected: result.rejected.length
+          });
         })
         .catch((error) => {
-          const suffix = error?.status ? ` (HTTP ${error.status})` : '';
-          status.textContent = `No se pudo importar${suffix}. El progreso local se conserva.`;
+          const statusCode = Number(error?.status || 0);
+          if (statusCode > 0) {
+            setSyncStatus('adult.sync.status.errorstatus', `No se pudo importar (HTTP ${statusCode}). El progreso local se conserva.`, { status: statusCode });
+          } else {
+            setSyncStatus('adult.sync.status.error', 'No se pudo importar. El progreso local se conserva.');
+          }
         })
         .finally(() => {
           importInFlight = null;
@@ -3040,8 +3122,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     });
     document.getElementById('btn-child-login')?.addEventListener('click', () => { document.getElementById('child-login-form').hidden = false; document.getElementById('child-recovery-form').hidden = true; });
     document.getElementById('btn-child-recovery')?.addEventListener('click', () => { document.getElementById('child-recovery-form').hidden = false; document.getElementById('child-login-form').hidden = true; });
-    document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus(i18n.effectiveLocale() === 'pt-BR' ? 'Acesso infantil pronto.' : 'Acceso infantil listo.'); } catch (error) { if ([401, 403].includes(Number(error?.status))) authSession.clearMemory(); setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })); } });
-    document.getElementById('child-recovery-form')?.addEventListener('submit', async (event) => { event.preventDefault(); const token = document.getElementById('recovery-token').value; const password = document.getElementById('recovery-password').value; if (!recoveryPasswordIsValid(password)) { setIdentityStatus('Corrige la contraseña: debe tener entre 8 y 64 caracteres.'); return; } try { await authApi.recoverChild(token, password); event.target.reset(); setIdentityStatus('Recuperación lista. Ahora puedes iniciar sesión infantil.'); } catch (error) { setIdentityStatus(recoveryErrorMessage(error)); } });
+    document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus('Acceso infantil listo.', 'adult.child.login.ready'); } catch (error) { if ([401, 403].includes(Number(error?.status))) authSession.clearMemory(); setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })); } });
+    document.getElementById('child-recovery-form')?.addEventListener('submit', async (event) => { event.preventDefault(); const token = document.getElementById('recovery-token').value; const password = document.getElementById('recovery-password').value; if (!recoveryPasswordIsValid(password)) { setIdentityStatus('Corrige la contraseña: debe tener entre 8 y 64 caracteres.', 'adult.recovery.invalidpassword'); return; } try { await authApi.recoverChild(token, password); event.target.reset(); setIdentityStatus('Recuperación lista. Ahora puedes iniciar sesión infantil.', 'adult.recovery.ready'); } catch (error) { setIdentityStatus(recoveryErrorMessage(error, { locale: i18n.effectiveLocale() })); } });
     void authSession.callbackFromLocation().then((result) => { if (result?.ok) { showRestoredIdentity(); void loadAdultProfiles(); } }).catch((error) => setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })));
     void authSession.restore().then((result) => {
       if (result?.restored) {

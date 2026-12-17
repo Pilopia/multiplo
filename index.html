@@ -104,23 +104,23 @@
               <button id="btn-child-recovery" class="btn btn-secondary" type="button">Recuperar acceso infantil</button>
             </div>
             <form id="child-login-form" hidden novalidate>
-              <label for="child-username">Usuario infantil</label><input id="child-username" autocomplete="username" required>
-              <label for="child-password">Contraseña</label><input id="child-password" type="password" autocomplete="current-password" required>
-              <button class="btn btn-primary" type="submit">Entrar</button>
+              <label for="child-username" data-i18n="adult.child.username">Usuario infantil</label><input id="child-username" autocomplete="username" required>
+              <label for="child-password" data-i18n="adult.child.password">Contraseña</label><input id="child-password" type="password" autocomplete="current-password" required>
+              <button class="btn btn-primary" type="submit" data-i18n="adult.child.submit">Entrar</button>
             </form>
             <form id="child-recovery-form" hidden novalidate>
-              <label for="recovery-token">Token entregado por el adulto</label><input id="recovery-token" required>
-              <label for="recovery-password">Nueva contraseña</label><input id="recovery-password" type="password" minlength="8" maxlength="64" required>
-              <button class="btn btn-primary" type="submit">Recuperar acceso</button>
+              <label for="recovery-token" data-i18n="adult.recovery.token">Token entregado por el adulto</label><input id="recovery-token" required>
+              <label for="recovery-password" data-i18n="adult.recovery.password">Nueva contraseña</label><input id="recovery-password" type="password" minlength="8" maxlength="64" required>
+              <button class="btn btn-primary" type="submit" data-i18n="adult.recovery.submit">Recuperar acceso</button>
             </form>
             <div id="adult-profiles" hidden>
-              <h3 class="section-subtitle">Elige un perfil</h3>
+              <h3 class="section-subtitle" data-i18n="adult.chooseprofile">Elige un perfil</h3>
               <p id="profiles-status" class="instruction-text" role="status" aria-live="polite"></p>
               <div id="profiles-list" class="actions-group" role="listbox" aria-label="Perfiles autorizados"></div>
               <button id="btn-load-profiles" class="btn btn-secondary" type="button">Cargar perfiles autorizados</button>
               <div id="progress-sync-panel" class="sync-panel" hidden>
-                <h3 class="section-subtitle">Sincronización voluntaria</h3>
-                <p id="progress-sync-status" class="instruction-text" role="status" aria-live="polite">Apagada hasta que un adulto la confirme.</p>
+                <h3 class="section-subtitle" data-i18n="adult.sync.heading">Sincronización voluntaria</h3>
+                <p id="progress-sync-status" class="instruction-text" role="status" aria-live="polite" data-i18n="adult.sync.status.off">Apagada hasta que un adulto la confirme.</p>
                 <button id="btn-enable-progress-sync" class="btn btn-secondary" type="button">Elegir sincronización</button>
                 <button id="btn-import-progress" class="btn btn-secondary" type="button" hidden>Importar historial con consentimiento</button>
               </div>
@@ -134,9 +134,9 @@
 
           <div id="levels-section" class="levels-section" aria-labelledby="heading-levels" hidden>
             <h2 id="heading-levels" class="section-subtitle">Elige tu nivel</h2>
-            <button id="btn-open-wardrobe" class="btn btn-secondary btn-large" type="button">Vestuario de Fola</button>
+            <button id="btn-open-wardrobe" class="btn btn-secondary btn-large" type="button">Vestuario de Múltiplo</button>
             <section id="wardrobe-surface" class="wardrobe-surface" aria-live="polite" hidden></section>
-            <div class="levels-grid" role="group" aria-label="Niveles de multiplicación">
+            <div class="levels-grid" role="group" aria-label="Niveles de multiplicación" data-i18n-aria="home.levels.grid.aria">
               
               <!-- Tablas dirigidas 1..10; la disponibilidad se sincroniza al iniciar. -->
               <button id="btn-level-1" class="level-card level-unlocked" data-level="1" type="button" aria-label="Tabla del 1. Nivel disponible">
@@ -355,7 +355,7 @@
             <p id="fin-celebration-text" class="instruction-text" role="status" aria-live="polite"></p>
             <div class="actions-group">
               <button id="btn-fin-continue" class="btn btn-primary" type="button">Continuar</button>
-              <button id="btn-fin-open-wardrobe" class="btn btn-secondary" type="button">Vestuario de Fola</button>
+              <button id="btn-fin-open-wardrobe" class="btn btn-secondary" type="button">Vestuario de Múltiplo</button>
             </div>
           </section>
           <section id="wardrobe-surface-fin" class="wardrobe-surface" aria-live="polite" hidden></section>
@@ -392,23 +392,23 @@
 
     </main>
 
-    <footer class="app-footer" aria-label="Información institucional de Pilopia">
+    <footer class="app-footer" aria-label="Información institucional de Pilopia" data-i18n-aria="footer.aria">
       <div class="footer-brand">
         <img src="assets/icons/pilopia-logo-dark.svg" alt="Pilopia" width="144" height="40">
-        <p class="footer-signature">Juegos hechos con cariño.</p>
+        <p class="footer-signature" data-i18n="footer.signature">Juegos hechos con cariño.</p>
       </div>
-      <p class="footer-note">Múltiplo — Juego educativo sin publicidad ni cuentas; conserva el progreso en este dispositivo.</p>
+      <p class="footer-note" data-i18n="footer.note">Múltiplo — Juego educativo sin publicidad ni cuentas; conserva el progreso en este dispositivo.</p>
       <p class="footer-attribution">
-        <span>Desarrollado por Pilopia</span>
-        <span>Juegos hechos con cariño</span>
+        <span data-i18n="footer.attribution.developer">Desarrollado por Pilopia</span>
+        <span data-i18n="footer.attribution.tagline">Juegos hechos con cariño</span>
       </p>
-      <p class="footer-ownership">© <span id="copyright-year"></span> Pilopia. Todos los derechos reservados.</p>
-      <p class="footer-credit">Desarrollado por <a href="https://www.silverman.pro/">Silverio Bernal</a></p>
-      <nav class="footer-nav" aria-label="Enlaces institucionales">
+      <p class="footer-ownership">© <span id="copyright-year"></span> <span id="footer-rights-text" data-i18n="footer.rights">Pilopia. Todos los derechos reservados.</span></p>
+      <p class="footer-credit"><span id="footer-credit-prefix" data-i18n="footer.credit.prefix">Desarrollado por</span> <a href="https://www.silverman.pro/">Silverio Bernal</a></p>
+      <nav class="footer-nav" aria-label="Enlaces institucionales" data-i18n-aria="footer.nav.aria">
         <a href="https://pilopia.com/">Pilopia</a>
-        <a href="https://pilopia.com/apoyanos/">Colabora con Pilopia</a>
-        <a href="https://pilopia.com/privacidad/">Privacidad</a>
-        <a href="https://pilopia.com/terminos/">Términos</a>
+        <a href="https://pilopia.com/apoyanos/" data-i18n="footer.nav.support">Colabora con Pilopia</a>
+        <a href="https://pilopia.com/privacidad/" data-i18n="footer.nav.privacy">Privacidad</a>
+        <a href="https://pilopia.com/terminos/" data-i18n="footer.nav.terms">Términos</a>
       </nav>
     </footer>
     <script>
