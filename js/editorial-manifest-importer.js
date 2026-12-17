@@ -94,8 +94,16 @@ function readResourceWithCause(audioDir, row) {
 
 function mp3Metadata(bytes) {
   if (!Buffer.isBuffer(bytes) || bytes.length < 4) throw new Error('MP3 vacío o truncado.');
-  let offset = 0; let frames = 0; let sampleRate = 0; let bitrate = 0;
-  while (offset + 4 <= bytes.length) {
+  let offset = 0; let end = bytes.length;
+  if (bytes.length >= 10 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
+    const size = ((bytes[6] & 0x7f) << 21) | ((bytes[7] & 0x7f) << 14) | ((bytes[8] & 0x7f) << 7) | (bytes[9] & 0x7f);
+    offset = 10 + size;
+  }
+  if (end - offset >= 128 && bytes[end - 128] === 0x54 && bytes[end - 127] === 0x41 && bytes[end - 126] === 0x47) {
+    end -= 128;
+  }
+  let frames = 0; let sampleRate = 0; let bitrate = 0;
+  while (offset + 4 <= end) {
     if (bytes[offset] !== 0xff || (bytes[offset + 1] & 0xe0) !== 0xe0) {
       if (!frames) throw new Error('MP3 sin cabecera MPEG válida.');
       break;
@@ -112,10 +120,10 @@ function mp3Metadata(bytes) {
     const tables = version === 3 ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320] : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
     const kbps = tables[bitrateIndex];
     const frameLength = Math.floor((144 * kbps * 1000) / rate) + ((header >>> 9) & 1);
-    if (frameLength < 4 || offset + frameLength > bytes.length) throw new Error('MP3 truncado: falta una trama completa.');
+    if (frameLength < 4 || offset + frameLength > end) throw new Error('MP3 truncado: falta una trama completa.');
     frames += 1; sampleRate = rate; bitrate = kbps; offset += frameLength;
   }
-  if (!frames || offset !== bytes.length) throw new Error('MP3 contiene datos no decodificables.');
+  if (!frames || offset !== end) throw new Error('MP3 contiene datos no decodificables.');
   return { format: 'mp3', duration_ms: Math.round((frames * 1152 * 1000) / sampleRate), bitrate_kbps: bitrate };
 }
 
