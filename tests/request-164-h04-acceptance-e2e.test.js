@@ -15,6 +15,7 @@ import {
   classifyNetworkRequest,
   evaluateAcceptanceVerdicts,
   resolveFrontendCandidateSha,
+  validateSyntheticCredential,
   verifyStagingApiRoutes
 } from './request-164-h04-acceptance-helpers.js';
 
@@ -35,10 +36,22 @@ const MIME_TYPES = {
   '.png': 'image/png'
 };
 
-const EXPECTED_HTML_LANG = Object.freeze({
-  'es-419': 'es',
-  'pt-BR': 'pt-BR',
-  'en-US': 'en-US'
+const EXPECTED_LOCALE_UI = Object.freeze({
+  'es-419': {
+    htmlLang: 'es',
+    phaseLabel: 'Calentamiento',
+    exitLabel: 'Volver después'
+  },
+  'pt-BR': {
+    htmlLang: 'pt-BR',
+    phaseLabel: 'Aquecimento',
+    exitLabel: 'Voltar depois'
+  },
+  'en-US': {
+    htmlLang: 'en-US',
+    phaseLabel: 'Warm-up',
+    exitLabel: 'Come back later'
+  }
 });
 
 function createStaticServer() {
@@ -174,25 +187,38 @@ async function enterAdventureFromHome(page) {
 }
 
 function resolveCredentialsForMode() {
-  if (MODE === 'local') {
-    return {
-      familia: { username: AUTHORIZED_SYNTHETIC_ACCOUNTS.familia.username, password: 'synthetic-local-pass-family' },
-      colegio: { username: AUTHORIZED_SYNTHETIC_ACCOUNTS.colegio.username, password: 'synthetic-local-pass-school' }
-    };
+  const resolved =
+    MODE === 'local'
+      ? {
+          familia: { username: AUTHORIZED_SYNTHETIC_ACCOUNTS.familia.username, password: 'synthetic-local-pass-family' },
+          colegio: { username: AUTHORIZED_SYNTHETIC_ACCOUNTS.colegio.username, password: 'synthetic-local-pass-school' }
+        }
+      : (() => {
+          const famUser = process.env.MULTIPLO_STAGING_FAMILY_USER || '';
+          const famPass = process.env.MULTIPLO_STAGING_FAMILY_PASS || '';
+          const schUser = process.env.MULTIPLO_STAGING_SCHOOL_USER || '';
+          const schPass = process.env.MULTIPLO_STAGING_SCHOOL_PASS || '';
+          if (!famUser || !famPass || !schUser || !schPass) {
+            throw new Error(
+              'NO APTO / BLOQUEADO: faltan MULTIPLO_STAGING_FAMILY_* o MULTIPLO_STAGING_SCHOOL_* para e2e-staging'
+            );
+          }
+          return {
+            familia: { username: famUser, password: famPass },
+            colegio: { username: schUser, password: schPass }
+          };
+        })();
+
+  for (const profile of ['familia', 'colegio']) {
+    const check = validateSyntheticCredential({
+      profile,
+      username: resolved[profile].username
+    });
+    if (!check.ok) {
+      throw new Error(`NO APTO / BLOQUEADO: ${check.reason}`);
+    }
   }
-  const famUser = process.env.MULTIPLO_STAGING_FAMILY_USER || '';
-  const famPass = process.env.MULTIPLO_STAGING_FAMILY_PASS || '';
-  const schUser = process.env.MULTIPLO_STAGING_SCHOOL_USER || '';
-  const schPass = process.env.MULTIPLO_STAGING_SCHOOL_PASS || '';
-  if (!famUser || !famPass || !schUser || !schPass) {
-    throw new Error(
-      'NO APTO / BLOQUEADO: faltan MULTIPLO_STAGING_FAMILY_* o MULTIPLO_STAGING_SCHOOL_* para e2e-staging'
-    );
-  }
-  return {
-    familia: { username: famUser, password: famPass },
-    colegio: { username: schUser, password: schPass }
-  };
+  return resolved;
 }
 
 test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-419, pt-BR, en-US) y tres dictámenes por idioma', async (t) => {
@@ -298,7 +324,7 @@ test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-41
       await page.waitForFunction(
         (expectedLang) => document.documentElement.lang === expectedLang,
         {},
-        EXPECTED_HTML_LANG[locale]
+        EXPECTED_LOCALE_UI[locale].htmlLang
       );
 
       let username = null;
@@ -323,14 +349,19 @@ test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-41
       const uiState = await page.evaluate(() => ({
         lang: document.documentElement.lang,
         adventureVisible: !document.getElementById('view-aventura')?.hidden,
+        phaseLabel: document.getElementById('adventure-phase-label')?.textContent?.trim() || '',
+        exitLabel: document.getElementById('btn-adventure-exit')?.textContent?.trim() || '',
         activityText: document.getElementById('adventure-activity')?.textContent?.trim() || ''
       }));
 
       const shot = await saveEvidenceScreenshot(page, `req164-${profile}-${locale}`);
 
+      const expectedUi = EXPECTED_LOCALE_UI[locale];
       const passed =
-        uiState.lang === EXPECTED_HTML_LANG[locale] &&
+        uiState.lang === expectedUi.htmlLang &&
         uiState.adventureVisible === true &&
+        uiState.phaseLabel === expectedUi.phaseLabel &&
+        uiState.exitLabel === expectedUi.exitLabel &&
         uiState.activityText.length > 0;
 
       combinationResults.push({
@@ -341,7 +372,9 @@ test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-41
         frontendSha: candidateSha,
         screenshotPath: shot.filePath,
         screenshotSha256: shot.sha256,
-        error: passed ? null : `Estado UI inválido en ${profile}:${locale}`
+        error: passed
+          ? null
+          : `Estado UI inválido en ${profile}:${locale} (lang=${uiState.lang}, phase=${uiState.phaseLabel}, exit=${uiState.exitLabel})`
       });
     }
   }

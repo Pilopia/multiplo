@@ -494,8 +494,8 @@ export function validateH04PackageScripts(pkg) {
   if (!tokenize(scripts['test:e2e']).includes('tests/request-164-h04-acceptance-e2e.test.js')) {
     errors.push('test:e2e debe incluir tests/request-164-h04-acceptance-e2e.test.js');
   }
-  if (!tokenize(scripts['test:e2e:staging']).includes('tests/request-164-h04-acceptance-e2e.test.js')) {
-    errors.push('test:e2e:staging debe incluir tests/request-164-h04-acceptance-e2e.test.js');
+  if (tokenize(scripts['test:e2e:staging']).includes('tests/request-164-h04-acceptance-e2e.test.js')) {
+    errors.push('test:e2e:staging no debe incluir tests/request-164-h04-acceptance-e2e.test.js');
   }
 
   return { ok: errors.length === 0, errors };
