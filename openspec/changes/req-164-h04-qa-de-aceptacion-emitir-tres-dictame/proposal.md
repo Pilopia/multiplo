@@ -11,7 +11,7 @@ Las entregas previas de QA (`#161` H01, `#162` H02 y `#163` H03) cubrieron la in
 - Se agrega una suite E2E en Chromium/Puppeteer (`tests/request-164-h04-acceptance-e2e.test.js`) que recorre desde la entrada normal de UI las nueve combinaciones (`niño` invitado/infantil, `familia` y `colegio` con alumno sintético en `es-419`, `pt-BR` y `en-US`), captura evidencias visuales con SHA-256 en `os.tmpdir()` y registra comandos, entorno y aislamiento de red:
   - En ejecución pre-PR1 (`env -u MULTIPLO_STAGING_URL`), corre contra el servidor local del worktree y un servidor API sintético local inyectado vía `window.__MULTIPLO_API_BASE_URL`, con red externa y `192.168.0.194` bloqueados.
   - En ejecución post-PR1 (`e2e-staging` con `MULTIPLO_STAGING_URL=http://192.168.0.194:8101`), apunta a `http://192.168.0.194:8104` usando únicamente las cuentas sintéticas `MULTIPLO_STAGING_FAMILY_*` y `MULTIPLO_STAGING_SCHOOL_*` (`docs/staging-test-accounts.md`), comprueba `/api/v1/health/ready` y cada ruta real necesaria sin sustituir rutas faltantes con mocks, y registra `SHA` del frontend y versión/SHA de API staging.
-- Se integran los scripts `test:req164:unit`, `test:req164:e2e`, `test:req164:e2e:staging` en `package.json`, así como su inclusión en `test:unit`, `test:e2e` y `test:e2e:staging`.
+- Se integran los scripts `test:req164:unit`, `test:req164:e2e` y `test:req164:e2e:staging` en `package.json`, así como la inclusión de `tests/request-164-h04-acceptance.test.js` en `test:unit` y `tests/request-164-h04-acceptance-e2e.test.js` en `test:e2e`. En staging, `tests/request-164-h04-acceptance-e2e.test.js` no se integra en `test:e2e:staging` y solo se ejecuta mediante el script explícito `test:req164:e2e:staging`.
 - Se documenta en `docs/QUALITY_AND_VALIDATION.md` y `docs/TRACEABILITY.md` la matriz `criterio → prueba → evidencia → dictamen` para `#164` (`H-QA-01`, `H-QA-03`, `H-PROCESO-01`), la trazabilidad a dependencias (`#153`, `#154`, `#155`, `#161`, `#162`, `#163`) y la evidencia cruzada de servidor (`Pilopia/pilopia-api#62`, `#63`, `#64`, `#65`).
 
 ## Capabilities
@@ -25,6 +25,6 @@ Las entregas previas de QA (`#161` H01, `#162` H02 y `#163` H03) cubrieron la in
 ## Impact
 
 - **Archivos de prueba y helpers nuevos:** `tests/request-164-h04-acceptance-helpers.js`, `tests/request-164-h04-acceptance.test.js`, `tests/request-164-h04-acceptance-e2e.test.js`.
-- **Scripts de prueba:** `package.json` (`test:req164:unit`, `test:req164:e2e`, `test:req164:e2e:staging`, `test:unit`, `test:e2e`, `test:e2e:staging`).
+- **Scripts de prueba:** `package.json` (`test:req164:unit`, `test:req164:e2e`, `test:req164:e2e:staging`, `test:unit`, `test:e2e`; sin incluir `tests/request-164-h04-acceptance-e2e.test.js` en `test:e2e:staging`).
 - **Documentación de calidad y trazabilidad:** `docs/QUALITY_AND_VALIDATION.md`, `docs/TRACEABILITY.md`.
 - **Sin cambios en infraestructura ni workflows:** No modifica `.github/workflows/*`, GitHub Pages, DNS, proxy ni `pilopia-api`; no habilita datos infantiles reales ni despliega manualmente.

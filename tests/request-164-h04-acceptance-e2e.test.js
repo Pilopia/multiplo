@@ -168,7 +168,7 @@ function createSyntheticApiServer() {
 
 async function saveEvidenceScreenshot(page, name) {
   const filePath = path.join(EVIDENCE_DIR, `${name}.png`);
-  await page.screenshot({ path: filePath });
+  await page.screenshot({ path: filePath, optimizeForSpeed: true });
   const sha256 = crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
   console.log(`H04 E2E evidence: ${filePath} sha256=${sha256}`);
   return { filePath, sha256 };
@@ -336,8 +336,14 @@ test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-41
         await page.waitForSelector('#identity-surface:not([hidden])');
         await page.click('#btn-child-login');
         await page.waitForSelector('#child-login-form:not([hidden])');
-        await page.type('#child-username', creds.username);
-        await page.type('#child-password', creds.password);
+        await page.evaluate((user, pass) => {
+          const userEl = document.getElementById('child-username');
+          const passEl = document.getElementById('child-password');
+          userEl.value = user;
+          userEl.dispatchEvent(new Event('input', { bubbles: true }));
+          passEl.value = pass;
+          passEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }, creds.username, creds.password);
         await page.click('#child-login-form button[type="submit"]');
         await page.waitForSelector('#btn-logout:not([hidden])');
         await page.click('#btn-adult-back');
