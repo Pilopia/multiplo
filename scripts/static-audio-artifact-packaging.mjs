@@ -178,7 +178,7 @@ export function buildPagesArtifact({ root, output, manifestPath = EDITORIAL_MANI
     fs.renameSync(staging, finalOutput);
     if (existing) fs.rmSync(existing, { recursive: true, force: true });
     if (summary) return validateStaticAudioArtifact({ artifactRoot: finalOutput, manifestPath });
-    return Object.freeze({ effects: EFFECT_AUDIO_FILES.map((relative) => relative), editorialMp3: 0 });
+    return Object.freeze({ effects: EFFECT_AUDIO_FILES.map((relative) => relative), editorialMp3: 0, certified: false });
   } catch (error) {
     fs.rmSync(staging, { recursive: true, force: true });
     throw error;

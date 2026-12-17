@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -62,4 +63,27 @@ test('Request #157 E02: build Pages rechaza MP3 sin manifiesto certificado', () 
   fs.rmSync(path.join(fixture.root, 'assets/audio/editorial'), { recursive: true, force: true });
   assert.throws(() => buildPagesArtifact(fixture), /manifiesto editorial certificado/);
   assert.equal(fs.existsSync(fixture.output), false);
+});
+
+test('Request #157 E02: el build de producción Pages falla si falta el lote editorial certificado', () => {
+  const fixture = createRequest157SourceFixture({ includeFolaOnly: true });
+  const scriptDir = path.join(fixture.root, 'scripts');
+  fs.mkdirSync(scriptDir, { recursive: true });
+  fs.copyFileSync(path.resolve('scripts/build-pages-artifact.mjs'), path.join(scriptDir, 'build-pages-artifact.mjs'));
+  fs.copyFileSync(path.resolve('scripts/static-audio-artifact-packaging.mjs'), path.join(scriptDir, 'static-audio-artifact-packaging.mjs'));
+  assert.throws(
+    () => execFileSync(process.execPath, [path.join(scriptDir, 'build-pages-artifact.mjs')], { cwd: fixture.root, stdio: 'pipe' }),
+    (error) => error.status !== 0 && /manifiesto editorial certificado/.test(error.stderr.toString())
+  );
+  assert.equal(fs.existsSync(fixture.output), false);
+});
+
+test('Request #157 E02: la excepción sin lote editorial es solo para fixture no aprobatorio y no certifica', () => {
+  const fixture = createRequest157SourceFixture({ includeFolaOnly: true });
+  const summary = buildPagesArtifact({ ...fixture, allowMissingEditorialAudio: true });
+  assert.equal(summary.editorialMp3, 0);
+  assert.equal(summary.certified, false);
+  assert.ok(fs.existsSync(path.join(fixture.output, 'index.html')));
+  assert.equal(fs.existsSync(path.join(fixture.output, 'assets/audio/editorial/manifest.json')), false);
+  assert.throws(() => validateStaticAudioArtifact({ artifactRoot: fixture.output }));
 });
