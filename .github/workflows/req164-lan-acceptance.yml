@@ -34,7 +34,6 @@ jobs:
       - name: Verify isolated frontend and API provenance
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          PILOPIA_API_ACTIONS_READ_TOKEN: ${{ secrets.PILOPIA_API_ACTIONS_READ_TOKEN }}
         shell: bash
         run: |
           set +e

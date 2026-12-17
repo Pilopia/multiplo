@@ -340,9 +340,9 @@ test('H04: package.json integra scripts req164 y docs de calidad y trazabilidad 
     ?.split('\n      - name: Install locked test dependencies')[0] || '';
   assert.equal((lanWorkflow.match(/\$\{\{ secrets\.MULTIPLO_STAGING_/g) || []).length, 4);
   assert.equal((testStep.match(/\$\{\{ secrets\.MULTIPLO_STAGING_/g) || []).length, 4);
-  assert.equal((lanWorkflow.match(/\$\{\{ secrets\.PILOPIA_API_ACTIONS_READ_TOKEN \}\}/g) || []).length, 1);
-  assert.match(preflightStep, /PILOPIA_API_ACTIONS_READ_TOKEN: \$\{\{ secrets\.PILOPIA_API_ACTIONS_READ_TOKEN \}\}/);
-  assert.doesNotMatch(testStep, /PILOPIA_API_ACTIONS_READ_TOKEN/);
+  assert.doesNotMatch(lanWorkflow, /PILOPIA_API_ACTIONS_READ_TOKEN/);
+  assert.match(preflightStep, /GITHUB_TOKEN: \$\{\{ github\.token \}\}/);
+  assert.doesNotMatch(preflightStep, /secrets\.MULTIPLO_STAGING_/);
   for (const file of changeFiles) {
     if (file === '.github/workflows/deploy.yaml' || file === '.github/workflows/promote-pages.yaml') continue;
     for (const triggerFile of ['deploy.yaml', 'promote-pages.yaml']) {
