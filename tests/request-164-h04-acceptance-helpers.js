@@ -70,6 +70,30 @@ export function resolveFrontendCandidateSha(cwd = process.cwd()) {
   return '';
 }
 
+export function validateReq164StagingProvenance(provenance = {}) {
+  return provenance?.schema === 'req164-lan-provenance-v1' &&
+    provenance.frontend?.verified === true &&
+    provenance.frontend?.artifactId === '17148958168' &&
+    provenance.frontend?.runId === '50125640781' &&
+    provenance.frontend?.commit === 'e13dc8e1e195b6e5edd070d38557a9ecfbd58873' &&
+    provenance.frontend?.artifactTreeSha256 === 'aad2cd9fb980ae7d33f7b6c1e561d900e56a0fb49d27117919f36bac00012700' &&
+    provenance.frontend?.servedIndexSha256 === 'abaaeac73f40e882000bfb13e89d23177cdc7f6773c430cc21bd73ac421d3954' &&
+    provenance.api?.verified === true &&
+    provenance.api.commit === 'ef8c6c05029a15db73c0532fe9e6da61e5119013' &&
+    provenance.api.digest === 'sha256:20a746e1081b476400b99b46f7566228dff29ed08f0f49116632a3d12c9abf77' &&
+    provenance.api.imageId === provenance.api.digest &&
+    provenance.api.buildRun === '49185356500' &&
+    provenance.api.buildLogDigestVerified === true;
+}
+
+function safeRequestOrigin(rawUrl) {
+  try {
+    return new URL(rawUrl).origin;
+  } catch {
+    return '(invalid URL)';
+  }
+}
+
 export function validateSyntheticCredential({ profile, username } = {}) {
   if (profile === 'niño') {
     if (username && String(username).trim() !== '') {
@@ -98,7 +122,8 @@ export function evaluateApiRoutesReport({
   healthReady = null,
   routes = [],
   mockSubstituted = false,
-  apiServer = {}
+  apiServer = {},
+  requireProvenance = false
 } = {}) {
   const diagnostics = [];
   let blocked = false;
@@ -146,6 +171,10 @@ export function evaluateApiRoutesReport({
     blocked = true;
     diagnostics.push('NO APTO / BLOQUEADO: Pilopia API staging no reportó SHA ni versión verificable');
   }
+  if (mode === 'staging' && requireProvenance && apiServer.provenance?.verified !== true) {
+    blocked = true;
+    diagnostics.push('NO APTO / BLOQUEADO: staging API no tiene procedencia de imagen verificada contra su build oficial');
+  }
 
   return {
     ok: !blocked && diagnostics.length === 0,
@@ -153,7 +182,8 @@ export function evaluateApiRoutesReport({
     verdict: blocked || diagnostics.length > 0 ? 'NO APTO / BLOQUEADO' : 'APTO',
     apiServer: {
       sha: resolvedSha || null,
-      version: resolvedVersion || null
+      version: resolvedVersion || null,
+      provenance: apiServer.provenance || healthReady?.provenance || null
     },
     diagnostics
   };
@@ -163,6 +193,8 @@ export async function verifyStagingApiRoutes({
   apiBaseUrl,
   familyCredentials,
   schoolCredentials,
+  mode = 'staging',
+  provenancePath = process.env.MULTIPLO_STAGING_PROVENANCE_FILE || '',
   fetchImpl = globalThis.fetch
 } = {}) {
   const base = String(apiBaseUrl || '').replace(/\/+$/, '');
@@ -188,11 +220,23 @@ export async function verifyStagingApiRoutes({
   const healthRes = await safeFetch(`${base}/api/v1/health/ready`);
   const headerSha = healthRes.response?.headers?.get?.('x-git-sha') || healthRes.response?.headers?.get?.('x-commit-sha') || '';
   const headerVersion = healthRes.response?.headers?.get?.('x-app-version') || '';
+  let provenance = null;
+  try {
+    if (provenancePath) provenance = JSON.parse(fs.readFileSync(provenancePath, 'utf8'));
+  } catch {
+    provenance = null;
+  }
+  const verifiedApi = validateReq164StagingProvenance(provenance) &&
+    (!healthRes.json?.sha && !healthRes.json?.commit && !healthRes.json?.gitSha && !headerSha ||
+      [provenance.api.commit].includes(healthRes.json?.sha || healthRes.json?.commit || healthRes.json?.gitSha || headerSha)) &&
+    (!healthRes.json?.version && !healthRes.json?.appVersion && !headerVersion ||
+      [provenance.api.digest].includes(healthRes.json?.version || healthRes.json?.appVersion || headerVersion));
   healthReady = {
     status: healthRes.status,
     ok: healthRes.status === 200,
     sha: healthRes.json?.sha || healthRes.json?.commit || healthRes.json?.gitSha || headerSha || null,
-    version: healthRes.json?.version || healthRes.json?.appVersion || headerVersion || null
+    version: healthRes.json?.version || healthRes.json?.appVersion || headerVersion || null,
+    provenance: verifiedApi ? provenance.api : null
   };
   routes.push({
     id: 'health-ready',
@@ -259,11 +303,16 @@ export async function verifyStagingApiRoutes({
   });
 
   const evaluation = evaluateApiRoutesReport({
-    mode: 'staging',
+    mode,
     healthReady,
     routes,
     mockSubstituted: false,
-    apiServer: { sha: healthReady.sha, version: healthReady.version }
+    apiServer: {
+      sha: healthReady.sha || (verifiedApi ? provenance.api.commit : null),
+      version: healthReady.version || (verifiedApi ? provenance.api.digest : null),
+      provenance: verifiedApi ? provenance.api : null
+    },
+    requireProvenance: mode === 'staging'
   });
 
   return {
@@ -291,7 +340,7 @@ export function evaluateAcceptanceVerdicts({
 
   if (Array.isArray(forbiddenRequests) && forbiddenRequests.length > 0) {
     for (const req of forbiddenRequests) {
-      diagnostics.push(`NO APTO: tráfico prohibido detectado (${req.reason || 'aislamiento'}): ${req.url || '(sin URL)'}`);
+      diagnostics.push(`NO APTO: tráfico prohibido detectado (${req.reason || 'aislamiento'}): ${req.origin || safeRequestOrigin(req.url)}`);
     }
   }
 
@@ -301,7 +350,8 @@ export function evaluateAcceptanceVerdicts({
         healthReady: apiReport.healthReady,
         routes: apiReport.routes || [],
         mockSubstituted: Boolean(apiReport.mockSubstituted),
-        apiServer: apiReport.apiServer || {}
+        apiServer: apiReport.apiServer || {},
+        requireProvenance: mode === 'staging'
       })
     : {
         ok: false,

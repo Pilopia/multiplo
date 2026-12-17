@@ -1,0 +1,77 @@
+name: Múltiplo | aceptación #164 LAN
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: multiplo-req164-lan-acceptance
+  cancel-in-progress: false
+
+jobs:
+  req164-staging:
+    runs-on: [self-hosted, linux, x64, multiplo-staging]
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@v4
+
+      - name: Prepare durable run evidence directory
+        run: mkdir -p "${RUNNER_TEMP}/req164-h04"
+
+      - name: Fetch artifact from its original run
+        uses: actions/download-artifact@v4
+        with:
+          name: multiplo-pages-e13dc8e1e195b6e5edd070d38557a9ecfbd58873
+          run-id: 50125640781
+          github-token: ${{ github.token }}
+          repository: Pilopia/multiplo
+          path: ${{ runner.temp }}/req164-artifact
+
+      - name: Verify isolated frontend and API provenance
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          artifact_index=$(sha256sum "${RUNNER_TEMP}/req164-artifact/index.html" | cut -d' ' -f1)
+          served_index=$(curl --fail --silent http://192.168.0.194:8106/index.html | sha256sum | cut -d' ' -f1)
+          test "$artifact_index" = "abaaeac73f40e882000bfb13e89d23177cdc7f6773c430cc21bd73ac421d3954"
+          test "$served_index" = "$artifact_index"
+          python3 scripts/verify_req164_lan_staging.py
+
+      - name: Install locked test dependencies
+        run: npm ci
+
+      - name: Run #164 provenance and network gate tests
+        run: |
+          npm run test:req164:unit
+          python3 -m unittest tests/test_req164_lan_provenance.py -v
+
+      - name: Run #164 against isolated LAN staging
+        env:
+          MULTIPLO_STAGING_URL: http://192.168.0.194:8106
+          MULTIPLO_STAGING_API_URL: http://192.168.0.194:8104
+          MULTIPLO_STAGING_FAMILY_USER: ${{ secrets.MULTIPLO_STAGING_FAMILY_USER }}
+          MULTIPLO_STAGING_FAMILY_PASS: ${{ secrets.MULTIPLO_STAGING_FAMILY_PASS }}
+          MULTIPLO_STAGING_SCHOOL_USER: ${{ secrets.MULTIPLO_STAGING_SCHOOL_USER }}
+          MULTIPLO_STAGING_SCHOOL_PASS: ${{ secrets.MULTIPLO_STAGING_SCHOOL_PASS }}
+          REQ164_REPORT_PATH: ${{ runner.temp }}/req164-h04/req164-acceptance-report.json
+          TMPDIR: ${{ runner.temp }}/req164-h04
+        shell: bash
+        run: |
+          set +e
+          npm run test:req164:e2e:staging 2>&1 | tee "${RUNNER_TEMP}/req164-h04/req164-e2e.log"
+          result=${PIPESTATUS[0]}
+          printf '%s\n' "$result" > "${RUNNER_TEMP}/req164-h04/exit-code.txt"
+          exit "$result"
+
+      - name: Preserve #164 report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: req164-h04-lan-${{ github.run_id }}
+          path: ${{ runner.temp }}/req164-h04/
+          if-no-files-found: warn
+          retention-days: 90

@@ -3,6 +3,16 @@ name: Múltiplo | staging LAN
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '.github/workflows/deploy.yaml'
+      - '.github/workflows/promote-pages.yaml'
+      - '.github/workflows/req164-lan-acceptance.yml'
+      - 'docs/QUALITY_AND_VALIDATION.md'
+      - 'scripts/verify_req164_lan_staging.py'
+      - 'tests/request-164-h04-acceptance-e2e.test.js'
+      - 'tests/request-164-h04-acceptance-helpers.js'
+      - 'tests/request-164-h04-acceptance.test.js'
+      - 'tests/test_req164_lan_provenance.py'
   workflow_dispatch:
 
 permissions:

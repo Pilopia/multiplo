@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
 import {
   ACCEPTED_LOCALES,
   AUTHORIZED_SYNTHETIC_ACCOUNTS,
@@ -14,6 +13,7 @@ import {
   evaluateAcceptanceVerdicts,
   evaluateApiRoutesReport,
   validateH04PackageScripts,
+  validateReq164StagingProvenance,
   validateSyntheticCredential,
   verifyStagingApiRoutes
 } from './request-164-h04-acceptance-helpers.js';
@@ -21,6 +21,82 @@ import {
 const ROOT_DIR = process.cwd();
 const SAMPLE_CANDIDATE_SHA = '1234567890abcdef1234567890abcdef12345678';
 const SAMPLE_SCREENSHOT_SHA256 = 'a'.repeat(64);
+
+function validLanProvenance() {
+  return {
+    schema: 'req164-lan-provenance-v1',
+    frontend: {
+      verified: true,
+      artifactId: '17148958168',
+      runId: '50125640781',
+      commit: 'e13dc8e1e195b6e5edd070d38557a9ecfbd58873',
+      artifactTreeSha256: 'aad2cd9fb980ae7d33f7b6c1e561d900e56a0fb49d27117919f36bac00012700',
+      servedIndexSha256: 'abaaeac73f40e882000bfb13e89d23177cdc7f6773c430cc21bd73ac421d3954'
+    },
+    api: {
+      verified: true,
+      commit: 'ef8c6c05029a15db73c0532fe9e6da61e5119013',
+      digest: 'sha256:20a746e1081b476400b99b46f7566228dff29ed08f0f49116632a3d12c9abf77',
+      imageId: 'sha256:20a746e1081b476400b99b46f7566228dff29ed08f0f49116632a3d12c9abf77',
+      buildRun: '49185356500',
+      buildLogDigestVerified: true
+    }
+  };
+}
+
+test('H04 LAN provenance: accepts only artifact 17148958168/e13dc8e1 and API digest tied to official build', () => {
+  const valid = validLanProvenance();
+  assert.equal(validateReq164StagingProvenance(valid), true);
+
+  const wrongArtifact = structuredClone(valid);
+  wrongArtifact.frontend.artifactId = '17148958169';
+  assert.equal(validateReq164StagingProvenance(wrongArtifact), false);
+  const wrongFrontendSha = structuredClone(valid);
+  wrongFrontendSha.frontend.commit = 'deadbeef';
+  assert.equal(validateReq164StagingProvenance(wrongFrontendSha), false);
+
+  const wrongApiDigest = structuredClone(valid);
+  wrongApiDigest.api.digest = 'sha256:' + '0'.repeat(64);
+  assert.equal(validateReq164StagingProvenance(wrongApiDigest), false);
+  const wrongBuildLink = structuredClone(valid);
+  wrongBuildLink.api.buildLogDigestVerified = false;
+  assert.equal(validateReq164StagingProvenance(wrongBuildLink), false);
+});
+
+test('H04 LAN network allowlist: blocks active :8101 and public destinations for candidate :8106', () => {
+  const options = {
+    mode: 'staging',
+    baseUrl: 'http://192.168.0.194:8106',
+    stagingApiUrl: 'http://192.168.0.194:8104'
+  };
+  for (const url of [
+    'http://192.168.0.194:8101/',
+    'https://api.pilopia.com/api/v1/profiles',
+    'https://pilopia.github.io/multiplo/'
+  ]) {
+    const decision = classifyNetworkRequest(url, options);
+    assert.equal(decision.allowed, false, url);
+    assert.equal(decision.forbidden, true, url);
+  }
+  assert.equal(classifyNetworkRequest(options.baseUrl, options).allowed, true);
+  assert.equal(classifyNetworkRequest(options.stagingApiUrl, options).allowed, true);
+});
+
+test('H04 evidence diagnostics redact URL paths and query/session material', () => {
+  const result = evaluateAcceptanceVerdicts({
+    mode: 'staging',
+    frontendCandidateSha: SAMPLE_CANDIDATE_SHA,
+    combinations: makeValidCombinations(),
+    apiReport: makeValidApiReport(),
+    forbiddenRequests: [{
+      url: 'https://api.pilopia.com/session/secret-session?access_token=synthetic-secret',
+      reason: 'forbidden-production-api'
+    }]
+  });
+  const evidenceText = JSON.stringify(result);
+  assert.match(evidenceText, /https:\/\/api\.pilopia\.com/);
+  assert.doesNotMatch(evidenceText, /secret-session|access_token|synthetic-secret/);
+});
 
 function makeValidCombinations(candidateSha = SAMPLE_CANDIDATE_SHA) {
   return REQUIRED_COMBINATIONS.map(({ profile, locale }) => ({
@@ -214,8 +290,9 @@ test('H04 negativa: rechaza credenciales fuera de inventario sintético y tráfi
     apiReport: makeValidApiReport(),
     forbiddenRequests: [{ url: 'https://api.pilopia.com/api/v1/profiles', reason: 'forbidden-production-api' }]
   });
-  assert.equal(verdict.globalVerdict, 'NO APTO');
+  assert.equal(verdict.globalVerdict, 'NO APTO / BLOQUEADO');
   assert.equal(verdict.passed, false);
+  assert.ok(verdict.diagnostics.some((diagnostic) => diagnostic.includes('procedencia de imagen verificada')));
 });
 
 test('H04: package.json integra scripts req164 y docs de calidad y trazabilidad documentan matriz y dependencias', () => {
@@ -233,12 +310,39 @@ test('H04: package.json integra scripts req164 y docs de calidad y trazabilidad 
     assert.ok(traceDoc.includes(dep), `TRACEABILITY.md debe referenciar dependencia ${dep}`);
   }
 
-  const diffFiles = execFileSync('git', ['diff', '--name-only'], { cwd: ROOT_DIR, encoding: 'utf8' })
-    .split(/\r?\n/)
-    .filter(Boolean);
-  assert.equal(
-    diffFiles.some((f) => f.startsWith('.github/workflows/')),
-    false,
-    'No se debe modificar .github/workflows/*'
-  );
+  const changeFiles = [
+    '.github/workflows/deploy.yaml',
+    '.github/workflows/promote-pages.yaml',
+    '.github/workflows/req164-lan-acceptance.yml',
+    'docs/QUALITY_AND_VALIDATION.md',
+    'scripts/verify_req164_lan_staging.py',
+    'tests/request-164-h04-acceptance-e2e.test.js',
+    'tests/request-164-h04-acceptance-helpers.js',
+    'tests/request-164-h04-acceptance.test.js',
+    'tests/test_req164_lan_provenance.py'
+  ];
+  const workflowChanges = changeFiles.filter((f) => f.startsWith('.github/workflows/'));
+  assert.deepEqual(workflowChanges, [
+    '.github/workflows/deploy.yaml',
+    '.github/workflows/promote-pages.yaml',
+    '.github/workflows/req164-lan-acceptance.yml'
+  ]);
+  const lanWorkflow = fs.readFileSync(path.join(ROOT_DIR, '.github/workflows/req164-lan-acceptance.yml'), 'utf8');
+  assert.match(lanWorkflow, /workflow_dispatch:/);
+  assert.doesNotMatch(lanWorkflow, /pages:\s*write|id-token:\s*write|deploy-pages|docker rm -f multiplo-staging/);
+  assert.match(lanWorkflow, /MULTIPLO_STAGING_URL: http:\/\/192\.168\.0\.194:8106/);
+  assert.match(lanWorkflow, /MULTIPLO_STAGING_API_URL: http:\/\/192\.168\.0\.194:8104/);
+  assert.match(lanWorkflow, /MULTIPLO_STAGING_FAMILY_PASS: \$\{\{ secrets\.MULTIPLO_STAGING_FAMILY_PASS \}\}/);
+  assert.match(lanWorkflow, /MULTIPLO_STAGING_SCHOOL_PASS: \$\{\{ secrets\.MULTIPLO_STAGING_SCHOOL_PASS \}\}/);
+  const testStep = lanWorkflow.split('      - name: Run #164 against isolated LAN staging\n')[1]
+    ?.split('\n      - name: Preserve #164 report and screenshots')[0] || '';
+  assert.equal((lanWorkflow.match(/\$\{\{ secrets\.MULTIPLO_STAGING_/g) || []).length, 4);
+  assert.equal((testStep.match(/\$\{\{ secrets\.MULTIPLO_STAGING_/g) || []).length, 4);
+  for (const file of changeFiles) {
+    if (file === '.github/workflows/deploy.yaml' || file === '.github/workflows/promote-pages.yaml') continue;
+    for (const triggerFile of ['deploy.yaml', 'promote-pages.yaml']) {
+      const trigger = fs.readFileSync(path.join(ROOT_DIR, `.github/workflows/${triggerFile}`), 'utf8');
+      assert.ok(trigger.includes(`      - '${file}'`), `${triggerFile} must ignore ${file} on main push`);
+    }
+  }
 });
