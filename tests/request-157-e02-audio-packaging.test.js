@@ -63,3 +63,11 @@ test('Request #157 E02: build Pages rechaza MP3 sin manifiesto certificado', () 
   assert.throws(() => buildPagesArtifact(fixture), /manifiesto editorial certificado/);
   assert.equal(fs.existsSync(fixture.output), false);
 });
+
+test('Request #157 E02: la entrada de Pages puede construir sin el lote editorial externo', () => {
+  const fixture = createRequest157SourceFixture({ includeFolaOnly: true });
+  const summary = buildPagesArtifact({ ...fixture, allowMissingEditorialAudio: true });
+  assert.equal(summary.editorialMp3, 0);
+  assert.ok(fs.existsSync(path.join(fixture.output, 'index.html')));
+  assert.equal(fs.existsSync(path.join(fixture.output, 'assets/audio/editorial/manifest.json')), false);
+});
