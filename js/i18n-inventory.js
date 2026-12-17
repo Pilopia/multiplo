@@ -16,7 +16,7 @@ const SURFACES = Object.freeze({
   adults: [
     ...CONTRACT_INVENTORY_KEYS.filter((key) => key.startsWith('adult.'))
   ],
-  identity: ['adult.guest', 'adult.selectprofile', 'adult.profile.selected', 'adult.profile.none', 'adult.session.expired', 'adult.access.denied', 'adult.access.locked', 'adult.access.ratelimited', 'adult.access.network'],
+  identity: ['adult.guest', 'adult.selectprofile', 'adult.profile.selected', 'adult.profile.none', 'adult.session.expired', 'adult.access.denied', 'adult.access.locked', 'adult.access.serviceunavailable', 'adult.access.undetermined', 'adult.access.ratelimited', 'adult.access.network'],
   pwa: ['pwa.install', 'pwa.offline'],
   accessibility: [
     'accessibility.soundon', 'accessibility.soundoff', 'accessibility.sound.status.on', 'accessibility.sound.status.off',

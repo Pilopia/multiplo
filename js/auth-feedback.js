@@ -3,10 +3,10 @@ import { classifyIdentityFailure } from './auth-error.js';
 
 const IDENTITY_FAILURE_KEYS = Object.freeze({
   'session-unavailable': 'adult.session.expired',
-  'service-unavailable': 'adult.access.locked',
+  'service-unavailable': 'adult.access.serviceunavailable',
   'rate-limited': 'adult.access.ratelimited',
   connection: 'adult.access.network',
-  undetermined: 'adult.access.denied'
+  undetermined: 'adult.access.undetermined'
 });
 
 const RECOVERY_ERROR_KEYS = Object.freeze({
@@ -36,6 +36,6 @@ export function recoveryErrorMessage(error, { locale = 'es-419' } = {}) {
 export function identityErrorMessage(error, { locale = 'es-419' } = {}) {
   if (Number(error?.status) === 403) return resolveMessage('adult.access.denied', locale);
   const failure = classifyIdentityFailure(error);
-  const key = IDENTITY_FAILURE_KEYS[failure] || 'adult.access.denied';
+  const key = IDENTITY_FAILURE_KEYS[failure] || 'adult.access.undetermined';
   return resolveMessage(key, locale);
 }
