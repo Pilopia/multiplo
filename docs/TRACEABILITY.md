@@ -624,5 +624,15 @@ Dependencias trazadas: `#149`–`#152`, `#159`–`#160`. No modifica `.github/wo
 
 Dependencias trazadas: `#157`, `#158`, `#159`, `#162`. No modifica `.github/workflows/*`, GitHub Pages, DNS ni `https://api.pilopia.com`. `[PUBLISHED_EVIDENCE source="none"; sha=unknown]`.
 
+## Request #164 — Gate H04 de QA de aceptación integral: matriz 9 combinaciones y tres dictámenes por idioma (`H-QA-01`, `H-QA-03`, `H-PROCESO-01`)
+
+| Criterio / Hallazgo | Prueba | Evidencia | Dictamen |
+|---|---|---|---|
+| `H-QA-01`: recorrido en navegador real desde entrada normal de UI de las 9 combinaciones (`niño`, `familia`, `colegio` × `es-419`, `pt-BR`, `en-US`) con cuentas sintéticas (`docs/staging-test-accounts.md`) | `tests/request-164-h04-acceptance-e2e.test.js` (`npm run test:req164:e2e`, `npm run test:req164:e2e:staging`) | 9 capturas con SHA-256 en `os.tmpdir()` + traza de comandos y SHA candidato | `APTO` local pre-PR1 (`e2e-staging` post-PR1) |
+| `H-QA-03`: matriz `criterio → prueba → evidencia → dictamen`, tres dictámenes independientes (`es-419`, `pt-BR`, `en-US`) + dictamen global ligados al mismo SHA candidato y SHA/versión de API staging (`Pilopia/pilopia-api#62`, `#63`, `#64`, `#65`) | `tests/request-164-h04-acceptance-helpers.js`, `tests/request-164-h04-acceptance.test.js` (`npm run test:req164:unit`) | Pruebas positivas y negativas reproducibles (combinación faltante, desajuste de SHA, credencial no sintética) | `APTO` |
+| `H-PROCESO-01`: verificación real de `/api/v1/health/ready` y rutas de auth/CSRF/perfiles/progreso en staging sin sustituir rutas faltantes con mocks, y aislamiento pre-PR1 vs. `MULTIPLO_STAGING_URL` | `verifyStagingApiRoutes()`, `evaluateApiRoutesReport()`, `package.json`, `docs/QUALITY_AND_VALIDATION.md`, `docs/TRACEABILITY.md` | Prueba negativa `health/ready=200` + ruta `404` -> `NO APTO / BLOQUEADO`; `git diff --name-only` sin `.github/workflows/*` | `APTO` |
+
+Dependencias trazadas: `#153`, `#154`, `#155`, `#161`, `#162`, `#163`. Evidencia cruzada de servidor: `Pilopia/pilopia-api#62`, `#63`, `#64`, `#65`. No modifica `.github/workflows/*`, GitHub Pages, DNS, proxy ni infraestructura. `[PUBLISHED_EVIDENCE source="none"; sha=unknown]`.
+
 - **Gherkin aplicado (`H-QA-02`):** **DADO** los scripts `npm run test:unit` y `npm run test:e2e` en `package.json`, **CUANDO** se ejecutan localmente con red externa bloqueada, **ENTONCES** ejecutan explícitamente las suites de `#81` y `#82–#86` (incluyendo `#84–#86`), registran los archivos en el log y propagan código de salida distinto de cero ante cualquier fallo.
 - **Gherkin aplicado (`H-QA-03`):** **DADO** que las suites de `#81` y `#82–#86` operan con fixtures sintéticos, mocks locales y red bloqueada, **CUANDO** se reporta su resultado en verde, **ENTONCES** se clasifica explícitamente como evidencia sintética; un fixture en verde **no emite dictamen** de aceptación real de **voz real** ni de **tres recorridos reales** sobre el artefacto.
