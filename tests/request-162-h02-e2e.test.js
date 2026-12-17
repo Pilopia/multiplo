@@ -20,6 +20,7 @@ import {
 const ROOT_DIR = process.cwd();
 const STAGING_URL = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '') || '';
 const MODE = STAGING_URL ? 'staging' : 'local';
+const USE_DETERMINISTIC_SEED = MODE === 'local' && process.env.REQ162_RANDOM_SEED !== '1';
 const EVIDENCE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), `req162-h02-e2e-${process.pid}-`));
 
 const MIME_TYPES = {
@@ -406,7 +407,7 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
       });
       await page.click(`[data-series-answer="${answer}"]`);
     } else {
-      for (let pass = 0; pass < 10; pass += 1) {
+      for (let pass = 0; pass < 25; pass += 1) {
         const swapIndex = await page.evaluate(() => {
           const vals = [...document.querySelectorAll('[data-series-index]')].map((b) => Number(b.textContent));
           return vals.findIndex((v, i) => i < vals.length - 1 && v < vals[i + 1]);
@@ -454,6 +455,47 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
     return { kind, skippedOptional: false };
   }
 
+  if (kind === 'memory') {
+    const parseMemoryValue = (text) => {
+      const clean = String(text || '').replace(/\s+/g, ' ').trim();
+      const mult = clean.match(/(\d+)\s*[×x]\s*(\d+)/);
+      if (mult) return Number(mult[1]) * Number(mult[2]);
+      const groups = clean.match(/(\d+)\s+grupos?\s+de\s+(\d+)/i);
+      if (groups) return Number(groups[1]) * Number(groups[2]);
+      const eq = clean.match(/=\s*(\d+)\s*$/);
+      if (eq) return Number(eq[1]);
+      const num = clean.match(/^\s*(\d+)\s*$/);
+      if (num) return Number(num[1]);
+      return clean;
+    };
+
+    const known = new Map();
+    for (let turn = 0; turn < 32; turn += 1) {
+      const nextReady = await page.evaluate(() => !document.getElementById('btn-adventure-next')?.disabled);
+      if (nextReady) break;
+
+      const cards = await page.$$eval('.adventure-memory-tile', (nodes) => nodes.map((n) => ({
+        id: n.dataset.memoryCard,
+        resolved: n.classList.contains('is-resolved'),
+        disabled: n.disabled
+      })));
+      const unresolved = cards.filter((c) => !c.resolved && !c.disabled);
+      if (unresolved.length < 2) break;
+
+      const first = unresolved.find((c) => !known.has(c.id)) || unresolved[0];
+      await page.click(`[data-memory-card="${first.id}"]`);
+      const firstText = await page.$eval(`[data-memory-card="${first.id}"]`, (el) => el.textContent || '');
+      const firstVal = parseMemoryValue(firstText);
+      known.set(first.id, firstVal);
+
+      const match = unresolved.find((c) => c.id !== first.id && known.get(c.id) === firstVal);
+      const second = match || unresolved.find((c) => c.id !== first.id && !known.has(c.id)) || unresolved.find((c) => c.id !== first.id);
+      await page.click(`[data-memory-card="${second.id}"]`);
+    }
+    await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+    return { kind, skippedOptional: false };
+  }
+
   throw new Error(`NO APTO: tipo de actividad no reconocido en el DOM (${kind})`);
 }
 
@@ -487,7 +529,7 @@ test('Request #162 H02 E2E (positiva): tres fases desde Inicio/Jugar, ayuda, ret
   });
 
   const forbiddenRequests = await attachNetworkGuard(page, baseUrl);
-  await installDeterministicBrowserShims(page, { deterministicSeed: MODE === 'local' });
+  await installDeterministicBrowserShims(page, { deterministicSeed: USE_DETERMINISTIC_SEED });
   await page.setViewport({ width: 360, height: 800 });
 
   await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
@@ -516,7 +558,10 @@ test('Request #162 H02 E2E (positiva): tres fases desde Inicio/Jugar, ayuda, ret
     if (step === 1 && !reloadedPartial) {
       const hasGrouping = Boolean(await page.$('.adventure-grouping-card'));
       if (hasGrouping) {
-        await page.click('#adventure-grouping-plus');
+        const plusBtn = await page.$('#adventure-grouping-plus:not([disabled])');
+        const transferBtn = await page.$('#adventure-grouping-transfer:not([disabled])');
+        if (plusBtn) await plusBtn.click();
+        else if (transferBtn) await transferBtn.click();
         await page.click('#adventure-grouping-check');
       }
       const before = await readCheckpointCounts(page);
@@ -558,7 +603,7 @@ test('Request #162 H02 E2E (positiva): tres fases desde Inicio/Jugar, ayuda, ret
   assert.equal(await page.$eval('#view-fin', (el) => el.classList.contains('view-active')), true, 'Debe completar Aventura y llegar a Fin');
   assert.ok(visitedPhases.size >= 3, `Debe recorrer las tres fases (calentamiento, entrenamiento, estiramiento); vistas: ${[...visitedPhases].join(', ')}`);
   assert.equal(reloadedPartial, true, 'Debe haber validado recarga de estado parcial');
-  if (MODE === 'local') {
+  if (USE_DETERMINISTIC_SEED) {
     assert.equal(skippedOptionalCount, 1, 'Debe omitir únicamente un reto opcional en entrenamiento');
   }
   await saveEvidenceScreenshot(page, 'h02-adventure-completed');
@@ -574,7 +619,7 @@ test('Request #162 H02 E2E (teclado): recorrido por teclado con foco observable,
   });
 
   const forbiddenRequests = await attachNetworkGuard(page, baseUrl);
-  await installDeterministicBrowserShims(page, { deterministicSeed: MODE === 'local' });
+  await installDeterministicBrowserShims(page, { deterministicSeed: USE_DETERMINISTIC_SEED });
   await page.setViewport({ width: 1280, height: 800 });
 
   await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
@@ -618,7 +663,7 @@ test('Request #162 H02 E2E (negativa): impide omitir o avanzar actividad obligat
   });
 
   const forbiddenRequests = await attachNetworkGuard(page, baseUrl);
-  await installDeterministicBrowserShims(page, { deterministicSeed: MODE === 'local' });
+  await installDeterministicBrowserShims(page, { deterministicSeed: USE_DETERMINISTIC_SEED });
   await page.setViewport({ width: 360, height: 800 });
 
   await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
