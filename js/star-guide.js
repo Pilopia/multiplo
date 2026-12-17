@@ -454,7 +454,7 @@ export class StarGuideCoordinator {
       this.setState(returnState);
       try { onComplete?.(result); } catch (_e) { /* Completion must not break audio cleanup. */ }
     };
-    audio.onended = finish;
+    audio.onended = () => finish('ended');
     audio.onerror = () => {
       this.onAudioStatusChange({ code: 'resource-corrupt', text, audio_id: clip.id || null });
       finish('error');
