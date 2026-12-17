@@ -109,6 +109,7 @@ import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rew
 import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-composition.js';
 import { createCelebrationStore, createCelebrationPayload, renderWardrobe } from './wardrobe-celebration.js';
 import { createAudioCacheAdapter } from './offline-audio-cache.js';
+import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from './adventure-audio.js';
 
 (function () {
   'use strict';
@@ -403,7 +404,9 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       const text = type === 'hint'
         ? adventureSupportText('hint', current, 'Piensa en grupos iguales y cuenta una cantidad cada vez.')
         : adventureSupportText('alternative', current, 'Mira otra representación del mismo objetivo.');
-      guide.speakInstruction(text, { event: type === 'hint' ? 'pistaPasoPaso' : 'ayudaOtroIntento', context: { a: current?.payload?.a, b: current?.payload?.b, producto: current?.payload?.product }, returnState: GUIDE_STATES.PENSANDO });
+      const event = type === 'hint' ? 'hint:activity' : 'hint:alternative';
+      const audioId = type === 'hint' ? resolveActivitySupportAudioId(current, 'hint') : 'adv_retry_06';
+      guide.speakInstruction(text, { event, audioId, editorialOnly: true, activity: current, returnState: GUIDE_STATES.PENSANDO });
     }
     renderAdventureView();
   }
@@ -487,7 +490,19 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       const help = document.createElement('button');
       help.type = 'button'; help.id = 'btn-adventure-challenge-help'; help.className = 'btn btn-secondary';
       help.textContent = 'Pedir ayuda'; help.setAttribute('aria-label', 'Pedir ayuda para el reto opcional');
-      help.addEventListener('click', () => { adventureChallengeHelp.add(current.id); const state = getAdventureAnswerState(current); state.challengeHelpShown = true; persistAdventureInteraction(current, state, 'challenge-help'); renderAdventureView(); });
+      help.addEventListener('click', () => {
+        adventureChallengeHelp.add(current.id);
+        const state = getAdventureAnswerState(current);
+        state.challengeHelpShown = true;
+        persistAdventureInteraction(current, state, 'challenge-help');
+        renderAdventureView();
+        guide.speakInstruction('Puedes mirar la operación y probar una respuesta. Si quieres, también puedes omitir el reto.', {
+          event: 'challenge:help',
+          editorialOnly: true,
+          activity: current,
+          returnState: GUIDE_STATES.NORMAL
+        });
+      });
       support.append(help);
       if (adventureChallengeHelp.has(current.id) || answerState?.challengeHelpShown === true) {
         const helpText = document.createElement('p'); helpText.className = 'adventure-challenge-help';
@@ -539,7 +554,20 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       hint.type = 'button'; hint.className = 'btn btn-secondary'; hint.dataset.b10Hint = 'true';
       hint.textContent = b10Text('b10_hint_button', {}, 'Pedir pista'); hint.setAttribute('aria-label', b10Text('b10_hint_aria', {}, 'Pedir pista voluntaria'));
       hint.disabled = answerState?.status === 'correct';
-      hint.addEventListener('click', () => { answerState.hintShown = true; answerState.hintsUsed = (answerState.hintsUsed || 0) + 1; persistAdventureInteraction(current, answerState, 'b10-hint'); renderAdventureView(); });
+      hint.addEventListener('click', () => {
+        answerState.hintShown = true;
+        answerState.hintsUsed = (answerState.hintsUsed || 0) + 1;
+        persistAdventureInteraction(current, answerState, 'b10-hint');
+        renderAdventureView();
+        const hintText = b10Text(payload.hintTextKey, { groups: payload.representation?.groups, value: payload.representation?.groupSize }, payload.hintText || 'Puedes mirar una representación de apoyo.');
+        guide.speakInstruction(hintText, {
+          event: 'hint:activity',
+          audioId: resolveActivitySupportAudioId(current, 'hint'),
+          editorialOnly: true,
+          activity: current,
+          returnState: GUIDE_STATES.PENSANDO
+        });
+      });
       support.append(hint);
     }
     appendOptionalChallengeHelp(support);
@@ -575,6 +603,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     persistAdventureInteraction(current, state, 'check');
     persistAdventureEvidence(current, state, { correct: state.status === 'correct' });
     renderAdventureView();
+    speakAdventureFeedback(state.status === 'correct', current);
     return state.status === 'correct';
   }
 
@@ -592,6 +621,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     persistAdventureInteraction(current, state, 'check');
     persistAdventureEvidence(current, state, result);
     renderAdventureView();
+    speakAdventureFeedback(result.correct, current);
     return result.correct;
   }
 
@@ -622,6 +652,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     persistAdventureInteraction(current, state, 'check');
     persistAdventureEvidence(current, state, result);
     renderAdventureView();
+    speakAdventureFeedback(state.status === 'correct', current);
     if (isSeriesActivity(current)) {
       const selector = current.payload.direction === 'descendente'
         ? `[data-series-index="${state.selected ?? 0}"]`
@@ -679,6 +710,9 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     }
     persistAdventureInteraction(current, state, 'memory-select');
     renderAdventureView();
+    if (result.complete) {
+      speakAdventureFeedback(result.compatible === true, current);
+    }
     document.querySelector(`[data-memory-card="${cardId}"]`)?.focus();
     return result;
   }
@@ -952,10 +986,89 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     }
   }
 
+  function speakAdventureActivityInstruction(activity) {
+    if (!activity) return null;
+    if (isOptionalAdventureActivity(activity)) {
+      const text = adventureText('adventure.challenge.offer', {}, '¡Encontramos un reto! ¿Quieres probarlo?');
+      return guide.speakInstruction(text, {
+        event: 'challenge:offer',
+        editorialOnly: true,
+        activity,
+        returnState: GUIDE_STATES.NORMAL
+      });
+    }
+    const audioId = resolveActivityInstructionAudioId(activity);
+    const text = document.querySelector('#adventure-activity .adventure-prompt')?.textContent
+      || document.querySelector('#adventure-activity .adventure-operation')?.textContent
+      || document.getElementById('adventure-guidance')?.textContent
+      || 'Seguimos juntos.';
+    return guide.speakInstruction(text, {
+      event: `activity:${activity.templateId || activity.family}`,
+      audioId,
+      editorialOnly: true,
+      activity,
+      returnState: GUIDE_STATES.NORMAL
+    });
+  }
+
+  function speakAdventureTransition({ phaseChanged = false } = {}) {
+    const session = sessionRecovery.current;
+    const current = currentAdventureActivity();
+    const phase = session?.state?.phase || 'warming';
+    if (phaseChanged) {
+      const phaseText = ADVENTURE_PHASE_LABELS[phase]
+        || document.getElementById('adventure-guidance')?.textContent
+        || 'Seguimos juntos.';
+      return guide.speakInstruction(phaseText, {
+        event: `phase:${phase}`,
+        editorialOnly: true,
+        activity: current,
+        returnState: GUIDE_STATES.NORMAL,
+        onComplete: (result) => {
+          if (result === 'ended' && currentView === 'aventura' && currentAdventureActivity()?.id === current?.id) {
+            speakAdventureActivityInstruction(current);
+          }
+        }
+      });
+    }
+    return speakAdventureActivityInstruction(current);
+  }
+
+  function speakAdventureFeedback(correct, activity) {
+    if (correct && isOptionalAdventureActivity(activity)) {
+      guide.playEffect('acierto');
+      return guide.speakInstruction('¡Terminaste el reto!', {
+        event: 'challenge:complete',
+        editorialOnly: true,
+        activity,
+        returnState: GUIDE_STATES.CELEBRANDO
+      });
+    }
+    if (correct) {
+      guide.playEffect('acierto');
+      const text = document.querySelector('#adventure-activity .feedback-success')?.textContent || '¡Muy bien!';
+      return guide.speakInstruction(text, {
+        event: 'feedback:success',
+        editorialOnly: true,
+        activity,
+        returnState: GUIDE_STATES.CELEBRANDO
+      });
+    }
+    guide.playEffect('intento');
+    const text = document.querySelector('#adventure-activity .feedback-retry')?.textContent || 'Probemos otra vez.';
+    return guide.speakInstruction(text, {
+      event: 'feedback:retry',
+      editorialOnly: true,
+      activity,
+      returnState: GUIDE_STATES.PENSANDO
+    });
+  }
+
   function startSafeAdventureActivity() {
     const session = sessionRecovery.current;
     if (!session) return false;
     const currentIndex = session.state.activityIndex;
+    const previousPhase = session.state.phase;
     const candidates = session.plan.activities
       .map((activity, index) => ({ activity, index }))
       .filter(({ activity, index }) => index !== currentIndex && isConnectedAdventureActivity(activity, session.plan.version));
@@ -965,6 +1078,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     lastAdventureAdvance = null;
     sessionRecovery.transition(next.activity.phase, { activityIndex: next.index, c02Support: resetActivitySupport(next.activity.id) });
     renderAdventureView();
+    speakAdventureTransition({ phaseChanged: previousPhase !== next.activity.phase });
     return true;
   }
 
@@ -993,12 +1107,30 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (nextIndex >= session.plan.activities.length) {
       lastAdventureAdvance = current?.id || null;
       sessionRecovery.complete();
-      navigateTo('fin', { speak: true });
+      navigateTo('fin', { speak: true, fromAdventure: true });
       return;
     }
+    const previousPhase = session.state.phase;
+    const nextPhase = session.plan.activities[nextIndex].phase;
+    const phaseChanged = previousPhase !== nextPhase;
     lastAdventureAdvance = current?.id || null;
-    sessionRecovery.transition(session.plan.activities[nextIndex].phase, { activityIndex: nextIndex, c02Support: resetActivitySupport(session.plan.activities[nextIndex].id) });
+    sessionRecovery.transition(nextPhase, { activityIndex: nextIndex, c02Support: resetActivitySupport(session.plan.activities[nextIndex].id) });
     renderAdventureView();
+    if (skip && skippable) {
+      guide.speakInstruction('Puedes saltar este reto y seguir jugando.', {
+        event: 'challenge:skip',
+        editorialOnly: true,
+        activity: current,
+        returnState: GUIDE_STATES.NORMAL,
+        onComplete: (result) => {
+          if (result === 'ended' && currentView === 'aventura') {
+            speakAdventureTransition({ phaseChanged });
+          }
+        }
+      });
+    } else {
+      speakAdventureTransition({ phaseChanged });
+    }
     return true;
   }
 
@@ -1277,6 +1409,10 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
    * con la locución fonética hablada en palabras (spokenPrompt).
    */
   function updateInstructionDisplay(viewId, text) {
+    if (viewId === 'aventura' && text) {
+      const guidance = document.getElementById('adventure-guidance');
+      if (guidance) guidance.textContent = text;
+    }
     // Conservar encabezado con notación matemática en la vista Juego sin sobrescribirlo
   }
 
@@ -1348,7 +1484,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     if (viewId === 'aventura') {
       guide.setState(GUIDE_STATES.NORMAL);
       renderAdventureView();
-      if (options.speak) guide.speakInstruction(document.getElementById('adventure-guidance')?.textContent || 'Seguimos juntos.', { event: 'aventura', returnState: GUIDE_STATES.NORMAL });
+      if (options.speak) speakAdventureTransition({ phaseChanged: true });
       return;
     }
     if (viewId === 'fin') {
@@ -1409,7 +1545,11 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
       }
       if (options.speak) {
         guide.playEffect('celebracion');
-        guide.speakInstruction(finSpoken, { event: 'finRonda', returnState: GUIDE_STATES.CELEBRANDO });
+        if (options.fromAdventure) {
+          guide.speakInstruction(finSpoken, { event: 'closing:end', editorialOnly: true, returnState: GUIDE_STATES.CELEBRANDO });
+        } else {
+          guide.speakInstruction(finSpoken, { event: 'finRonda', returnState: GUIDE_STATES.CELEBRANDO });
+        }
       }
     } else if (viewId === 'aprende') {
       if (!currentRound) {
@@ -2395,6 +2535,7 @@ import { createAudioCacheAdapter } from './offline-audio-cache.js';
     // Sincronizar estado inicial del botón de sonido según preferencia persistida
     guide.setSoundEnabled(progressionState.soundEnabled);
     syncSoundControls(guide.isSoundEnabled());
+    void guide.preloadEditorialManifest();
 
     // Actualizar visualmente la disponibilidad de los niveles
     updateLevelsView();
