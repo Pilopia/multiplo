@@ -202,6 +202,84 @@ const REQUEST_159_ADVENTURE_ENTRIES = [
   { key: 'fin.home.action', context: 'fin', parameters: {}, es: 'Volver a niveles', pt: 'Voltar aos níveis', en: 'Back to levels' }
 ];
 
+const REQUEST_160_ENTRIES = [
+  // Encabezado, Inicio, mascotas, niveles y pie institucional
+  { key: 'home.logo.aria', context: 'accesibilidad', parameters: {}, es: 'Ir al inicio de Múltiplo', pt: 'Ir para o início do Múltiplo', en: 'Go to Múltiplo home' },
+  { key: 'home.mascot.aria', context: 'accesibilidad', parameters: {}, es: 'Mascota estrella Múltiplo sonriendo alegremente', pt: 'Mascote estrela Múltiplo sorrindo alegremente', en: 'Múltiplo star mascot smiling happily' },
+  { key: 'aprende.mascot.aria', context: 'accesibilidad', parameters: {}, es: 'Mascota estrella Múltiplo explicando', pt: 'Mascote estrela Múltiplo explicando', en: 'Múltiplo star mascot explaining' },
+  { key: 'juego.mascot.aria', context: 'accesibilidad', parameters: {}, es: 'Mascota estrella Múltiplo acompañando el desafío', pt: 'Mascote estrela Múltiplo acompanhando o desafio', en: 'Múltiplo star mascot accompanying the challenge' },
+  { key: 'fin.mascot.aria', context: 'accesibilidad', parameters: {}, es: 'Mascota estrella Múltiplo celebrando alegremente', pt: 'Mascote estrela Múltiplo comemorando alegremente', en: 'Múltiplo star mascot celebrating happily' },
+  { key: 'home.adults.entry', context: 'inicio', parameters: {}, es: 'Opciones para adultos', pt: 'Opções para adultos', en: 'Options for grown-ups' },
+  { key: 'home.levels.heading', context: 'inicio', parameters: {}, es: 'Elige tu nivel', pt: 'Escolha seu nível', en: 'Choose your level' },
+  { key: 'home.levels.grid.aria', context: 'accesibilidad', parameters: {}, es: 'Niveles de multiplicación', pt: 'Níveis de multiplicação', en: 'Multiplication levels' },
+  { key: 'home.levels.title', context: 'inicio', parameters: { level: 'number' }, es: 'Tabla del {level}', pt: 'Tabuada do {level}', en: '{level} times table' },
+  { key: 'home.levels.available', context: 'inicio', parameters: {}, es: 'Disponible', pt: 'Disponível', en: 'Available' },
+  { key: 'home.levels.locked', context: 'inicio', parameters: {}, es: '🔒 Bloqueado', pt: '🔒 Bloqueado', en: '🔒 Locked' },
+  { key: 'home.levels.completed', context: 'inicio', parameters: {}, es: 'Completada', pt: 'Concluída', en: 'Completed' },
+  { key: 'home.levels.inprogress', context: 'inicio', parameters: { current: 'number', target: 'number' }, es: 'En progreso · {current}/{target} rondas', pt: 'Em andamento · {current}/{target} rodadas', en: 'In progress · {current}/{target} rounds' },
+  { key: 'home.levels.aria.available', context: 'accesibilidad', parameters: { level: 'number' }, es: 'Tabla del {level}. Nivel disponible', pt: 'Tabuada do {level}. Nível disponível', en: '{level} times table. Level available' },
+  { key: 'home.levels.aria.locked', context: 'accesibilidad', parameters: { level: 'number' }, es: 'Tabla del {level}. Bloqueado', pt: 'Tabuada do {level}. Bloqueado', en: '{level} times table. Locked' },
+  { key: 'home.levels.aria.completed', context: 'accesibilidad', parameters: { level: 'number' }, es: 'Tabla del {level}. Tabla completada', pt: 'Tabuada do {level}. Tabuada concluída', en: '{level} times table. Table completed' },
+  { key: 'home.levels.aria.inprogress', context: 'accesibilidad', parameters: { level: 'number' }, es: 'Tabla del {level}. En progreso', pt: 'Tabuada do {level}. Em andamento', en: '{level} times table. In progress' },
+  { key: 'footer.aria', context: 'accesibilidad', parameters: {}, es: 'Información institucional de Pilopia', pt: 'Informações institucionais da Pilopia', en: 'Pilopia institutional information' },
+  { key: 'footer.signature', context: 'inicio', parameters: {}, es: 'Juegos hechos con cariño.', pt: 'Jogos feitos com carinho.', en: 'Games made with care.' },
+  { key: 'footer.note', context: 'inicio', parameters: {}, es: 'Múltiplo — Juego educativo sin publicidad ni cuentas; conserva el progreso en este dispositivo.', pt: 'Múltiplo — Jogo educativo sem anúncios nem contas; mantém o progresso neste dispositivo.', en: 'Múltiplo — Free educational game with no ads or accounts; keeps progress on this device.' },
+  { key: 'footer.attribution.developer', context: 'inicio', parameters: {}, es: 'Desarrollado por Pilopia', pt: 'Desenvolvido pela Pilopia', en: 'Developed by Pilopia' },
+  { key: 'footer.attribution.tagline', context: 'inicio', parameters: {}, es: 'Juegos hechos con cariño', pt: 'Jogos feitos com carinho', en: 'Games made with care' },
+  { key: 'footer.rights', context: 'inicio', parameters: {}, es: 'Pilopia. Todos los derechos reservados.', pt: 'Pilopia. Todos os direitos reservados.', en: 'Pilopia. All rights reserved.' },
+  { key: 'footer.credit.prefix', context: 'inicio', parameters: {}, es: 'Desarrollado por', pt: 'Desenvolvido por', en: 'Developed by' },
+  { key: 'footer.nav.aria', context: 'accesibilidad', parameters: {}, es: 'Enlaces institucionales', pt: 'Links institucionais', en: 'Institutional links' },
+  { key: 'footer.nav.support', context: 'inicio', parameters: {}, es: 'Colabora con Pilopia', pt: 'Colabore com a Pilopia', en: 'Support Pilopia' },
+  { key: 'footer.nav.privacy', context: 'inicio', parameters: {}, es: 'Privacidad', pt: 'Privacidade', en: 'Privacy' },
+  { key: 'footer.nav.terms', context: 'inicio', parameters: {}, es: 'Términos', pt: 'Termos', en: 'Terms' },
+
+  // Área para adultos e identidad
+  { key: 'adult.back', context: 'identidad', parameters: {}, es: 'Volver a Inicio', pt: 'Voltar ao Início', en: 'Back to Home' },
+  { key: 'adult.logout', context: 'identidad', parameters: {}, es: 'Cerrar sesión', pt: 'Sair da sessão', en: 'Sign out' },
+  { key: 'adult.logout.done', context: 'identidad', parameters: {}, es: 'Sesión cerrada.', pt: 'Sessão encerrada.', en: 'Signed out.' },
+  { key: 'adult.logout.localonly', context: 'identidad', parameters: {}, es: 'Sesión cerrada en este dispositivo. No se pudo confirmar el cierre remoto.', pt: 'Sessão encerrada neste dispositivo. Não foi possível confirmar o encerramento remoto.', en: 'Signed out on this device. Remote sign-out could not be confirmed.' },
+  { key: 'adult.google.login', context: 'identidad', parameters: {}, es: 'Continuar con Google (adulto)', pt: 'Continuar com o Google (adulto)', en: 'Continue with Google (grown-up)' },
+  { key: 'adult.child.login', context: 'identidad', parameters: {}, es: 'Iniciar sesión infantil', pt: 'Entrar com acesso infantil', en: 'Child sign in' },
+  { key: 'adult.child.recovery', context: 'identidad', parameters: {}, es: 'Recuperar acceso infantil', pt: 'Recuperar acesso infantil', en: 'Recover child access' },
+  { key: 'adult.child.username', context: 'identidad', parameters: {}, es: 'Usuario infantil', pt: 'Usuário infantil', en: 'Child username' },
+  { key: 'adult.child.password', context: 'identidad', parameters: {}, es: 'Contraseña', pt: 'Senha', en: 'Password' },
+  { key: 'adult.child.submit', context: 'identidad', parameters: {}, es: 'Entrar', pt: 'Entrar', en: 'Sign in' },
+  { key: 'adult.child.login.ready', context: 'identidad', parameters: {}, es: 'Acceso infantil listo.', pt: 'Acesso infantil pronto.', en: 'Child access ready.' },
+  { key: 'adult.recovery.token', context: 'identidad', parameters: {}, es: 'Token entregado por el adulto', pt: 'Token entregue pelo adulto', en: 'Token provided by grown-up' },
+  { key: 'adult.recovery.password', context: 'identidad', parameters: {}, es: 'Nueva contraseña', pt: 'Nova senha', en: 'New password' },
+  { key: 'adult.recovery.submit', context: 'identidad', parameters: {}, es: 'Recuperar acceso', pt: 'Recuperar acesso', en: 'Recover access' },
+  { key: 'adult.recovery.invalidpassword', context: 'identidad', parameters: {}, es: 'Corrige la contraseña: debe tener entre 8 y 64 caracteres.', pt: 'Corrija a senha: deve ter entre 8 e 64 caracteres.', en: 'Fix the password: it must be between 8 and 64 characters.' },
+  { key: 'adult.recovery.ready', context: 'identidad', parameters: {}, es: 'Recuperación lista. Ahora puedes iniciar sesión infantil.', pt: 'Recuperação concluída. Agora você pode entrar com o acesso infantil.', en: 'Recovery complete. You can now use child sign in.' },
+  { key: 'adult.recovery.unavailable', context: 'identidad', parameters: {}, es: 'El token de recuperación no está disponible. Comprueba el token obtenido fuera de Múltiplo.', pt: 'O token de recuperação não está disponível. Verifique o token obtido fora do Múltiplo.', en: 'The recovery token is unavailable. Check the token obtained outside Múltiplo.' },
+  { key: 'adult.recovery.locked', context: 'identidad', parameters: {}, es: 'La recuperación infantil está temporalmente bloqueada. Espera y vuelve a intentarlo más tarde.', pt: 'A recuperação infantil está temporariamente bloqueada. Aguarde e tente novamente mais tarde.', en: 'Child recovery is temporarily locked. Wait and try again later.' },
+  { key: 'adult.recovery.ratelimited', context: 'identidad', parameters: {}, es: 'Demasiados intentos de recuperación. Espera antes de volver a intentarlo.', pt: 'Muitas tentativas de recuperação. Aguarde antes de tentar novamente.', en: 'Too many recovery attempts. Wait before trying again.' },
+  { key: 'adult.recovery.network', context: 'identidad', parameters: {}, es: 'No hay conexión con la recuperación. Puedes jugar gratis sin perder tu progreso.', pt: 'Sem conexão com a recuperação. Você pode jogar grátis sem perder seu progresso.', en: 'There is no connection to recovery. You can play for free without losing your progress.' },
+  { key: 'adult.recovery.generic', context: 'identidad', parameters: {}, es: 'No se pudo completar la recuperación. Puedes jugar gratis o corregir los datos.', pt: 'Não foi possível concluir a recuperação. Você pode jogar grátis ou corrigir os dados.', en: 'Recovery could not be completed. You can play for free or correct the details.' },
+  { key: 'adult.profiles.aria', context: 'accesibilidad', parameters: {}, es: 'Perfiles autorizados', pt: 'Perfis autorizados', en: 'Authorized profiles' },
+  { key: 'adult.profiles.load', context: 'identidad', parameters: {}, es: 'Cargar perfiles autorizados', pt: 'Carregar perfis autorizados', en: 'Load authorized profiles' },
+  { key: 'adult.sync.heading', context: 'identidad', parameters: {}, es: 'Sincronización voluntaria', pt: 'Sincronização voluntária', en: 'Voluntary sync' },
+  { key: 'adult.sync.status.off', context: 'identidad', parameters: {}, es: 'Apagada hasta que un adulto la confirme.', pt: 'Desativada até que um adulto confirme.', en: 'Off until a grown-up confirms it.' },
+  { key: 'adult.sync.enable', context: 'identidad', parameters: {}, es: 'Elegir sincronización', pt: 'Escolher sincronização', en: 'Choose sync' },
+  { key: 'adult.sync.import', context: 'identidad', parameters: {}, es: 'Importar historial con consentimiento', pt: 'Importar histórico com consentimento', en: 'Import history with consent' },
+  { key: 'adult.sync.status.enabled', context: 'identidad', parameters: {}, es: 'Sincronización elegida. Requiere confirmar cada envío.', pt: 'Sincronização escolhida. Exige confirmação em cada envio.', en: 'Sync selected. Each upload requires confirmation.' },
+  { key: 'adult.sync.status.needconsent', context: 'identidad', parameters: {}, es: 'Falta confirmar el consentimiento para importar.', pt: 'Falta confirmar o consentimento para importar.', en: 'Consent must be confirmed before importing.' },
+  { key: 'adult.sync.status.needprofile', context: 'identidad', parameters: {}, es: 'Elige un único perfil autorizado antes de importar.', pt: 'Escolha um único perfil autorizado antes de importar.', en: 'Choose a single authorized profile before importing.' },
+  { key: 'adult.sync.status.importing', context: 'identidad', parameters: {}, es: 'Importación en curso…', pt: 'Importação em andamento…', en: 'Import in progress…' },
+  { key: 'adult.sync.status.noauth', context: 'identidad', parameters: {}, es: 'No se pudo iniciar la importación: falta autorización adulta.', pt: 'Não foi possível iniciar a importação: falta autorização adulta.', en: 'Could not start import: grown-up authorization is required.' },
+  { key: 'adult.sync.status.ignored', context: 'identidad', parameters: {}, es: 'La importación terminó fuera del perfil activo.', pt: 'A importação terminou fora do perfil ativo.', en: 'The import finished outside the active profile.' },
+  { key: 'adult.sync.status.completed', context: 'identidad', parameters: { pending: 'number', rejected: 'number' }, es: 'Importación completada. Pendientes: {pending}. Rechazados: {rejected}.', pt: 'Importação concluída. Pendentes: {pending}. Rejeitados: {rejected}.', en: 'Import complete. Pending: {pending}. Rejected: {rejected}.' },
+  { key: 'adult.sync.status.error', context: 'identidad', parameters: {}, es: 'No se pudo importar. El progreso local se conserva.', pt: 'Não foi possível importar. O progresso local foi mantido.', en: 'Could not import. Local progress is kept.' },
+  { key: 'adult.sync.status.errorstatus', context: 'identidad', parameters: { status: 'number' }, es: 'No se pudo importar (HTTP {status}). El progreso local se conserva.', pt: 'Não foi possível importar (HTTP {status}). O progresso local foi mantido.', en: 'Could not import (HTTP {status}). Local progress is kept.' },
+  { key: 'adult.language.heading', context: 'identidad', parameters: {}, es: 'Idioma', pt: 'Idioma', en: 'Language' },
+
+  // Accesorios del vestuario
+  { key: 'wardrobe.accessory.glasses', context: 'vestuario', parameters: {}, es: 'Gafas', pt: 'Óculos', en: 'Glasses' },
+  { key: 'wardrobe.accessory.hat', context: 'vestuario', parameters: {}, es: 'Sombrero', pt: 'Chapéu', en: 'Hat' },
+  { key: 'wardrobe.accessory.shoes', context: 'vestuario', parameters: {}, es: 'Zapatos', pt: 'Sapatos', en: 'Shoes' },
+  { key: 'wardrobe.accessory.cape', context: 'vestuario', parameters: {}, es: 'Capa', pt: 'Capa', en: 'Cape' },
+  { key: 'wardrobe.accessory.outfit', context: 'vestuario', parameters: {}, es: 'Armadura', pt: 'Armadura', en: 'Outfit' }
+];
+
 export const CONTRACT_INVENTORY_KEYS = Object.freeze([
   'adventure.welcome', 'adventure.continue', 'adventure.hint',
   'adventure.multiplication.prompt', 'adventure.multiplication.pending', 'adventure.multiplication.retry', 'adventure.multiplication.correct', 'adventure.multiplication.options', 'adventure.support.hint.offer', 'adventure.support.hint.action', 'adventure.support.hint.aria', 'adventure.support.hint.text', 'adventure.support.hint.series', 'adventure.support.hint.patterns', 'adventure.support.hint.patterns.step', 'adventure.support.hint.memory', 'adventure.support.alternative.offer', 'adventure.support.alternative.action', 'adventure.support.alternative.aria', 'adventure.support.alternative.text', 'adventure.support.alternative.series', 'adventure.support.alternative.patterns', 'adventure.support.alternative.patterns.step', 'adventure.support.alternative.memory', 'adventure.support.keep.action',
@@ -216,13 +294,14 @@ export const CONTRACT_INVENTORY_KEYS = Object.freeze([
   'errors.forbidden', 'errors.locked', 'errors.ratelimited', 'offline.unavailable',
   'game.questionprogress', 'game.items', 'game.groups', 'game.operation', 'rewards.status', 'rewards.persistence.warning'
   , 'celebration.title', 'celebration.continue', 'wardrobe.title', 'wardrobe.equip', 'wardrobe.remove', 'wardrobe.empty', 'wardrobe.mute', 'editorial.audio.missing',
-  ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => entry.key)
+  ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => entry.key),
+  ...REQUEST_160_ENTRIES.map((entry) => entry.key)
 ]);
 
 const REQUEST_74_ES = [
   { key: 'celebration.title', locale: 'es-419', text: '¡Nuevo logro!', context: 'celebración', parameters: {}, audio_id: 'evento_premio_estrella' },
   { key: 'celebration.continue', locale: 'es-419', text: 'Continuar', context: 'celebración', parameters: {} },
-  { key: 'wardrobe.title', locale: 'es-419', text: 'Vestuario de Fola', context: 'vestuario', parameters: {} },
+  { key: 'wardrobe.title', locale: 'es-419', text: 'Vestuario de Múltiplo', context: 'vestuario', parameters: {} },
   { key: 'wardrobe.equip', locale: 'es-419', text: 'Equipar', context: 'vestuario', parameters: {} },
   { key: 'wardrobe.remove', locale: 'es-419', text: 'Quitar', context: 'vestuario', parameters: {} },
   { key: 'wardrobe.empty', locale: 'es-419', text: 'Todavía no hay accesorios desbloqueados.', context: 'vestuario', parameters: {} },
@@ -292,7 +371,8 @@ export const BASE_CATALOG = Object.freeze([
   { key: 'rewards.status', locale: 'es-419', text: 'Logros guardados: {count}.', context: 'recompensas', parameters: { count: 'number' } },
   { key: 'rewards.persistence.warning', locale: 'es-419', text: 'El progreso de recompensas no se puede guardar ahora; puedes seguir jugando, pero la persistencia no está garantizada.', context: 'recompensas', parameters: {} },
   ...REQUEST_74_ES,
-  ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'es-419', text: entry.es, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
+  ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'es-419', text: entry.es, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) })),
+  ...REQUEST_160_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'es-419', text: entry.es, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
 ].map((entry) => Object.freeze(entry)));
 
 // Catálogo editorial completo de pt-BR para el inventario real de #62. Se
@@ -335,7 +415,7 @@ export const PT_BR_CATALOG = Object.freeze([
   { key: 'adult.access.denied', locale: 'pt-BR', text: 'Este acesso não está autorizado. Você pode jogar grátis sem perder seu progresso.', context: 'identidade', parameters: {} },
   { key: 'adult.access.locked', locale: 'pt-BR', text: 'O acesso infantil está temporariamente indisponível. Você pode jogar grátis sem perder seu progresso.', context: 'identidade', parameters: {} },
   { key: 'adult.access.ratelimited', locale: 'pt-BR', text: 'Espere um pouco antes de tentar novamente. Seu progresso local está salvo.', context: 'identidade', parameters: {} },
-  { key: 'adult.access.network', locale: 'pt-BR', text: 'Não foi possível conectar ao acesso. Você pode jogar grátis sem perder seu progresso.', context: 'identidade', parameters: {} },
+  { key: 'adult.access.network', locale: 'pt-BR', text: 'Não há conexão com o acesso. Você pode jogar grátis sem perder seu progresso.', context: 'identidade', parameters: {} },
   { key: 'pwa.install', locale: 'pt-BR', text: 'Instalar Múltiplo', context: 'pwa', parameters: {} },
   { key: 'pwa.offline', locale: 'pt-BR', text: 'Você pode continuar jogando sem conexão', context: 'pwa', parameters: {} },
   { key: 'accessibility.soundon', locale: 'pt-BR', text: 'Silenciar som', context: 'acessibilidade', parameters: {} },
@@ -359,8 +439,9 @@ export const PT_BR_CATALOG = Object.freeze([
   { key: 'game.operation', locale: 'pt-BR', text: '{a} × {b} = {a} grupos de {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } },
   { key: 'rewards.status', locale: 'pt-BR', text: 'Conquistas salvas: {count}.', context: 'recompensas', parameters: { count: 'number' } },
   { key: 'rewards.persistence.warning', locale: 'pt-BR', text: 'O progresso das conquistas não pode ser salvo agora; você pode continuar jogando, mas a persistência não está garantida.', context: 'recompensas', parameters: {} },
-  ...REQUEST_74_ES.map((entry) => Object.freeze({ ...entry, locale: 'pt-BR', text: ({ 'celebration.title': 'Nova conquista!', 'celebration.continue': 'Continuar', 'wardrobe.title': 'Guarda-roupa da Fola', 'wardrobe.equip': 'Vestir', 'wardrobe.remove': 'Tirar', 'wardrobe.empty': 'Ainda não há acessórios desbloqueados.', 'wardrobe.mute': 'Silenciar celebração', 'editorial.audio.missing': 'O áudio não está disponível; você pode continuar lendo.' })[entry.key] })),
-  ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'pt-BR', text: entry.pt, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
+  ...REQUEST_74_ES.map((entry) => Object.freeze({ ...entry, locale: 'pt-BR', text: ({ 'celebration.title': 'Nova conquista!', 'celebration.continue': 'Continuar', 'wardrobe.title': 'Guarda-roupa do Múltiplo', 'wardrobe.equip': 'Vestir', 'wardrobe.remove': 'Tirar', 'wardrobe.empty': 'Ainda não há acessórios desbloqueados.', 'wardrobe.mute': 'Silenciar celebração', 'editorial.audio.missing': 'O áudio não está disponível; você pode continuar lendo.' })[entry.key] })),
+  ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'pt-BR', text: entry.pt, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) })),
+  ...REQUEST_160_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'pt-BR', text: entry.pt, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
 ].map((entry) => Object.freeze(entry)));
 
 // Catálogo editorial completo de English (US) para el inventario congelado de
@@ -402,7 +483,7 @@ export const EN_US_CATALOG = Object.freeze([
   { key: 'adult.access.denied', locale: 'en-US', text: 'This access is not authorized. You can play for free without losing your progress.', context: 'identidad', parameters: {} },
   { key: 'adult.access.locked', locale: 'en-US', text: 'Child access is temporarily unavailable. You can play for free without losing your progress.', context: 'identidad', parameters: {} },
   { key: 'adult.access.ratelimited', locale: 'en-US', text: 'Wait a moment before trying again. Your local progress is safe.', context: 'identidad', parameters: {} },
-  { key: 'adult.access.network', locale: 'en-US', text: 'We could not connect to access. You can play for free without losing your progress.', context: 'identidad', parameters: {} },
+  { key: 'adult.access.network', locale: 'en-US', text: 'There is no connection to access. You can play for free without losing your progress.', context: 'identidad', parameters: {} },
   { key: 'pwa.install', locale: 'en-US', text: 'Install Múltiplo', context: 'pwa', parameters: {} },
   { key: 'pwa.offline', locale: 'en-US', text: 'You can keep playing offline', context: 'pwa', parameters: {} },
   { key: 'accessibility.soundon', locale: 'en-US', text: 'Mute sound', context: 'accesibilidad', parameters: {} },
@@ -426,8 +507,9 @@ export const EN_US_CATALOG = Object.freeze([
   { key: 'game.operation', locale: 'en-US', text: '{a} × {b} = {a} groups of {b}', context: 'matemática', parameters: { a: 'number', b: 'number' } },
   { key: 'rewards.status', locale: 'en-US', text: 'Achievements saved: {count}.', context: 'rewards', parameters: { count: 'number' } },
   { key: 'rewards.persistence.warning', locale: 'en-US', text: 'Reward progress cannot be saved right now; you can keep playing, but persistence is not guaranteed.', context: 'rewards', parameters: {} },
-  ...REQUEST_74_ES.map((entry) => Object.freeze({ ...entry, locale: 'en-US', text: ({ 'celebration.title': 'New achievement!', 'celebration.continue': 'Continue', 'wardrobe.title': "Fola's wardrobe", 'wardrobe.equip': 'Equip', 'wardrobe.remove': 'Remove', 'wardrobe.empty': 'No accessories unlocked yet.', 'wardrobe.mute': 'Mute celebration', 'editorial.audio.missing': 'Audio is unavailable; you can continue reading.' })[entry.key] })),
-  ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'en-US', text: entry.en, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
+  ...REQUEST_74_ES.map((entry) => Object.freeze({ ...entry, locale: 'en-US', text: ({ 'celebration.title': 'New achievement!', 'celebration.continue': 'Continue', 'wardrobe.title': "Múltiplo's wardrobe", 'wardrobe.equip': 'Equip', 'wardrobe.remove': 'Remove', 'wardrobe.empty': 'No accessories unlocked yet.', 'wardrobe.mute': 'Mute celebration', 'editorial.audio.missing': 'Audio is unavailable; you can continue reading.' })[entry.key] })),
+  ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'en-US', text: entry.en, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) })),
+  ...REQUEST_160_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'en-US', text: entry.en, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
 ].map((entry) => Object.freeze(entry)));
 
 export const CONTRACT_FIXTURES = Object.freeze({

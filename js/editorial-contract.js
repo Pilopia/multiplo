@@ -78,9 +78,9 @@ export const ADVENTURE_MAPPING_EXTENSION = Object.freeze({
 
 export const REQUEST_74_EVENT_INVENTORY = Object.freeze(['achievement-earned', 'wardrobe-open', 'accessory-equip', 'accessory-unequip', 'continue']);
 const REQUEST_74_TEXT = Object.freeze({
-  'es-419': Object.freeze({ 'achievement-earned': '¡Nuevo logro!', 'wardrobe-open': 'Vestuario de Fola', 'accessory-equip': 'Equipar', 'accessory-unequip': 'Quitar', continue: 'Continuar' }),
-  'pt-BR': Object.freeze({ 'achievement-earned': 'Nova conquista!', 'wardrobe-open': 'Guarda-roupa da Fola', 'accessory-equip': 'Vestir', 'accessory-unequip': 'Tirar', continue: 'Continuar' }),
-  'en-US': Object.freeze({ 'achievement-earned': 'New achievement!', 'wardrobe-open': "Fola's wardrobe", 'accessory-equip': 'Equip', 'accessory-unequip': 'Remove', continue: 'Continue' })
+  'es-419': Object.freeze({ 'achievement-earned': '¡Nuevo logro!', 'wardrobe-open': 'Vestuario de Múltiplo', 'accessory-equip': 'Equipar', 'accessory-unequip': 'Quitar', continue: 'Continuar' }),
+  'pt-BR': Object.freeze({ 'achievement-earned': 'Nova conquista!', 'wardrobe-open': 'Guarda-roupa do Múltiplo', 'accessory-equip': 'Vestir', 'accessory-unequip': 'Tirar', continue: 'Continuar' }),
+  'en-US': Object.freeze({ 'achievement-earned': 'New achievement!', 'wardrobe-open': "Múltiplo's wardrobe", 'accessory-equip': 'Equip', 'accessory-unequip': 'Remove', continue: 'Continue' })
 });
 export const REQUEST_74_VOICE_MATRIX = Object.freeze(AUTHORIZED_LOCALES.flatMap((locale) => REQUEST_74_EVENT_INVENTORY.map((event) => Object.freeze({
   event, locale, key: event === 'achievement-earned' ? 'celebration.title' : event === 'wardrobe-open' ? 'wardrobe.title' : event === 'accessory-equip' ? 'wardrobe.equip' : event === 'accessory-unequip' ? 'wardrobe.remove' : 'celebration.continue',

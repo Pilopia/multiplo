@@ -6,11 +6,24 @@ const SURFACES = Object.freeze({
     'game.questionprogress', 'game.items', 'game.groups', 'game.operation'
   ],
   rewards: ['rewards.status', 'rewards.persistence.warning', 'celebration.title', 'celebration.continue'],
-  wardrobe: ['wardrobe.title', 'wardrobe.equip', 'wardrobe.remove', 'wardrobe.empty'],
-  adults: ['adult.area', 'adult.chooseprofile', 'adult.familieslink'],
+  home: [
+    ...CONTRACT_INVENTORY_KEYS.filter((key) => key.startsWith('home.') || key.startsWith('footer.'))
+  ],
+  wardrobe: [
+    'wardrobe.title', 'wardrobe.equip', 'wardrobe.remove', 'wardrobe.empty',
+    ...CONTRACT_INVENTORY_KEYS.filter((key) => key.startsWith('wardrobe.accessory.'))
+  ],
+  adults: [
+    ...CONTRACT_INVENTORY_KEYS.filter((key) => key.startsWith('adult.'))
+  ],
   identity: ['adult.guest', 'adult.selectprofile', 'adult.profile.selected', 'adult.profile.none', 'adult.session.expired', 'adult.access.denied', 'adult.access.locked', 'adult.access.ratelimited', 'adult.access.network'],
   pwa: ['pwa.install', 'pwa.offline'],
-  accessibility: ['accessibility.soundon', 'accessibility.soundoff', 'accessibility.sound.status.on', 'accessibility.sound.status.off', 'accessibility.repeat.explanation', 'accessibility.repeat.instruction', 'accessibility.audio.fallback', 'accessibility.focus', 'wardrobe.mute'],
+  accessibility: [
+    'accessibility.soundon', 'accessibility.soundoff', 'accessibility.sound.status.on', 'accessibility.sound.status.off',
+    'accessibility.repeat.explanation', 'accessibility.repeat.instruction', 'accessibility.audio.fallback', 'accessibility.focus',
+    'wardrobe.mute', 'home.logo.aria', 'home.mascot.aria', 'aprende.mascot.aria', 'juego.mascot.aria', 'fin.mascot.aria',
+    'home.levels.grid.aria', 'footer.aria', 'footer.nav.aria', 'adult.profiles.aria'
+  ],
   errors: ['errors.generic', 'errors.network', 'errors.unauthorized', 'errors.forbidden', 'errors.locked', 'errors.ratelimited'],
   offline: ['offline.unavailable'],
   editorial: ['editorial.audio.missing']

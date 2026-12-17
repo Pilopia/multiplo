@@ -1,4 +1,5 @@
 /** Request #74: optional wardrobe surface and idempotent celebration state. */
+import { createI18nRuntime, normalizeLocaleTag } from './i18n-contract.js';
 
 export const CELEBRATION_SCHEMA_VERSION = 1;
 export const CELEBRATION_STORAGE_PREFIX = 'multiplo_celebrations_v1_';
@@ -12,9 +13,9 @@ const isRecord = (value) => Boolean(value && typeof value === 'object' && !Array
 const namespaceKey = (namespace) => namespace === 'guest' ? 'guest' : UUID_RE.test(String(namespace)) ? `profile:${namespace}` : (() => { throw new TypeError('namespace de celebración inválido.'); })();
 
 export const CELEBRATION_COPY = Object.freeze({
-  'es-419': Object.freeze({ title: '¡Nuevo logro!', continue: 'Continuar', wardrobe: 'Vestuario de Fola', equip: 'Equipar', remove: 'Quitar', mute: 'Silenciar celebración' }),
-  'pt-BR': Object.freeze({ title: 'Nova conquista!', continue: 'Continuar', wardrobe: 'Guarda-roupa da Fola', equip: 'Vestir', remove: 'Tirar', mute: 'Silenciar celebração' }),
-  'en-US': Object.freeze({ title: 'New achievement!', continue: 'Continue', wardrobe: "Fola's wardrobe", equip: 'Equip', remove: 'Remove', mute: 'Mute celebration' })
+  'es-419': Object.freeze({ title: '¡Nuevo logro!', continue: 'Continuar', wardrobe: 'Vestuario de Múltiplo', equip: 'Equipar', remove: 'Quitar', mute: 'Silenciar celebración' }),
+  'pt-BR': Object.freeze({ title: 'Nova conquista!', continue: 'Continuar', wardrobe: 'Guarda-roupa do Múltiplo', equip: 'Vestir', remove: 'Tirar', mute: 'Silenciar celebração' }),
+  'en-US': Object.freeze({ title: 'New achievement!', continue: 'Continue', wardrobe: "Múltiplo's wardrobe", equip: 'Equip', remove: 'Remove', mute: 'Mute celebration' })
 });
 
 function emptyState(namespace) {
@@ -61,19 +62,29 @@ export function createCelebrationPayload({ eventId, achievementId, accessoryId, 
 
 export function renderWardrobe(container, { store, rewards = {}, locale = 'es-419', onClose = () => {}, onChange = () => {} } = {}) {
   if (!container || !store) return null;
-  const copy = CELEBRATION_COPY[locale] || CELEBRATION_COPY['es-419'];
+  const effectiveLocale = normalizeLocaleTag(locale) || 'es-419';
+  const runtime = createI18nRuntime({ preference: effectiveLocale });
+  const copy = CELEBRATION_COPY[effectiveLocale] || CELEBRATION_COPY['es-419'];
+  const titleText = runtime.t('wardrobe.title') || copy.wardrobe;
+  const equipText = runtime.t('wardrobe.equip') || copy.equip;
+  const removeText = runtime.t('wardrobe.remove') || copy.remove;
+  const continueText = runtime.t('celebration.continue') || copy.continue;
+  const emptyText = runtime.t('wardrobe.empty');
   container.replaceChildren();
-  const heading = document.createElement('h3'); heading.textContent = copy.wardrobe; container.append(heading);
+  const heading = document.createElement('h3'); heading.textContent = titleText; container.append(heading);
   const list = document.createElement('div'); list.className = 'wardrobe-list'; list.setAttribute('role', 'list');
   const unlocked = Object.keys(rewards?.accessories || {});
   for (const id of unlocked) {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-secondary wardrobe-item'; button.dataset.accessoryId = id;
-    const equipped = store.read().selectedAccessoryIds.includes(id); button.setAttribute('aria-pressed', String(equipped)); button.textContent = `${equipped ? copy.remove : copy.equip}: ${id.replace('accessory.', '')}`;
-    button.addEventListener('click', () => { const result = equipped ? store.unequip(id) : store.equip(id); onChange(result); renderWardrobe(container, { store, rewards, locale, onClose, onChange }); });
+    const equipped = store.read().selectedAccessoryIds.includes(id); button.setAttribute('aria-pressed', String(equipped));
+    const shortId = id.replace('accessory.', '');
+    const accessoryLabel = runtime.t(`wardrobe.accessory.${shortId}`) || shortId;
+    button.textContent = `${equipped ? removeText : equipText}: ${accessoryLabel}`;
+    button.addEventListener('click', () => { const result = equipped ? store.unequip(id) : store.equip(id); onChange(result); renderWardrobe(container, { store, rewards, locale: effectiveLocale, onClose, onChange }); });
     list.append(button);
   }
-  if (!unlocked.length) { const empty = document.createElement('p'); empty.textContent = locale === 'pt-BR' ? 'Ainda não há acessórios desbloqueados.' : locale === 'en-US' ? 'No accessories unlocked yet.' : 'Todavía no hay accesorios desbloqueados.'; list.append(empty); }
+  if (!unlocked.length) { const empty = document.createElement('p'); empty.textContent = emptyText; list.append(empty); }
   container.append(list);
-  const close = document.createElement('button'); close.type = 'button'; close.className = 'btn btn-link'; close.textContent = copy.continue; close.setAttribute('aria-label', copy.continue); close.addEventListener('click', onClose); container.append(close);
+  const close = document.createElement('button'); close.type = 'button'; close.className = 'btn btn-link'; close.textContent = continueText; close.setAttribute('aria-label', continueText); close.addEventListener('click', onClose); container.append(close);
   return container;
 }
