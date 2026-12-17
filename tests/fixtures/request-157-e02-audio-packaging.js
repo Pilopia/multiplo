@@ -18,7 +18,9 @@ export function createRequest157SourceFixture({ mutateManifest, removeFile = nul
   const clips = Array.from({ length: 490 }, (_, index) => ({ id: `fola-${index}`, file: `audios/historical-${String(index).padStart(3, '0')}.wav` }));
   for (const [index, clip] of clips.entries()) fs.writeFileSync(path.join(root, 'assets/audio/fola', clip.file), Buffer.from(`fola-${index}`));
   fs.writeFileSync(path.join(root, 'assets/audio/fola/manifest.json'), JSON.stringify({ clip_count: 490, clips }));
-  if (!includeFolaOnly) {
+  if (includeFolaOnly) {
+    fs.rmSync(path.join(root, EDITORIAL_AUDIO_ROOT), { recursive: true, force: true });
+  } else {
     const importedRoot = createRequest156Fixture();
     const imported = importEditorialManifest({ tsv: request156Tsv(importedRoot.rows), audioDir: importedRoot.root, catalogVersion: 'req-156-e01-v1', enforceApprovedCounts: true });
     const editorial = path.join(root, EDITORIAL_AUDIO_ROOT);
