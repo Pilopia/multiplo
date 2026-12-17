@@ -260,6 +260,7 @@ test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-41
 
   const apiReport = await verifyStagingApiRoutes({
     apiBaseUrl,
+    mode: MODE,
     familyCredentials: credentials.familia,
     schoolCredentials: credentials.colegio
   });
@@ -300,7 +301,9 @@ test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-41
       return;
     }
     if (decision.forbidden) {
-      forbiddenRequests.push({ url: reqUrl, reason: decision.reason });
+      let origin = '(invalid URL)';
+      try { origin = new URL(reqUrl).origin; } catch { /* keep redacted fallback */ }
+      forbiddenRequests.push({ origin, reason: decision.reason });
     }
     request.abort();
   });
@@ -415,6 +418,24 @@ test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-41
       `en-US=${verdict.localeVerdicts['en-US'].verdict}, ` +
       `GLOBAL=${verdict.globalVerdict}`
   );
+
+  const reportPath = process.env.REQ164_REPORT_PATH || path.join(EVIDENCE_DIR, 'req164-acceptance-report.json');
+  fs.writeFileSync(reportPath, `${JSON.stringify({
+    command: 'npm run test:req164:e2e:staging',
+    recordedAt: new Date().toISOString(),
+    frontendSha: candidateSha,
+    apiServer: verdict.apiServer,
+    apiRoutes: apiReport.routes.map((route) => ({
+      ...route,
+      path: route.id === 'progress-summary' ? '/api/v1/progress/{profileId}/multiplo' : route.path
+    })),
+    combinations: combinationResults.map(({ profile, locale, passed, frontendSha, screenshotPath, screenshotSha256, error }) => ({
+      profile, locale, passed, frontendSha, screenshotPath, screenshotSha256, error
+    })),
+    localeVerdicts: verdict.localeVerdicts,
+    globalVerdict: verdict.globalVerdict,
+    audioListeningCertified: false
+  }, null, 2)}\n`);
 
   assert.deepEqual(forbiddenRequests, [], `Tráfico prohibido detectado: ${JSON.stringify(forbiddenRequests)}`);
   for (const locale of ACCEPTED_LOCALES) {
