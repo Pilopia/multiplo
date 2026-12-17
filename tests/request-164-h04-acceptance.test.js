@@ -190,14 +190,21 @@ test('H04 negativa: desajuste de SHA entre evidencia y candidato provoca NO APTO
 });
 
 test('H04 negativa: /api/v1/health/ready en 200 con ruta real en 404 emite NO APTO / BLOQUEADO sin mocks', async () => {
+  const observedRequests = [];
   const apiServer = http.createServer((req, res) => {
     const pathname = (req.url || '/').split('?')[0];
+    observedRequests.push({ path: pathname, authorization: req.headers.authorization || null });
     if (pathname === '/api/v1/health/ready') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ status: 'ready', sha: 'staging-api-sha', version: '2.0.0' }));
       return;
     }
     if (pathname === '/api/v1/auth/csrf') {
+      if (req.headers.authorization !== 'Bearer tok-123') {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'unauthorized' }));
+        return;
+      }
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ csrfToken: 'csrf-123' }));
       return;
@@ -225,6 +232,12 @@ test('H04 negativa: /api/v1/health/ready en 200 con ruta real en 404 emite NO AP
     assert.equal(apiReport.blocked, true);
     assert.equal(apiReport.verdict, 'NO APTO / BLOQUEADO');
     assert.ok(apiReport.diagnostics.some((d) => d.includes('404')));
+    assert.deepEqual(
+      observedRequests.slice(1, 3).map(({ path }) => path),
+      ['/api/v1/auth/child', '/api/v1/auth/csrf'],
+      'CSRF se recupera después de autenticar la cuenta sintética'
+    );
+    assert.equal(apiReport.routes.find(({ id }) => id === 'auth-csrf')?.status, 200);
 
     const verdict = evaluateAcceptanceVerdicts({
       mode: 'staging',

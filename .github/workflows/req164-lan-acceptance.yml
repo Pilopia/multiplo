@@ -58,6 +58,7 @@ jobs:
 
       - name: Run #164 against isolated LAN staging
         env:
+          MULTIPLO_CANDIDATE_SHA: e13dc8e1e195b6e5edd070d38557a9ecfbd58873
           MULTIPLO_STAGING_URL: http://192.168.0.194:8106
           MULTIPLO_STAGING_API_URL: http://192.168.0.194:8104
           MULTIPLO_STAGING_FAMILY_USER: ${{ secrets.MULTIPLO_STAGING_FAMILY_USER }}

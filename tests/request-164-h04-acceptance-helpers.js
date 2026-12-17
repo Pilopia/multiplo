@@ -247,16 +247,6 @@ export async function verifyStagingApiRoutes({
     mocked: false
   });
 
-  const csrfRes = await safeFetch(`${base}/api/v1/auth/csrf`);
-  routes.push({
-    id: 'auth-csrf',
-    path: '/api/v1/auth/csrf',
-    method: 'GET',
-    status: csrfRes.status,
-    ok: csrfRes.status === 200 || csrfRes.status === 204,
-    mocked: false
-  });
-
   const creds = familyCredentials || schoolCredentials || {};
   const authRes = await safeFetch(`${base}/api/v1/auth/child`, {
     method: 'POST',
@@ -274,6 +264,22 @@ export async function verifyStagingApiRoutes({
     method: 'POST',
     status: authRes.status,
     ok: authRes.status === 200 && Boolean(authRes.json?.profileId),
+    mocked: false
+  });
+
+  // The API contract requires a live bearer session for CSRF recovery.
+  // Probe it only after child authentication, matching the production client flow.
+  const csrfRes = token
+    ? await safeFetch(`${base}/api/v1/auth/csrf`, {
+        headers: { authorization: `Bearer ${token}` }
+      })
+    : { status: 0 };
+  routes.push({
+    id: 'auth-csrf',
+    path: '/api/v1/auth/csrf',
+    method: 'GET',
+    status: csrfRes.status,
+    ok: csrfRes.status === 200 || csrfRes.status === 204,
     mocked: false
   });
 
