@@ -33,10 +33,10 @@ async function openAdventure(t) {
     else { external.push(request.url()); request.abort(); }
   });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
-  await page.click('#btn-start-game');
-  await page.waitForFunction(() => !document.querySelector('#btn-welcome-continue').hidden || !document.querySelector('#levels-section').hidden);
-  if (await page.$eval('#btn-welcome-continue', (node) => !node.hidden)) await page.click('#btn-welcome-continue');
-  await page.waitForSelector('#btn-adventure-start'); await page.click('#btn-adventure-start');
+  await page.waitForSelector('#btn-adventure-start:not([disabled]):not([hidden])');
+  await page.click('#btn-adventure-start');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+  await page.click('#btn-welcome-continue');
   await page.waitForSelector('#view-aventura.view-active');
   fs.mkdirSync(artifactDir, { recursive: true });
   await page.screenshot({ path: path.join(artifactDir, `a04-adventure-entry-${process.pid}.png`), fullPage: true });
