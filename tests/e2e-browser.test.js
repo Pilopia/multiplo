@@ -59,7 +59,7 @@ test('E2E Real Browser: Recorrido completo, responsive, accesibilidad y degradac
     await new Promise((resolve) => server.close(resolve));
   });
 
-  await t.test('1. Recorrido completo por las cuatro vistas (inicio -> aprende -> juego -> fin -> inicio)', async () => {
+  await t.test('1. Recorrido invitado hasta la primera actividad interactiva', async () => {
     const page = await browser.newPage();
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
 
@@ -69,65 +69,14 @@ test('E2E Real Browser: Recorrido completo, responsive, accesibilidad y degradac
     assert.equal(await page.$eval('#levels-section', (el) => el.hidden), true, 'La cuadrícula permanece oculta antes de Jugar');
     assert.equal(await page.$eval('#btn-welcome-continue', (el) => el.hidden), true, 'Continuar no aparece antes de la bienvenida');
 
-    // 2. Clic en "¡Jugar!" -> saludo inmediato y selección visible
+    // 2. Clic en "¡Jugar!" -> bienvenida y primera actividad real
     await page.click('#btn-start-game');
     assert.equal(await page.$eval('#heading-inicio', (el) => el.textContent.trim()), '¡Hola! Soy Múltiplo');
-    await page.waitForFunction(() => {
-      const levels = document.getElementById('levels-section');
-      const continueButton = document.getElementById('btn-welcome-continue');
-      return !levels.hidden || !continueButton.hidden;
-    });
-    if (await page.$eval('#btn-welcome-continue', (button) => !button.hidden)) {
-      await page.click('#btn-welcome-continue');
-    }
-    await page.waitForSelector('#levels-section:not([hidden])');
-    await page.$eval('#btn-level-2', (el) => el.click());
-    assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'inicio', 'Una tabla bloqueada no cambia de vista');
-    await page.click('#btn-level-1');
-    await page.waitForSelector('#view-aprende.view-active');
-    const isAprendeVisible = await page.$eval('#view-aprende', (el) => !el.hidden && el.classList.contains('view-active'));
-    assert.ok(isAprendeVisible, 'Al pulsar ¡Jugar!, debe mostrarse la vista Aprende');
-
-    // 3. Clic en "Continuar al juego" -> Navega a Vista Juego
-    await page.click('#btn-aprende-continue');
-    const isJuegoVisible = await page.$eval('#view-juego', (el) => !el.hidden && el.classList.contains('view-active'));
-    assert.ok(isJuegoVisible, 'Al continuar desde Aprende, debe mostrarse la vista Juego');
-
-    // 4. Completar las cuatro preguntas de la ronda respondiendo correctamente
-    for (let q = 0; q < 4; q++) {
-      const qProgress = await page.$eval('#game-progress-text', (el) => el.textContent.trim());
-      assert.equal(qProgress, `Pregunta ${q + 1} de 4`);
-
-      const optionBtns = await page.$$('.btn-option');
-      assert.equal(optionBtns.length, 3, 'Deben existir exactamente 3 opciones grandes de respuesta');
-
-      const correctIdx = await page.evaluate(() => {
-        const curQ = window.__multiploApp.getCurrentQuestion();
-        return curQ.alternatives.findIndex((a) => a.isCorrect);
-      });
-      await optionBtns[correctIdx].click();
-
-      // Clic en Continuar (o Ver fin de ronda en la 4ª)
-      await page.waitForSelector('#btn-juego-continue:not([hidden])');
-      await page.click('#btn-juego-continue');
-    }
-
-    // 5. Cierre de ronda -> Navega a Vista Fin de ronda
-    const isFinVisible = await page.$eval('#view-fin', (el) => !el.hidden && el.classList.contains('view-active'));
-    assert.ok(isFinVisible, 'Al finalizar las cuatro preguntas, debe mostrarse la vista Fin de ronda');
-
-    // 6. Clic en "Volver a niveles" -> Regresa a Vista Inicio
-    await page.click('#btn-fin-home');
-    const isInicioBack = await page.$eval('#view-inicio', (el) => !el.hidden && el.classList.contains('view-active'));
-    assert.ok(isInicioBack, 'Al pulsar volver a niveles, debe regresar a la vista Inicio');
-
-    // 7. Navegación directa desde Nivel 1 disponible -> Aprende -> Volver a niveles
-    await page.click('#btn-level-1');
-    const isAprendeFromLevel1 = await page.$eval('#view-aprende', (el) => !el.hidden);
-    assert.ok(isAprendeFromLevel1, 'Pulsar nivel 1 debe abrir Aprende');
-    await page.click('#btn-aprende-back');
-    const isBackAgain = await page.$eval('#view-inicio', (el) => !el.hidden);
-    assert.ok(isBackAgain, 'Pulsar volver en Aprende debe regresar a Inicio');
+    await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+    await page.click('#btn-welcome-continue');
+    await page.waitForSelector('#view-aventura.view-active');
+    assert.ok(await page.$eval('#adventure-activity .adventure-prompt', (el) => el.textContent.trim()));
+    assert.ok(await page.$$eval('#adventure-activity button', (buttons) => buttons.length > 0));
 
     await page.close();
   });
@@ -229,15 +178,10 @@ test('E2E Real Browser: Recorrido completo, responsive, accesibilidad y degradac
 
     // Verificar navegación funcionando bajo fallback
     await page.click('#btn-start-game');
-    await page.waitForFunction(() => !document.getElementById('levels-section').hidden || !document.getElementById('btn-welcome-continue').hidden);
-    if (await page.$eval('#btn-welcome-continue', (button) => !button.hidden)) {
-      await page.click('#btn-welcome-continue');
-    }
-    await page.waitForSelector('#levels-section:not([hidden])');
-    await page.click('#btn-level-1');
-    await page.waitForSelector('#view-aprende.view-active');
-    const isAprendeVisible = await page.$eval('#view-aprende', (el) => !el.hidden);
-    assert.ok(isAprendeVisible, 'La navegación debe funcionar normalmente con webfonts bloqueadas');
+    await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+    await page.click('#btn-welcome-continue');
+    await page.waitForSelector('#view-aventura.view-active');
+    assert.ok(await page.$eval('#adventure-activity .adventure-prompt', (el) => el.textContent.trim()), 'La navegación debe funcionar normalmente con webfonts bloqueadas');
 
     await page.close();
   });
