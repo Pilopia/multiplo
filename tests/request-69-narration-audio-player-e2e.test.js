@@ -33,6 +33,7 @@ test('Request #69 E2E local: cambio de locale cancela voz antes de continuar la 
     if (!request.url().startsWith(base) && !request.url().startsWith('data:')) { external.push(request.url()); request.abort(); } else request.continue();
   });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
   await page.waitForFunction(() => window.__multiploApp?.guide);
   assert.deepEqual(pageErrors, [], `errores de página: ${JSON.stringify(pageErrors)}`);

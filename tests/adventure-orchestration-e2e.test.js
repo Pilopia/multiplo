@@ -34,6 +34,7 @@ test('AI-02 E2E local: plan v2, tres fases, recarga, responsive y red externa bl
   assert.deepEqual(after.plan.activities, before.plan.activities);
   for (const viewport of [{ width: 360, height: 800 }, { width: 768, height: 1024 }, { width: 1280, height: 800 }]) { await page.setViewport(viewport); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)); }
   assert.deepEqual(external, []);
+  await page.close();
 });
 
 test('Aventura E2E local: bloquea, reintenta, acierta y avanza una sola vez', async (t) => {
@@ -46,11 +47,10 @@ test('Aventura E2E local: bloquea, reintenta, acierta y avanza una sola vez', as
   await page.setRequestInterception(true);
   page.on('request', (request) => request.url().startsWith(base) ? request.continue() : request.abort());
   await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.getElementById('btn-start-game')?.disabled === false);
   await page.click('#btn-start-game');
-  await page.waitForFunction(() => !document.querySelector('#btn-welcome-continue').hidden || !document.querySelector('#levels-section').hidden);
-  if (await page.$eval('#btn-welcome-continue', (node) => !node.hidden)) await page.click('#btn-welcome-continue');
-  await page.waitForFunction(() => !document.querySelector('#btn-adventure-start').hidden);
-  await page.click('#btn-adventure-start');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+  await page.click('#btn-welcome-continue');
   await page.waitForSelector('#view-aventura.view-active');
   const initial = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(initial.plan.version, 2);

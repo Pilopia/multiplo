@@ -23,9 +23,8 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
   page.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else if (request.url().startsWith('https://fonts.googleapis.com/') || request.url().startsWith('https://fonts.gstatic.com/')) request.abort(); else { external.push(request.url()); request.abort(); } });
   await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true }); await page.goto(`${base}?b10=1`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('multiplo_progression_v1', JSON.stringify({ version: 1.2, highestUnlockedLevel: 3, tables: {}, soundEnabled: false })); }); await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#btn-start-game:not([hidden])'); await page.click('#btn-start-game');
-  if (await page.$('#btn-welcome-continue:not([hidden])')) await page.click('#btn-welcome-continue');
-  await page.waitForSelector('#btn-adventure-start:not([hidden])'); await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
+  await page.waitForSelector('#btn-start-game:not([hidden]):not([disabled])'); await page.click('#btn-start-game');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue'); await page.waitForSelector('#view-aventura.view-active');
   if (!(await page.$('[data-b10-grade]'))) {
     const answer = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); return s.plan.activities[s.state.activityIndex].payload.product; });
     await page.click(`[data-answer="${answer}"]`); await page.click('#btn-adventure-next');

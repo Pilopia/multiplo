@@ -93,14 +93,11 @@ test('Request #158 E03 E2E: Aventura reproduce MP3 editoriales por fase y 3 loca
   await page.reload({ waitUntil: 'domcontentloaded' });
 
   // Entrada normal por UI
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
-  await page.waitForFunction(() => !document.querySelector('#btn-welcome-continue').hidden || !document.querySelector('#levels-section').hidden);
-  if (await page.$eval('#btn-welcome-continue', (node) => !node.hidden)) {
-    await page.click('#btn-welcome-continue');
-  }
-  await page.waitForSelector('#btn-adventure-start:not([hidden])');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+  await page.click('#btn-welcome-continue');
   inAdventure = true;
-  await page.click('#btn-adventure-start');
   await page.waitForSelector('#view-aventura.view-active');
 
   // 1. Fase warming en es-419

@@ -138,12 +138,12 @@ test('Request #74 E2E local: vestuario opcional equipa/quita y persiste tras rec
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__multiploApp?.processRewardEvent);
   await page.evaluate(() => window.__multiploApp.processRewardEvent({ id: 'wardrobe-e2e', type: 'cycle.completed', confirmed: true, cycleId: 'wardrobe-e2e' }));
-  await page.click('#btn-start-game'); await page.waitForSelector('#levels-section:not([hidden])');
-  await page.click('#btn-open-wardrobe'); await page.waitForSelector('#wardrobe-surface:not([hidden])');
+  await page.waitForSelector('#btn-start-game:not([disabled])'); await page.click('#btn-start-game'); await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue'); await page.waitForSelector('#view-aventura.view-active');
+  await page.evaluate(() => window.__multiploApp.navigateTo('inicio')); await page.evaluate(() => document.getElementById('btn-open-wardrobe')?.click()); await page.waitForSelector('#wardrobe-surface:not([hidden])');
   assert.equal(await page.$$eval('#wardrobe-surface [data-accessory-id]', (nodes) => nodes.length), 1);
   await page.evaluate(() => window.__multiploApp.unequipAccessory('accessory.glasses'));
-  await page.click('#btn-open-wardrobe');
-  await page.click('[data-accessory-id="accessory.glasses"]');
+  await page.evaluate(() => document.getElementById('btn-open-wardrobe')?.click());
+  await page.evaluate(() => document.querySelector('[data-accessory-id="accessory.glasses"]')?.click());
   assert.deepEqual(await page.evaluate(() => window.__multiploApp.getAccessoryState().selectedAccessoryIds), ['accessory.glasses']);
   await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__multiploApp?.getAccessoryState);
   assert.deepEqual(await page.evaluate(() => window.__multiploApp.getAccessoryState().selectedAccessoryIds), ['accessory.glasses']);

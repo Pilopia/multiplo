@@ -95,14 +95,14 @@ test('E2E Fola: bienvenida, Aprende, ayuda y cierre solicitan los clips exactos 
 
   assert.deepEqual(await page.evaluate(() => window.__folaStarted), [], 'No debe solicitarse voz Fola antes del gesto');
   assert.deepEqual(folaRequests, [], 'No debe descargarse ningún WAV antes del gesto');
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
   const firstWelcome = selectFolaClip('bienvenida');
   await assertClipStarted(firstWelcome);
   if (await page.$eval('#btn-welcome-continue', (button) => !button.hidden)) {
     await page.click('#btn-welcome-continue');
   }
-  await page.waitForSelector('#levels-section:not([hidden])');
-  await page.click('#btn-level-1');
+  await page.evaluate(() => { window.__multiploApp.startNewRound(1); window.__multiploApp.navigateTo('aprende', { speak: true }); });
   await page.waitForSelector('#view-aprende.view-active');
   assert.equal(await page.$eval('#heading-inicio', (node) => node.textContent), '¡Hola! Soy Múltiplo');
 
@@ -129,14 +129,14 @@ test('E2E Fola: bienvenida, Aprende, ayuda y cierre solicitan los clips exactos 
       hintCovered = true;
     }
     if (questionIndex === 0) {
-      const wrongIndex = question.alternatives.findIndex((alternative) => !alternative.isCorrect);
-      const optionButtons = await page.$$('.btn-option');
-      await optionButtons[wrongIndex].click();
+      const wrong = question.alternatives.find((alternative) => !alternative.isCorrect);
+      const wrongValue = wrong.product ?? wrong.value;
+      await page.evaluate((value) => [...document.querySelectorAll('.btn-option:not([hidden])')].find((button) => button.dataset.option === String(value))?.click(), wrongValue);
       await assertClipStarted(selectFolaClip('ayudaReintentar'));
     }
-    const correctIndex = question.alternatives.findIndex((alternative) => alternative.isCorrect);
-    const optionButtons = await page.$$('.btn-option');
-    await optionButtons[correctIndex].click();
+    const correct = question.alternatives.find((alternative) => alternative.isCorrect);
+    const correctValue = correct.product ?? correct.value;
+    await page.evaluate((value) => [...document.querySelectorAll('.btn-option:not([hidden])')].find((button) => button.dataset.option === String(value))?.click(), correctValue);
     const continueButton = await page.$('#btn-juego-continue');
     const label = await continueButton.evaluate((button) => button.textContent.trim());
     await page.click('#btn-juego-continue');
@@ -159,6 +159,7 @@ test('E2E Fola: bienvenida, Aprende, ayuda y cierre solicitan los clips exactos 
   await page.setViewport({ width: 1280, height: 800, isMobile: false, hasTouch: false });
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   assert.deepEqual(await page.evaluate(() => window.__folaStarted), [], 'Tampoco debe iniciarse voz al cargar una visita posterior');
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
   await assertClipStarted(selectFolaClip('bienvenidaRegreso'));
   assert.equal(await page.$eval('#heading-inicio', (node) => node.textContent), '¡Qué bueno verte de nuevo!');
@@ -179,14 +180,15 @@ test('Request #33 E2E: silencio y movimiento reducido conservan feedback y Conti
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear());
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
   if (await page.$eval('#btn-welcome-continue', (button) => !button.hidden)) await page.click('#btn-welcome-continue');
-  await page.waitForSelector('#levels-section:not([hidden])');
-  await page.click('#btn-level-1');
+  await page.evaluate(() => { window.__multiploApp.startNewRound(1); window.__multiploApp.navigateTo('aprende', { speak: true }); });
+  await page.waitForSelector('#view-aprende.view-active');
   await page.click('#btn-aprende-continue');
   await page.click('#btn-sound-toggle');
-  const correctIndex = await page.evaluate(() => window.__multiploApp.getCurrentQuestion().alternatives.findIndex((option) => option.isCorrect));
-  await (await page.$$('.btn-option'))[correctIndex].click();
+  const correctValue = await page.evaluate(() => { const option = window.__multiploApp.getCurrentQuestion().alternatives.find((item) => item.isCorrect); return option.product ?? option.value; });
+  await page.evaluate((value) => [...document.querySelectorAll('.btn-option:not([hidden])')].find((button) => button.dataset.option === String(value))?.click(), correctValue);
   assert.equal(await page.$eval('#juego-feedback-box', (element) => element.textContent.includes('Respuesta correcta.')), true);
   assert.equal(await page.$eval('#btn-juego-continue', (element) => element.hidden), false);
   assert.equal(await page.$eval('#btn-sound-toggle', (element) => element.getAttribute('aria-pressed')), 'false');

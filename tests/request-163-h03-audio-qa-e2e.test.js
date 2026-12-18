@@ -216,19 +216,15 @@ async function enterAdventureViaUi(page, baseUrl, locale) {
   await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#language-selector-header select.language-selector');
   await page.select('#language-selector-header select.language-selector', locale);
-  await page.waitForSelector('#btn-start-game:not([hidden])');
+  await page.waitForSelector('#btn-start-game:not([hidden]):not([disabled])');
   await page.click('#btn-start-game');
   await page.waitForFunction(() => {
     const welcomeBtn = document.querySelector('#btn-welcome-continue');
     const adventureBtn = document.querySelector('#btn-adventure-start');
     return (welcomeBtn && !welcomeBtn.hidden) || (adventureBtn && !adventureBtn.hidden);
   });
-  const hasWelcomeContinue = await page.$eval('#btn-welcome-continue', (node) => !node.hidden).catch(() => false);
-  if (hasWelcomeContinue) {
-    await page.click('#btn-welcome-continue');
-  }
-  await page.waitForSelector('#btn-adventure-start:not([hidden])');
-  await page.click('#btn-adventure-start');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+  await page.click('#btn-welcome-continue');
   await page.waitForSelector('#view-aventura.view-active');
 }
 

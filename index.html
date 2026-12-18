@@ -75,14 +75,15 @@
             </div>
             <h1 id="heading-inicio" class="view-title">¡Hola! Soy Múltiplo</h1>
             <p class="instruction-text" hidden>¡Vamos a aprender jugando!</p>
+            <p id="entry-readiness-status" class="instruction-text entry-readiness-status" data-i18n="home.entry.preparing" role="status" aria-live="polite">Estamos preparando el juego…</p>
             <div id="storage-status-banner" class="storage-banner" role="status" aria-live="polite" hidden></div>
 
             <div class="actions-group">
-              <button id="btn-start-game" class="btn btn-primary btn-large btn-start-invitation" type="button">
+              <button id="btn-start-game" class="btn btn-primary btn-large btn-start-invitation" type="button" disabled aria-disabled="true">
                 Jugar gratis
               </button>
-              <button id="btn-adventure-start" class="btn btn-primary btn-large" type="button" hidden>
-                Jugar / Continuar aventura
+              <button id="btn-adventure-start" class="btn btn-primary btn-large" type="button" disabled aria-disabled="true">
+                Nueva aventura
               </button>
               <button id="btn-save-progress" class="btn btn-secondary btn-large adult-entry" type="button" aria-controls="identity-surface" aria-expanded="false">Opciones para adultos</button>
               <button id="btn-welcome-continue" class="btn btn-secondary btn-large" type="button" hidden>

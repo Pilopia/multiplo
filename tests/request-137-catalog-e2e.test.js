@@ -23,10 +23,8 @@ test('Request #137 E2E local: el recorrido infantil abre series y observa las tr
   const page = await browser.newPage(); const externalRequests = [];
   page.on('request', (request) => { if (!request.url().startsWith('http://127.0.0.1')) externalRequests.push(request.url()); });
   await page.goto(`http://127.0.0.1:${httpServer.address().port}/`, { waitUntil: 'domcontentloaded' });
-  await page.click('#btn-start-game'); await page.waitForSelector('#levels-section:not([hidden])');
+  await page.waitForSelector('#btn-start-game:not([disabled])'); await page.click('#btn-start-game'); await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue'); await page.waitForSelector('#view-aventura.view-active');
   assert.equal(await page.$('#btn-optional-practice'), null, 'el catálogo infantil directo no está expuesto');
-  await page.waitForSelector('#btn-adventure-start:not([hidden])');
-  await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
   const templates = await page.evaluate(async () => {
     const catalog = await import('./js/activity-catalog.js');
     return ['series-conteo-template-1', 'series-conteo-template-2', 'series-conteo-template-3'].map((templateId) => {

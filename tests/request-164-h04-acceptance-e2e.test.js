@@ -175,13 +175,13 @@ async function saveEvidenceScreenshot(page, name) {
 }
 
 async function enterAdventureFromHome(page) {
-  const alreadyHasAdventureStart = await page.$eval('#btn-adventure-start', (el) => !el.hidden).catch(() => false);
-  if (!alreadyHasAdventureStart) {
-    await page.waitForSelector('#btn-start-game:not([hidden])');
+  const alreadyInAdventure = await page.$eval('#view-aventura', (el) => !el.hidden).catch(() => false);
+  if (!alreadyInAdventure) {
+    await page.waitForSelector('#btn-start-game:not([hidden]):not([disabled])');
     await page.click('#btn-start-game');
   }
-  await page.waitForSelector('#btn-adventure-start:not([hidden])');
-  await page.click('#btn-adventure-start');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+  await page.click('#btn-welcome-continue');
   await page.waitForSelector('#view-aventura.view-active');
   await page.waitForSelector('#adventure-activity');
 }

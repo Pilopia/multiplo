@@ -34,9 +34,10 @@ test('Request 82 E2E local: recorrido responsive, teclado/toque, vestuario y red
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => ['BUTTON', 'A', 'SELECT'].includes(document.activeElement?.tagName)), true);
 
-    await page.click('#btn-start-game'); await page.waitForFunction(() => !document.querySelector('#levels-section').hidden || !document.querySelector('#btn-welcome-continue').hidden);
+    await page.waitForSelector('#btn-start-game:not([disabled])'); await page.click('#btn-start-game'); await page.waitForFunction(() => !document.querySelector('#levels-section').hidden || !document.querySelector('#btn-welcome-continue').hidden);
     if (await page.$eval('#btn-welcome-continue', (node) => !node.hidden)) await page.$eval('#btn-welcome-continue', (node) => { node.scrollIntoView({ block: 'center' }); node.click(); });
-    await page.waitForSelector('#levels-section:not([hidden])'); await page.$eval('#btn-open-wardrobe', (node) => { node.scrollIntoView({ block: 'center' }); node.click(); });
+    await page.evaluate(() => window.__multiploApp.navigateTo('inicio'));
+    await page.$eval('#btn-open-wardrobe', (node) => { node.scrollIntoView({ block: 'center' }); node.click(); });
     assert.equal(await page.$eval('#wardrobe-surface', (node) => !node.hidden), true);
     await page.$eval('#wardrobe-surface button:last-child', (node) => node.click());
     await page.$eval('#btn-level-1', (node) => { node.scrollIntoView({ block: 'center' }); node.click(); }); await page.waitForSelector('#view-aprende.view-active');
