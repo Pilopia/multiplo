@@ -491,3 +491,16 @@ Ante un cambio de idioma, cambio de evento o cambio de vista en Aventura, el coo
 - **DADO** una narración de Aventura activa y un cambio de idioma o un MP3 ausente en el locale seleccionado
 - **CUANDO** cambia el idioma o se dispara el siguiente evento
 - **ENTONCES** cesa inmediatamente la reproducción anterior o se muestra únicamente el texto equivalente; no hay mezcla ni sustitución de idiomas ni reproducción de voz histórica
+### Requirement: La narración de bienvenida es opcional y cancelable
+
+La narración de bienvenida SHALL usar únicamente el audio aprobado y su ID canónico cuando corresponda. Su inicio, demora, rechazo o fallo SHALL ser independiente de la disponibilidad de `Continuar`; al cambiar a la primera actividad, cualquier reproducción pendiente SHALL poder cancelarse sin bloquear el texto ni la interacción.
+
+#### Scenario: Audio pendiente no bloquea Continuar
+- **DADO** la narración de bienvenida permanece pendiente de carga
+- **CUANDO** el niño pulsa `Continuar`
+- **ENTONCES** la aplicación presenta la primera actividad con texto equivalente sin esperar el audio
+
+#### Scenario: Audio rechazado deja fallback textual
+- **DADO** el navegador rechaza la reproducción automática o el clip falla
+- **CUANDO** se inicia la bienvenida y después se pulsa `Continuar`
+- **ENTONCES** el texto localizado permanece visible, el juego continúa y no se selecciona otro audio ni locale como sustituto
