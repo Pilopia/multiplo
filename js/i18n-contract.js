@@ -34,8 +34,10 @@ const REQUEST_159_ADVENTURE_ENTRIES = [
   { key: 'adventure.welcome.returning.subtitle', context: 'inicio', parameters: {}, es: '¿Jugamos otra ronda?', pt: 'Vamos jogar outra rodada?', en: 'Shall we play another round?' },
   { key: 'adventure.welcome.returning.spoken', context: 'inicio', parameters: {}, es: '¡Qué bueno verte de nuevo! ¿Jugamos otra ronda?', pt: 'Que bom ver você de novo! Vamos jogar outra rodada?', en: 'Good to see you again! Shall we play another round?' },
   { key: 'adventure.welcome.spoken', context: 'inicio', parameters: {}, es: '¡Hola! Soy Múltiplo. ¡Qué alegría jugar contigo!', pt: 'Olá! Eu sou o Múltiplo. Que alegria jogar com você!', en: 'Hi! I am Múltiplo. So happy to play with you!' },
-  { key: 'adventure.start.action', context: 'inicio', parameters: {}, es: 'Jugar / Continuar aventura', pt: 'Jogar / Continuar aventura', en: 'Play / Continue adventure' },
+  { key: 'adventure.start.action', context: 'inicio', parameters: {}, es: 'Nueva aventura', pt: 'Nova aventura', en: 'New adventure' },
   { key: 'adventure.mascot.ready', context: 'inicio', parameters: {}, es: 'Lista', pt: 'Pronta', en: 'Ready' },
+  { key: 'home.entry.preparing', context: 'inicio', parameters: {}, es: 'Estamos preparando el juego…', pt: 'Estamos preparando o jogo…', en: 'We are getting the game ready…' },
+  { key: 'home.entry.ready', context: 'inicio', parameters: {}, es: 'El juego está listo para empezar.', pt: 'O jogo está pronto para começar.', en: 'The game is ready to start.' },
 
   // Encabezado, fases, salida y recuperación de Aventura
   { key: 'adventure.section.tag', context: 'aventura', parameters: {}, es: 'Aventura', pt: 'Aventura', en: 'Adventure' },

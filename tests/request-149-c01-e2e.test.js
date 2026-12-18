@@ -113,11 +113,10 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
   const soundToggle = await page.$('#btn-sound-toggle'); const soundBox = await soundToggle.boundingBox();
   await page.touchscreen.tap(soundBox.x + soundBox.width / 2, soundBox.y + soundBox.height / 2);
-  await page.click('#btn-start-game'); await page.waitForSelector('#levels-section:not([hidden])');
+  await page.waitForSelector('#btn-start-game:not([disabled])'); await page.click('#btn-start-game'); await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue'); await page.waitForSelector('#view-aventura.view-active');
   assert.equal(await page.$('#btn-grouping-practice'), null);
   assert.equal(await page.$('#btn-optional-practice'), null);
   assert.equal(await page.$('#btn-save-progress') !== null, true);
-  await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
   const warm = await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[0]);
   await page.click(`[data-answer="${warm.payload.product}"]`); await page.click('#btn-adventure-next');
   await page.waitForFunction(() => window.__multiploApp.getSessionRecovery().state.activityIndex === 1);
@@ -126,8 +125,10 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
   await page.click('#btn-adventure-exit');
   await page.waitForSelector('#view-inicio.view-active');
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#btn-adventure-start:not([hidden])');
-  await page.click('#btn-adventure-start');
+  await page.waitForSelector('#btn-start-game:not([hidden]):not([disabled])');
+  await page.click('#btn-start-game');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+  await page.click('#btn-welcome-continue');
   await page.waitForSelector('.adventure-grouping-card');
   const resumed = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(resumed.plan.seed, before.plan.seed);

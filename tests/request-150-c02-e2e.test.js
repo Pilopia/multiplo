@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
 
 const root = process.cwd();
+const evidenceDir = fs.mkdtempSync(path.join(os.tmpdir(), `req150-c02-${process.pid}-`));
 const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
 function server() {
   return http.createServer((request, response) => {
@@ -30,9 +32,12 @@ test('C02 Chromium: dos errores, pista voluntaria, fallo posterior y alternativa
   t.after(async () => { await browser.close(); if (local) await new Promise((resolve) => local.close(resolve)); });
   await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.click('#btn-start-game'); await page.waitForSelector('#levels-section:not([hidden])');
-  await page.screenshot({ path: `/tmp/request-150-c02-start-${process.pid}.png`, fullPage: true });
-  await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
+  await page.waitForSelector('#btn-start-game:not([disabled])');
+  await page.click('#btn-start-game');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+  await page.click('#btn-welcome-continue');
+  await page.screenshot({ path: path.join(evidenceDir, 'start.png'), fullPage: true });
+  await page.waitForSelector('#view-aventura.view-active');
   const beforeSupport = await page.evaluate(() => {
     const session = window.__multiploApp.getSessionRecovery();
     const activity = session.plan.activities[session.state.activityIndex];
@@ -48,11 +53,11 @@ test('C02 Chromium: dos errores, pista voluntaria, fallo posterior y alternativa
   await page.click(`[data-answer="${wrong}"]`); await page.click(`[data-answer="${wrong}"]`);
   await page.waitForSelector('#btn-adventure-c02-hint');
   assert.match(await page.$eval('.c02-support-offer', (node) => node.textContent), /pista/i);
-  await page.screenshot({ path: `/tmp/request-150-c02-hint-${process.pid}.png`, fullPage: true });
+  await page.screenshot({ path: path.join(evidenceDir, 'hint.png'), fullPage: true });
   await page.click('#btn-adventure-c02-hint');
   assert.match(await page.$eval('.c02-hint', (node) => node.textContent), /grupos|cuenta/i);
   const beforeReload = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.c02Support);
-  await page.screenshot({ path: `/tmp/request-150-c02-continuity-${process.pid}.png`, fullPage: true });
+  await page.screenshot({ path: path.join(evidenceDir, 'continuity.png'), fullPage: true });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => Boolean(window.__multiploApp?.getSessionRecovery?.()));
   await page.evaluate(() => window.__multiploApp.navigateTo('aventura'));
@@ -70,7 +75,7 @@ test('C02 Chromium: dos errores, pista voluntaria, fallo posterior y alternativa
   await page.click(`[data-answer="${wrong}"]`);
   await page.waitForSelector('#btn-adventure-c02-alternative');
   assert.match(await page.$eval('.c02-support-offer', (node) => node.textContent), /representación/i);
-  await page.screenshot({ path: `/tmp/request-150-c02-alternative-${process.pid}.png`, fullPage: true });
+  await page.screenshot({ path: path.join(evidenceDir, 'alternative.png'), fullPage: true });
   await page.click('#btn-adventure-c02-alternative');
   assert.equal(await page.$('.c02-alternative') !== null, true);
   const afterSupport = await page.evaluate((activityId) => {

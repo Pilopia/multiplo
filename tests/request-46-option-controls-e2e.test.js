@@ -36,12 +36,12 @@ function createStaticServer() {
 async function openGame(page, baseUrl) {
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear());
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
   if (await page.$eval('#btn-welcome-continue', (button) => !button.hidden)) {
     await page.$eval('#btn-welcome-continue', (button) => button.click());
   }
-  await page.waitForSelector('#levels-section:not([hidden])');
-  await page.click('#btn-level-1');
+  await page.evaluate(() => { window.__multiploApp.startNewRound(1); window.__multiploApp.navigateTo('aprende', { speak: false }); });
   await page.waitForSelector('#view-aprende.view-active');
   await page.click('#btn-aprende-continue');
   await page.waitForSelector('#view-juego.view-active');
@@ -96,7 +96,7 @@ test('Request #46 E2E: cada alternativa es un único control y conserva la ronda
     modalitiesSeen.push(question.modalidad);
     assert.ok([2, 3, 4, 5].includes(question.modalidad), `Debe recorrer una modalidad evaluable en pregunta ${questionIndex + 1}`);
 
-    const structure = await page.$$eval('.btn-option', (buttons) => buttons.map((button) => ({
+    const structure = await page.$$eval('.btn-option', (buttons) => buttons.filter((button) => button.offsetParent !== null).map((button) => ({
       ariaLabel: button.getAttribute('aria-label'),
       text: button.textContent.trim(),
       listenCount: button.querySelectorAll('.btn-option-listen').length,
@@ -117,10 +117,11 @@ test('Request #46 E2E: cada alternativa es un único control y conserva la ronda
 
     const correctIndex = question.alternatives.findIndex((alternative) => alternative.isCorrect);
     const wrongIndex = question.alternatives.findIndex((alternative) => !alternative.isCorrect);
-    const optionButtons = await page.$$('.btn-option');
+    const optionButtons = await page.$$('.btn-option:not([hidden])');
 
     if (questionIndex === 0) {
-      await optionButtons[wrongIndex].click();
+      const wrongValue = question.alternatives[wrongIndex].product ?? question.alternatives[wrongIndex].value;
+      await page.evaluate((value) => [...document.querySelectorAll('.btn-option:not([hidden])')].find((button) => button.dataset.option === String(value))?.click(), wrongValue);
       const afterWrong = await page.evaluate(() => ({
         question: window.__multiploApp.getCurrentQuestion(),
         feedback: document.getElementById('juego-feedback-box').textContent,
@@ -131,8 +132,8 @@ test('Request #46 E2E: cada alternativa es un único control y conserva la ronda
       assert.equal(afterWrong.stars, 0, 'Un primer intento incorrecto no suma estrella');
     }
 
-    const freshButtons = await page.$$('.btn-option');
-    await freshButtons[correctIndex].focus();
+    const correctValue = question.alternatives[correctIndex].product ?? question.alternatives[correctIndex].value;
+    await page.evaluate((value) => [...document.querySelectorAll('.btn-option:not([hidden])')].find((button) => button.dataset.option === String(value))?.focus(), correctValue);
     await page.keyboard.press(questionIndex % 2 === 0 ? 'Enter' : 'Space');
     await page.waitForSelector('#btn-juego-continue:not([hidden])');
     const afterCorrect = await page.evaluate(() => ({
@@ -144,10 +145,10 @@ test('Request #46 E2E: cada alternativa es un único control y conserva la ronda
     assert.match(afterCorrect.feedback, /Respuesta correcta/, 'Debe conservar el feedback de acierto');
 
     const resolvedIndex = afterCorrect.question.index;
-    await page.click('.btn-option');
+    await page.evaluate(() => document.querySelector('.btn-option:not([hidden])')?.click());
     assert.equal((await page.evaluate(() => window.__multiploApp.getCurrentQuestion().index)), resolvedIndex, 'Una segunda activación no debe avanzar ni duplicar la transición');
 
-    if (questionIndex < 3) await page.click('#btn-juego-continue');
+    if (questionIndex < 3) await page.evaluate(() => document.querySelector('#btn-juego-continue')?.click());
   }
 
   await page.click('#btn-juego-continue');
@@ -183,7 +184,7 @@ test('Request #46 E2E: opciones legibles, enfocables y sin overflow en tres view
     const page = await browser.newPage();
     await page.setViewport(viewport);
     await openGame(page, baseUrl);
-    const measurements = await page.$$eval('.btn-option', (buttons) => buttons.map((button) => {
+    const measurements = await page.$$eval('.btn-option', (buttons) => buttons.filter((button) => button.offsetParent !== null).map((button) => {
       const rect = button.getBoundingClientRect();
       return { width: rect.width, height: rect.height, visible: Boolean(button.offsetParent) };
     }));

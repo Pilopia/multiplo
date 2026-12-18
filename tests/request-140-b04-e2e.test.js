@@ -28,10 +28,8 @@ async function waitForAdventureAdvance(page, previousIndex) {
 }
 
 async function startFromVisiblePlay(page) {
-  if (await page.$('#btn-start-game:not([hidden])')) { await page.click('#btn-start-game'); await page.waitForSelector('#levels-section:not([hidden])'); }
-  await page.waitForSelector('#view-inicio.view-active');
-  await page.waitForSelector('#levels-section:not([hidden])');
-  await page.waitForSelector('#btn-adventure-start:not([hidden])'); await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
+  if (await page.$('#btn-start-game:not([hidden])')) { await page.waitForSelector('#btn-start-game:not([disabled])'); await page.click('#btn-start-game'); await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue'); }
+  await page.waitForSelector('#view-aventura.view-active');
 }
 
 async function advanceVisibleActivity(page) {

@@ -23,11 +23,10 @@ test('AI-03 E2E local: seis familias permanecen disponibles para motores y la en
   const page = await browser.newPage(); const requests = [];
   page.on('request', (request) => { if (!request.url().startsWith('http://127.0.0.1')) requests.push(request.url()); });
   await page.goto(`http://127.0.0.1:${httpServer.address().port}/`, { waitUntil: 'domcontentloaded' });
-  await page.click('#btn-start-game'); await page.waitForSelector('#levels-section:not([hidden])');
+  await page.waitForSelector('#btn-start-game:not([disabled])'); await page.click('#btn-start-game'); await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue'); await page.waitForSelector('#view-aventura.view-active');
   assert.deepEqual(await page.evaluate(() => import('/js/activity-catalog.js').then(({ ACTIVITY_CATALOG }) => ACTIVITY_CATALOG.map((item) => item.family))), ['agrupaciones', 'sumas-repetidas', 'series-conteo', 'patrones', 'multiplicacion', 'memoria-asociacion']);
   assert.equal(await page.$('#btn-optional-practice'), null);
   assert.equal(await page.$('#btn-grouping-practice'), null);
-  await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
   assert.ok(await page.$eval('#adventure-activity', (node) => node.textContent.length > 0));
   assert.deepEqual(requests.filter((url) => !url.includes('fonts.googleapis.com') && !url.includes('fonts.gstatic.com')), []);
   await page.close();

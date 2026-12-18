@@ -39,10 +39,9 @@ test('Issue 80 Chromium local: recorrido continuo, omisión, responsive y red bl
     return { profiles: result.profiles.length, cycles: result.profiles[0].runs.length, network: result.network, missingEvidenceBlocked, blocked, skip: qa.skipContextualChallenge().skipped };
   });
   assert.deepEqual(harness, { profiles: 4, cycles: 3, network: { mode: 'blocked', externalRequests: [] }, missingEvidenceBlocked: true, blocked: true, skip: { status: 'skipped', penalty: 0, blocked: false, mandatoryMenu: false, context: harness.skip.context } });
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
-  await page.waitForFunction(() => !document.querySelector('#btn-welcome-continue').hidden || !document.querySelector('#levels-section').hidden);
-  if (await page.$eval('#btn-welcome-continue', (node) => !node.hidden)) await page.click('#btn-welcome-continue');
-  await page.waitForSelector('#btn-adventure-start'); await page.click('#btn-adventure-start');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue');
   await page.waitForSelector('#view-aventura.view-active');
   assert.equal(await page.$eval('#adventure-phase-label', (node) => node.textContent), 'Calentamiento');
   assert.equal(await page.$eval('#btn-adventure-skip', (node) => node.hidden), true);

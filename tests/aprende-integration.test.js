@@ -44,16 +44,16 @@ function createStaticServer() {
 }
 
 async function startFromWelcome(page) {
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
-  await page.waitForFunction(() => {
-    const levels = document.getElementById('levels-section');
-    const continueButton = document.getElementById('btn-welcome-continue');
-    return !levels.hidden || !continueButton.hidden;
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+  await page.click('#btn-welcome-continue');
+  await page.waitForSelector('#view-aventura.view-active');
+  await page.evaluate(() => window.__multiploApp.navigateTo('aprende', { speak: true }));
+  await page.evaluate(() => {
+    const round = window.__multiploApp.getCurrentRound();
+    window.__multiploApp.setAprendeFactors(round.a, round.b);
   });
-  const canContinue = await page.$eval('#btn-welcome-continue', (button) => !button.hidden);
-  if (canContinue) await page.click('#btn-welcome-continue');
-  await page.waitForSelector('#levels-section:not([hidden])');
-  await page.click('#btn-level-1');
   await page.waitForSelector('#view-aprende.view-active');
 }
 

@@ -77,11 +77,9 @@ test('Request #155 Chromium: adulto distingue indisponibilidad y niño continúa
   await page.screenshot({ path: path.join(artifactDir, 'adulto-indisponible.png'), fullPage: true });
 
   await page.click('#btn-adult-back');
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
-  await page.waitForFunction(() => !document.getElementById('btn-welcome-continue').hidden || !document.getElementById('levels-section').hidden);
-  if (await page.$eval('#btn-welcome-continue', (button) => !button.hidden)) await page.click('#btn-welcome-continue');
-  await page.waitForSelector('#btn-adventure-start:not([hidden])');
-  await page.click('#btn-adventure-start');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue');
   await page.waitForSelector('#view-aventura:not([hidden])');
   const guestJourney = await page.evaluate(() => ({
     adventureVisible: !document.getElementById('view-aventura').hidden,

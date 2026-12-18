@@ -36,9 +36,11 @@ test('Request #72 E2E local: persistencia, recarga, repetición, invitado y resp
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__multiploApp?.getRewards);
   assert.equal((await page.evaluate(() => window.__multiploApp.getRewards())).badges.length, 2);
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
-  await page.waitForFunction(() => !document.querySelector('#levels-section').hidden || !document.querySelector('#btn-welcome-continue').hidden);
-  assert.equal(await page.$eval('#levels-section', (node) => node.hidden), false);
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+  await page.click('#btn-welcome-continue');
+  await page.waitForSelector('#view-aventura.view-active');
   for (const viewport of [{ width: 360, height: 800 }, { width: 768, height: 1024 }, { width: 1280, height: 800 }]) {
     await page.setViewport(viewport);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
@@ -74,15 +76,17 @@ test('Request #72 E2E local: refuerzo tras dos errores se otorga al cerrar el ci
   page.on('request', (request) => request.url().startsWith(base) ? request.continue() : request.abort());
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__multiploApp?.getCurrentQuestion);
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
-  await page.waitForSelector('#levels-section:not([hidden])');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])'); if (await page.$eval('#btn-welcome-continue', (node) => !node.hidden)) await page.click('#btn-welcome-continue');
+  await page.waitForSelector('#view-aventura.view-active');
   await page.evaluate(() => window.__multiploApp.startNewRound(1, { bValues: [1, 2, 3, 4], modalities: [2, 3, 4, 5], randomFn: () => 0 }));
   await page.evaluate(() => window.__multiploApp.navigateTo('aprende', { speak: false }));
   await page.click('#btn-aprende-continue');
 
-  const wrong = await page.evaluate(() => window.__multiploApp.getCurrentQuestion().alternatives.findIndex((option) => !option.isCorrect));
-  await page.click(`.btn-option:nth-child(${wrong + 1})`);
-  await page.click(`.btn-option:nth-child(${wrong + 1})`);
+  const wrong = await page.evaluate(() => { const question = window.__multiploApp.getCurrentQuestion(); const option = question.alternatives.find((item) => !item.isCorrect); return option.product ?? option.value; });
+  await page.evaluate((value) => [...document.querySelectorAll('.btn-option:not([hidden])')].find((button) => button.dataset.option === String(value))?.click(), wrong);
+  await page.evaluate((value) => [...document.querySelectorAll('.btn-option:not([hidden])')].find((button) => button.dataset.option === String(value))?.click(), wrong);
   await page.waitForSelector('#btn-juego-other-form:not([hidden])');
   await page.click('#btn-juego-other-form');
   await page.click('#btn-feedback-return');

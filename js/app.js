@@ -167,6 +167,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     'btn-start-game': 'adult.guest',
     'btn-welcome-continue': 'adventure.continue',
     'btn-adventure-start': 'adventure.start.action',
+    'entry-readiness-status': 'home.entry.preparing',
     'btn-save-progress': 'home.adults.entry',
     'mascot-status-inicio-text': 'adventure.mascot.ready',
     'identity-heading': 'adult.area',
@@ -362,6 +363,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
   let forcedRoundOptions = null;
   let startingFromHome = false;
   let welcomeToken = 0;
+  let entryReady = false;
+  let entryIntentInFlight = false;
+  let welcomeTransitionInFlight = false;
   let levelsVisible = false;
   let groupingState = createGroupingState({ a: 3, b: 2, initialItems: 0 });
   let optionalActivity = null;
@@ -1432,6 +1436,43 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     return { text: adventureText('adventure.welcome.spoken', {}, '¡Hola! Soy Múltiplo. ¡Qué alegría jugar contigo!'), event: 'bienvenida' };
   }
 
+  function setEntryReadiness(ready) {
+    entryReady = Boolean(ready);
+    const status = document.getElementById('entry-readiness-status');
+    if (status) {
+      status.dataset.i18nKey = ready ? 'home.entry.ready' : 'home.entry.preparing';
+      status.setAttribute('data-i18n', status.dataset.i18nKey);
+      status.textContent = i18n.fallback(status.dataset.i18nKey, ready ? 'El juego está listo para empezar.' : 'Estamos preparando el juego…');
+    }
+    for (const id of ['btn-start-game', 'btn-adventure-start']) {
+      const button = document.getElementById(id);
+      if (!button) continue;
+      button.disabled = !ready || entryIntentInFlight || welcomeTransitionInFlight;
+      button.setAttribute('aria-disabled', String(button.disabled));
+      button.setAttribute('aria-busy', String(!ready));
+    }
+  }
+
+  function beginChildEntry() {
+    if (!entryReady || entryIntentInFlight || welcomeTransitionInFlight || startingFromHome) return false;
+    entryIntentInFlight = true;
+    startingFromHome = true;
+    const token = ++welcomeToken;
+    const startButton = document.getElementById('btn-start-game');
+    const adventureButton = document.getElementById('btn-adventure-start');
+    const continueButton = document.getElementById('btn-welcome-continue');
+    if (startButton) { startButton.disabled = true; startButton.hidden = true; }
+    if (adventureButton) { adventureButton.disabled = true; adventureButton.hidden = true; }
+    setLevelsVisibility(false);
+    if (continueButton) { continueButton.hidden = false; continueButton.disabled = false; }
+    guide.notifyUserGesture();
+    const welcome = prepareWelcomeCopy(hasPreviousProgress());
+    // Narration is advisory: its completion, delay, or failure never owns the
+    // welcome transition or the availability of Continuar.
+    void guide.speakInstruction(welcome.text, { event: welcome.event });
+    return token;
+  }
+
   function setLevelsVisibility(visible) {
     levelsVisible = Boolean(visible);
     const levelsSection = document.getElementById('levels-section');
@@ -1439,26 +1480,21 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
   }
 
   function finishWelcome(token) {
-    if (token !== welcomeToken || !startingFromHome) return false;
+    if (token !== welcomeToken || !startingFromHome || welcomeTransitionInFlight) return false;
+    welcomeTransitionInFlight = true;
     startingFromHome = false;
+    entryIntentInFlight = false;
     guide.cancelSpeech();
-    setLevelsVisibility(true);
+    setLevelsVisibility(false);
 
     const startButton = document.getElementById('btn-start-game');
     const continueButton = document.getElementById('btn-welcome-continue');
-    if (startButton) {
-      startButton.disabled = false;
-      startButton.hidden = true;
-    }
+    if (startButton) startButton.hidden = true;
     if (continueButton) continueButton.hidden = true;
     const adventureButton = document.getElementById('btn-adventure-start');
-    if (adventureButton) adventureButton.hidden = false;
-
-    const levelsHeading = document.getElementById('heading-levels');
-    if (levelsHeading) {
-      levelsHeading.setAttribute('tabindex', '-1');
-      levelsHeading.focus();
-    }
+    if (adventureButton) adventureButton.hidden = true;
+    startAdventure(1, { includeB10: true, optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
+    welcomeTransitionInFlight = false;
     return true;
   }
 
@@ -1619,10 +1655,17 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     currentView = viewId;
     if (viewId === 'inicio') {
       startingFromHome = false;
+      entryIntentInFlight = false;
+      welcomeTransitionInFlight = false;
       const startButton = document.getElementById('btn-start-game');
       if (startButton) {
-        startButton.disabled = false;
+        startButton.disabled = !entryReady;
         startButton.hidden = levelsVisible;
+      }
+      const adventureButton = document.getElementById('btn-adventure-start');
+      if (adventureButton) {
+        adventureButton.disabled = !entryReady;
+        adventureButton.hidden = levelsVisible;
       }
     }
 
@@ -2695,6 +2738,14 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
    * Inicializa los escuchadores de eventos del shell y las cuatro vistas
    */
   function initApp() {
+    const initializationDelay = Math.max(0, Number(window.__MULTIPLO_INIT_DELAY_MS__) || 0);
+    if (initializationDelay > 0 && !window.__MULTIPLO_INIT_DELAY_CONSUMED__) {
+      window.__MULTIPLO_INIT_DELAY_CONSUMED__ = true;
+      setEntryReadiness(false);
+      setTimeout(() => initApp(), initializationDelay);
+      return;
+    }
+    if (entryReady) return;
     document.addEventListener('visibilitychange', () => {
       const visible = document.visibilityState !== 'hidden';
       if (!visible) { learningHistory.pause(); sessionRecovery.handleVisibility(false); }
@@ -2711,35 +2762,16 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     // Actualizar visualmente la disponibilidad de los niveles
     updateLevelsView();
     const adventureButton = document.getElementById('btn-adventure-start');
-    if (adventureButton && sessionRecovery.current) adventureButton.hidden = false;
+    if (adventureButton) adventureButton.hidden = false;
     initIdentitySurface();
 
     // 1. Navegación desde Inicio
     const btnStart = document.getElementById('btn-start-game');
     if (btnStart) {
-      btnStart.addEventListener('click', () => {
-        if (startingFromHome) return;
-        startingFromHome = true;
-        const token = ++welcomeToken;
-        btnStart.disabled = true;
-        btnStart.hidden = true;
-        setLevelsVisibility(false);
-        const continueButton = document.getElementById('btn-welcome-continue');
-        if (continueButton) continueButton.hidden = false;
-        guide.notifyUserGesture();
-        const welcome = prepareWelcomeCopy(hasPreviousProgress());
-        const audio = guide.speakInstruction(welcome.text, {
-          event: welcome.event,
-          onComplete: () => finishWelcome(token)
-        });
-        if (!audio) finishWelcome(token);
-      });
+      btnStart.addEventListener('click', beginChildEntry);
     }
 
-    document.getElementById('btn-adventure-start')?.addEventListener('click', () => {
-      guide.notifyUserGesture(); guide.playEffect('clic');
-      startAdventure(1, { includeB10: true, optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
-    });
+    document.getElementById('btn-adventure-start')?.addEventListener('click', beginChildEntry);
     document.getElementById('btn-adventure-next')?.addEventListener('click', () => {
       guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure();
     });
@@ -2947,6 +2979,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     setLevelsVisibility(false);
     const startButton = document.getElementById('btn-start-game');
     if (startButton) startButton.hidden = false;
+    setEntryReadiness(true);
     navigateTo('inicio');
     renderAllAccessoryLayers();
   }

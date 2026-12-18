@@ -54,8 +54,7 @@ test('Request #139 E2E local: las tres variantes corrigen con clic, teclado y to
     await page.setViewport(fixture.viewport); await page.goto(base, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#btn-start-game:not([hidden])'); await page.click('#btn-start-game');
-    await page.waitForSelector('#levels-section:not([hidden])'); await page.waitForSelector('#btn-adventure-start:not([hidden])');
-    await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
+    await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue'); await page.waitForSelector('#view-aventura.view-active');
     await page.evaluate(({ seed, variant }) => import('/js/adventure-orchestrator.js').then(async ({ generateAdventurePlan }) => {
       const { generateCatalogActivity } = await import('/js/activity-catalog.js');
       const { createGroupingActivity } = await import('/js/agrupaciones.js');
@@ -119,8 +118,7 @@ test('Request #139 E2E local: las tres variantes corrigen con clic, teclado y to
   await page.setViewport({ width: 360, height: 800, isMobile: true, hasTouch: true }); await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#btn-start-game:not([hidden])'); await page.click('#btn-start-game');
-  await page.waitForSelector('#levels-section:not([hidden])'); await page.waitForSelector('#btn-adventure-start:not([hidden])');
-  await page.click('#btn-adventure-start'); await page.waitForSelector('#view-aventura.view-active');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue'); await page.waitForSelector('#view-aventura.view-active');
   await page.evaluate(() => import('/js/adventure-orchestrator.js').then(async ({ generateAdventurePlan }) => {
     const { generateCatalogActivity } = await import('/js/activity-catalog.js');
     const { createGroupingActivity } = await import('/js/agrupaciones.js');

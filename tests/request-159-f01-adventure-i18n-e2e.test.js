@@ -24,7 +24,7 @@ function server() {
 const LOCALE_EXPECTATIONS = {
   'es-419': {
     htmlLang: 'es',
-    startAction: 'Jugar / Continuar aventura',
+    startAction: 'Nueva aventura',
     phase: 'Calentamiento',
     exit: 'Volver después',
     next: 'Continuar',
@@ -37,7 +37,7 @@ const LOCALE_EXPECTATIONS = {
   },
   'pt-BR': {
     htmlLang: 'pt-BR',
-    startAction: 'Jogar / Continuar aventura',
+    startAction: 'Nova aventura',
     phase: 'Aquecimento',
     exit: 'Voltar depois',
     next: 'Continuar',
@@ -50,7 +50,7 @@ const LOCALE_EXPECTATIONS = {
   },
   'en-US': {
     htmlLang: 'en-US',
-    startAction: 'Play / Continue adventure',
+    startAction: 'New adventure',
     phase: 'Warm-up',
     exit: 'Come back later',
     next: 'Continue',
@@ -87,9 +87,10 @@ test('Request #159 F01 E2E: recorrido infantil de Aventura con ayuda y reintento
     await page.waitForSelector('#language-selector-header select');
     await page.select('#language-selector-header select', locale);
 
+    await page.waitForSelector('#btn-start-game:not([disabled])');
     await page.click('#btn-start-game');
-    await page.waitForSelector('#levels-section:not([hidden])');
-    await page.click('#btn-adventure-start');
+    await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+    await page.click('#btn-welcome-continue');
     await page.waitForSelector('#view-aventura.view-active');
 
     const initialUi = await page.evaluate(() => ({
@@ -128,7 +129,10 @@ test('Request #159 F01 E2E: recorrido infantil de Aventura con ayuda y reintento
     await page.waitForSelector('#view-inicio.view-active');
     assert.equal(await page.$eval('#btn-adventure-start', (node) => node.textContent.trim()), expected.startAction);
 
+    await page.waitForSelector('#btn-adventure-start:not([disabled])');
     await page.click('#btn-adventure-start');
+    await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+    await page.click('#btn-welcome-continue');
     await page.waitForSelector('#view-aventura.view-active');
     await page.evaluate(() => window.__multiploApp.navigateTo('inicio'));
     await page.waitForSelector('#view-inicio.view-active');
@@ -158,9 +162,10 @@ test('Request #159 F01 E2E: cambio de idioma en caliente dentro de Aventura cons
   await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
-  await page.waitForSelector('#levels-section:not([hidden])');
-  await page.click('#btn-adventure-start');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+  await page.click('#btn-welcome-continue');
   await page.waitForSelector('#view-aventura.view-active');
 
   const wrong = await page.$eval('.adventure-options button', () => {

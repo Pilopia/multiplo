@@ -33,10 +33,9 @@ test('Request #147 A03 E2E local: respuesta real, reintento, continuar idempoten
   });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
-  await page.waitForFunction(() => !document.querySelector('#btn-welcome-continue').hidden || !document.querySelector('#levels-section').hidden);
-  if (await page.$eval('#btn-welcome-continue', (node) => !node.hidden)) await page.click('#btn-welcome-continue');
-  await page.waitForSelector('#btn-adventure-start:not([hidden])'); await page.click('#btn-adventure-start');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue');
   await page.waitForSelector('#view-aventura.view-active');
 
   const first = await page.evaluate(() => window.__multiploApp.getSessionRecovery());

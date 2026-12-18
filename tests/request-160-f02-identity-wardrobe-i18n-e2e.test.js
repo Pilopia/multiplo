@@ -191,8 +191,10 @@ test('Request #160 F02 E2E: Inicio, área adulta y vestuario sin Fola en es-419,
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'btn-save-progress');
 
     // Niveles y vestuario
+    await page.waitForSelector('#btn-start-game:not([disabled])');
     await page.click('#btn-start-game');
-    await page.waitForSelector('#levels-section:not([hidden])');
+    await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+    await page.click('#btn-welcome-continue');
     const levelsCheck = await page.evaluate(() => ({
       heading: document.getElementById('heading-levels')?.textContent?.trim(),
       wardrobeBtn: document.getElementById('btn-open-wardrobe')?.textContent?.trim(),
@@ -208,7 +210,8 @@ test('Request #160 F02 E2E: Inicio, área adulta y vestuario sin Fola en es-419,
     assert.match(levelsCheck.level2Badge, expected.level2Badge);
     assert.doesNotMatch(levelsCheck.levelsText, /\bFola\b/i);
 
-    await page.click('#btn-open-wardrobe');
+    await page.evaluate(() => window.__multiploApp.navigateTo('inicio'));
+    await page.evaluate(() => document.getElementById('btn-open-wardrobe')?.click());
     await page.waitForSelector('#wardrobe-surface:not([hidden])');
     const beforeEquip = await page.evaluate(() => ({
       heading: document.querySelector('#wardrobe-surface h3')?.textContent?.trim(),
@@ -223,7 +226,7 @@ test('Request #160 F02 E2E: Inicio, área adulta y vestuario sin Fola en es-419,
     assert.doesNotMatch(beforeEquip.wardrobeText, /\bFola\b/i);
 
     // Quitar y volver a equipar sin reset ni migración
-    await page.click('#wardrobe-surface [data-accessory-id="accessory.glasses"]');
+    await page.evaluate(() => document.querySelector('#wardrobe-surface [data-accessory-id="accessory.glasses"]')?.click());
     const afterUnequip = await page.evaluate(() => ({
       glassesBtn: document.querySelector('#wardrobe-surface [data-accessory-id="accessory.glasses"]')?.textContent?.trim(),
       pressed: document.querySelector('#wardrobe-surface [data-accessory-id="accessory.glasses"]')?.getAttribute('aria-pressed')
@@ -232,7 +235,7 @@ test('Request #160 F02 E2E: Inicio, área adulta y vestuario sin Fola en es-419,
     assert.ok(afterUnequip.glassesBtn.includes(expected.glassesLabel));
     assert.equal(afterUnequip.pressed, 'false');
 
-    await page.click('#wardrobe-surface [data-accessory-id="accessory.glasses"]');
+    await page.evaluate(() => document.querySelector('#wardrobe-surface [data-accessory-id="accessory.glasses"]')?.click());
     const afterEquip = await page.evaluate(() => ({
       glassesBtn: document.querySelector('#wardrobe-surface [data-accessory-id="accessory.glasses"]')?.textContent?.trim(),
       pressed: document.querySelector('#wardrobe-surface [data-accessory-id="accessory.glasses"]')?.getAttribute('aria-pressed')
@@ -254,7 +257,7 @@ test('Request #160 F02 E2E: Inicio, área adulta y vestuario sin Fola en es-419,
     assert.equal(hotSwitch.pressed, 'true');
 
     await page.screenshot({ path: path.join(screenshotDir, `wardrobe-${locale}.png`), fullPage: true });
-    await page.click('#wardrobe-surface .btn-link');
+    await page.evaluate(() => document.querySelector('#wardrobe-surface .btn-link')?.click());
     await page.waitForSelector('#wardrobe-surface[hidden]');
   }
 

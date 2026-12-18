@@ -25,12 +25,12 @@ test('Request #13 E2E Chromium: catálogo, tres tipos, reintento, aislamiento y 
   const page = await browser.newPage();
   await page.setViewport({ width: 360, height: 667, isMobile: true });
   await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#btn-start-game:not([disabled])');
   await page.click('#btn-start-game');
-  await page.waitForSelector('#levels-section:not([hidden])');
-  assert.equal(await page.$('#btn-optional-practice'), null, 'el catálogo infantil directo no está expuesto');
-  await page.waitForSelector('#btn-adventure-start:not([hidden])');
-  await page.click('#btn-adventure-start');
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+  await page.click('#btn-welcome-continue');
   await page.waitForSelector('#view-aventura.view-active');
+  assert.equal(await page.$('#btn-optional-practice'), null, 'el catálogo infantil directo no está expuesto');
   await page.evaluate(() => {
     window.__multiploApp.startNewRound(1, { seed: 'request-13-adventure', includeOptionalChallenge: true, counts: { warming: 1, practice: 3, closing: 1 } });
     const plan = window.__multiploApp.getSessionRecovery().plan;
