@@ -32,5 +32,7 @@
 ## Correction evidence
 
 - Correction applied for the reported candidate E2E failure: legacy browser fixtures that still expected `Jugar gratis → niveles` now follow the approved `Jugar gratis → bienvenida → primera actividad` contract; isolated Aprende/wardrobe checks retain their coverage through existing local test harnesses.
+- Correction applied to the staging smoke fixture: `tests/staging-smoke-e2e.test.js` now follows `Jugar gratis → bienvenida → primera actividad` instead of the retired levels/Aprende path, with a unit guard preventing those selectors from returning.
 - Revalidated with synthetic local data and external requests blocked: `npm run test:e2e` — 93/93 passed, exit 0; `npm run test:req248:unit` — 2/2 passed, exit 0; `npm run test:req248:e2e` — 2/2 passed, exit 0; `npm run test:req84:e2e` — 2/2 passed, exit 0.
+- Corrective revalidation: `npm run test:req248:unit` — 3/3 passed, exit 0; local staging smoke — 1/1 passed, exit 0; `npm run test:req248:e2e` — 2/2 passed, exit 0; `npm run test:req84:e2e` — 2/2 passed, exit 0. The full local E2E rerun was 94/95 due to one unrelated concurrent accessory test failure; its isolated rerun passed 2/2.
 - Screenshots/artifacts were written only under unique OS temporary directories by the existing E2E harnesses. No staging, production, or public-URL evidence is claimed.

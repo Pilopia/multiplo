@@ -40,12 +40,8 @@ test('smoke E2E usa MULTIPLO_STAGING_URL si existe o servidor local sin red púb
   await page.waitForSelector('#btn-start-game:not([disabled])');
   assert.match(await page.$eval('#btn-start-game', (node) => node.textContent.trim()), /gratis|free/i);
   await page.click('#btn-start-game');
-  await page.waitForSelector('#levels-section:not([hidden])');
-  await page.$eval('#btn-level-1', (node) => { node.scrollIntoView({ block: 'center' }); node.click(); });
-  await page.waitForSelector('#view-aprende.view-active');
-  await page.click('#btn-aprende-continue');
-  await page.waitForSelector('#view-juego:not([hidden])');
-  await page.evaluate(() => window.__multiploApp.startAdventure(1, { seed: 'staging-lan-child' }));
+  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
+  await page.click('#btn-welcome-continue');
   await page.waitForSelector('#view-aventura.view-active');
   assert.ok(await page.$eval('#adventure-phase-label', (node) => node.textContent.trim()));
   assert.deepEqual(errors, []);
