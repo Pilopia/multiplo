@@ -26,3 +26,11 @@ test('Request #248: la bienvenida no queda atada a onComplete de narración', ()
   assert.match(source, /welcomeTransitionInFlight/);
   assert.match(source, /entryIntentInFlight/);
 });
+
+test('Request #248: el smoke de staging sigue la entrada infantil aprobada', () => {
+  const source = fs.readFileSync(new URL('./staging-smoke-e2e.test.js', import.meta.url), 'utf8');
+  assert.match(source, /#btn-start-game/);
+  assert.match(source, /#btn-welcome-continue/);
+  assert.match(source, /#view-aventura\.view-active/);
+  assert.doesNotMatch(source, /#levels-section|#btn-level-1|#btn-aprende-continue/);
+});
