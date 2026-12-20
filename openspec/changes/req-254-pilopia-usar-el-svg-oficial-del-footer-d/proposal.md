@@ -27,7 +27,7 @@ None. El footer ya pertenece a la capability web existente; no se introduce una 
 ## Impact
 
 - Producto: `assets/icons/pilopia-logo-dark.svg` (solo bytes) y, únicamente si hace falta corregir proporciones, los atributos intrínsecos del `<img>` del footer en `index.html`.
-- Pruebas: se ajusta la aserción del digest del SVG en `tests/request-20-footer.test.js` y se añade cobertura local del Request #254; las comprobaciones de navegador se ejecutan con el Chromium configurado contra localhost y red externa bloqueada.
+- Pruebas: se ajusta la aserción del digest del SVG en `tests/request-20-footer.test.js` y se añade cobertura local del Request #254; las comprobaciones de navegador se ejecutan con el Chromium configurado contra localhost y red externa bloqueada. Por corrección de revisión, la nueva prueba E2E del Change se cablea en los agregados ya declarados `test:e2e` y `test:e2e:staging` de `package.json` (sin scripts nuevos ni cambios en workflows).
 - Sin cambios de API, backend, almacenamiento, métricas, PWA/manifest, traducciones, workflows, Pages, DNS, proxy, base path, publicación ni despliegue.
 - Precondición de ejecución: el issue permanece `disabled`/en pausa; este Change solo planifica. Apply/Verify requieren autorización explícita y no deben ejecutarse ni encolarse antes; nada de este Change se despliega ni se publica.
 - Dependencias: se conservan las invariantes del footer existentes (#20, #45); ninguna otra spec canónica cambia.

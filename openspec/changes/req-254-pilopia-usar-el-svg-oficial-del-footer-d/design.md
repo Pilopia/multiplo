@@ -28,7 +28,7 @@ Restricciones: los bytes del archivo deben coincidir con la fuente oficial fijad
 
 - No reintroducir la recreación, el favicon, el logo de cabecera, una captura, un SVG generado, una edición de colores ni un enlace remoto en tiempo de juego.
 - No cambiar el resto del footer, el icono PWA, el manifiesto, el juego, las traducciones, Boxio, Picas y Fijas, los workflows, la infraestructura, Pages, DNS, proxy ni base path.
-- No añadir scripts npm, cableado de CI ni cobertura de staging; no desplegar ni publicar; no reabrir #20.
+- No añadir scripts npm nuevos ni tocar workflows, infraestructura, Pages, DNS, proxy ni base path; no desplegar ni publicar; no reabrir #20. El cableado de la nueva prueba E2E del Change en los agregados ya declarados `test:e2e` y `test:e2e:staging` (corrección de revisión) no crea scripts ni modifica workflows.
 
 ## Decisions
 
@@ -42,9 +42,9 @@ Restricciones: los bytes del archivo deben coincidir con la fuente oficial fijad
 
 5. **Evidencia de navegador ejecutada por el ejecutor configurado.** Las comprobaciones de UI se implementan con `puppeteer-core` y el Chromium configurado (`CHROME_BIN` apuntando al binario disponible), servidor estático en `127.0.0.1`, interceptación que aborta toda solicitud que no sea local, capturas del footer a 360 px y 1280 px y aserción de que no se solicita `pilopia.com`. No se navega a sitios públicos ni se usa staging; la validación en dispositivo físico, si se requiere, queda como seguimiento posterior y no bloquea el trabajo automatizable.
 
-6. **Sin cableado nuevo de CI ni de staging.** Se reutilizan las suites declaradas (`npm run test`, `npm run test:e2e`) y la ejecución dirigida `node --test` sobre las pruebas del Change; el issue prohíbe tocar workflows y no exige `npm run test:e2e:staging`.
+6. **Reutilizar los agregados declarados, sin scripts ni workflows nuevos.** Se reutilizan las suites declaradas (`npm run test`, `npm run test:e2e`, `npm run test:e2e:staging`) y la ejecución dirigida `node --test` sobre las pruebas del Change; el issue prohíbe tocar workflows y no se crea ningún script npm nuevo. Corrección de revisión incorporada en Apply: la nueva prueba E2E del Change queda cableada en `test:e2e` y en `test:e2e:staging` (único cambio en `package.json`: un token de archivo añadido a cada agregado ya declarado). Esa prueba valida el paquete del candidato con su propio servidor estático en `127.0.0.1` y la red externa abortada, también cuando `MULTIPLO_STAGING_URL` está definida: no navega a staging ni a sitios públicos.
 
-7. **Alcance de archivos cerrado.** Producto: `assets/icons/pilopia-logo-dark.svg` (bytes) e `index.html` (solo atributos intrínsecos de esa imagen si procede). Pruebas: `tests/` del Change y la aserción del digest en `tests/request-20-footer.test.js`. El artefacto se comprueba localmente con `npm run build:pages` sin desplegar.
+7. **Alcance de archivos cerrado.** Producto: `assets/icons/pilopia-logo-dark.svg` (bytes) e `index.html` (solo atributos intrínsecos de esa imagen si procede). Pruebas: `tests/` del Change, la aserción del digest en `tests/request-20-footer.test.js` y, por la corrección de revisión, `package.json` (solo los dos tokens de la prueba E2E del Change en los agregados declarados). El artefacto se comprueba localmente con `npm run build:pages` sin desplegar.
 
 ## Risks / Trade-offs
 
