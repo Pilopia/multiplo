@@ -42,8 +42,8 @@ test('Request #20: el recurso de marca es local y no contiene solicitudes remota
   const logo = fs.readFileSync(logoPath, 'utf8');
   assert.equal(
     crypto.createHash('sha256').update(logo).digest('hex'),
-    '21338f00a8354cec5bc9cdde0d171b61ca3ae6e15f522c74dc3d84584a3abe1a',
-    'el SVG local debe coincidir exactamente con el artefacto canónico incorporado',
+    '7d6ac51764a3ecdfb4f9da5e9ba8358fc4afac3188f0a770f4bafc91bf8edefc',
+    'el SVG local debe coincidir exactamente con el SVG oficial del footer de Pilopia (Request #254)',
   );
   assert.match(logo, /<svg\b/);
   assert.match(logo, /Pilopia/);
