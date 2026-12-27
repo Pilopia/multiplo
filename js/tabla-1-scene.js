@@ -284,12 +284,20 @@ export function renderTabla1Scene(container, { initialState, translate = (_k, _p
               ghost.style.top = `${ev.clientY - 30}px`;
             }
           };
-          const onUp = (ev) => {
+          const cleanup = () => {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
-            window.removeEventListener('pointercancel', onUp);
+            window.removeEventListener('pointercancel', onCancel);
             token.style.opacity = '1';
             if (ghost) { ghost.remove(); ghost = null; }
+          };
+          const onCancel = () => {
+            cleanup();
+            pointerHandled = false;
+            render();
+          };
+          const onUp = (ev) => {
+            cleanup();
             pointerHandled = true;
             if (!moved) { place(-1); return; }
             const el = document.elementFromPoint(ev.clientX, ev.clientY);
@@ -299,7 +307,7 @@ export function renderTabla1Scene(container, { initialState, translate = (_k, _p
           };
           window.addEventListener('pointermove', onMove);
           window.addEventListener('pointerup', onUp);
-          window.addEventListener('pointercancel', onUp);
+          window.addEventListener('pointercancel', onCancel);
         });
       });
 
@@ -450,19 +458,25 @@ export function renderTabla1Scene(container, { initialState, translate = (_k, _p
             svgOverlay.innerHTML = `<line x1="${originX}" y1="${originY}" x2="${ev.clientX}" y2="${ev.clientY}" stroke="#1d4ed8" stroke-width="3.5" stroke-dasharray="6 5" stroke-linecap="round"/><circle cx="${ev.clientX}" cy="${ev.clientY}" r="5" fill="#1d4ed8"/>`;
           }
         };
-        const onUp = (ev) => {
-          dot.removeEventListener('pointermove', onMove);
-          dot.removeEventListener('pointerup', onUp);
-          dot.removeEventListener('pointercancel', onUp);
+        const cleanup = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onCancel);
           svgOverlay.innerHTML = '';
+        };
+        const onCancel = () => {
+          cleanup();
+        };
+        const onUp = (ev) => {
+          cleanup();
           if (!dragging) return;
           const el = document.elementFromPoint(ev.clientX, ev.clientY);
           const opt = el?.closest?.('[data-tabla1-op]');
           if (opt) chooseOp(opt.dataset.tabla1Op);
         };
-        dot.addEventListener('pointermove', onMove);
-        dot.addEventListener('pointerup', onUp);
-        dot.addEventListener('pointercancel', onUp);
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onCancel);
       });
     } else {
       root.innerHTML = `

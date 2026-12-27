@@ -89,8 +89,18 @@ test('Tabla del 1 E2E desde entrada infantil normal: arrastre táctil, cancelaci
   assert.equal(await page.$$eval('[data-tabla1-token]', (els) => els.length), 2);
   assert.equal(await page.$$eval('.tabla1-drop-circle.has-apple', (els) => els.length), 1);
 
-  // Touch drag onto empty basket 1 and basket 2 completes repartir
+  // Touch drag onto empty basket 1 cancelled with pointercancel must NOT place apple or change progress
   const basket1Box = await (await page.$('[data-tabla1-basket="1"]')).boundingBox();
+  await page.evaluate(({ fx, fy, tx, ty }) => {
+    const token = document.querySelector('[data-tabla1-token="0"]');
+    token.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, clientX: fx, clientY: fy }));
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, clientX: tx, clientY: ty }));
+    window.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 1, clientX: tx, clientY: ty }));
+  }, { fx: tokenBox1.x + tokenBox1.width / 2, fy: tokenBox1.y + tokenBox1.height / 2, tx: basket1Box.x + basket1Box.width / 2, ty: basket1Box.y + basket1Box.height / 2 });
+  assert.equal(await page.$$eval('[data-tabla1-token]', (els) => els.length), 2);
+  assert.equal(await page.$$eval('.tabla1-drop-circle.has-apple', (els) => els.length), 1);
+
+  // Touch drag onto empty basket 1 and basket 2 completes repartir
   await touchDrag(page, tokenBox1.x + tokenBox1.width / 2, tokenBox1.y + tokenBox1.height / 2, basket1Box.x + basket1Box.width / 2, basket1Box.y + basket1Box.height / 2);
   assert.equal(await page.$$eval('[data-tabla1-token]', (els) => els.length), 1);
 
@@ -139,6 +149,16 @@ test('Tabla del 1 E2E desde entrada infantil normal: arrastre táctil, cancelaci
   assert.equal(await page.$eval('.tabla1-scene', (n) => n.dataset.phase), 'conectar');
 
   const optBox = await (await page.$('[data-tabla1-op="4 × 1"]')).boundingBox();
+  // pointercancel over 4 × 1 must clean up drag without selecting option or advancing
+  await page.evaluate(({ fx, fy, tx, ty }) => {
+    const dot = document.getElementById('tabla1-connect-dot');
+    dot.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 2, clientX: fx, clientY: fy }));
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 2, clientX: tx, clientY: ty }));
+    window.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 2, clientX: tx, clientY: ty }));
+  }, { fx: dotBox.x + dotBox.width / 2, fy: dotBox.y + dotBox.height / 2, tx: optBox.x + optBox.width / 2, ty: optBox.y + optBox.height / 2 });
+  assert.equal(await page.$eval('.tabla1-scene', (n) => n.dataset.phase), 'conectar');
+  assert.equal(await page.$eval('.tabla1-connect-overlay', (n) => n.innerHTML.trim()), '');
+
   await touchDrag(page, dotBox.x + dotBox.width / 2, dotBox.y + dotBox.height / 2, optBox.x + optBox.width / 2, optBox.y + optBox.height / 2);
 
   // 4. Celebrar
