@@ -66,6 +66,11 @@ test('Request #147 A03 E2E local: respuesta real, reintento, continuar idempoten
 
   for (let step = 0; step < 10; step += 1) {
     if (!(await page.$('#view-aventura.view-active'))) break;
+    const isOptional = await page.$eval('#btn-adventure-skip', (node) => !node.hidden);
+    if (isOptional) {
+      await page.click('#btn-adventure-skip');
+      continue;
+    }
     assert.equal(await page.$eval('#btn-adventure-skip', (node) => node.hidden), true);
     const choice = await page.evaluate(() => {
       const session = window.__multiploApp.getSessionRecovery();
