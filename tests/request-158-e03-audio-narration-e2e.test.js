@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
+import { completeTabla1Entry, advanceUntilProductActivity } from './e2e-tabla1-helper.js';
 
 const root = process.cwd();
 const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
@@ -110,11 +111,18 @@ test('Request #158 E03 E2E: Aventura reproduce MP3 editoriales por fase y 3 loca
     `Debe solicitar adv_warmup_01.mp3 en es-419: ${JSON.stringify(editorialRequests)}`
   );
 
+  await completeTabla1Entry(page);
+  await advanceUntilProductActivity(page);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+
   // Retroalimentación de reintento y acierto en es-419 (opciones numéricas no narran número)
   const firstSession = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   const firstActivity = firstSession.plan.activities[firstSession.state.activityIndex];
-  const wrongOption = firstActivity.payload.options.find((v) => v !== firstActivity.payload.product);
-  await page.click(`[data-answer="${wrongOption}"]`);
+  const wrongOption = firstActivity.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== firstActivity.payload.product));
+  const rightOption = firstActivity.payload.options.find((o) => (typeof o === 'object' ? o.valid : o === firstActivity.payload.product));
+  const wrongId = typeof wrongOption === 'object' ? wrongOption.id : wrongOption;
+  const rightId = typeof rightOption === 'object' ? rightOption.id : rightOption;
+  await page.click(`[data-answer="${wrongId}"]`);
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.ok(
     editorialRequests.some((r) => r.url.includes('assets/audio/editorial/es-419/adv_retry_01.mp3') && r.status === 200),
@@ -122,7 +130,7 @@ test('Request #158 E03 E2E: Aventura reproduce MP3 editoriales por fase y 3 loca
   );
   assert.equal(editorialRequests.some((r) => r.url.includes('numero_')), false, 'Opciones numéricas no deben narrarse');
 
-  await page.click(`[data-answer="${firstActivity.payload.product}"]`);
+  await page.click(`[data-answer="${rightId}"]`);
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.ok(
     editorialRequests.some((r) => r.url.includes('assets/audio/editorial/es-419/adv_success_01.mp3') && r.status === 200),

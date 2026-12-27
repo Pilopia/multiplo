@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
+import { advanceUntilProductActivity } from './e2e-tabla1-helper.js';
 import {
   DETERMINISTIC_CHALLENGE_SEED,
   REQUIRED_VIEWPORTS,
@@ -241,6 +242,7 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
   }
 
   const kind = await page.evaluate(() => {
+    if (document.querySelector('.tabla1-scene')) return 'tabla-1-scene';
     if (document.querySelector('.adventure-grouping-card')) return 'grouping';
     if (document.querySelector('.adventure-multiplication-representation-card')) return 'b07';
     if (document.querySelector('.adventure-pattern-card')) return 'pattern';
@@ -250,6 +252,30 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
     if (document.querySelector('.adventure-options [data-answer]')) return 'product';
     return 'unknown';
   });
+
+  if (kind === 'tabla-1-scene') {
+    await page.waitForSelector('.tabla1-scene[data-phase="repartir"]');
+    await page.click('[data-tabla1-token="0"]');
+    await page.click('[data-tabla1-token="0"]');
+    await page.waitForSelector('#tabla1-next-elegir');
+    await page.click('#tabla1-next-elegir');
+    await page.waitForSelector('.tabla1-scene[data-phase="elegir"]');
+    for (let i = 0; i < 4; i += 1) await page.click(`[data-tabla1-choice="${i}"]`);
+    if (failFirst) {
+      await page.click('#tabla1-elegir-submit');
+      await page.waitForSelector('#tabla1-feedback');
+    }
+    await page.click('[data-tabla1-choice="4"]');
+    await page.click('#tabla1-elegir-submit');
+    await page.waitForSelector('#tabla1-elegir-eq');
+    await page.click('#tabla1-elegir-submit');
+    await page.waitForSelector('.tabla1-scene[data-phase="conectar"]');
+    await page.click('[data-tabla1-op="4 × 1"]');
+    await page.waitForSelector('.tabla1-scene[data-phase="celebrar"]');
+    await page.click('#tabla1-finish');
+    await page.waitForFunction(() => !document.querySelector('.tabla1-scene'));
+    return { kind, skippedOptional: false, advancedBySelf: true };
+  }
 
   if (kind === 'product') {
     const { correct, wrong } = await page.evaluate(() => {
@@ -583,8 +609,8 @@ test('Request #162 H02 E2E (positiva): tres fases desde Inicio/Jugar, ayuda, ret
       skipIfOptional: true
     });
 
-    if (result.skippedOptional) {
-      skippedOptionalCount += 1;
+    if (result.skippedOptional || result.advancedBySelf) {
+      if (result.skippedOptional) skippedOptionalCount += 1;
       await page.waitForFunction(() => document.querySelector('#view-aventura.view-active') || document.querySelector('#view-fin.view-active'));
       continue;
     }
@@ -619,7 +645,38 @@ test('Request #162 H02 E2E (teclado): recorrido por teclado con foco observable,
 
   await enterAdventureFromHome(page, { viaKeyboard: true });
 
+  if (await page.$('.tabla1-scene')) {
+    await tabToSelector(page, '[data-tabla1-token="0"]', { phaseLabel: 'tabla1-repartir-1' });
+    await page.keyboard.press('Enter');
+    await tabToSelector(page, '[data-tabla1-token="0"]', { phaseLabel: 'tabla1-repartir-2' });
+    await page.keyboard.press('Enter');
+    await tabToSelector(page, '#tabla1-next-elegir', { phaseLabel: 'tabla1-repartir-continuar' });
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.tabla1-scene[data-phase="elegir"]');
+    for (let i = 0; i < 5; i += 1) {
+      await tabToSelector(page, `[data-tabla1-choice="${i}"]`, { phaseLabel: `tabla1-elegir-${i}` });
+      await page.keyboard.press('Enter');
+    }
+    await tabToSelector(page, '#tabla1-elegir-submit', { phaseLabel: 'tabla1-elegir-listo' });
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#tabla1-elegir-eq');
+    await tabToSelector(page, '#tabla1-elegir-submit', { phaseLabel: 'tabla1-elegir-continuar' });
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.tabla1-scene[data-phase="conectar"]');
+    await tabToSelector(page, '[data-tabla1-op="4 × 1"]', { phaseLabel: 'tabla1-conectar-4x1' });
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.tabla1-scene[data-phase="celebrar"]');
+    await tabToSelector(page, '#tabla1-finish', { phaseLabel: 'tabla1-celebrar-terminar' });
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('.tabla1-scene'));
+    await advanceUntilProductActivity(page);
+  }
+
   const correctSelector = await page.evaluate(() => {
+    const s = window.__multiploApp?.getSessionRecovery?.();
+    const act = s?.plan?.activities?.[s?.state?.activityIndex];
+    const validOpt = act?.payload?.options?.find((o) => typeof o === 'object' && o.valid);
+    if (validOpt) return `.adventure-options [data-answer="${validOpt.id}"]`;
     const op = document.querySelector('.adventure-operation')?.textContent || '';
     const match = op.match(/(\d+)\s*[×x]\s*(\d+)/);
     const product = match ? Number(match[1]) * Number(match[2]) : NaN;

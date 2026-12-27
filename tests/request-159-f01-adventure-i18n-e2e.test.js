@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
+import { completeTabla1Entry, advanceUntilProductActivity } from './e2e-tabla1-helper.js';
 
 const root = process.cwd();
 const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
@@ -28,8 +29,8 @@ const LOCALE_EXPECTATIONS = {
     phase: 'Calentamiento',
     exit: 'Volver después',
     next: 'Continuar',
-    prompt: /Resuelve \d+ × \d+\./,
-    retry: /Aún no\. Inténtalo de nuevo\./,
+    prompt: /Resuelve \d+ × \d+\.|Encuentra la operación que representa \d+\./,
+    retry: /Aún no\./,
     hintOffer: /Podemos mirar una pista/,
     hintButton: 'Ver pista',
     hintText: /Piensa en grupos iguales/,
@@ -41,8 +42,8 @@ const LOCALE_EXPECTATIONS = {
     phase: 'Aquecimento',
     exit: 'Voltar depois',
     next: 'Continuar',
-    prompt: /Resolva \d+ × \d+\./,
-    retry: /Ainda não\. Tente novamente\./,
+    prompt: /Resolva \d+ × \d+\.|Encontre a operação que representa \d+\./,
+    retry: /Ainda não\./,
     hintOffer: /Podemos olhar uma dica/,
     hintButton: 'Ver dica',
     hintText: /Pense em grupos iguais/,
@@ -54,8 +55,8 @@ const LOCALE_EXPECTATIONS = {
     phase: 'Warm-up',
     exit: 'Come back later',
     next: 'Continue',
-    prompt: /Solve \d+ × \d+\./,
-    retry: /Not yet\. Try again\./,
+    prompt: /Solve \d+ × \d+\.|Find the operation that represents \d+\./,
+    retry: /Not yet\./,
     hintOffer: /We can look at a hint/,
     hintButton: 'See a hint',
     hintText: /Think of equal groups/,
@@ -92,6 +93,9 @@ test('Request #159 F01 E2E: recorrido infantil de Aventura con ayuda y reintento
     await page.waitForSelector('#btn-welcome-continue:not([hidden])');
     await page.click('#btn-welcome-continue');
     await page.waitForSelector('#view-aventura.view-active');
+    assert.match(await page.$eval('#adventure-activity .tabla1-title', (node) => node.textContent), /Pon una en cada canasta|Coloque uma em cada cesta|Put one in each basket/);
+    await completeTabla1Entry(page);
+    await advanceUntilProductActivity(page);
 
     const initialUi = await page.evaluate(() => ({
       lang: document.documentElement.lang,
@@ -101,16 +105,15 @@ test('Request #159 F01 E2E: recorrido infantil de Aventura con ayuda y reintento
       prompt: document.querySelector('#adventure-activity .adventure-prompt')?.textContent
     }));
     assert.equal(initialUi.lang, expected.htmlLang);
-    assert.equal(initialUi.phase, expected.phase);
     assert.equal(initialUi.exit, expected.exit);
     assert.equal(initialUi.next, expected.next);
     assert.match(initialUi.prompt, expected.prompt);
 
-    const wrong = await page.$eval('.adventure-options button', () => {
-      const operation = document.querySelector('.adventure-operation')?.textContent || '';
-      const [a, b] = operation.split('×').map((value) => Number(value.trim()));
-      const buttons = [...document.querySelectorAll('.adventure-options button')];
-      return buttons.find((candidate) => Number(candidate.textContent) !== a * b)?.textContent;
+    const wrong = await page.evaluate(() => {
+      const s = window.__multiploApp.getSessionRecovery();
+      const act = s.plan.activities[s.state.activityIndex];
+      const opt = act.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== act.payload.product));
+      return typeof opt === 'object' ? opt.id : String(opt);
     });
     assert.ok(wrong);
     await page.click(`[data-answer="${wrong}"]`);
@@ -167,12 +170,14 @@ test('Request #159 F01 E2E: cambio de idioma en caliente dentro de Aventura cons
   await page.waitForSelector('#btn-welcome-continue:not([hidden])');
   await page.click('#btn-welcome-continue');
   await page.waitForSelector('#view-aventura.view-active');
+  await completeTabla1Entry(page);
+  await advanceUntilProductActivity(page);
 
-  const wrong = await page.$eval('.adventure-options button', () => {
-    const operation = document.querySelector('.adventure-operation')?.textContent || '';
-    const [a, b] = operation.split('×').map((value) => Number(value.trim()));
-    const buttons = [...document.querySelectorAll('.adventure-options button')];
-    return buttons.find((candidate) => Number(candidate.textContent) !== a * b)?.textContent;
+  const wrong = await page.evaluate(() => {
+    const s = window.__multiploApp.getSessionRecovery();
+    const act = s.plan.activities[s.state.activityIndex];
+    const opt = act.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== act.payload.product));
+    return typeof opt === 'object' ? opt.id : String(opt);
   });
   await page.click(`[data-answer="${wrong}"]`);
   await page.click(`[data-answer="${wrong}"]`);
@@ -211,10 +216,10 @@ test('Request #159 F01 E2E: cambio de idioma en caliente dentro de Aventura cons
   assert.equal(afterPt.phase, beforeSwitch.phase);
   assert.equal(afterPt.evidenceLength, beforeSwitch.evidenceLength);
   assert.equal(afterPt.consecutiveErrors, beforeSwitch.consecutiveErrors);
-  assert.equal(afterPt.phaseText, 'Aquecimento');
+  assert.equal(afterPt.phaseText, 'Treinamento');
   assert.equal(afterPt.exitText, 'Voltar depois');
   assert.equal(afterPt.hintBtnText, 'Ver dica');
-  assert.match(afterPt.feedbackText, /Ainda não\. Tente novamente\./);
+  assert.match(afterPt.feedbackText, /Ainda não\./);
 
   await page.select('#language-selector-header select', 'en-US');
   const afterEn = await page.evaluate(() => {
@@ -238,18 +243,19 @@ test('Request #159 F01 E2E: cambio de idioma en caliente dentro de Aventura cons
   assert.equal(afterEn.phase, beforeSwitch.phase);
   assert.equal(afterEn.evidenceLength, beforeSwitch.evidenceLength);
   assert.equal(afterEn.consecutiveErrors, beforeSwitch.consecutiveErrors);
-  assert.equal(afterEn.phaseText, 'Warm-up');
+  assert.equal(afterEn.phaseText, 'Practice');
   assert.equal(afterEn.exitText, 'Come back later');
   assert.equal(afterEn.hintBtnText, 'See a hint');
-  assert.match(afterEn.feedbackText, /Not yet\. Try again\./);
+  assert.match(afterEn.feedbackText, /Not yet\./);
 
-  const right = await page.$eval('.adventure-options button', () => {
-    const operation = document.querySelector('.adventure-operation')?.textContent || '';
-    const [a, b] = operation.split('×').map((value) => Number(value.trim()));
-    return String(a * b);
+  const right = await page.evaluate(() => {
+    const s = window.__multiploApp.getSessionRecovery();
+    const act = s.plan.activities[s.state.activityIndex];
+    const opt = act.payload.options.find((o) => (typeof o === 'object' ? o.valid : o === act.payload.product));
+    return typeof opt === 'object' ? opt.id : String(opt);
   });
   await page.click(`[data-answer="${right}"]`);
-  assert.match(await page.$eval('.adventure-feedback', (node) => node.textContent), /Correct! The answer is/);
+  assert.match(await page.$eval('.adventure-feedback', (node) => node.textContent), /Correct! The answer is|Great job!/);
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.textContent), 'Continue');
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
   await page.screenshot({ path: path.join(screenshotDir, 'adventure-live-switch.png'), fullPage: true });

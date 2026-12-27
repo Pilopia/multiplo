@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
+import { completeTabla1Entry } from './e2e-tabla1-helper.js';
 
 const root = process.cwd();
 const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
@@ -30,6 +31,7 @@ async function waitForAdventureAdvance(page, previousIndex) {
 async function startFromVisiblePlay(page) {
   if (await page.$('#btn-start-game:not([hidden])')) { await page.waitForSelector('#btn-start-game:not([disabled])'); await page.click('#btn-start-game'); await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue'); }
   await page.waitForSelector('#view-aventura.view-active');
+  await completeTabla1Entry(page);
 }
 
 async function advanceVisibleActivity(page) {

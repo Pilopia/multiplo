@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
+import { completeTabla1Entry } from './e2e-tabla1-helper.js';
 import { createObjectiveContext, generateCatalogActivity } from '../js/activity-catalog.js';
 import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
 
@@ -25,6 +26,7 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('multiplo_progression_v1', JSON.stringify({ version: 1.2, highestUnlockedLevel: 3, tables: {}, soundEnabled: false })); }); await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#btn-start-game:not([hidden]):not([disabled])'); await page.click('#btn-start-game');
   await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue'); await page.waitForSelector('#view-aventura.view-active');
+  await completeTabla1Entry(page);
   if (!(await page.$('[data-b10-grade]'))) {
     const answer = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); return s.plan.activities[s.state.activityIndex].payload.product; });
     await page.click(`[data-answer="${answer}"]`); await page.click('#btn-adventure-next');

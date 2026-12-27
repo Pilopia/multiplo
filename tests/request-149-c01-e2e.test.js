@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
+import { completeTabla1Entry } from './e2e-tabla1-helper.js';
 
 const root = process.cwd();
 const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
@@ -117,8 +118,7 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
   assert.equal(await page.$('#btn-grouping-practice'), null);
   assert.equal(await page.$('#btn-optional-practice'), null);
   assert.equal(await page.$('#btn-save-progress') !== null, true);
-  const warm = await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[0]);
-  await page.click(`[data-answer="${warm.payload.product}"]`); await page.click('#btn-adventure-next');
+  await completeTabla1Entry(page);
   await page.waitForFunction(() => window.__multiploApp.getSessionRecovery().state.activityIndex === 1);
   assert.equal(await page.$eval('#adventure-activity', (node) => node.textContent.includes('Comprobar agrupación')), true);
   const before = await page.evaluate(() => window.__multiploApp.getSessionRecovery());

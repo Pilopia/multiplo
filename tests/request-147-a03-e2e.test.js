@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
+import { completeTabla1Entry, advanceUntilProductActivity } from './e2e-tabla1-helper.js';
 
 const root = process.cwd();
 const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
@@ -37,15 +38,21 @@ test('Request #147 A03 E2E local: respuesta real, reintento, continuar idempoten
   await page.click('#btn-start-game');
   await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue');
   await page.waitForSelector('#view-aventura.view-active');
+  await completeTabla1Entry(page);
+  await advanceUntilProductActivity(page);
 
   const first = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   const firstActivity = first.plan.activities[first.state.activityIndex];
-  const wrong = firstActivity.payload.options.find((value) => value !== firstActivity.payload.product);
+  const beforeCount = first.state.evidence.length;
+  const wrongOpt = firstActivity.payload.options.find((opt) => (typeof opt === 'object' ? !opt.valid : opt !== firstActivity.payload.product));
+  const rightOpt = firstActivity.payload.options.find((opt) => (typeof opt === 'object' ? opt.valid : opt === firstActivity.payload.product));
+  const wrong = typeof wrongOpt === 'object' ? wrongOpt.id : wrongOpt;
+  const right = typeof rightOpt === 'object' ? rightOpt.id : rightOpt;
   await page.click(`[data-answer="${wrong}"]`);
-  const afterWrong = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence);
+  const afterWrong = await page.evaluate((n) => window.__multiploApp.getSessionRecovery().state.evidence.slice(n), beforeCount);
   assert.deepEqual(afterWrong.map(({ attempt, result, firstAttemptCorrect }) => ({ attempt, result, firstAttemptCorrect })), [{ attempt: 1, result: 'incorrect', firstAttemptCorrect: false }]);
-  await page.click(`[data-answer="${firstActivity.payload.product}"]`);
-  const afterCorrect = await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.evidence);
+  await page.click(`[data-answer="${right}"]`);
+  const afterCorrect = await page.evaluate((n) => window.__multiploApp.getSessionRecovery().state.evidence.slice(n), beforeCount);
   assert.deepEqual(afterCorrect.map(({ attempt, result, firstAttemptCorrect }) => ({ attempt, result, firstAttemptCorrect })), [
     { attempt: 1, result: 'incorrect', firstAttemptCorrect: false },
     { attempt: 2, result: 'correct', firstAttemptCorrect: false }
