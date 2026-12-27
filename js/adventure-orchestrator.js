@@ -407,7 +407,7 @@ export function summarizeAdventureSession(session) {
       .map((act) => act.id)
   );
   const evidence = (Array.isArray(state?.evidence) ? state.evidence : [])
-    .filter((entry) => entry && (!cycleId || !entry.cycleId || entry.cycleId === cycleId));
+    .filter((entry) => entry && (!cycleId || entry.cycleId === cycleId));
   const activityStates = state?.activityStates && typeof state.activityStates === 'object' ? state.activityStates : {};
 
   let completedRequired = 0;

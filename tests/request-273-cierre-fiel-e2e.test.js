@@ -168,19 +168,61 @@ test('Bug #273 E2E privado: cierre fiel de Aventura (primer intento, corrección
   assert.equal(fin1.heading, '¡Aventura completada!');
   assert.doesNotMatch(fin1.msg, /cuatro preguntas/);
   assert.doesNotMatch(fin1.starsText, /0 de 4 estrellas/);
-  assert.match(fin1.starsText, /\d+ de \d+ retos completados/);
-  assert.match(fin1.scoreText, /Aciertos al primer intento:/);
+  const [completed1, total1] = fin1.starsText.match(/\d+/g).map(Number);
+  const [firstTry1, firstTotal1] = fin1.scoreText.match(/\d+/g).map(Number);
+  assert.equal(completed1, total1);
+  assert.equal(firstTry1, completed1);
+  assert.equal(firstTotal1, total1);
   assert.equal(fin1.domainHidden, true);
   assert.equal(fin1.starsContainerHidden, true);
 
-  // Regreso al modo clásico en la misma página restaura su resumen y controles
-  await p1.evaluate(() => window.__multiploApp.renderFinView({ firstAttemptSuccesses: 4, totalQuestions: 4 }));
+  // Re-renderizar el cierre no duplica recompensas ni historial
+  const rewardsBeforeRerender = await p1.evaluate(() => ({
+    badges: JSON.parse(localStorage.getItem('multiplo_rewards_v1') || '{}')?.badges?.length ?? 0,
+    history: JSON.parse(localStorage.getItem('multiplo_learning_history_v1') || '{}')?.rounds?.length ?? 0
+  }));
+  await p1.evaluate(() => window.__multiploApp.navigateTo('fin', { fromAdventure: true }));
+  const rewardsAfterRerender = await p1.evaluate(() => ({
+    badges: JSON.parse(localStorage.getItem('multiplo_rewards_v1') || '{}')?.badges?.length ?? 0,
+    history: JSON.parse(localStorage.getItem('multiplo_learning_history_v1') || '{}')?.rounds?.length ?? 0
+  }));
+  assert.deepEqual(rewardsAfterRerender, rewardsBeforeRerender);
+
+  // Regreso al modo clásico desde la UI en la misma página ("Repetir ronda" -> Aprende -> Juego 4 preguntas -> fin clásico)
+  await p1.click('#btn-fin-repeat');
+  await p1.waitForSelector('#view-aprende.view-active');
+  await p1.click('#btn-aprende-continue');
+  await p1.waitForSelector('#view-juego.view-active');
+  for (let q = 0; q < 4; q += 1) {
+    const prod = await p1.evaluate(() => {
+      const txt = document.getElementById('heading-juego')?.textContent || '';
+      const m = txt.match(/(\d+)\s*(?:[×x]|grupos?\s*de)\s*(\d+)/i);
+      if (m) return Number(m[1]) * Number(m[2]);
+      const imgs = document.querySelectorAll('#juego-groups-container img');
+      if (imgs.length) return imgs.length;
+      return null;
+    });
+    const optSel = prod !== null
+      ? `#juego-options-grid button[data-value="${prod}"], #juego-options-grid button[data-answer="${prod}"]`
+      : '#juego-options-grid button';
+    const clicked = await p1.evaluate((p, s) => {
+      const el = document.querySelector(s) || [...document.querySelectorAll('#juego-options-grid button')].find((b) => Number(b.textContent.trim()) === p);
+      if (el) { el.click(); return true; }
+      return false;
+    }, prod, optSel);
+    assert.equal(clicked, true);
+    await p1.waitForFunction(() => document.querySelector('#view-fin.view-active') || !document.getElementById('btn-juego-continue')?.hidden);
+    if (!(await p1.$('#view-fin.view-active'))) await p1.click('#btn-juego-continue');
+  }
+  await p1.waitForSelector('#view-fin.view-active');
   const classic = await p1.evaluate(() => ({
     starsText: document.getElementById('fin-stars-count')?.textContent,
+    scoreText: document.getElementById('fin-score-text')?.textContent,
     domainHidden: document.getElementById('fin-domain-summary')?.hidden,
     starsContainerHidden: document.getElementById('fin-stars-container')?.hidden
   }));
-  assert.match(classic.starsText, /de 4 estrellas/);
+  assert.match(classic.starsText, /4 de 4 estrellas/);
+  assert.match(classic.scoreText, /Aciertos al primer intento: 4 de 4/);
   assert.equal(classic.domainHidden, false);
   assert.equal(classic.starsContainerHidden, false);
   await ctx1.close();
@@ -205,7 +247,7 @@ test('Bug #273 E2E privado: cierre fiel de Aventura (primer intento, corrección
   const [completed2, total2] = fin2.starsText.match(/\d+/g).map(Number);
   const [firstTry2] = fin2.scoreText.match(/\d+/g).map(Number);
   assert.equal(completed2, total2);
-  assert.ok(firstTry2 < completed2, 'El reto con error interno no debe contar como primer intento');
+  assert.equal(firstTry2, completed2 - 1, 'El error interno en #272 debe restar exactamente un acierto al primer intento');
 
   // Plan válido sin evidencia -> cierre neutro sin cifras
   await p2.evaluate(() => {

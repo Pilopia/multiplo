@@ -86,3 +86,28 @@ test('summarizeAdventureSession #273: plan válido sin evidencia devuelve hasRel
   assert.equal(summary.completedRequired, 0);
   assert.equal(summary.firstAttemptCorrect, null);
 });
+
+test('summarizeAdventureSession #273: rechaza evidencia de otro ciclo o sin cycleId cuando plan.cycleId existe', () => {
+  const session = {
+    plan: {
+      cycleId: 'cycle-b',
+      activities: [
+        { id: 'shared-1', optional: false, activityType: 'required' },
+        { id: 'shared-2', optional: false, activityType: 'required' }
+      ]
+    },
+    state: {
+      evidence: [
+        { cycleId: 'cycle-a', activityId: 'shared-1', attempt: 1, result: 'correct', firstAttemptCorrect: true },
+        { activityId: 'shared-2', attempt: 1, result: 'correct', firstAttemptCorrect: true },
+        { cycleId: 'cycle-b', activityId: 'shared-1', attempt: 1, result: 'correct', firstAttemptCorrect: true }
+      ],
+      activityStates: {}
+    }
+  };
+  const summary = summarizeAdventureSession(session);
+  assert.equal(summary.hasReliableEvidence, true);
+  assert.equal(summary.completedRequired, 1);
+  assert.equal(summary.totalRequired, 2);
+  assert.equal(summary.firstAttemptCorrect, 1);
+});

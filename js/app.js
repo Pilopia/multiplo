@@ -1760,49 +1760,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       const adventureSession = options.fromAdventure ? sessionRecovery.current : null;
       if (sessionRecovery.current) sessionRecovery.complete();
       let finSpoken = GUIDE_SCRIPT.cierre;
-      if (options.fromAdventure) {
+      if (currentRound && currentRound.questionRound && currentRound.questionRound.summary) {
         const cycle = adventureSession || sessionRecovery.current;
-        if (currentRound && !currentRound.rewardEventProcessed) {
-          const cycleId = cycle?.plan?.cycleId || currentRound.questionRound?.plan?.cycleId || `round-${currentRound.level}`;
-          const rewardEvidence = deriveCycleRewardEvidence({
-            questions: currentRound.questionRound?.questions || [],
-            session: cycle
-          });
-          if (rewardEvidence.reinforcement) {
-            processRewardAndEquip({
-              id: `reinforcement:${cycleId}`,
-              type: 'reinforcement.after-difficulty',
-              confirmed: true,
-              cycleId
-            });
-          }
-          if (rewardEvidence.pattern) {
-            processRewardAndEquip({
-              id: `pattern:${cycleId}`,
-              type: 'pattern.cycle.completed',
-              confirmed: true,
-              cycleId
-            });
-          }
-          processRewardAndEquip({
-            id: `cycle:${cycleId}`,
-            type: 'cycle.completed',
-            confirmed: true,
-            cycleId,
-            varied: rewardEvidence.varied,
-            representations: rewardEvidence.representations
-          });
-          currentRound.rewardEventProcessed = true;
-        }
-        updateLevelsView();
-        const finSummary = summarizeAdventureSession(cycle);
-        const finInfo = renderFinView(finSummary, null);
-        renderCelebrationSurface();
-        if (finInfo && finInfo.spokenText) {
-          finSpoken = finInfo.spokenText;
-        }
-      } else if (currentRound && currentRound.questionRound && currentRound.questionRound.summary) {
-        const cycle = sessionRecovery.current;
         if (!currentRound.rewardEventProcessed) {
           const cycleId = cycle?.plan?.cycleId || currentRound.questionRound.plan?.cycleId || `round-${currentRound.level}`;
           const rewardEvidence = deriveCycleRewardEvidence({
@@ -1847,7 +1806,17 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         );
         if (completed) captureMetrics(learningHistory.getActiveRoundMetricsEventId());
         updateLevelsView();
-        const finInfo = renderFinView(currentRound.questionRound.summary, progressionResult);
+        const finSummary = options.fromAdventure
+          ? summarizeAdventureSession(cycle)
+          : currentRound.questionRound.summary;
+        const finInfo = renderFinView(finSummary, progressionResult);
+        renderCelebrationSurface();
+        if (finInfo && finInfo.spokenText) {
+          finSpoken = finInfo.spokenText;
+        }
+      } else if (options.fromAdventure) {
+        const finSummary = summarizeAdventureSession(adventureSession || sessionRecovery.current);
+        const finInfo = renderFinView(finSummary, null);
         renderCelebrationSurface();
         if (finInfo && finInfo.spokenText) {
           finSpoken = finInfo.spokenText;
