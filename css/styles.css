@@ -1908,3 +1908,13 @@ body:has(#view-practica:not([hidden])) .app-footer {
   justify-content: center;
   line-height: 1.2;
 }
+
+.tabla1-commute-scene .tabla1-feedback.is-info {
+  color: #1d4ed8;
+}
+
+.tabla1-op-btn.is-info {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1e3a8a;
+}

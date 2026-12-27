@@ -12,6 +12,7 @@ import {
   restoreTabla1CommuteState
 } from '../js/tabla-1-commute-scene.js';
 import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
+import { createI18nRuntime } from '../js/i18n-contract.js';
 
 test('Tabla del 1 #272: recorrido completo 6x1 -> 1x6 -> predecir4 (con error) -> emparejar4 (con error)', () => {
   let state = createTabla1CommuteState();
@@ -45,10 +46,29 @@ test('Tabla del 1 #272: recorrido completo 6x1 -> 1x6 -> predecir4 (con error) -
 
   state = answerCommuteMatch(state, '1 × 4');
   assert.equal(state.matchSolved, false);
+  assert.equal(state.lastMatchChoice, '1 × 4');
   assert.deepEqual(state.matchWrong, ['1 × 4']);
 
   state = answerCommuteMatch(state, '4 × 1');
   assert.equal(state.matchSolved, true);
+  assert.equal(state.lastMatchChoice, '4 × 1');
+});
+
+test('Tabla del 1 #272: textos previos a la solución en predecir4 no revelan la respuesta (4)', () => {
+  const preSolveKeys = [
+    'adventure.tabla1.commute.plates4.aria',
+    'adventure.tabla1.commute.predict.title',
+    'adventure.tabla1.commute.predict.question',
+    'adventure.tabla1.commute.predict.retry'
+  ];
+  for (const locale of ['es-419', 'pt-BR', 'en-US']) {
+    const rt = createI18nRuntime({ locale });
+    for (const key of preSolveKeys) {
+      const text = rt.t(key);
+      assert.ok(text, `Falta clave i18n ${key} en ${locale}`);
+      assert.doesNotMatch(text, /\b(4|cuatro|quatro|four)\b/i, `${key} (${locale}) no debe revelar 4: ${text}`);
+    }
+  }
 });
 
 test('Tabla del 1 #272: serialización y restauración conservan paso y errores parciales', () => {

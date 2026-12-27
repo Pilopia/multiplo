@@ -3039,9 +3039,6 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         toggleSound();
       });
     }
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mute') === '1' && progressionState.soundEnabled) {
-      toggleSound();
-    }
 
     // Iniciar en la vista inicio
     renderLanguageControls();

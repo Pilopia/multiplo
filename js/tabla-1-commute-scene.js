@@ -20,6 +20,7 @@ export function createTabla1CommuteState() {
     predictWrong: [],
     predictSolved: false,
     matchWrong: [],
+    lastMatchChoice: null,
     matchSolved: false,
     hadError: false
   };
@@ -99,6 +100,7 @@ export function advanceToCommuteMatch(state) {
 export function answerCommuteMatch(state, op) {
   const next = clone(state);
   if (next.step !== 'emparejar4' || next.matchSolved) return next;
+  next.lastMatchChoice = op;
   if (op === '4 × 1') {
     next.matchSolved = true;
     return next;
@@ -131,7 +133,7 @@ export function renderTabla1CommuteScene(container, options = {}) {
     </div>
   `;
 
-  const headerHtml = (titleText, folaPose = 'neutro') => `
+  const headerHtml = (titleText, folaPose = 'normal') => `
     ${topbarHtml()}
     <div class="tabla1-header">
       <img class="tabla1-fola" src="assets/mascot/${folaPose}.svg" alt="Fola" />
@@ -163,7 +165,7 @@ export function renderTabla1CommuteScene(container, options = {}) {
   `;
 
   const plate4GridHtml = () => `
-    <div class="tabla1-plates-4" role="group" aria-label="${t('adventure.tabla1.commute.plates4.aria', {}, '4 platos con 1 manzana cada uno')}">
+    <div class="tabla1-plates-4" role="group" aria-label="${t('adventure.tabla1.commute.plates4.aria', {}, 'Platos con una manzana cada uno')}">
       ${Array.from({ length: 4 }, (_, idx) => plateItemHtml(1, idx, false)).join('')}
     </div>
   `;
@@ -282,7 +284,7 @@ export function renderTabla1CommuteScene(container, options = {}) {
       attachRepartirDrag();
     } else if (state.step === 'ver6x1') {
       root.innerHTML = `
-        ${headerHtml(t('adventure.tabla1.commute.ver6x1.title', {}, '6 platos de 1 manzana'), 'feliz')}
+        ${headerHtml(t('adventure.tabla1.commute.ver6x1.title', {}, '6 platos de 1 manzana'), 'hablando')}
         <p class="tabla1-feedback is-success" role="status" aria-live="polite">${t('adventure.tabla1.commute.ver6x1.sub', {}, '6 grupos, 1 manzana en cada uno')}</p>
         <div class="tabla1-body">
           ${plate6GridHtml(state.plates6, false)}
@@ -325,7 +327,7 @@ export function renderTabla1CommuteScene(container, options = {}) {
       const feedbackText = state.predictSolved
         ? t('adventure.tabla1.commute.predict.correct', {}, '¡Exacto! Siguen siendo 4 manzanas.')
         : hasError
-          ? t('adventure.tabla1.commute.predict.retry', {}, 'Cuenta las manzanas que ves en los 4 platos e inténtalo de nuevo.')
+          ? t('adventure.tabla1.commute.predict.retry', {}, 'Cuenta las manzanas en los platos e inténtalo de nuevo.')
           : '';
       const visualHtml = state.predictSolved
         ? `
@@ -344,8 +346,11 @@ export function renderTabla1CommuteScene(container, options = {}) {
             `).join('')}
           </div>
         `;
+      const predictTitle = state.predictSolved
+        ? t('adventure.tabla1.commute.predict.solvedtitle', {}, 'Ahora juntas en un plato')
+        : t('adventure.tabla1.commute.predict.title', {}, 'Otro reparto');
       root.innerHTML = `
-        ${headerHtml(t('adventure.tabla1.commute.predict.title', {}, 'Ahora con 4 manzanas'), state.predictSolved ? 'celebrando' : 'pensando')}
+        ${headerHtml(predictTitle, state.predictSolved ? 'celebrando' : 'pensando')}
         <p class="tabla1-feedback ${state.predictSolved ? 'is-success' : ''}" role="status" aria-live="polite">${feedbackText}</p>
         <div class="tabla1-body">
           ${visualHtml}
@@ -369,23 +374,28 @@ export function renderTabla1CommuteScene(container, options = {}) {
       });
     } else {
       const hasError = state.matchWrong.length > 0 && !state.matchSolved;
+      const isSameAmount = !state.matchSolved && state.lastMatchChoice === '1 × 4';
+      const feedbackClass = state.matchSolved ? 'is-success' : isSameAmount ? 'is-info' : '';
       const feedbackText = state.matchSolved
         ? t('adventure.tabla1.commute.match.correct', {}, '¡Muy bien! 4 platos con 1 manzana es 4 × 1.')
-        : hasError
-          ? t('adventure.tabla1.commute.match.retry', {}, 'Mira cuántos platos hay y cuántas manzanas tiene cada plato.')
-          : t('adventure.tabla1.commute.match.hint', {}, 'Elige la operación que muestra cómo están repartidas.');
+        : isSameAmount
+          ? t('adventure.tabla1.commute.match.sameamount', {}, '1 × 4 también da 4, pero muestra 1 plato con 4 manzanas. Aquí hay varios platos con 1.')
+          : hasError
+            ? t('adventure.tabla1.commute.match.retry', {}, 'Mira cuántos platos hay y cuántas manzanas tiene cada plato.')
+            : t('adventure.tabla1.commute.match.hint', {}, 'Elige la operación que muestra cómo están repartidas.');
       root.innerHTML = `
         ${headerHtml(t('adventure.tabla1.commute.match.title', {}, '¿Cómo están repartidas?'), state.matchSolved ? 'celebrando' : 'pensando')}
-        <p class="tabla1-feedback ${state.matchSolved ? 'is-success' : ''}" role="status" aria-live="polite">${feedbackText}</p>
+        <p class="tabla1-feedback ${feedbackClass}" role="status" aria-live="polite">${feedbackText}</p>
         <div class="tabla1-body">
           ${plate4GridHtml()}
           ${state.matchSolved
             ? '<div class="tabla1-equation" id="commute-match-eq">4 × 1 = 4</div>'
             : `
               <div class="tabla1-ops-row" role="group" aria-label="${t('adventure.tabla1.commute.match.options.aria', {}, 'Opciones de operación')}">
-                ${['4 × 1', '1 × 4', '2 × 2'].map((op) => `
-                  <button type="button" class="tabla1-op-btn ${state.matchWrong.includes(op) ? 'is-wrong' : ''}" data-match-op="${op}">${op}</button>
-                `).join('')}
+                ${['4 × 1', '1 × 4', '2 × 2'].map((op) => {
+                  const btnClass = state.matchWrong.includes(op) ? (op === '1 × 4' ? 'is-info' : 'is-wrong') : '';
+                  return `<button type="button" class="tabla1-op-btn ${btnClass}" data-match-op="${op}">${op}</button>`;
+                }).join('')}
               </div>
             `
           }
