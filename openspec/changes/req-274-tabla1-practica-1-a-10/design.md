@@ -1,19 +1,22 @@
 # Design
 
-## Arquitectura y reutilización (sin motor ni modo nuevo)
+## Arquitectura y reutilización en Mundo Manzana (sin motor ni mapa nuevo)
 1. **Almacén local de cobertura por perfil (`multiplo_tabla1_coverage_v1_<namespace>`):**
    - Guarda por perfil (`namespace`, p. ej. `'guest'` o `profileId`):
-     - `introCompleted`: booleano (`true` cuando `tabla-1-scene-v1` se completó al menos una vez en ese perfil).
-     - `commuteCompleted`: booleano (`true` cuando `tabla-1-commute-v1` se completó al menos una vez en ese perfil).
+     - `introCompleted`: booleano (`true` únicamente cuando `tabla-1-scene-v1` se completó en ese perfil).
+     - `commuteCompleted`: booleano (`true` únicamente cuando `tabla-1-commute-v1` se completó en ese perfil). Nunca se deduce de `introCompleted`.
      - `coveredFactors`: arreglo ordenado de factores `b ∈ {1..10}` con **evidencia directa de multiplicación** (`family === 'multiplicacion'` con `payload.a === 1` y `payload.b === b` resuelto correctamente).
    - **Separación estricta del dominio:** este almacén no modifica `progressionState.tables[1]` ni el cálculo de dominio; un acierto tras error (`firstAttemptCorrect: false`) acredita cobertura de `1 × b` pero nunca `firstAttemptCorrect` ni `accredited`.
    - **Acreditación estricta:** las familias `series-conteo`, `patrones`, `sumas-repetidas`, `agrupaciones` o demostraciones nunca agregan factores a `coveredFactors`.
-2. **Orquestación de rondas cortas en Tabla del 1 (`js/adventure-orchestrator.js`):**
-   - Cuando `table === 1` y `includeTabla1Practice === true`:
-     - Si `!introCompleted` (primera vez o quedó a medias en checkpoint), `activities[0]` es `tabla-1-scene-v1` (`#262`) y `activities[1]` es `tabla-1-commute-v1` (`#272`).
-     - Si `introCompleted === true` (y al reanudar o iniciar nueva ronda en el mismo perfil), no se exige repetir `#262` ni `#272` como paso obligatorio: la ronda corta ofrece directamente retos explícitos `1 × b` priorizando los factores pendientes de `1..10` (por ejemplo, `3–5` retos por ronda corta en `warming` / `practice` / `closing`, usando `multiplicacion-template-1` con `a = 1, b = pendingFactor` y distractores válidos de 3 opciones, o `multiplicacion-template-2` con `a = 1, b = pendingFactor` sin revelar la respuesta).
-     - **Exclusión en Tabla del 1:** no intercalar `sumas-repetidas` («Construye una suma», `1 + 1 = 2`), `series-conteo` (`44, 45, 46, 47`) ni `patrones` como práctica obligatoria de la Tabla del 1 (sin eliminarlos del catálogo ni alterar otras tablas).
-3. **Renderizado en `js/app.js` y `css/styles.css`:**
-   - Reutiliza `isProductActivity` (`multiplication-choice-v1`, `1 × b` con 3 opciones claras) y `isMultiplicationRepresentationActivity`, asegurando en `360 × 740` que consigna, operación explícita (`1 × b`), opciones y feedback de error/acierto caben sin scroll horizontal ni vertical y sin revelar la respuesta antes del intento.
-   - Al confirmar cada respuesta correcta de `1 × b`, registra el factor `b` en el almacén de cobertura del perfil activo y marca `introCompleted` al completar `tabla-1-scene-v1`.
+2. **Transición exacta entre `#262`, `#272` y práctica `1 × 1 … 1 × 10` (`js/adventure-orchestrator.js` + `sessionRecovery`):**
+   - Si existe un checkpoint activo en `sessionRecovery`, se retoma exactamente en la actividad/paso confirmado (`#262`, `#272` o práctica `1 × b`).
+   - Al generar un plan de Tabla del 1 (`table === 1` con `includeTabla1Practice === true`):
+     - **Caso 1 (`!introCompleted`):** inicia con `#262` (`tabla-1-scene-v1`) en `warming`, seguido de `#272` (`tabla-1-commute-v1`) y retos `1 × b` pendientes.
+     - **Caso 2 (`introCompleted && !commuteCompleted`):** omite `#262` y ofrece `#272` (`tabla-1-commute-v1`) al inicio, seguido de retos `1 × b` pendientes (y si `#272` quedó a medias en `sessionRecovery`, lo retoma desde su checkpoint).
+     - **Caso 3 (`introCompleted && commuteCompleted`):** omite `#262` y `#272` y propone rondas cortas (`3–5` retos) con factores pendientes de `1..10`.
+   - **Exclusión en Tabla del 1:** no intercalar `sumas-repetidas` («Construye una suma», `1 + 1 = 2`), `series-conteo` (`44, 45, 46, 47`) ni `patrones` como práctica obligatoria de la Tabla del 1 (sin eliminarlos del catálogo ni alterar otras tablas).
+3. **Experiencia visual de Mundo Manzana (`js/app.js` y `css/styles.css`):**
+   - Los retos de `1 × b` reutilizan la estética de **Mundo Manzana** (`assets/objects/manzana.svg`, `assets/objects/plato.svg`, Fola) para que la práctica pertenezca al mismo mundo que `#262` y `#272`, manteniendo visible la operación explícita `1 × b`, una consigna corta, un gesto/elección clara (`3` opciones) y sin revelar el resultado escrito antes de responder.
+   - Sin mapa nuevo ni cambios en los mundos siguientes (`#265`+).
+   - En `360 × 740`, consigna, objetos, operación `1 × b`, opciones y feedback de error/acierto caben sin scroll horizontal ni vertical y con áreas cómodas de toque.
 4. **Alcance acotado:** sin cambios en tablas `2..10`, sin cambios en dominio ni recompensas, sin audios nuevos y sin activar Mini me.

@@ -4,14 +4,19 @@
 Tras completar la introducción visual (`#262`) y el puente `6 × 1 = 1 × 6` (`#272`), el jugador en **Nueva aventura** para la Tabla del 1 aún no practica de forma sistemática y explícita las diez operaciones `1 × 1 … 1 × 10` en rondas cortas, y en su lugar puede recibir actividades no multiplicativas heredadas (como «Construye una suma», asociaciones que ya revelan `1 + 1 = 2`, secuencias como `44, 45, 46, 47` o patrones) o repetir obligatoriamente la introducción `#262` al iniciar una nueva ronda. El Issue `#274` (`[UX infantil] Tabla del 1: practicar de 1 × 1 a 1 × 10 en Aventura`) completa el recorrido de la Tabla del 1 antes de pasar a la Tabla del 2 (`#265`).
 
 ## What Changes
-- **Práctica explícita de `1 × 1 … 1 × 10` en rondas cortas de Aventura:**
-  - Reutilizar las actividades y el checkpoint vigentes (sin crear un modo nuevo ni un motor nuevo) para presentar operaciones explícitas `1 × b` (`b = 1..10`), con una sola consigna y un gesto o elección claros, sin dropdowns ni botones primarios competidores.
+- **Práctica explícita de `1 × 1 … 1 × 10` en Mundo Manzana dentro de rondas cortas de Aventura:**
+  - Mantener explícitamente la experiencia de **Mundo Manzana** reutilizando los recursos visuales de la escena (`manzana.svg`, `plato.svg`, Fola) y las actividades/checkpoint vigentes (sin crear un modo nuevo, un motor nuevo, un mapa nuevo ni modificar mundos siguientes).
+  - Presentar operaciones explícitas `1 × b` (`b = 1..10`) visibles, con una sola consigna y un gesto o elección claros, sin dropdowns ni botones primarios competidores.
   - Nunca mostrar el resultado antes del intento; si se ofrece apoyo visual o suma, debe ayudar a interpretar la operación sin revelar la opción correcta.
   - Un acierto tras corregir completa la práctica y cubre la operación, pero no se registra como acierto inicial ni acredita dominio.
-- **Cobertura local por perfil y reanudación inteligente:**
+- **Cobertura local por perfil y reanudación independiente de `#262` y `#272`:**
   - Guardar localmente por perfil/namespace las operaciones `1 × 1 … 1 × 10` practicadas con evidencia directa de multiplicación (separado del cálculo de dominio clásico).
   - Al retomar o iniciar otra ronda de Tabla del 1 en Aventura, proponer primero los factores pendientes (`1..10`).
-  - Retomar la introducción `#262` si quedó a medias en el checkpoint; una vez completada por el perfil, no exigirla de nuevo al volver/iniciar otra ronda.
+  - No deducir que `#272` terminó solo por haber completado `#262`:
+    - Si `#262` quedó a medias, retomar `#262` desde su checkpoint.
+    - Si `#262` terminó y `#272` quedó a medias, retomar `#272` desde su checkpoint sin repetir `#262`.
+    - Si `#262` terminó y `#272` no empezó, ofrecer `#272` sin repetir `#262`.
+    - Solo cuando ambos (`#262` y `#272`) se completaron en el perfil, pasar directamente a la práctica pendiente `1 × 1 … 1 × 10` sin repetirlos.
 - **Exclusión de actividades no multiplicativas en la práctica obligatoria de Tabla del 1:**
   - Los retos de conteo o patrones (`series-conteo`, `patrones`) no acreditan una multiplicación.
   - No intercalar como práctica obligatoria de la Tabla del 1 las pantallas antiguas de «Construye una suma», la asociación que ya muestra `1 + 1 = 2` ni la secuencia `44, 45, 46, 47` (manteniendo intacto el catálogo y los demás niveles).
