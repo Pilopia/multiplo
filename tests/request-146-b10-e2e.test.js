@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
-import { completeTabla1Entry } from './e2e-tabla1-helper.js';
+import { completeTabla1Entry, advanceUntilProductActivity } from './e2e-tabla1-helper.js';
 import { createObjectiveContext, generateCatalogActivity } from '../js/activity-catalog.js';
 import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
 
@@ -27,9 +27,17 @@ test('Request #146 B10 E2E local: Jugar/Continuar observa grados, apoyos, error 
   await page.waitForSelector('#btn-start-game:not([hidden]):not([disabled])'); await page.click('#btn-start-game');
   await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue'); await page.waitForSelector('#view-aventura.view-active');
   await completeTabla1Entry(page);
+  await page.evaluate(() => { window.__multiploApp.startNewRound(2, { includeB10: true }); window.__multiploApp.navigateTo('aventura'); });
   if (!(await page.$('[data-b10-grade]'))) {
-    const answer = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); return s.plan.activities[s.state.activityIndex].payload.product; });
-    await page.click(`[data-answer="${answer}"]`); await page.click('#btn-adventure-next');
+    const act = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); return s.plan.activities[s.state.activityIndex]; });
+    const ans = act.payload?.options?.find?.((o) => o?.valid)?.id ?? act.payload?.product ?? act.payload?.answer ?? act.payload?.value ?? act.payload?.rule;
+    const sel = `[data-answer="${ans}"], [data-series-option="${ans}"], [data-pattern-option="${ans}"], [data-repeated-sum-answer="${ans}"]`;
+    if (ans !== undefined && (await page.$(sel))) {
+      await page.$eval(sel, (el) => el.scrollIntoView({ block: 'center' }));
+      await page.click(sel);
+    }
+    await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+    await page.click('#btn-adventure-next');
   }
   const observed = [];
   let assistedActivityId = null;

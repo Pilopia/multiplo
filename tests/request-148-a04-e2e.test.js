@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
-import { completeTabla1Entry, advanceUntilProductActivity } from './e2e-tabla1-helper.js';
+import { completeTabla1Entry, completeTabla1Commute, advanceUntilProductActivity } from './e2e-tabla1-helper.js';
 
 const root = process.cwd();
 const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
@@ -50,6 +50,7 @@ test('A04 E2E local: las tres fases bloquean Continuar y solo un acierto avanza'
   assert.equal(initial.state.phase, 'warming');
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
   await completeTabla1Entry(page);
+  await completeTabla1Commute(page);
   const after = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(after.state.phase, 'practice');
   assert.ok(after.state.activityIndex >= 1);

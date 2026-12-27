@@ -494,7 +494,7 @@ export function renderTabla1Scene(container, { initialState, translate = (_k, _p
           <div class="tabla1-equation" id="tabla1-celebrate-eq">4 × 1 = 4</div>
         </div>
         <div class="tabla1-footer">
-          <button type="button" class="tabla1-primary-btn" id="tabla1-finish">${t('adventure.tabla1.celebrar.finish', {}, 'Terminar')}</button>
+          <button type="button" class="tabla1-primary-btn" id="tabla1-finish">${t('adventure.tabla1.celebrar.keepplaying', {}, 'Seguir jugando')}</button>
         </div>
       `;
 

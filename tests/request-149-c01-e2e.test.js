@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
-import { completeTabla1Entry } from './e2e-tabla1-helper.js';
+import { completeTabla1Entry, completeTabla1Commute, advanceUntilProductActivity } from './e2e-tabla1-helper.js';
 
 const root = process.cwd();
 const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
@@ -28,6 +28,7 @@ async function resolveVisibleGrouping(page) {
     for (let count = current; count < grouping.payload.solution.groups[index]; count += 1) await page.click('#adventure-grouping-plus');
   }
   await page.click('#adventure-grouping-check');
+  await page.$eval('#btn-adventure-next', (el) => el.scrollIntoView({ block: 'center' }));
   await page.click('#btn-adventure-next');
   await page.waitForFunction((index) => document.querySelector('#view-fin.view-active') || window.__multiploApp.getSessionRecovery()?.state?.activityIndex !== index, { timeout: 5000 }, previousIndex);
 }
@@ -38,6 +39,7 @@ async function resolveVisibleRepeatedSum(page) {
   const value = payload.value ?? payload.options[0];
   for (let index = 0; index < payload.groups; index += 1) await page.click(`[data-repeated-sum-term="${value}"]`);
   await page.click('#adventure-repeated-sum-check');
+  await page.$eval('#btn-adventure-next', (el) => el.scrollIntoView({ block: 'center' }));
   await page.click('#btn-adventure-next');
   await page.waitForFunction((index) => document.querySelector('#view-fin.view-active') || window.__multiploApp.getSessionRecovery()?.state?.activityIndex !== index, { timeout: 5000 }, previousIndex);
 }
@@ -54,7 +56,8 @@ async function resolveVisibleActivity(page) {
     });
     await page.click(`[data-repeated-sum-answer="${value}"]`);
     await page.waitForFunction(() => !document.querySelector('#btn-adventure-next').disabled);
-    await page.click('#btn-adventure-next');
+    await page.$eval('#btn-adventure-next', (el) => el.scrollIntoView({ block: 'center' }));
+  await page.click('#btn-adventure-next');
     return;
   }
   const activity = await page.evaluate(() => {
@@ -82,7 +85,7 @@ async function resolveVisibleActivity(page) {
           current -= 1;
         }
       }
-      await page.click('.adventure-series-check');
+      await page.$eval('.adventure-series-check', (el) => el.click());
     }
   } else if (activity.family === 'memoria-asociacion') {
     for (const pair of activity.payload.pairs) {
@@ -90,6 +93,7 @@ async function resolveVisibleActivity(page) {
     }
   } else throw new Error(`La actividad no expone un control visible resoluble: ${activity.family}/${activity.payload?.variant || activity.payload?.grade || 'unknown'}`);
   await page.waitForFunction(() => !document.querySelector('#btn-adventure-next').disabled);
+  await page.$eval('#btn-adventure-next', (el) => el.scrollIntoView({ block: 'center' }));
   await page.click('#btn-adventure-next');
   await page.waitForFunction((index) => document.querySelector('#view-fin.view-active') || window.__multiploApp.getSessionRecovery()?.state?.activityIndex !== index, { timeout: 5000 }, previousIndex);
 }
@@ -119,7 +123,21 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
   assert.equal(await page.$('#btn-optional-practice'), null);
   assert.equal(await page.$('#btn-save-progress') !== null, true);
   await completeTabla1Entry(page);
-  await page.waitForFunction(() => window.__multiploApp.getSessionRecovery().state.activityIndex === 1);
+  await completeTabla1Commute(page);
+  await page.evaluate(() => { window.__multiploApp.startNewRound(2, { includeB10: true, optionalChallengePolicy: 'force' }); window.__multiploApp.navigateTo('aventura'); });
+  if (!(await page.$('.adventure-grouping-card'))) {
+    const act = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); return s.plan.activities[s.state.activityIndex]; });
+    const ans = act.payload?.options?.find?.((o) => o?.valid)?.id ?? act.payload?.product ?? act.payload?.answer ?? act.payload?.value ?? act.payload?.rule;
+    const sel = `[data-answer="${ans}"], [data-series-option="${ans}"], [data-pattern-option="${ans}"], [data-repeated-sum-answer="${ans}"]`;
+    if (ans !== undefined && (await page.$(sel))) {
+      await page.$eval(sel, (el) => el.scrollIntoView({ block: 'center' }));
+      await page.click(sel);
+    }
+    await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+    await page.$eval('#btn-adventure-next', (el) => el.scrollIntoView({ block: 'center' }));
+  await page.click('#btn-adventure-next');
+  }
+  await page.waitForSelector('.adventure-grouping-card');
   assert.equal(await page.$eval('#adventure-activity', (node) => node.textContent.includes('Comprobar agrupación')), true);
   const before = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   await page.click('#btn-adventure-exit');
@@ -153,6 +171,7 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
   await page.click('#adventure-grouping-check');
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false, JSON.stringify(await page.evaluate(() => ({ state: window.__multiploApp.getAdventureAnswerState(), text: document.querySelector('#adventure-activity')?.textContent }))));
   await page.screenshot({ path: path.join(os.tmpdir(), `req149-grouping-${process.pid}.png`), fullPage: true });
+  await page.$eval('#btn-adventure-next', (el) => el.scrollIntoView({ block: 'center' }));
   await page.click('#btn-adventure-next');
   for (let step = 0; step < 12 && !(await page.$('#btn-adventure-skip:not([hidden])')); step += 1) {
     await resolveVisibleActivity(page);

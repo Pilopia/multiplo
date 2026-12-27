@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
-import { advanceUntilProductActivity } from './e2e-tabla1-helper.js';
+import { advanceUntilProductActivity, completeTabla1Commute } from './e2e-tabla1-helper.js';
 import {
   DETERMINISTIC_CHALLENGE_SEED,
   REQUIRED_VIEWPORTS,
@@ -242,6 +242,7 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
   }
 
   const kind = await page.evaluate(() => {
+    if (document.querySelector('.tabla1-commute-scene')) return 'tabla-1-commute';
     if (document.querySelector('.tabla1-scene')) return 'tabla-1-scene';
     if (document.querySelector('.adventure-grouping-card')) return 'grouping';
     if (document.querySelector('.adventure-multiplication-representation-card')) return 'b07';
@@ -252,6 +253,11 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
     if (document.querySelector('.adventure-options [data-answer]')) return 'product';
     return 'unknown';
   });
+
+  if (kind === 'tabla-1-commute') {
+    await completeTabla1Commute(page);
+    return { kind, skippedOptional: false, advancedBySelf: true };
+  }
 
   if (kind === 'tabla-1-scene') {
     await page.waitForSelector('.tabla1-scene[data-phase="repartir"]');
@@ -273,7 +279,7 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
     await page.click('[data-tabla1-op="4 × 1"]');
     await page.waitForSelector('.tabla1-scene[data-phase="celebrar"]');
     await page.click('#tabla1-finish');
-    await page.waitForFunction(() => !document.querySelector('.tabla1-scene'));
+    await page.waitForFunction(() => !document.querySelector('.tabla1-scene:not(.tabla1-commute-scene)'));
     return { kind, skippedOptional: false, advancedBySelf: true };
   }
 
@@ -574,7 +580,7 @@ test('Request #162 H02 E2E (positiva): tres fases desde Inicio/Jugar, ayuda, ret
       await saveEvidenceScreenshot(page, 'h02-warming-mobile');
     }
 
-    if (step === 1 && !reloadedPartial) {
+    if (step >= 1 && !reloadedPartial && !(await page.$('.tabla1-commute-scene'))) {
       const hasGrouping = Boolean(await page.$('.adventure-grouping-card'));
       if (hasGrouping) {
         const plusBtn = await page.$('#adventure-grouping-plus:not([disabled])');
@@ -668,7 +674,7 @@ test('Request #162 H02 E2E (teclado): recorrido por teclado con foco observable,
     await page.waitForSelector('.tabla1-scene[data-phase="celebrar"]');
     await tabToSelector(page, '#tabla1-finish', { phaseLabel: 'tabla1-celebrar-terminar' });
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => !document.querySelector('.tabla1-scene'));
+    await page.waitForFunction(() => !document.querySelector('.tabla1-scene:not(.tabla1-commute-scene)'));
     await advanceUntilProductActivity(page);
   }
 
