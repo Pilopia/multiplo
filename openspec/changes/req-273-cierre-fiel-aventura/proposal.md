@@ -4,12 +4,13 @@
 Cuando un jugador invitado entra por **Nueva aventura** y completa el ciclo de Aventura, la ruta `navigateTo('fin', { speak: true, fromAdventure: true })` en `js/app.js` ignora la sesión de Aventura recién terminada y renderiza `currentRound.questionRound.summary`, el resumen de la ronda clásica no jugada. Como resultado, el cierre muestra mensajes falsos y ceros heredados («Completaste la ronda de cuatro preguntas», «0 de 4 estrellas», «Rondas válidas: 0 de 1»). El Issue `#273` (`[Bug Aventura] Mostrar el cierre de la sesión jugada, no la ronda clásica`) corrige únicamente este bug de resumen ya descrito en `#252`, sin tomar su rediseño del estiramiento ni alterar otras tablas, dificultad o recompensas.
 
 ## What Changes
-- Separar en `js/app.js` el cierre de **Aventura** (`fromAdventure: true`) del cierre de la **ronda clásica**, derivando el resumen de cierre exclusivamente de la evidencia real de la sesión de Aventura terminada (`sessionRecovery.current` antes de completarla):
+- Separar en `js/app.js` la presentación del cierre de **Aventura** (`fromAdventure: true`) de la presentación de la **ronda clásica**, manteniendo intactos los efectos de recompensas y progresión, y derivando el resumen de cierre exclusivamente de la evidencia real de la sesión de Aventura terminada (`sessionRecovery.current`, conservada tras `sessionRecovery.complete()`, sin depender de `currentRound.questionRound.summary`):
   - Reconocer el recorrido real de Aventura sin mostrar «ronda de cuatro preguntas», «0 de 4 estrellas» ni «Rondas válidas: 0 de 1».
-  - Contabilizar los retos completados a partir de la evidencia y estados confirmados de la sesión; si se muestra el conteo de aciertos al primer intento, corresponderá estrictamente a intentos `attempt === 1` con resultado `'correct'` (una respuesta corregida cuenta como completada, nunca como acierto al primer intento).
-  - Si no hay datos fiables en la sesión, **omitir la cifra** en vez de mostrar un cero ficticio.
-  - No medir dominio escolar ni contar retos opcionales omitidos como fallos.
-  - Conservar intacto el resumen y comportamiento de la ronda clásica cuando `!options.fromAdventure`.
+  - Contabilizar cada reto requerido completado **una sola vez** por `activityId`, únicamente mediante evidencia del ciclo actual o estado confirmado de finalización (`status === 'correct'`), sin usar la posición en el plan (`activityIndex`) como prueba.
+  - Exigir `firstAttemptCorrect === true` explícito (además de `attempt === 1` y `result === 'correct'`) para contabilizar aciertos al primer intento, dado que escenas como `#272` registran un único evento final `attempt=1` aunque hubiera errores internos; si la evidencia no permite un total fiable, omitir la cifra.
+  - Si el plan es válido pero no hay evidencia real ni estados confirmados, mostrar un **cierre neutro sin cifras** en vez de mostrar un cero falso (un reto planificado no es un reto jugado).
+  - No medir dominio escolar; para retos opcionales sin marca durable de omisión, no inventar conteo ni convertirlos en fallos.
+  - Conservar intacto el resumen y comportamiento de la ronda clásica cuando `!options.fromAdventure`, incluyendo la restauración de sus controles y resumen al volver al modo clásico en la misma página.
 - Soportar los mensajes de cierre fiel de Aventura en `es-419`, `pt-BR` y `en-US` dentro de `js/i18n-contract.js`.
 
 ## Capabilities

@@ -16,8 +16,13 @@ Al completar una sesión desde **Nueva aventura** (`fromAdventure: true`), el si
 - **THEN** el reto corregido cuenta como completado sin convertirse en acierto al primer intento
 - **AND** un reto opcional omitido no cuenta como fallo
 
+#### Scenario: Plan válido sin evidencia muestra cierre neutro sin cifras
+- **GIVEN** un cierre de Aventura con plan válido pero sin evidencia registrada ni estados confirmados de finalización
+- **WHEN** se renderiza la vista de cierre (`fromAdventure: true`)
+- **THEN** muestra un cierre neutro positivo y omite las cifras numéricas sin imprimir `0`
+
 #### Scenario: Ronda clásica y soporte trilingüe conservados
-- **GIVEN** una sesión jugada en modo clásico (`!fromAdventure`) y sesiones de Aventura en `es-419`, `pt-BR` o `en-US`
+- **GIVEN** una sesión jugada en modo clásico (`!fromAdventure`) —incluso tras haber cerrado Aventura en la misma página— y sesiones de Aventura en `es-419`, `pt-BR` o `en-US`
 - **WHEN** finaliza cada recorrido
-- **THEN** la ronda clásica conserva exactamente su propio resumen (`currentRound.questionRound.summary`)
+- **THEN** la ronda clásica restaura y conserva exactamente su propio resumen (`currentRound.questionRound.summary`) y controles
 - **AND** el cierre de Aventura muestra sus mensajes localizados en `es-419`, `pt-BR` y `en-US`
