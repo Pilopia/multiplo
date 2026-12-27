@@ -78,6 +78,7 @@ import { createActivitySupportState, resetActivitySupport, recordActivityRespons
 import { evaluateProductAnswer, isSupportedProductActivity } from './adventure-product-activity.js';
 import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresentationActivity } from './multiplication-representation-activity.js';
 import { createTabla1SceneState, renderTabla1Scene, serializeTabla1SceneState } from './tabla-1-scene.js';
+import { createTabla1CommuteState, renderTabla1CommuteScene, serializeTabla1CommuteState } from './tabla-1-commute-scene.js';
 import { getFolaText } from './fola-adventure-text.js';
 import {
   createSeriesAnswerState,
@@ -470,6 +471,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     return Boolean(activity?.family === 'tabla-1-scene' && activity?.interaction === 'tabla-1-scene-v1');
   }
 
+  function isTabla1CommuteActivity(activity) {
+    return Boolean(activity?.family === 'tabla-1-commute' && activity?.interaction === 'tabla-1-commute-v1');
+  }
+
   function isConnectedAdventureActivity(activity, planVersion) {
     return isProductActivity(activity, planVersion)
       || isMultiplicationRepresentationActivity(activity, planVersion)
@@ -478,14 +483,17 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       || isGroupingActivity(activity)
       || isRepeatedSumActivity(activity)
       || isMemoryActivity(activity)
-      || isTabla1SceneActivity(activity);
+      || isTabla1SceneActivity(activity)
+      || isTabla1CommuteActivity(activity);
   }
 
   function getAdventureAnswerState(activity) {
-    if (!isProductActivity(activity) && !isMultiplicationRepresentationActivity(activity) && !isSeriesActivity(activity) && !isPatternActivity(activity) && !isGroupingActivity(activity) && !isRepeatedSumActivity(activity) && !isMemoryActivity(activity) && !isTabla1SceneActivity(activity)) return null;
+    if (!isProductActivity(activity) && !isMultiplicationRepresentationActivity(activity) && !isSeriesActivity(activity) && !isPatternActivity(activity) && !isGroupingActivity(activity) && !isRepeatedSumActivity(activity) && !isMemoryActivity(activity) && !isTabla1SceneActivity(activity) && !isTabla1CommuteActivity(activity)) return null;
     const existing = adventureAnswerStates.get(activity.id);
     if (existing) return existing;
-    const state = isTabla1SceneActivity(activity)
+    const state = isTabla1CommuteActivity(activity)
+      ? serializeTabla1CommuteState(createTabla1CommuteState())
+      : isTabla1SceneActivity(activity)
       ? serializeTabla1SceneState(createTabla1SceneState())
       : isRepeatedSumActivity(activity)
       ? createRepeatedSumVariantState(activity.payload)
@@ -1134,7 +1142,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         renderTabla1Scene(activity, {
           initialState: answerState,
           translate: adventureText,
-          muted: guide?.muted === true,
+          muted: !progressionState.soundEnabled,
           onStateChange: (nextState, kind) => {
             Object.assign(answerState, nextState);
             persistAdventureInteraction(current, answerState, kind);
@@ -1151,6 +1159,30 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
           onExit: (savedState) => {
             Object.assign(answerState, savedState);
             persistAdventureInteraction(current, answerState, 'tabla1-exit');
+            document.getElementById('btn-adventure-exit')?.click();
+          }
+        });
+      } else if (isTabla1CommuteActivity(current)) {
+        renderTabla1CommuteScene(activity, {
+          initialState: answerState,
+          translate: adventureText,
+          muted: !progressionState.soundEnabled,
+          onStateChange: (nextState, kind) => {
+            Object.assign(answerState, nextState);
+            persistAdventureInteraction(current, answerState, kind);
+            const nextBtn = document.getElementById('btn-adventure-next');
+            if (nextBtn) nextBtn.disabled = answerState.status !== 'correct';
+          },
+          onFinish: (finalState) => {
+            Object.assign(answerState, finalState, { status: 'correct' });
+            persistAdventureInteraction(current, answerState, 'commute-finish');
+            persistAdventureEvidence(current, answerState, { correct: true, firstAttemptCorrect: !finalState.hadError });
+            const nextBtn = document.getElementById('btn-adventure-next');
+            if (nextBtn) { nextBtn.disabled = false; nextBtn.click(); }
+          },
+          onExit: (savedState) => {
+            Object.assign(answerState, savedState);
+            persistAdventureInteraction(current, answerState, 'commute-exit');
             document.getElementById('btn-adventure-exit')?.click();
           }
         });

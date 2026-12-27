@@ -124,6 +124,7 @@ function recoveredStateSolved(activity, value) {
     && activity.payload.pairs.every((pair) => value.resolvedPairIds.includes(pair.pairId)
       && pair.cards.every((card) => value.cards[card.id] === 'resolved'));
   if (activity.family === 'tabla-1-scene') return value.phase === 'celebrar' && value.conectar?.completed === true;
+  if (activity.family === 'tabla-1-commute') return value.step === 'emparejar4' && value.matchSolved === true;
   return false;
 }
 
@@ -177,6 +178,11 @@ function validRecoveredActivityState(activity, value) {
     const validElegir = record(value.elegir) && Array.isArray(value.elegir.selected) && value.elegir.selected.every((n) => Number.isInteger(n) && n >= 0 && n < 8);
     const validConectar = record(value.conectar) && typeof value.conectar.completed === 'boolean';
     return validPhase && validBaskets && validElegir && validConectar && (value.status !== 'correct' || recoveredStateSolved(activity, value));
+  }
+  if (activity.family === 'tabla-1-commute') {
+    const validStep = ['repartir6', 'ver6x1', 'juntar1x6', 'predecir4', 'emparejar4'].includes(value.step);
+    const validPlates = Array.isArray(value.plates6) && value.plates6.length === 6 && value.plates6.every((n) => Number.isInteger(n) && n >= 0 && n <= 1);
+    return validStep && validPlates && (value.status !== 'correct' || recoveredStateSolved(activity, value));
   }
   return value.status !== 'correct' || recoveredStateSolved(activity, value);
 }

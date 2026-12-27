@@ -271,6 +271,39 @@ export function generateAdventurePlan(input = {}) {
         activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', activityType: 'required', optional: false, reason: 'b04-sumas-repetidas', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b04-sumas-repetidas' }) });
       }
     }
+    if (normalized.includeTabla1Scene && normalized.table === 1 && practiceIndexes.length >= 2) {
+      const firstPracticeIndex = practiceIndexes[0];
+      const secondPracticeIndex = practiceIndexes[1];
+      activities[firstPracticeIndex] = Object.freeze({
+        catalogVersion: ACTIVITY_CATALOG_VERSION,
+        id: `tabla-1-commute:${normalized.seed}:1`,
+        family: 'tabla-1-commute',
+        templateId: 'tabla-1-commute-v1',
+        grade: 'exploración visual',
+        phase: 'practice',
+        seed: `${normalized.seed}:commute:1`,
+        mechanics: Object.freeze(['repartir', 'juntar', 'predecir', 'emparejar']),
+        payload: Object.freeze({ version: 'tabla-1-commute.v1', table: 1, quantity: 6, transferQuantity: 4 }),
+        text: 'Pon una manzana en cada plato',
+        audio_id: 'adv_groups_build_instruction',
+        solution: 6,
+        index: firstPracticeIndex,
+        objective: normalized.objective,
+        table: 1,
+        kind: 'practice',
+        activityType: 'required',
+        optional: false,
+        interaction: 'tabla-1-commute-v1',
+        evaluable: true,
+        provenance: 'practice',
+        reason: 'tabla-1-commute-6x1-1x6',
+        selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'tabla-1-commute-6x1-1x6' })
+      });
+      activities.splice(secondPracticeIndex, 1);
+      activities.forEach((act, idx) => {
+        if (act.index !== idx) activities[idx] = Object.freeze({ ...act, index: idx });
+      });
+    }
   }
   const deterministicChallenge = hash(`${normalized.seed}:optional-challenge:${normalized.objective}`) % 4 === 0;
   const offerOptionalChallenge = normalized.optionalChallengePolicy === 'force'

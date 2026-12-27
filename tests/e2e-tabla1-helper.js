@@ -20,7 +20,7 @@ export async function completeTabla1Entry(page) {
   await page.click('[data-tabla1-op="4 × 1"]');
   await page.waitForSelector('.tabla1-scene[data-phase="celebrar"]');
   await page.click('#tabla1-finish');
-  await page.waitForFunction(() => !document.querySelector('.tabla1-scene'));
+  await page.waitForFunction(() => !document.querySelector('.tabla1-scene:not(.tabla1-commute-scene)'));
   return true;
 }
 
@@ -28,6 +28,29 @@ async function scrollAndClick(page, selector) {
   await page.waitForSelector(selector);
   await page.$eval(selector, (el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
   await page.click(selector);
+}
+
+export async function completeTabla1Commute(page) {
+  const scene = await page.$('.tabla1-commute-scene');
+  if (!scene) return false;
+  await page.waitForSelector('.tabla1-commute-scene[data-step="repartir6"]');
+  for (let i = 0; i < 6; i += 1) {
+    await page.click('[data-commute-token="0"]');
+  }
+  await page.waitForSelector('.tabla1-commute-scene[data-step="ver6x1"]');
+  await page.click('#commute-join');
+  await page.waitForSelector('.tabla1-commute-scene[data-step="juntar1x6"]');
+  await page.click('#commute-to-predict');
+  await page.waitForSelector('.tabla1-commute-scene[data-step="predecir4"]');
+  await page.click('[data-predict="4"]');
+  await page.waitForSelector('#commute-to-match');
+  await page.click('#commute-to-match');
+  await page.waitForSelector('.tabla1-commute-scene[data-step="emparejar4"]');
+  await page.click('[data-match-op="4 × 1"]');
+  await page.waitForSelector('#commute-finish');
+  await page.click('#commute-finish');
+  await page.waitForFunction(() => !document.querySelector('.tabla1-commute-scene'));
+  return true;
 }
 
 export async function advanceUntilProductActivity(page, maxSteps = 12) {
@@ -39,6 +62,10 @@ export async function advanceUntilProductActivity(page, maxSteps = 12) {
         && Boolean(document.querySelector('.adventure-options [data-answer]'));
     });
     if (isProduct) return true;
+    if (await page.$('.tabla1-commute-scene')) {
+      await completeTabla1Commute(page);
+      continue;
+    }
     if (await page.$('.tabla1-scene')) {
       await completeTabla1Entry(page);
       continue;

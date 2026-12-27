@@ -104,6 +104,11 @@ const TEMPLATE_ACTIVITY_AUDIO = Object.freeze({
     instruction: 'adv_groups_build_instruction',
     hint: 'adv_groups_build_hint1',
     check: 'adv_groups_build_check'
+  }),
+  'tabla-1-commute-v1': Object.freeze({
+    instruction: 'adv_groups_build_instruction',
+    hint: 'adv_groups_build_hint1',
+    check: 'adv_groups_build_check'
   })
 });
 
@@ -114,7 +119,8 @@ const FAMILY_DEFAULT_AUDIO = Object.freeze({
   patrones: TEMPLATE_ACTIVITY_AUDIO['patrones-template-1'],
   multiplicacion: TEMPLATE_ACTIVITY_AUDIO['multiplicacion-template-3'],
   'memoria-asociacion': TEMPLATE_ACTIVITY_AUDIO['memoria-asociacion-template-1'],
-  'tabla-1-scene': TEMPLATE_ACTIVITY_AUDIO['tabla-1-scene-v1']
+  'tabla-1-scene': TEMPLATE_ACTIVITY_AUDIO['tabla-1-scene-v1'],
+  'tabla-1-commute': TEMPLATE_ACTIVITY_AUDIO['tabla-1-commute-v1']
 });
 
 export const ADVENTURE_AUDIO_TRIGGERS = Object.freeze([

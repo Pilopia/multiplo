@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
-import { completeTabla1Entry } from './e2e-tabla1-helper.js';
+import { completeTabla1Entry, completeTabla1Commute } from './e2e-tabla1-helper.js';
 
 const root = process.cwd();
 const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
@@ -56,6 +56,11 @@ async function advanceVisibleActivity(page) {
     }
     await page.click('#adventure-grouping-check');
     if (await nextEnabled(page)) { await page.click('#btn-adventure-next'); await waitForAdventureAdvance(page, previousIndex); return; }
+  }
+  if (await page.$('.tabla1-commute-scene')) {
+    await completeTabla1Commute(page);
+    await waitForAdventureAdvance(page, previousIndex);
+    return;
   }
   if (await page.$('.adventure-memory-card')) {
     const pairs = await page.evaluate(() => {
