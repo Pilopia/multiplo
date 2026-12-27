@@ -154,6 +154,8 @@ test('Bug #273 E2E privado: cierre fiel de Aventura (primer intento, corrección
   await p1.waitForSelector('#btn-welcome-continue:not([hidden])');
   await p1.click('#btn-welcome-continue');
   await p1.waitForSelector('#view-aventura.view-active');
+  const cycleId1 = await p1.evaluate(() => window.__multiploApp.getSessionRecovery()?.plan?.cycleId);
+  assert.ok(cycleId1, 'Debe existir cycleId en la sesión de Aventura');
   await solveRemainingToFin(p1, { failOne: false });
   await p1.waitForSelector('#view-fin.view-active');
 
@@ -176,17 +178,37 @@ test('Bug #273 E2E privado: cierre fiel de Aventura (primer intento, corrección
   assert.equal(fin1.domainHidden, true);
   assert.equal(fin1.starsContainerHidden, true);
 
-  // Re-renderizar el cierre no duplica recompensas ni historial
-  const rewardsBeforeRerender = await p1.evaluate(() => ({
-    badges: JSON.parse(localStorage.getItem('multiplo_rewards_v1') || '{}')?.badges?.length ?? 0,
-    history: JSON.parse(localStorage.getItem('multiplo_learning_history_v1') || '{}')?.rounds?.length ?? 0
-  }));
+  // Re-renderizar el cierre no duplica recompensas ni historial (verificando claves reales)
+  const persistenceBeforeRerender = await p1.evaluate((cycleId) => {
+    const rewards = JSON.parse(localStorage.getItem('multiplo_rewards_v1_guest') || 'null');
+    const history = window.__multiploApp.getLearningHistory();
+    return {
+      cycleId,
+      processedCount: Array.isArray(rewards?.processedEventKeys)
+        ? rewards.processedEventKeys.filter((k) => k === `cycle:${cycleId}`).length
+        : 0,
+      badgesCount: Array.isArray(rewards?.badges) ? rewards.badges.length : 0,
+      processedKeys: rewards?.processedEventKeys || [],
+      historySessions: history?.sessions || []
+    };
+  }, cycleId1);
+  assert.equal(persistenceBeforeRerender.processedCount, 1, 'cycle:<cycleId> debe estar registrado una sola vez en processedEventKeys');
+  assert.ok(persistenceBeforeRerender.badgesCount >= 1, 'Debe existir al menos un logro real guardado en multiplo_rewards_v1_guest');
   await p1.evaluate(() => window.__multiploApp.navigateTo('fin', { fromAdventure: true }));
-  const rewardsAfterRerender = await p1.evaluate(() => ({
-    badges: JSON.parse(localStorage.getItem('multiplo_rewards_v1') || '{}')?.badges?.length ?? 0,
-    history: JSON.parse(localStorage.getItem('multiplo_learning_history_v1') || '{}')?.rounds?.length ?? 0
-  }));
-  assert.deepEqual(rewardsAfterRerender, rewardsBeforeRerender);
+  const persistenceAfterRerender = await p1.evaluate((cycleId) => {
+    const rewards = JSON.parse(localStorage.getItem('multiplo_rewards_v1_guest') || 'null');
+    const history = window.__multiploApp.getLearningHistory();
+    return {
+      cycleId,
+      processedCount: Array.isArray(rewards?.processedEventKeys)
+        ? rewards.processedEventKeys.filter((k) => k === `cycle:${cycleId}`).length
+        : 0,
+      badgesCount: Array.isArray(rewards?.badges) ? rewards.badges.length : 0,
+      processedKeys: rewards?.processedEventKeys || [],
+      historySessions: history?.sessions || []
+    };
+  }, cycleId1);
+  assert.deepEqual(persistenceAfterRerender, persistenceBeforeRerender);
 
   // Regreso al modo clásico desde la UI en la misma página ("Repetir ronda" -> Aprende -> Juego 4 preguntas -> fin clásico)
   await p1.click('#btn-fin-repeat');
@@ -196,8 +218,10 @@ test('Bug #273 E2E privado: cierre fiel de Aventura (primer intento, corrección
   for (let q = 0; q < 4; q += 1) {
     const prod = await p1.evaluate(() => {
       const txt = document.getElementById('heading-juego')?.textContent || '';
-      const m = txt.match(/(\d+)\s*(?:[×x]|grupos?\s*de)\s*(\d+)/i);
+      const m = txt.match(/(\d+)\s*(?:[×x]|grupos?\s*(?:de|con)|veces)\s*(\d+)/i);
       if (m) return Number(m[1]) * Number(m[2]);
+      const sumMatch = txt.match(/\d+(?:\s*\+\s*\d+)+/);
+      if (sumMatch) return sumMatch[0].split('+').reduce((s, n) => s + Number(n.trim()), 0);
       const imgs = document.querySelectorAll('#juego-groups-container img');
       if (imgs.length) return imgs.length;
       return null;

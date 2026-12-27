@@ -1760,7 +1760,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       const adventureSession = options.fromAdventure ? sessionRecovery.current : null;
       if (sessionRecovery.current) sessionRecovery.complete();
       let finSpoken = GUIDE_SCRIPT.cierre;
-      if (currentRound && currentRound.questionRound && currentRound.questionRound.summary) {
+      if (currentRound && currentRound.questionRound && (options.fromAdventure || currentRound.questionRound.summary)) {
         const cycle = adventureSession || sessionRecovery.current;
         if (!currentRound.rewardEventProcessed) {
           const cycleId = cycle?.plan?.cycleId || currentRound.questionRound.plan?.cycleId || `round-${currentRound.level}`;
@@ -1799,11 +1799,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
           currentRound,
           contextStorage
         );
-        const completed = learningHistory.completeRound(
-          currentRound.questionRound.summary,
-          progressionResult,
-          currentRound.questionRound.isFinished === true
-        );
+        const completed = currentRound.questionRound.summary
+          ? learningHistory.completeRound(
+              currentRound.questionRound.summary,
+              progressionResult,
+              currentRound.questionRound.isFinished === true
+            )
+          : false;
         if (completed) captureMetrics(learningHistory.getActiveRoundMetricsEventId());
         updateLevelsView();
         const finSummary = options.fromAdventure
