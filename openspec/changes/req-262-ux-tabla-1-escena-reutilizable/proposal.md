@@ -9,7 +9,9 @@ El Issue `#262` (`[UX infantil] Tabla del 1: repartir, seleccionar y conectar en
   2. **Ejercicio central (Seleccionar / Elegir):** 5 canastas vacías y 8 manzanas disponibles («¿Cuántas necesitas?»). Un toque/clic/tecla selecciona y otro desmarca con distinción visible no dependiente solo del color; única acción principal visible «Listo». Si confirma 4 muestra una canasta vacía sin borrar la selección; si confirma 6 indica que sobra una; si confirma 5 anima una por canasta y muestra `5 × 1 = 5`.
   3. **Estiramiento (Transferir / Conectar):** cambia de cantidad y contexto (4 platos en la mesa, una manzana en cada uno) con un punto que inicia una flecha hacia las opciones (`3 × 1`, `4 × 1`, `5 × 1`), además de alternativa de tocar punto + opción y teclado. No sugiere ni resalta la respuesta en el primer intento; solo `4 × 1` permite avanzar al cierre; `3 × 1` o `5 × 1` mantienen el reto para corregir sin penalización, con opción de repartir si duda.
   4. **Cierre:** celebración breve que refleja lo realizado (p. ej. «Pusiste una manzana en cada plato»), sin otra pregunta ni cifras heredadas de rondas, preservando el guardado automático local por fase/selección/piezas colocadas.
-- Mantener intactas la identidad global, la entrada directa por Aventura sin cambiar el splash ni el acceso adulto separado (`#151`), el audio pregrabado existente (sin generar audios nuevos en este issue) y el alcance exclusivo de la Tabla del 1 (sin implementar `#265`–`#268`).
+- Validar previamente la **maqueta jugable** desde la entrada infantil en móvil sin sonido (repartir, equivocarse, corregir, transferir y celebrar) como paso previo a implementar, separado de la revisión final del candidato en el mismo SHA.
+- Diseñar la escena como componente **reutilizable por distribución** (validando igualdad por grupo y no solo total, p. ej. `3/2/1` vs `2/2/2` en prueba de reutilización) sin construir la tabla del 2 ni las tablas `#265`–`#268`.
+- Mantener intactas la pantalla de Inicio/splash, el área adulta separada (`#151`), otras tablas, el audio pregrabado existente (sin generar audios nuevos) y soportar textos/controles en `es-419`, `pt-BR` y `en-US`.
 
 ## Capabilities
 
@@ -17,8 +19,9 @@ El Issue `#262` (`[UX infantil] Tabla del 1: repartir, seleccionar y conectar en
 - *(Ninguna — se extiende la capacidad existente de Aventura).*
 
 ### Modified Capabilities
-- `adventure-continuous-orchestration`: Añadir la escena reutilizable de la Tabla del 1 (`repartir`, `seleccionar`, `conectar/transferir` y `cierre`) dentro del flujo de Aventura, preservando reintentos sin castigo, guardado automático de fase/estado parcial y validación en móvil sin audio.
+- `adventure-continuous-orchestration`: Añadir la escena reutilizable de la Tabla del 1 (`repartir`, `seleccionar`, `conectar/transferir` y `cierre`) dentro del flujo de Aventura, validando distribución por grupo, reintentos sin castigo, guardado automático de fase/estado parcial, viewport `360 × 740` sin scroll, soporte trilingüe (`es-419`, `pt-BR`, `en-US`) y validación previa de maqueta jugable antes de implementar.
 
 ## Impact
-- **Código afectado (al ejecutar `apply`):** `js/adventure-orchestrator.js`, `js/app.js`, componente/escena reutilizable en `js/`, `css/styles.css`, `js/i18n-contract.js` (si aplica textos de UI), y pruebas unitarias/E2E locales (Chromium móvil 360px con sonido apagado y red externa bloqueada).
-- **Sin cambios en:** backend (`Pilopia/pilopia-api`), otros repositorios, workflows/Pages, audios nuevos ni tablas 2–5 (`#265`–`#268`).
+- **Código afectado (al ejecutar `apply`):** `js/adventure-orchestrator.js`, `js/app.js`, componente/escena reutilizable en `js/`, `css/styles.css`, diccionarios i18n (`es-419`, `pt-BR`, `en-US`), y pruebas unitarias/E2E locales (Chromium móvil `360 × 740` con puntero táctil, sonido apagado y red externa bloqueada).
+- **Sin cambios en:** Inicio/splash, área adulta, backend (`Pilopia/pilopia-api`), otros repositorios, workflows/Pages, audios nuevos ni tablas 2–5 (`#265`–`#268`).
+- **Estado de autorización:** `#262` permanece en pausa (`disabled`); esta propuesta no autoriza Apply, merge ni despliegue.

@@ -11,9 +11,10 @@ El Issue `#262` introduce la escena interactiva reutilizable para la **Tabla del
 - Mantener la estrella Fola fuera del texto en «Elegir», evitar pistas visuales de la respuesta en el primer intento de «Conectar», y conservar `X` / salida con guardado automático local (`js/session-recovery.js`).
 - Reutilizar los assets SVG/CSS existentes y textos/audio pregrabado disponible sin generar nuevos audios.
 
-**Non-Goals:**
-- No implementar las tablas 2–5 (`#265`–`#268`) ni cambiar el splash de inicio o la entrada adulta separada (`#151`).
-- No modificar backend (`Pilopia/pilopia-api`), workflows, ni generar nuevos archivos de audio.
+- **Non-Goals:**
+- No tocar Inicio/splash, el área adulta separada (`#151`), las tablas 2–5 (`#265`–`#268`) ni el backend (`Pilopia/pilopia-api`).
+- No modificar workflows/Pages ni generar nuevos archivos de audio.
+- La aprobación de los PNG estáticos es solo referencia visual y no sustituye la validación previa de la maqueta jugable ni la revisión independiente final.
 
 ## Decisions
 1. **Estado puro y serializable por subfase (`repartir` | `seleccionar` | `conectar` | `cierre`):**

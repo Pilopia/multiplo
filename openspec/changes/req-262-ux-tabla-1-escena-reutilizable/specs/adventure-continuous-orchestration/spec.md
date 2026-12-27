@@ -27,3 +27,15 @@ Cuando el jugador recorre la **Tabla del 1** dentro de la experiencia de Aventur
 - **GIVEN** un jugador que ha avanzado o realizado una selección/colocación confirmada dentro de la escena de la Tabla del 1
 - **WHEN** recarga o sale y retoma la Aventura
 - **THEN** recupera exactamente la fase, escena y selección o piezas colocadas sin reiniciar el recorrido por accidente
+
+#### Scenario: Reutilización de la escena valida distribución por grupo y no solo total
+- **GIVEN** la escena reutilizable parametrizada con tres grupos de dos (`3 × 2 = 6`) en prueba de reutilización sin construir la tabla del 2
+- **WHEN** el jugador intenta confirmar una distribución desigual con el mismo total (`3 / 2 / 1`)
+- **THEN** bloquea el avance y permite corregir sin reiniciar la escena
+- **WHEN** corrige a una distribución igualitaria (`2 / 2 / 2`)
+- **THEN** acepta la solución
+
+#### Scenario: Experiencia móvil sin scroll y soporte trilingüe
+- **GIVEN** un navegador móvil en viewport `360 × 740` con puntero táctil y sonido apagado
+- **WHEN** el jugador recorre los cuatro estados (`repartir`, `seleccionar`, `conectar`, `cierre`) en `es-419`, `pt-BR` o `en-US`
+- **THEN** todos los textos y controles se muestran traducidos en el idioma activo sin desplazamiento vertical ni horizontal en ninguno de los cuatro estados
