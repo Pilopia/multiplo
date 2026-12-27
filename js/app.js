@@ -893,7 +893,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         const isMundoManzana = current.table === 1 && current.payload?.world === 'mundo-manzana';
         const prompt = document.createElement('p');
         prompt.className = 'adventure-prompt';
-        prompt.textContent = adventureText('adventure.multiplication.prompt', { a: current.payload.a, b: current.payload.b }, `Elige cuánto es ${current.payload.expression}`);
+        prompt.textContent = isMundoManzana
+          ? adventureText('adventure.tabla1.practice.prompt', {}, 'Elige la respuesta')
+          : adventureText('adventure.multiplication.prompt', { a: current.payload.a, b: current.payload.b }, `Resuelve ${current.payload.expression}.`);
         const operation = document.createElement('p');
         operation.className = 'adventure-operation';
         operation.textContent = current.payload.expression;

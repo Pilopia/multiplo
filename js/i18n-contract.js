@@ -344,6 +344,7 @@ const REQUEST_262_TABLA1_ENTRIES = [
   { key: 'adventure.tabla1.commute.match.options.aria', context: 'aventura', parameters: {}, es: 'Opciones de operación', pt: 'Opções de operação', en: 'Operation options' },
   { key: 'adventure.tabla1.commute.match.retry', context: 'aventura', parameters: {}, es: 'Mira cuántos platos hay y cuántas manzanas tiene cada plato.', pt: 'Veja quantos pratos há e quantas maçãs cada prato tem.', en: 'Look at how many plates there are and how many apples each plate has.' },
   { key: 'adventure.tabla1.commute.match.correct', context: 'aventura', parameters: {}, es: '¡Muy bien! 4 platos con 1 manzana es 4 × 1.', pt: 'Muito bem! 4 pratos com 1 maçã é 4 × 1.', en: 'Great job! 4 plates with 1 apple is 4 × 1.' },
+  { key: 'adventure.tabla1.practice.prompt', context: 'aventura', parameters: {}, es: 'Elige la respuesta', pt: 'Escolha a resposta', en: 'Choose the answer' },
   { key: 'adventure.tabla1.exit', context: 'accesibilidad', parameters: {}, es: 'Volver después', pt: 'Voltar depois', en: 'Come back later' }
 ];
 

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
-import { completeTabla1Commute, completeTabla1Entry } from './e2e-tabla1-helper.js';
+import { completeTabla1Entry } from './e2e-tabla1-helper.js';
 
 const root = process.cwd();
 const MIME = {
@@ -32,16 +32,61 @@ function startServer() {
   });
 }
 
+async function tapVisibleControl(page, selector, label) {
+  const rect = await page.$eval(selector, (el) => {
+    const r = el.getBoundingClientRect();
+    return {
+      left: r.left,
+      top: r.top,
+      right: r.right,
+      bottom: r.bottom,
+      width: r.width,
+      height: r.height,
+      disabled: Boolean(el.disabled),
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+      scrollY: window.scrollY
+    };
+  });
+  assert.equal(rect.scrollY, 0, `${label}: scrollY debe ser 0 antes de tocar ${selector}`);
+  assert.equal(rect.disabled, false, `${label}: ${selector} debe estar habilitado`);
+  assert.ok(rect.width > 0 && rect.height > 0, `${label}: ${selector} debe ser visible`);
+  assert.ok(
+    rect.left >= 0 && rect.top >= 0 && rect.right <= rect.vw + 1 && rect.bottom <= rect.vh + 1,
+    `${label}: ${selector} fuera del viewport (${JSON.stringify(rect)})`
+  );
+  await page.touchscreen.tap(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  const afterScrollY = await page.evaluate(() => window.scrollY);
+  assert.equal(afterScrollY, 0, `${label}: scrollY debe seguir en 0 tras tocar ${selector}`);
+}
+
 async function assertFitsViewportAndNoFola(page, label) {
   const check = await page.evaluate(() => {
     const rootEl = document.documentElement;
     const hScroll = rootEl.scrollWidth > window.innerWidth + 1;
     const practiceScene = document.querySelector('.tabla1-practice-scene');
-    const nextBtn = document.getElementById('btn-adventure-next');
-    const sceneBottom = practiceScene
-      ? Math.max(practiceScene.getBoundingClientRect().bottom, nextBtn ? nextBtn.getBoundingClientRect().bottom : 0)
-      : 0;
-    const vOverflow = practiceScene ? sceneBottom > window.innerHeight + 1 : false;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const fitsRect = (el) => {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0 && r.right <= vw + 1 && r.bottom <= vh + 1;
+    };
+    let controlsFit = true;
+    let promptRepeatsOp = false;
+    if (practiceScene) {
+      const promptEl = practiceScene.querySelector('.adventure-prompt');
+      const opEl = practiceScene.querySelector('.adventure-operation');
+      const optionEls = [...practiceScene.querySelectorAll('.btn-option')];
+      const nextBtn = document.getElementById('btn-adventure-next');
+      controlsFit = fitsRect(promptEl)
+        && fitsRect(opEl)
+        && optionEls.length === 3
+        && optionEls.every(fitsRect)
+        && fitsRect(nextBtn);
+      const opText = opEl?.textContent?.trim() || '';
+      promptRepeatsOp = Boolean(opText && promptEl?.textContent?.includes(opText));
+    }
     const activeView = document.querySelector('#view-aventura');
     const text = activeView ? activeView.innerText : '';
     const imgs = Array.from(document.querySelectorAll('#adventure-activity img'));
@@ -50,18 +95,20 @@ async function assertFitsViewportAndNoFola(page, label) {
     const hasDropdown = Boolean(document.querySelector('#adventure-activity select'));
     return {
       hScroll,
-      vOverflow,
+      scrollY: window.scrollY,
+      controlsFit,
+      promptRepeatsOp,
       scrollWidth: rootEl.scrollWidth,
-      innerWidth: window.innerWidth,
-      sceneBottom,
-      innerHeight: window.innerHeight,
+      innerWidth: vw,
       badAlt,
       badText,
       hasDropdown
     };
   });
   assert.equal(check.hScroll, false, `${label}: scroll horizontal inesperado (${check.scrollWidth} > ${check.innerWidth})`);
-  assert.equal(check.vOverflow, false, `${label}: contenido supera 740px (${check.sceneBottom} > ${check.innerHeight})`);
+  assert.equal(check.scrollY, 0, `${label}: scrollY debe permanecer en 0`);
+  assert.equal(check.controlsFit, true, `${label}: consigna, operación, opciones y Continuar deben caber completos en 360×740`);
+  assert.equal(check.promptRepeatsOp, false, `${label}: la consigna no debe repetir 1 × b`);
   assert.equal(check.badAlt, false, `${label}: alt/aria-label no debe exponer Fola`);
   assert.equal(check.badText, false, `${label}: texto visible no debe exponer Fola`);
   assert.equal(check.hasDropdown, false, `${label}: no debe usar dropdowns`);
@@ -99,7 +146,7 @@ async function solveCurrentMundoManzanaChallenge(page, { wrongFirst = false } = 
 
   if (wrongFirst) {
     const wrong = info.options.find((opt) => opt !== info.product);
-    await page.click(`.tabla1-practice-scene [data-answer="${wrong}"]`);
+    await tapVisibleControl(page, `.tabla1-practice-scene [data-answer="${wrong}"]`, `error 1x${info.b}`);
     await page.waitForSelector('.tabla1-practice-scene .adventure-feedback.feedback-retry');
     await assertFitsViewportAndNoFola(page, `error 1x${info.b}`);
     const fb = await page.$eval('.tabla1-practice-scene .adventure-feedback', (el) => el.textContent);
@@ -107,14 +154,11 @@ async function solveCurrentMundoManzanaChallenge(page, { wrongFirst = false } = 
   }
 
   const answerSel = `.tabla1-practice-scene [data-answer="${info.product}"]`;
-  await page.$eval(answerSel, (el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
-  await page.click(answerSel);
+  await tapVisibleControl(page, answerSel, `respuesta 1x${info.b}`);
   await page.waitForSelector('.tabla1-practice-scene .adventure-feedback.feedback-success');
   await assertFitsViewportAndNoFola(page, `acierto 1x${info.b}`);
   await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
-  await page.$eval('#btn-adventure-next', (el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
-  await page.click('#btn-adventure-next');
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await tapVisibleControl(page, '#btn-adventure-next', `continuar 1x${info.b}`);
   return info.b;
 }
 
@@ -160,16 +204,34 @@ test('Tabla del 1 #274 E2E móvil 360x740: salida entre #262 y #272, cobertura 1
   assert.equal(afterIntroCov.introCompleted, true);
   assert.equal(afterIntroCov.commuteCompleted, false);
 
-  // 2. Salir entre #262 y #272 y regresar por Nueva aventura -> no repite #262 y retoma #272
+  // 2. Colocar 1 manzana en el puente #272, salir entre #262 y #272 y regresar por Nueva aventura -> no repite #262 y retoma #272 con esa manzana
+  await page.click('[data-commute-token="0"]');
+  await page.waitForSelector('[data-commute-plate="0"].is-filled');
   await page.click('#commute-close');
   await page.waitForSelector('#view-inicio.view-active');
   await startNuevaAventura(page);
   await page.waitForSelector('.tabla1-commute-scene');
   assert.equal(await page.$('.tabla1-scene:not(.tabla1-commute-scene)'), null);
+  assert.equal(Boolean(await page.$('[data-commute-plate="0"].is-filled')), true, 'El puente #272 debe recuperar la manzana colocada antes de salir');
   await assertFitsViewportAndNoFola(page, 'puente #272');
 
-  // Completar #272
-  await completeTabla1Commute(page);
+  // Completar las 5 manzanas restantes y el resto de #272
+  for (let i = 0; i < 5; i += 1) {
+    await page.click('[data-commute-token="0"]');
+  }
+  await page.waitForSelector('.tabla1-commute-scene[data-step="ver6x1"]');
+  await page.click('#commute-join');
+  await page.waitForSelector('.tabla1-commute-scene[data-step="juntar1x6"]');
+  await page.click('#commute-to-predict');
+  await page.waitForSelector('.tabla1-commute-scene[data-step="predecir4"]');
+  await page.click('[data-predict="4"]');
+  await page.waitForSelector('#commute-to-match');
+  await page.click('#commute-to-match');
+  await page.waitForSelector('.tabla1-commute-scene[data-step="emparejar4"]');
+  await page.click('[data-match-op="4 × 1"]');
+  await page.waitForSelector('#commute-finish');
+  await page.click('#commute-finish');
+  await page.waitForFunction(() => !document.querySelector('.tabla1-commute-scene'));
   const afterCommuteCov = await page.evaluate(() => window.__multiploApp.getTabla1Coverage());
   assert.equal(afterCommuteCov.introCompleted, true);
   assert.equal(afterCommuteCov.commuteCompleted, true);
@@ -197,11 +259,13 @@ test('Tabla del 1 #274 E2E móvil 360x740: salida entre #262 y #272, cobertura 1
   await page.waitForSelector('.tabla1-practice-scene');
 
   // 5. Completar rondas cortas hasta cubrir las 10 operaciones 1 × 1 … 1 × 10 en el mismo perfil
+  let seenTenApples = false;
   for (let round = 0; round < 3; round += 1) {
     const covNow = await page.evaluate(() => window.__multiploApp.getTabla1Coverage());
     if (covNow.coveredFactors.length === 10) break;
     while (await page.$('#view-aventura.view-active .tabla1-practice-scene')) {
-      await solveCurrentMundoManzanaChallenge(page);
+      const solvedB = await solveCurrentMundoManzanaChallenge(page);
+      if (solvedB === 10) seenTenApples = true;
     }
     await page.waitForSelector('#view-fin.view-active');
     await page.click('#btn-fin-home');
@@ -213,6 +277,7 @@ test('Tabla del 1 #274 E2E móvil 360x740: salida entre #262 y #272, cobertura 1
 
   const finalCov = await page.evaluate(() => window.__multiploApp.getTabla1Coverage());
   assert.deepEqual(finalCov.coveredFactors, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(seenTenApples, true, 'Debe validar el caso de 10 manzanas en 360×740');
 
   // 6. Probar pt-BR y en-US en Mundo Manzana
   for (const locale of ['pt-BR', 'en-US']) {
