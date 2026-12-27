@@ -79,6 +79,12 @@ import { evaluateProductAnswer, isSupportedProductActivity } from './adventure-p
 import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresentationActivity } from './multiplication-representation-activity.js';
 import { createTabla1SceneState, renderTabla1Scene, serializeTabla1SceneState } from './tabla-1-scene.js';
 import { createTabla1CommuteState, renderTabla1CommuteScene, serializeTabla1CommuteState } from './tabla-1-commute-scene.js';
+import {
+  readTabla1Coverage,
+  recordTabla1CommuteCompleted,
+  recordTabla1IntroCompleted,
+  recordTabla1MultiplicationCoverage
+} from './tabla-1-coverage.js';
 import { getFolaText } from './fola-adventure-text.js';
 import {
   createSeriesAnswerState,
@@ -788,10 +794,15 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     if (!result.applicable) return false;
     if (state.status === 'correct') return false;
     state.selected = typeof value === 'string' ? value : (Number.isFinite(Number(value)) ? Number(value) : state.selected);
+    if (!result.correct) state.hadError = true;
     state.status = result.correct ? 'correct' : 'error';
-    updateAdventureSupportAfterAnswer(current, result);
+    const attemptResult = { ...result, firstAttemptCorrect: result.correct && state.hadError !== true };
+    updateAdventureSupportAfterAnswer(current, attemptResult);
     persistAdventureInteraction(current, state, 'check');
-    persistAdventureEvidence(current, state, result);
+    persistAdventureEvidence(current, state, attemptResult);
+    if (result.correct) {
+      recordTabla1MultiplicationCoverage(contextStorage, authContext.get().profileId || 'guest', current, attemptResult);
+    }
     renderAdventureView();
     speakAdventureFeedback(state.status === 'correct', current);
     if (isSeriesActivity(current)) {
@@ -879,9 +890,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         safeStart.addEventListener('click', startSafeAdventureActivity);
         activity.append(message, safeStart);
       } else if (isProductActivity(current, session?.plan?.version)) {
+        const isMundoManzana = current.table === 1 && current.payload?.world === 'mundo-manzana';
         const prompt = document.createElement('p');
         prompt.className = 'adventure-prompt';
-        prompt.textContent = adventureText('adventure.multiplication.prompt', { a: current.payload.a, b: current.payload.b }, `Resuelve ${current.payload.expression}.`);
+        prompt.textContent = adventureText('adventure.multiplication.prompt', { a: current.payload.a, b: current.payload.b }, `Elige cuánto es ${current.payload.expression}`);
         const operation = document.createElement('p');
         operation.className = 'adventure-operation';
         operation.textContent = current.payload.expression;
@@ -906,7 +918,47 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
           feedback.classList.add('feedback-success');
           feedback.textContent = adventureText('adventure.multiplication.correct', { answer: current.payload.product }, '¡Correcto! Puedes continuar.');
         } else feedback.textContent = adventureText('adventure.multiplication.pending', {}, 'Elige una respuesta para continuar.');
-        activity.append(prompt, operation, options, feedback);
+        if (isMundoManzana) {
+          const scene = document.createElement('div');
+          scene.className = 'tabla1-practice-scene';
+          scene.dataset.factor = String(current.payload.b);
+          const header = document.createElement('div');
+          header.className = 'tabla1-practice-header';
+          const mascot = document.createElement('img');
+          mascot.className = 'tabla1-fola tabla1-practice-star';
+          mascot.src = answerState.status === 'correct'
+            ? 'assets/mascot/celebrando.svg'
+            : answerState.status === 'error'
+              ? 'assets/mascot/pensando.svg'
+              : 'assets/mascot/normal.svg';
+          mascot.alt = '';
+          header.append(mascot, prompt);
+          const visual = document.createElement('div');
+          visual.className = 'tabla1-practice-visual';
+          const plate = document.createElement('div');
+          plate.className = 'tabla1-practice-plate';
+          plate.setAttribute('aria-hidden', 'true');
+          const plateBg = document.createElement('img');
+          plateBg.className = 'tabla1-practice-plate-svg';
+          plateBg.src = 'assets/objects/plato.svg';
+          plateBg.alt = '';
+          const apples = document.createElement('div');
+          apples.className = 'tabla1-practice-apples';
+          apples.dataset.count = String(current.payload.b);
+          for (let i = 0; i < current.payload.b; i += 1) {
+            const apple = document.createElement('img');
+            apple.className = 'tabla1-practice-apple';
+            apple.src = 'assets/objects/manzana.svg';
+            apple.alt = '';
+            apples.append(apple);
+          }
+          plate.append(plateBg, apples);
+          visual.append(plate, operation);
+          scene.append(header, visual, options, feedback);
+          activity.append(scene);
+        } else {
+          activity.append(prompt, operation, options, feedback);
+        }
       } else if (isMultiplicationRepresentationActivity(current, session?.plan?.version)) {
         const payload = current.payload;
         const card = document.createElement('div'); card.className = 'adventure-multiplication-representation-card'; card.dataset.template = current.templateId;
@@ -1153,6 +1205,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
             Object.assign(answerState, finalState, { status: 'correct' });
             persistAdventureInteraction(current, answerState, 'tabla1-finish');
             persistAdventureEvidence(current, answerState, { correct: true, firstAttemptCorrect: !answerState.conectar?.wrongOption });
+            recordTabla1IntroCompleted(contextStorage, authContext.get().profileId || 'guest');
             const nextBtn = document.getElementById('btn-adventure-next');
             if (nextBtn) { nextBtn.disabled = false; nextBtn.click(); }
           },
@@ -1177,6 +1230,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
             Object.assign(answerState, finalState, { status: 'correct' });
             persistAdventureInteraction(current, answerState, 'commute-finish');
             persistAdventureEvidence(current, answerState, { correct: true, firstAttemptCorrect: !finalState.hadError });
+            recordTabla1CommuteCompleted(contextStorage, authContext.get().profileId || 'guest');
             const nextBtn = document.getElementById('btn-adventure-next');
             if (nextBtn) { nextBtn.disabled = false; nextBtn.click(); }
           },
@@ -1429,12 +1483,19 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
 
     if (qRound.plan) {
       const sessionId = `session-${qRound.plan.seed}`;
+      const tabla1Namespace = authContext.get().profileId || 'guest';
+      const includeTabla1Practice = validatedLevel === 1
+        && options.includeTabla1Scene === true
+        && options.includeTabla1Practice !== false
+        && options.includePatterns !== true
+        && options.includeRepeatedSums !== true;
+      const tabla1Coverage = includeTabla1Practice ? readTabla1Coverage(contextStorage, tabla1Namespace) : null;
       const adventurePlan = generateAdventurePlan({
         sessionId,
         cycleId: sessionId,
         seed: qRound.plan.seed,
         table: options.includeB10 ? validatedLevel : qRound.plan.config.table,
-        namespace: authContext.get().profileId || 'guest',
+        namespace: tabla1Namespace,
         evidence: roundOptions.adaptationEvidence,
         history: qRound.plan.history,
         counts: options.counts,
@@ -1445,6 +1506,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         includeB07: options.includeB07 === true,
         includeB10: options.includeB10 === true,
         includeTabla1Scene: options.includeTabla1Scene === true,
+        includeTabla1Practice,
+        tabla1Coverage,
         optionalChallengePolicy: options.optionalChallengePolicy || (options.includeOptionalChallenge === true ? 'force' : 'disabled'),
         counts: options.includePatterns === true
           ? { ...options.counts, practice: Math.max(6, options.counts?.practice || 0) }
@@ -3326,6 +3389,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       getLearningHistory: () => learningHistory.getState(),
       getLearningMetrics: (range) => calculateLearningMetrics(learningHistory.getState(), range),
       getSessionRecovery: () => sessionRecovery.current,
+      getTabla1Coverage: () => readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest'),
       startAdventure,
       startAdventureWithPlan,
       advanceAdventure,

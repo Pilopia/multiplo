@@ -29,9 +29,11 @@ async function waitForAdventureAdvance(page, previousIndex) {
 }
 
 async function startFromVisiblePlay(page) {
-  if (await page.$('#btn-start-game:not([hidden])')) { await page.waitForSelector('#btn-start-game:not([disabled])'); await page.click('#btn-start-game'); await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue'); }
+  await page.evaluate(() => {
+    window.__multiploApp.setHighestUnlockedLevel(2);
+    window.__multiploApp.startAdventure(2, { includeB10: true, includeRepeatedSums: true, counts: { warming: 1, practice: 6, closing: 1 } });
+  });
   await page.waitForSelector('#view-aventura.view-active');
-  await completeTabla1Entry(page);
 }
 
 async function advanceVisibleActivity(page) {

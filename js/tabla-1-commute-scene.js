@@ -136,7 +136,7 @@ export function renderTabla1CommuteScene(container, options = {}) {
   const headerHtml = (titleText, folaPose = 'normal') => `
     ${topbarHtml()}
     <div class="tabla1-header">
-      <img class="tabla1-fola" src="assets/mascot/${folaPose}.svg" alt="Fola" />
+      <img class="tabla1-fola" src="assets/mascot/${folaPose}.svg" alt="" />
       <h2 class="tabla1-title">${titleText}</h2>
     </div>
   `;

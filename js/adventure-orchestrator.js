@@ -3,6 +3,7 @@
  * persistence remains owned by session-recovery.js and existing stores.
  */
 import { ACTIVITY_CATALOG, ACTIVITY_CATALOG_VERSION, createObjectiveContext, generateCatalogActivity, generateMultiplicationChoiceActivity } from './activity-catalog.js';
+import { TABLA_1_ALL_FACTORS, getPendingTabla1Factors, normalizeTabla1Coverage } from './tabla-1-coverage.js';
 
 export const ADVENTURE_PLAN_VERSION = 2;
 export const ADVENTURE_PHASES = Object.freeze(['warming', 'practice', 'closing']);
@@ -118,6 +119,8 @@ export function normalizeAdventureInput(input = {}) {
     , includeB07: input.includeB07 === true
     , includeB10: input.includeB10 === true
     , includeTabla1Scene: input.includeTabla1Scene === true
+    , includeTabla1Practice: input.includeTabla1Practice === true
+    , tabla1Coverage: record(input.tabla1Coverage) ? clone(input.tabla1Coverage) : null
     , includeOptionalChallenge: input.includeOptionalChallenge === true
     , optionalChallengePolicy: input.optionalChallengePolicy || (input.includeOptionalChallenge === true ? 'force' : 'disabled')
   });
@@ -136,8 +139,198 @@ export function validateAdventurePlan(plan) {
   return plan;
 }
 
+function createTabla1SceneActivity({ seed, objective, index = 0 }) {
+  return Object.freeze({
+    catalogVersion: ACTIVITY_CATALOG_VERSION,
+    id: `tabla-1-scene:${seed}:1`,
+    family: 'tabla-1-scene',
+    templateId: 'tabla-1-scene-v1',
+    grade: 'exploración visual',
+    phase: 'warming',
+    seed: `${seed}:0:1`,
+    mechanics: Object.freeze(['repartir', 'seleccionar', 'conectar']),
+    payload: Object.freeze({ version: 'tabla-1-scene.v1', table: 1, groups: 3, targetGroups: 5, transferGroups: 4 }),
+    text: 'Pon una en cada canasta',
+    audio_id: 'adv_groups_build_instruction',
+    solution: 4,
+    index,
+    objective,
+    table: 1,
+    kind: 'discovery',
+    activityType: 'required',
+    optional: false,
+    interaction: 'tabla-1-scene-v1',
+    evaluable: true,
+    provenance: 'practice',
+    reason: 'tabla-1-escena-reutilizable',
+    selection: Object.freeze({ seed, version: ADVENTURE_PLAN_VERSION, phase: 'warming', objective, reason: 'tabla-1-escena-reutilizable' })
+  });
+}
+
+function createTabla1CommuteActivity({ seed, objective, index = 1, phase = 'practice', kind = 'practice' }) {
+  return Object.freeze({
+    catalogVersion: ACTIVITY_CATALOG_VERSION,
+    id: `tabla-1-commute:${seed}:1`,
+    family: 'tabla-1-commute',
+    templateId: 'tabla-1-commute-v1',
+    grade: 'exploración visual',
+    phase,
+    seed: `${seed}:commute:1`,
+    mechanics: Object.freeze(['repartir', 'juntar', 'predecir', 'emparejar']),
+    payload: Object.freeze({ version: 'tabla-1-commute.v1', table: 1, quantity: 6, transferQuantity: 4 }),
+    text: 'Pon una manzana en cada plato',
+    audio_id: 'adv_groups_build_instruction',
+    solution: 6,
+    index,
+    objective,
+    table: 1,
+    kind,
+    activityType: 'required',
+    optional: false,
+    interaction: 'tabla-1-commute-v1',
+    evaluable: true,
+    provenance: 'practice',
+    reason: 'tabla-1-commute-6x1-1x6',
+    selection: Object.freeze({ seed, version: ADVENTURE_PLAN_VERSION, phase, objective, reason: 'tabla-1-commute-6x1-1x6' })
+  });
+}
+
+function createTabla1PracticeActivity({ seed, objective, factor, index, phase, kind }) {
+  const slotSeed = `${seed}:tabla1:${phase}:${index}:b${factor}`;
+  const choice = generateMultiplicationChoiceActivity({ table: 1, b: factor, seed: slotSeed });
+  return Object.freeze({
+    catalogVersion: ACTIVITY_CATALOG_VERSION,
+    id: `tabla-1-practica:${seed}:${phase}:${index}:1x${factor}`,
+    family: 'multiplicacion',
+    templateId: 'multiplicacion-template-1',
+    grade: 'exploración visual',
+    phase,
+    seed: slotSeed,
+    mechanics: Object.freeze(['seleccionar']),
+    payload: Object.freeze({
+      ...choice,
+      world: 'mundo-manzana',
+      hideResultUntilAnswered: true
+    }),
+    text: 'Elige cuánto es {a} × {b}',
+    audio_id: 'adv_mult_choice_instruction',
+    solution: choice.product,
+    index,
+    objective,
+    table: 1,
+    kind,
+    activityType: 'required',
+    optional: false,
+    interaction: 'multiplication-choice-v1',
+    evaluable: true,
+    provenance: 'practice',
+    reason: 'tabla-1-practica-mundo-manzana',
+    selection: Object.freeze({ seed, version: ADVENTURE_PLAN_VERSION, phase, objective, reason: 'tabla-1-practica-mundo-manzana' })
+  });
+}
+
+function buildTabla1PracticeActivities(normalized) {
+  const coverage = normalizeTabla1Coverage(normalized.tabla1Coverage, normalized.namespace);
+  const introCompleted = coverage.introCompleted;
+  const commuteCompleted = coverage.commuteCompleted;
+  const pending = getPendingTabla1Factors(coverage);
+  const pickFactors = (count) => {
+    const selected = [];
+    if (pending.length > 0) {
+      const start = hash(`${normalized.seed}:tabla1-pending:${pending.join(',')}`) % pending.length;
+      for (let i = 0; i < pending.length && selected.length < count; i += 1) {
+        selected.push(pending[(start + i) % pending.length]);
+      }
+    }
+    const remaining = TABLA_1_ALL_FACTORS.filter((factor) => !selected.includes(factor));
+    if (remaining.length > 0 && selected.length < count) {
+      const start = hash(`${normalized.seed}:tabla1-fill`) % remaining.length;
+      for (let i = 0; i < remaining.length && selected.length < count; i += 1) {
+        selected.push(remaining[(start + i) % remaining.length]);
+      }
+    }
+    return selected;
+  };
+
+  const activities = [];
+  if (!introCompleted) {
+    activities.push(createTabla1SceneActivity({ seed: normalized.seed, objective: normalized.objective, index: 0 }));
+    activities.push(createTabla1CommuteActivity({ seed: normalized.seed, objective: normalized.objective, index: 1, phase: 'practice', kind: 'practice' }));
+    const factors = pickFactors(4);
+    factors.slice(0, 3).forEach((factor) => {
+      activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor, index: activities.length, phase: 'practice', kind: 'practice' }));
+    });
+    activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor: factors[3], index: activities.length, phase: 'closing', kind: 'consolidation' }));
+  } else if (!commuteCompleted) {
+    activities.push(createTabla1CommuteActivity({ seed: normalized.seed, objective: normalized.objective, index: 0, phase: 'warming', kind: 'discovery' }));
+    const factors = pickFactors(4);
+    factors.slice(0, 3).forEach((factor) => {
+      activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor, index: activities.length, phase: 'practice', kind: 'practice' }));
+    });
+    activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor: factors[3], index: activities.length, phase: 'closing', kind: 'consolidation' }));
+  } else {
+    const factors = pickFactors(5);
+    activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor: factors[0], index: 0, phase: 'warming', kind: 'discovery' }));
+    factors.slice(1, 4).forEach((factor) => {
+      activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor, index: activities.length, phase: 'practice', kind: 'practice' }));
+    });
+    activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor: factors[4], index: activities.length, phase: 'closing', kind: 'consolidation' }));
+  }
+
+  const deterministicChallenge = hash(`${normalized.seed}:optional-challenge:${normalized.objective}`) % 4 === 0;
+  const offerOptionalChallenge = normalized.optionalChallengePolicy === 'force'
+    || (normalized.optionalChallengePolicy === 'deterministic' && deterministicChallenge);
+  const practiceCount = activities.filter((item) => item.phase === 'practice').length;
+  if (offerOptionalChallenge && practiceCount < ADVENTURE_PHASE_RANGES.practice.max && activities.length < 13) {
+    const challengeSeed = `${normalized.seed}:contextual-challenge`;
+    const challenge = Object.freeze({
+      ...createTabla1PracticeActivity({
+        seed: challengeSeed,
+        objective: normalized.objective,
+        factor: pending[0] || 1,
+        index: activities.length - 1,
+        phase: 'practice',
+        kind: 'contextual-challenge'
+      }),
+      id: `tabla-1-challenge:${normalized.seed}:optional`,
+      activityType: 'optional-challenge',
+      optional: true,
+      evaluable: false,
+      reason: 'reto-contextual-opcional',
+      selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'reto-contextual-opcional' })
+    });
+    const closingIndex = activities.findIndex((item) => item.phase === 'closing');
+    activities.splice(closingIndex < 0 ? activities.length : closingIndex, 0, challenge);
+    activities.forEach((act, idx) => {
+      if (act.index !== idx) activities[idx] = Object.freeze({ ...act, index: idx });
+    });
+  }
+  return activities;
+}
+
 export function generateAdventurePlan(input = {}) {
   const normalized = normalizeAdventureInput(input);
+  if (normalized.includeTabla1Practice && normalized.table === 1) {
+    const finalizedActivities = buildTabla1PracticeActivities(normalized);
+    const counts = Object.fromEntries(ADVENTURE_PHASES.map((phase) => [phase, finalizedActivities.filter((item) => item.phase === phase).length]));
+    const plan = {
+      version: ADVENTURE_PLAN_VERSION,
+      sessionId: input.sessionId || `cycle-${normalized.seed}`,
+      cycleId: input.cycleId || input.sessionId || `cycle-${normalized.seed}`,
+      seed: normalized.seed,
+      table: 1,
+      namespace: normalized.namespace,
+      objective: normalized.objective,
+      catalogVersion: normalized.catalogVersion,
+      phases: ADVENTURE_PHASES,
+      activities: finalizedActivities,
+      counts,
+      orientation: '1 grupos de b',
+      durationGuidance: '5–10 minutos orientativos; sin cronómetro'
+    };
+    validateAdventurePlan(plan);
+    return Object.freeze(clone(plan));
+  }
   const activities = [];
   const excludedFamilies = normalized.includeMemory ? ['memoria-asociacion'] : [];
   for (const phase of ADVENTURE_PHASES) for (let index = 0; index < normalized.counts[phase]; index += 1) activities.push(activity({ phase, seed: normalized.seed, index: activities.length, table: normalized.table, objective: normalized.objective, previous: [...normalized.previousActivities, ...activities], evidence: normalized.evidence, history: normalized.history, excludedFamilies, b10: normalized.includeB10 }));
