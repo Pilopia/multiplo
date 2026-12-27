@@ -1525,7 +1525,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     if (continueButton) continueButton.hidden = true;
     const adventureButton = document.getElementById('btn-adventure-start');
     if (adventureButton) adventureButton.hidden = true;
-    startAdventure(1, { includeB10: true, optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
+    startAdventure(1, { includeB10: true, includeTabla1Scene: true, optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
     welcomeTransitionInFlight = false;
     return true;
   }
