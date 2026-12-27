@@ -389,4 +389,65 @@ export function evaluateAdventureProgression({ table = 1, grade = 1, evidence = 
   return Object.freeze({ canAdvance, grade: canAdvance ? Math.min(3, Number(grade) + 1) : Number(grade), table: Math.min(10, Number(table)), nextTable: canAdvance && Number(table) < 10 ? Number(table) + 1 : null, autonomousStreak, unlocksPreserved: true, starsAffectDomain: false });
 }
 
+export function summarizeAdventureSession(session) {
+  const plan = session?.plan;
+  const state = session?.state;
+  const cycleId = plan?.cycleId || null;
+  const activities = Array.isArray(plan?.activities) ? plan.activities : [];
+  const seenRequired = new Set();
+  const requiredActivities = [];
+  for (const act of activities) {
+    if (!act || act.optional || act.activityType === 'optional-challenge' || !act.id || seenRequired.has(act.id)) continue;
+    seenRequired.add(act.id);
+    requiredActivities.push(act);
+  }
+  const optionalIds = new Set(
+    activities
+      .filter((act) => act && (act.optional || act.activityType === 'optional-challenge') && act.id)
+      .map((act) => act.id)
+  );
+  const evidence = (Array.isArray(state?.evidence) ? state.evidence : [])
+    .filter((entry) => entry && (!cycleId || !entry.cycleId || entry.cycleId === cycleId));
+  const activityStates = state?.activityStates && typeof state.activityStates === 'object' ? state.activityStates : {};
+
+  let completedRequired = 0;
+  let firstAttemptCorrect = 0;
+  let firstAttemptReliable = true;
+
+  for (const act of requiredActivities) {
+    const actEvidence = evidence.filter((entry) => entry.activityId === act.id);
+    const hasCorrectEvidence = actEvidence.some((entry) => entry.result === 'correct');
+    const stateConfirmed = activityStates[act.id]?.status === 'correct';
+    if (!hasCorrectEvidence && !stateConfirmed) continue;
+    completedRequired += 1;
+    const attemptOneCorrect = actEvidence.find((entry) => entry.attempt === 1 && entry.result === 'correct');
+    if (attemptOneCorrect && typeof attemptOneCorrect.firstAttemptCorrect === 'boolean') {
+      if (attemptOneCorrect.firstAttemptCorrect === true) firstAttemptCorrect += 1;
+    } else if (actEvidence.some((entry) => entry.attempt === 1 && entry.result === 'incorrect')) {
+      // Falló en el intento 1 y luego corrigió: completado, no primer intento.
+    } else if (actEvidence.some((entry) => entry.firstAttemptCorrect === false)) {
+      // Marcado explícito de error previo sin intento 1 correcto.
+    } else {
+      firstAttemptReliable = false;
+    }
+  }
+
+  let skippedOptional = 0;
+  for (const optId of optionalIds) {
+    const isSkipped = activityStates[optId]?.skipped === true
+      || evidence.some((entry) => entry.activityId === optId && (entry.skipped === true || entry.result === 'skipped'));
+    if (isSkipped) skippedOptional += 1;
+  }
+
+  const hasReliableEvidence = completedRequired > 0;
+  return Object.freeze({
+    mode: 'adventure',
+    completedRequired,
+    totalRequired: requiredActivities.length,
+    firstAttemptCorrect: hasReliableEvidence && firstAttemptReliable ? firstAttemptCorrect : null,
+    skippedOptional,
+    hasReliableEvidence
+  });
+}
+
 export function audioFallback({ url = null, audio_id = null, locale = 'es', error = 'missing' } = {}) { return Object.freeze({ url, audio_id, locale, error: String(error), textFallback: true }); }

@@ -73,7 +73,7 @@ import { identityErrorMessage, recoveryErrorMessage } from './auth-feedback.js';
 import { navigateToAuthorization } from './auth-navigation.js';
 import { createProgressApi, createProgressController } from './progress-sync.js';
 import { createSessionOrchestrator, SESSION_PHASES } from './session-recovery.js';
-import { generateAdventurePlan, recordAdventureEvidence } from './adventure-orchestrator.js';
+import { generateAdventurePlan, recordAdventureEvidence, summarizeAdventureSession } from './adventure-orchestrator.js';
 import { createActivitySupportState, resetActivitySupport, recordActivityResponse, chooseActivitySupport, acceptActivitySupport, rejectActivitySupport, createEasierRepresentation, getActivitySupportMessage } from './adventure-support.js';
 import { evaluateProductAnswer, isSupportedProductActivity } from './adventure-product-activity.js';
 import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresentationActivity } from './multiplication-representation-activity.js';
@@ -1757,9 +1757,51 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     }
     if (viewId === 'fin') {
       guide.setState(GUIDE_STATES.CELEBRANDO);
+      const adventureSession = options.fromAdventure ? sessionRecovery.current : null;
       if (sessionRecovery.current) sessionRecovery.complete();
       let finSpoken = GUIDE_SCRIPT.cierre;
-      if (currentRound && currentRound.questionRound && currentRound.questionRound.summary) {
+      if (options.fromAdventure) {
+        const cycle = adventureSession || sessionRecovery.current;
+        if (currentRound && !currentRound.rewardEventProcessed) {
+          const cycleId = cycle?.plan?.cycleId || currentRound.questionRound?.plan?.cycleId || `round-${currentRound.level}`;
+          const rewardEvidence = deriveCycleRewardEvidence({
+            questions: currentRound.questionRound?.questions || [],
+            session: cycle
+          });
+          if (rewardEvidence.reinforcement) {
+            processRewardAndEquip({
+              id: `reinforcement:${cycleId}`,
+              type: 'reinforcement.after-difficulty',
+              confirmed: true,
+              cycleId
+            });
+          }
+          if (rewardEvidence.pattern) {
+            processRewardAndEquip({
+              id: `pattern:${cycleId}`,
+              type: 'pattern.cycle.completed',
+              confirmed: true,
+              cycleId
+            });
+          }
+          processRewardAndEquip({
+            id: `cycle:${cycleId}`,
+            type: 'cycle.completed',
+            confirmed: true,
+            cycleId,
+            varied: rewardEvidence.varied,
+            representations: rewardEvidence.representations
+          });
+          currentRound.rewardEventProcessed = true;
+        }
+        updateLevelsView();
+        const finSummary = summarizeAdventureSession(cycle);
+        const finInfo = renderFinView(finSummary, null);
+        renderCelebrationSurface();
+        if (finInfo && finInfo.spokenText) {
+          finSpoken = finInfo.spokenText;
+        }
+      } else if (currentRound && currentRound.questionRound && currentRound.questionRound.summary) {
         const cycle = sessionRecovery.current;
         if (!currentRound.rewardEventProcessed) {
           const cycleId = cycle?.plan?.cycleId || currentRound.questionRound.plan?.cycleId || `round-${currentRound.level}`;
@@ -2529,26 +2571,66 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
   function renderFinView(summary, progressionResult) {
     lastFinSummary = summary;
     lastFinProgressionResult = progressionResult;
-    const stars = summary ? Number(summary.firstAttemptSuccesses) || 0 : 0;
     const currentLevel = currentRound ? currentRound.level : 1;
     const nextLevel = currentLevel + 1;
 
     renderTransitionOffer(currentLevel);
 
-    // 1. Cuatro posiciones de estrella premio
     const starsContainer = document.getElementById('fin-stars-container');
+    const starsCount = document.getElementById('fin-stars-count');
+    const scoreText = document.getElementById('fin-score-text');
+    const domainText = document.getElementById('fin-domain-summary');
+    const pendingText = document.getElementById('fin-pending-factors');
+    const unlockText = document.getElementById('fin-unlock-text');
+    const heading = document.getElementById('heading-fin');
+    const message = document.getElementById('fin-summary-message');
+
+    if (summary?.mode === 'adventure') {
+      if (starsContainer) { starsContainer.replaceChildren(); starsContainer.hidden = true; }
+      if (domainText) domainText.hidden = true;
+      if (pendingText) pendingText.hidden = true;
+      if (unlockText) unlockText.hidden = true;
+      if (heading) heading.textContent = adventureText('fin.adventure.heading', {}, '¡Aventura completada!');
+      if (!summary.hasReliableEvidence) {
+        if (message) message.textContent = adventureText('fin.adventure.message.neutral', {}, '¡Muy bien! Gracias por jugar Aventura.');
+        if (starsCount) starsCount.hidden = true;
+        if (scoreText) scoreText.hidden = true;
+      } else {
+        if (message) message.textContent = adventureText('fin.adventure.message', {}, '¡Muy bien! Terminaste tu recorrido de Aventura.');
+        if (starsCount) {
+          starsCount.hidden = false;
+          starsCount.textContent = adventureText('fin.adventure.completed.count', { completed: summary.completedRequired, total: summary.totalRequired }, `${summary.completedRequired} de ${summary.totalRequired} retos completados`);
+        }
+        if (scoreText) {
+          if (summary.firstAttemptCorrect !== null) {
+            scoreText.hidden = false;
+            scoreText.textContent = adventureText('fin.adventure.firstattempt.count', { count: summary.firstAttemptCorrect, total: summary.totalRequired }, `Aciertos al primer intento: ${summary.firstAttemptCorrect} de ${summary.totalRequired}`);
+          } else {
+            scoreText.hidden = true;
+          }
+        }
+      }
+      return { stars: summary.completedRequired || 0, spokenText: message?.textContent || '' };
+    }
+
+    if (starsContainer) starsContainer.hidden = false;
+    if (starsCount) starsCount.hidden = false;
+    if (scoreText) scoreText.hidden = false;
+    if (domainText) domainText.hidden = false;
+
+    const stars = summary ? Number(summary.firstAttemptSuccesses) || 0 : 0;
+
+    // 1. Cuatro posiciones de estrella premio
     if (starsContainer) {
       renderFinStars(starsContainer, summary);
     }
 
     // 2. Conteo visible de estrellas
-    const starsCount = document.getElementById('fin-stars-count');
     if (starsCount) {
       starsCount.textContent = adventureText('fin.stars.count', { stars }, `${stars} de 4 estrellas`);
     }
 
     // 3. Resumen accesible de aciertos al primer intento
-    const scoreText = document.getElementById('fin-score-text');
     if (scoreText) {
       scoreText.textContent = adventureText('fin.score.text', { stars }, `Aciertos al primer intento: ${stars} de 4`);
     }
@@ -2557,14 +2639,12 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       currentLevel,
       progressionState.tables?.[currentLevel] || {}
     );
-    const domainText = document.getElementById('fin-domain-summary');
     if (domainText) {
       domainText.textContent = adventureText('fin.domain.summary', { current: domain.requirements.rounds.current, target: domain.requirements.rounds.target }, `Rondas válidas: ${domain.requirements.rounds.current} de ${domain.requirements.rounds.target}.`);
       if (currentLevel !== 1 && !domain.mastered) {
         domainText.textContent += adventureText('fin.domain.pending', { count: domain.pendingFactors.length }, ` Factores pendientes: ${domain.pendingFactors.length}.`);
       }
     }
-    const pendingText = document.getElementById('fin-pending-factors');
     if (pendingText) {
       pendingText.textContent = domain.pendingFactors.length
         ? adventureText('fin.factors.missing', { factors: domain.pendingFactors.join(', ') }, `Faltan los factores: ${domain.pendingFactors.join(', ')}.`)
@@ -2573,8 +2653,6 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     }
 
     // 4. Encabezado, mensaje positivo y locución hablada según estrellas
-    const heading = document.getElementById('heading-fin');
-    const message = document.getElementById('fin-summary-message');
     let spokenText = '';
 
     if (stars === 4) {
@@ -2606,7 +2684,6 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     }
 
     // 5. Mensaje de desbloqueo si aplica
-    const unlockText = document.getElementById('fin-unlock-text');
     const result = progressionResult || (currentRound ? currentRound._progressionResult : null);
 
     const rewardStatus = document.getElementById('fin-reward-status');
