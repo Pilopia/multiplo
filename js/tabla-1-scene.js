@@ -204,7 +204,7 @@ export function renderTabla1Scene(container, { initialState, translate = (_k, _p
       </div>
       <div class="tabla1-header">
         <h3 class="tabla1-title">${titleText}</h3>
-        ${showFolaBesideTitle ? '<img class="tabla1-fola" src="assets/mascot/normal.svg" alt="Fola" />' : ''}
+        ${showFolaBesideTitle ? '<img class="tabla1-fola" src="assets/mascot/normal.svg" alt="" />' : ''}
       </div>
     `;
   }
@@ -486,7 +486,7 @@ export function renderTabla1Scene(container, { initialState, translate = (_k, _p
           <div class="tabla1-plates-4">
             ${Array.from({ length: 4 }, (_, i) => `
               <div class="tabla1-plate" aria-label="${t('adventure.tabla1.plate.aria', { index: i + 1 }, `Plato ${i + 1} con 1 manzana`)}">
-                ${i === 1 ? '<img class="tabla1-celebrate-fola" src="assets/mascot/celebrando.svg" alt="Fola" />' : ''}
+                ${i === 1 ? '<img class="tabla1-celebrate-fola" src="assets/mascot/celebrando.svg" alt="" />' : ''}
                 <div class="tabla1-plate-inner"><img src="assets/objects/manzana.svg" alt="" /></div>
               </div>
             `).join('')}
