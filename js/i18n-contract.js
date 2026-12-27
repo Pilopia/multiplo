@@ -284,6 +284,33 @@ const REQUEST_160_ENTRIES = [
   { key: 'wardrobe.accessory.outfit', context: 'vestuario', parameters: {}, es: 'Armadura', pt: 'Armadura', en: 'Outfit' }
 ];
 
+const REQUEST_262_TABLA1_ENTRIES = [
+  { key: 'adventure.tabla1.repartir.title', context: 'aventura', parameters: {}, es: 'Pon una en cada canasta', pt: 'Coloque uma em cada cesta', en: 'Put one in each basket' },
+  { key: 'adventure.tabla1.repartir.full', context: 'aventura', parameters: {}, es: 'Esa canasta ya tiene una. Ponla en una vacía.', pt: 'Essa cesta já tem uma. Coloque em uma vazia.', en: 'That basket already has one. Put it in an empty one.' },
+  { key: 'adventure.tabla1.repartir.unequal', context: 'aventura', parameters: {}, es: 'Cada grupo debe tener la misma cantidad.', pt: 'Cada grupo deve ter a mesma quantidade.', en: 'Each group must have the same amount.' },
+  { key: 'adventure.tabla1.repartir.done', context: 'aventura', parameters: {}, es: '¡Listo! 3 grupos de 1', pt: 'Pronto! 3 grupos de 1', en: 'Done! 3 groups of 1' },
+  { key: 'adventure.tabla1.basket.aria', context: 'accesibilidad', parameters: { index: 'number' }, es: 'Canasta {index}', pt: 'Cesta {index}', en: 'Basket {index}' },
+  { key: 'adventure.tabla1.apple.token', context: 'accesibilidad', parameters: { index: 'number' }, es: 'Manzana disponible {index}', pt: 'Maçã disponível {index}', en: 'Available apple {index}' },
+  { key: 'adventure.tabla1.apple.choice', context: 'accesibilidad', parameters: { index: 'number' }, es: 'Manzana {index}', pt: 'Maçã {index}', en: 'Apple {index}' },
+  { key: 'adventure.tabla1.elegir.title', context: 'aventura', parameters: {}, es: '¿Cuántas manzanas necesitas?', pt: 'De quantas maçãs você precisa?', en: 'How many apples do you need?' },
+  { key: 'adventure.tabla1.elegir.ready', context: 'aventura', parameters: {}, es: 'Listo', pt: 'Pronto', en: 'Done' },
+  { key: 'adventure.tabla1.elegir.missingone', context: 'aventura', parameters: {}, es: 'Falta una canasta por llenar.', pt: 'Falta preencher uma cesta.', en: 'One basket still needs an apple.' },
+  { key: 'adventure.tabla1.elegir.missingmany', context: 'aventura', parameters: { missing: 'number' }, es: 'Faltan {missing} manzanas.', pt: 'Faltam {missing} maçãs.', en: 'You need {missing} more apples.' },
+  { key: 'adventure.tabla1.elegir.extraone', context: 'aventura', parameters: {}, es: 'Sobra 1 manzana.', pt: 'Sobra 1 maçã.', en: '1 apple too many.' },
+  { key: 'adventure.tabla1.elegir.extramany', context: 'aventura', parameters: { extra: 'number' }, es: 'Sobran {extra} manzanas.', pt: 'Sobram {extra} maçãs.', en: '{extra} apples too many.' },
+  { key: 'adventure.tabla1.elegir.correct', context: 'aventura', parameters: {}, es: '¡Exacto! 5 manzanas para 5 canastas.', pt: 'Isso mesmo! 5 maçãs para 5 cestas.', en: 'Exact! 5 apples for 5 baskets.' },
+  { key: 'adventure.tabla1.conectar.title', context: 'aventura', parameters: {}, es: 'Une con la operación', pt: 'Ligue com a operação', en: 'Match with the expression' },
+  { key: 'adventure.tabla1.conectar.dot', context: 'accesibilidad', parameters: {}, es: 'Punto para conectar con la operación', pt: 'Ponto para ligar com a operação', en: 'Dot to connect with the expression' },
+  { key: 'adventure.tabla1.conectar.retry', context: 'aventura', parameters: {}, es: 'Cuenta los platos: hay una manzana en cada plato.', pt: 'Conte os pratos: há uma maçã em cada prato.', en: 'Count the plates: there is one apple on each plate.' },
+  { key: 'adventure.tabla1.conectar.helper', context: 'aventura', parameters: {}, es: 'Repartir para comprobar', pt: 'Distribuir para conferir', en: 'Count plates to check' },
+  { key: 'adventure.tabla1.conectar.hidehelper', context: 'aventura', parameters: {}, es: 'Ocultar conteo de platos', pt: 'Ocultar contagem dos pratos', en: 'Hide plate count' },
+  { key: 'adventure.tabla1.plate.aria', context: 'accesibilidad', parameters: { index: 'number' }, es: 'Plato {index} con 1 manzana', pt: 'Prato {index} com 1 maçã', en: 'Plate {index} with 1 apple' },
+  { key: 'adventure.tabla1.celebrar.title', context: 'aventura', parameters: {}, es: '¡Una para cada plato!', pt: 'Uma para cada prato!', en: 'One for each plate!' },
+  { key: 'adventure.tabla1.celebrar.subtitle', context: 'aventura', parameters: {}, es: 'Pusiste una manzana en cada plato · 4 grupos de 1', pt: 'Você colocou uma maçã em cada prato · 4 grupos de 1', en: 'You put one apple on each plate · 4 groups of 1' },
+  { key: 'adventure.tabla1.celebrar.finish', context: 'aventura', parameters: {}, es: 'Terminar', pt: 'Concluir', en: 'Finish' },
+  { key: 'adventure.tabla1.exit', context: 'accesibilidad', parameters: {}, es: 'Volver después', pt: 'Voltar depois', en: 'Come back later' }
+];
+
 export const CONTRACT_INVENTORY_KEYS = Object.freeze([
   'adventure.welcome', 'adventure.continue', 'adventure.hint',
   'adventure.multiplication.prompt', 'adventure.multiplication.pending', 'adventure.multiplication.retry', 'adventure.multiplication.correct', 'adventure.multiplication.options', 'adventure.support.hint.offer', 'adventure.support.hint.action', 'adventure.support.hint.aria', 'adventure.support.hint.text', 'adventure.support.hint.series', 'adventure.support.hint.patterns', 'adventure.support.hint.patterns.step', 'adventure.support.hint.memory', 'adventure.support.alternative.offer', 'adventure.support.alternative.action', 'adventure.support.alternative.aria', 'adventure.support.alternative.text', 'adventure.support.alternative.series', 'adventure.support.alternative.patterns', 'adventure.support.alternative.patterns.step', 'adventure.support.alternative.memory', 'adventure.support.keep.action',
@@ -299,7 +326,8 @@ export const CONTRACT_INVENTORY_KEYS = Object.freeze([
   'game.questionprogress', 'game.items', 'game.groups', 'game.operation', 'rewards.status', 'rewards.persistence.warning'
   , 'celebration.title', 'celebration.continue', 'wardrobe.title', 'wardrobe.equip', 'wardrobe.remove', 'wardrobe.empty', 'wardrobe.mute', 'editorial.audio.missing',
   ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => entry.key),
-  ...REQUEST_160_ENTRIES.map((entry) => entry.key)
+  ...REQUEST_160_ENTRIES.map((entry) => entry.key),
+  ...REQUEST_262_TABLA1_ENTRIES.map((entry) => entry.key)
 ]);
 
 const REQUEST_74_ES = [
@@ -376,7 +404,8 @@ export const BASE_CATALOG = Object.freeze([
   { key: 'rewards.persistence.warning', locale: 'es-419', text: 'El progreso de recompensas no se puede guardar ahora; puedes seguir jugando, pero la persistencia no está garantizada.', context: 'recompensas', parameters: {} },
   ...REQUEST_74_ES,
   ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'es-419', text: entry.es, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) })),
-  ...REQUEST_160_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'es-419', text: entry.es, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
+  ...REQUEST_160_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'es-419', text: entry.es, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) })),
+  ...REQUEST_262_TABLA1_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'es-419', text: entry.es, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
 ].map((entry) => Object.freeze(entry)));
 
 // Catálogo editorial completo de pt-BR para el inventario real de #62. Se
@@ -445,7 +474,8 @@ export const PT_BR_CATALOG = Object.freeze([
   { key: 'rewards.persistence.warning', locale: 'pt-BR', text: 'O progresso das conquistas não pode ser salvo agora; você pode continuar jogando, mas a persistência não está garantida.', context: 'recompensas', parameters: {} },
   ...REQUEST_74_ES.map((entry) => Object.freeze({ ...entry, locale: 'pt-BR', text: ({ 'celebration.title': 'Nova conquista!', 'celebration.continue': 'Continuar', 'wardrobe.title': 'Guarda-roupa do Múltiplo', 'wardrobe.equip': 'Vestir', 'wardrobe.remove': 'Tirar', 'wardrobe.empty': 'Ainda não há acessórios desbloqueados.', 'wardrobe.mute': 'Silenciar celebração', 'editorial.audio.missing': 'O áudio não está disponível; você pode continuar lendo.' })[entry.key] })),
   ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'pt-BR', text: entry.pt, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) })),
-  ...REQUEST_160_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'pt-BR', text: entry.pt, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
+  ...REQUEST_160_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'pt-BR', text: entry.pt, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) })),
+  ...REQUEST_262_TABLA1_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'pt-BR', text: entry.pt, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
 ].map((entry) => Object.freeze(entry)));
 
 // Catálogo editorial completo de English (US) para el inventario congelado de
@@ -513,7 +543,8 @@ export const EN_US_CATALOG = Object.freeze([
   { key: 'rewards.persistence.warning', locale: 'en-US', text: 'Reward progress cannot be saved right now; you can keep playing, but persistence is not guaranteed.', context: 'rewards', parameters: {} },
   ...REQUEST_74_ES.map((entry) => Object.freeze({ ...entry, locale: 'en-US', text: ({ 'celebration.title': 'New achievement!', 'celebration.continue': 'Continue', 'wardrobe.title': "Múltiplo's wardrobe", 'wardrobe.equip': 'Equip', 'wardrobe.remove': 'Remove', 'wardrobe.empty': 'No accessories unlocked yet.', 'wardrobe.mute': 'Mute celebration', 'editorial.audio.missing': 'Audio is unavailable; you can continue reading.' })[entry.key] })),
   ...REQUEST_159_ADVENTURE_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'en-US', text: entry.en, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) })),
-  ...REQUEST_160_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'en-US', text: entry.en, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
+  ...REQUEST_160_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'en-US', text: entry.en, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) })),
+  ...REQUEST_262_TABLA1_ENTRIES.map((entry) => Object.freeze({ key: entry.key, locale: 'en-US', text: entry.en, context: entry.context, parameters: Object.freeze({ ...entry.parameters }) }))
 ].map((entry) => Object.freeze(entry)));
 
 export const CONTRACT_FIXTURES = Object.freeze({
