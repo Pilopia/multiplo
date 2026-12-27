@@ -117,6 +117,7 @@ export function normalizeAdventureInput(input = {}) {
     , includeMemory: input.includeMemory === true
     , includeB07: input.includeB07 === true
     , includeB10: input.includeB10 === true
+    , includeTabla1Scene: input.includeTabla1Scene === true
     , includeOptionalChallenge: input.includeOptionalChallenge === true
     , optionalChallengePolicy: input.optionalChallengePolicy || (input.includeOptionalChallenge === true ? 'force' : 'disabled')
   });
@@ -199,6 +200,33 @@ export function generateAdventurePlan(input = {}) {
       const generated = generateCatalogActivity({ family: 'multiplicacion', templateId, grade: templateIndex === 0 ? 'exploración visual' : 'resolución con apoyo', phase: 'entrenamiento', seed: `${normalized.seed}:b07:${templateIndex}`, table: normalized.table, objectiveContext: activityContext({ table: normalized.table, objective: normalized.objective, phase: 'entrenamiento', seed: `${normalized.seed}:b07:${templateIndex}` }) });
       activities[index] = Object.freeze({ ...generated, index, phase: 'practice', objective: normalized.objective, table: normalized.table, kind: 'practice', optional: false, reason: 'b07-representacion-multiplicacion', selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'practice', objective: normalized.objective, reason: 'b07-representacion-multiplicacion' }) });
     }
+  }
+  if (normalized.includeTabla1Scene && normalized.table === 1 && activities.length > 0) {
+    activities[0] = Object.freeze({
+      catalogVersion: ACTIVITY_CATALOG_VERSION,
+      id: `tabla-1-scene:${normalized.seed}:1`,
+      family: 'tabla-1-scene',
+      templateId: 'tabla-1-scene-v1',
+      grade: 'exploración visual',
+      phase: 'warming',
+      seed: `${normalized.seed}:0:1`,
+      mechanics: Object.freeze(['repartir', 'seleccionar', 'conectar']),
+      payload: Object.freeze({ version: 'tabla-1-scene.v1', table: 1, groups: 3, targetGroups: 5, transferGroups: 4 }),
+      text: 'Pon una en cada canasta',
+      audio_id: 'adv_groups_build_instruction',
+      solution: 4,
+      index: 0,
+      objective: normalized.objective,
+      table: 1,
+      kind: 'discovery',
+      activityType: 'required',
+      optional: false,
+      interaction: 'tabla-1-scene-v1',
+      evaluable: true,
+      provenance: 'practice',
+      reason: 'tabla-1-escena-reutilizable',
+      selection: Object.freeze({ seed: normalized.seed, version: ADVENTURE_PLAN_VERSION, phase: 'warming', objective: normalized.objective, reason: 'tabla-1-escena-reutilizable' })
+    });
   }
   if (normalized.includeB10) {
     const practiceIndexes = activities.map((item, index) => item.phase === 'practice' ? index : -1).filter((index) => index >= 0);

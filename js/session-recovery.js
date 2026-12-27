@@ -123,6 +123,7 @@ function recoveredStateSolved(activity, value) {
   if (activity.family === 'memoria-asociacion') return value.resolvedPairIds.length === activity.payload.pairCount
     && activity.payload.pairs.every((pair) => value.resolvedPairIds.includes(pair.pairId)
       && pair.cards.every((card) => value.cards[card.id] === 'resolved'));
+  if (activity.family === 'tabla-1-scene') return value.phase === 'celebrar' && value.conectar?.completed === true;
   return false;
 }
 
@@ -169,6 +170,13 @@ function validRecoveredActivityState(activity, value) {
       && value.resolvedPairIds.every((pairId) => pairIds.has(pairId) && [...pairCards.get(pairId)].every((cardId) => value.cards[cardId] === 'resolved'))
       && Object.entries(value.cards).every(([cardId, status]) => status !== 'resolved' || value.resolvedPairIds.some((pairId) => pairCards.get(pairId)?.has(cardId)));
     return valid && (value.status !== 'correct' || recoveredStateSolved(activity, value));
+  }
+  if (activity.family === 'tabla-1-scene') {
+    const validPhase = ['repartir', 'elegir', 'conectar', 'celebrar'].includes(value.phase);
+    const validBaskets = record(value.repartir) && Array.isArray(value.repartir.baskets) && value.repartir.baskets.length === 3 && value.repartir.baskets.every((n) => Number.isInteger(n) && n >= 0 && n <= 1);
+    const validElegir = record(value.elegir) && Array.isArray(value.elegir.selected) && value.elegir.selected.every((n) => Number.isInteger(n) && n >= 0 && n < 8);
+    const validConectar = record(value.conectar) && typeof value.conectar.completed === 'boolean';
+    return validPhase && validBaskets && validElegir && validConectar && (value.status !== 'correct' || recoveredStateSolved(activity, value));
   }
   return value.status !== 'correct' || recoveredStateSolved(activity, value);
 }

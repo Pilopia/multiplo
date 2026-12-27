@@ -77,6 +77,7 @@ import { generateAdventurePlan, recordAdventureEvidence } from './adventure-orch
 import { createActivitySupportState, resetActivitySupport, recordActivityResponse, chooseActivitySupport, acceptActivitySupport, rejectActivitySupport, createEasierRepresentation, getActivitySupportMessage } from './adventure-support.js';
 import { evaluateProductAnswer, isSupportedProductActivity } from './adventure-product-activity.js';
 import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresentationActivity } from './multiplication-representation-activity.js';
+import { createTabla1SceneState, renderTabla1Scene, serializeTabla1SceneState } from './tabla-1-scene.js';
 import { getFolaText } from './fola-adventure-text.js';
 import {
   createSeriesAnswerState,
@@ -465,6 +466,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       && validateGroupingActivityPayload(activity.payload));
   }
 
+  function isTabla1SceneActivity(activity) {
+    return Boolean(activity?.family === 'tabla-1-scene' && activity?.interaction === 'tabla-1-scene-v1');
+  }
+
   function isConnectedAdventureActivity(activity, planVersion) {
     return isProductActivity(activity, planVersion)
       || isMultiplicationRepresentationActivity(activity, planVersion)
@@ -472,14 +477,17 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       || isPatternActivity(activity)
       || isGroupingActivity(activity)
       || isRepeatedSumActivity(activity)
-      || isMemoryActivity(activity);
+      || isMemoryActivity(activity)
+      || isTabla1SceneActivity(activity);
   }
 
   function getAdventureAnswerState(activity) {
-    if (!isProductActivity(activity) && !isMultiplicationRepresentationActivity(activity) && !isSeriesActivity(activity) && !isPatternActivity(activity) && !isGroupingActivity(activity) && !isRepeatedSumActivity(activity) && !isMemoryActivity(activity)) return null;
+    if (!isProductActivity(activity) && !isMultiplicationRepresentationActivity(activity) && !isSeriesActivity(activity) && !isPatternActivity(activity) && !isGroupingActivity(activity) && !isRepeatedSumActivity(activity) && !isMemoryActivity(activity) && !isTabla1SceneActivity(activity)) return null;
     const existing = adventureAnswerStates.get(activity.id);
     if (existing) return existing;
-    const state = isRepeatedSumActivity(activity)
+    const state = isTabla1SceneActivity(activity)
+      ? serializeTabla1SceneState(createTabla1SceneState())
+      : isRepeatedSumActivity(activity)
       ? createRepeatedSumVariantState(activity.payload)
       : isGroupingActivity(activity)
       ? { ...createGroupingState({ a: activity.payload.a, b: activity.payload.b, variant: activity.payload.variant, initialGroups: activity.payload.initialGroups, totalFixed: activity.payload.variant === 'redistribuir' ? activity.payload.product : null }), status: 'pending', selected: null }
@@ -1122,6 +1130,29 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         else if (answerState.lastAttempt?.compatible === true) { feedback.classList.add('feedback-success'); feedback.textContent = adventureText('adventure.memory.pairfound', { remaining: payload.pairCount - answerState.resolvedPairIds.length }, `Pareja encontrada. Faltan ${payload.pairCount - answerState.resolvedPairIds.length}.`); }
         else feedback.textContent = adventureText('adventure.memory.pending', { paircount: payload.pairCount }, `Busca ${payload.pairCount} pares sin prisa. Puedes usar texto y teclado.`);
         memory.append(heading, instruction, grid, feedback); activity.append(memory);
+      } else if (isTabla1SceneActivity(current)) {
+        renderTabla1Scene(activity, {
+          initialState: answerState,
+          translate: adventureText,
+          muted: guide?.muted === true,
+          onStateChange: (nextState, kind) => {
+            Object.assign(answerState, nextState);
+            persistAdventureInteraction(current, answerState, kind);
+            const nextBtn = document.getElementById('btn-adventure-next');
+            if (nextBtn) nextBtn.disabled = answerState.status !== 'correct';
+          },
+          onFinish: (finalState) => {
+            Object.assign(answerState, finalState, { status: 'correct' });
+            persistAdventureInteraction(current, answerState, 'tabla1-finish');
+            const nextBtn = document.getElementById('btn-adventure-next');
+            if (nextBtn) { nextBtn.disabled = false; nextBtn.click(); }
+          },
+          onExit: (savedState) => {
+            Object.assign(answerState, savedState);
+            persistAdventureInteraction(current, answerState, 'tabla1-exit');
+            document.getElementById('btn-adventure-exit')?.click();
+          }
+        });
       } else if (isOptionalAdventureActivity(current)) {
         activity.textContent = adventureText('adventure.challenge.prompt', { objective: current.objective }, `Reto opcional: ${current.objective}. Puedes omitirlo sin penalización.`);
       } else {
@@ -1379,6 +1410,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         includeMemory: options.includeMemory === true,
         includeB07: options.includeB07 === true,
         includeB10: options.includeB10 === true,
+        includeTabla1Scene: options.includeTabla1Scene === true,
         optionalChallengePolicy: options.optionalChallengePolicy || (options.includeOptionalChallenge === true ? 'force' : 'disabled'),
         counts: options.includePatterns === true
           ? { ...options.counts, practice: Math.max(6, options.counts?.practice || 0) }
@@ -1493,7 +1525,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     if (continueButton) continueButton.hidden = true;
     const adventureButton = document.getElementById('btn-adventure-start');
     if (adventureButton) adventureButton.hidden = true;
-    startAdventure(1, { includeB10: true, optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
+    startAdventure(1, { includeB10: true, includeTabla1Scene: true, optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
     welcomeTransitionInFlight = false;
     return true;
   }
