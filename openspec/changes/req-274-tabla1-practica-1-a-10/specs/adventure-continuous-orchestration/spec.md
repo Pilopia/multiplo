@@ -22,7 +22,8 @@ En la **Tabla del 1** (Mundo Manzana) dentro de Aventura, el sistema SHALL propo
 - **AND** la respuesta corregida completa la práctica sin registrarse como acierto inicial ni dominio
 - **AND** ningún caso se dio por practicado solo por contar, ver una demostración o resolver un patrón, ni se intercalaron «Construye una suma», `1 + 1 = 2` o `44, 45, 46, 47` como práctica obligatoria
 
-#### Scenario: Experiencia móvil 360 × 740 y soporte trilingüe
+#### Scenario: Experiencia móvil 360 × 740, accesibilidad de la estrella y soporte trilingüe
 - **GIVEN** un móvil vertical de `360 × 740` CSS px con sonido apagado en `es-419`, `pt-BR` o `en-US`
-- **WHEN** el jugador responde, se equivoca y corrige un reto de `1 × 1 … 1 × 10`
+- **WHEN** el jugador recorre las escenas de Mundo Manzana (`#262`, `#272` y práctica `1 × 1 … 1 × 10`), responde, se equivoca y corrige
 - **THEN** consigna, operación `1 × b`, recursos visuales de Mundo Manzana sin revelar la respuesta, opciones y acción principal caben sin scroll horizontal ni vertical, sin dropdowns ni botones competidores y sin desplazar la página con el gesto táctil
+- **AND** ninguna escena de Mundo Manzana expone «Fola» en texto, audio de interfaz ni nombres accesibles (`alt=""` si la estrella es decorativa o descripción localizada de la estrella si aporta información)

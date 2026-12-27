@@ -5,7 +5,8 @@ Tras completar la introducción visual (`#262`) y el puente `6 × 1 = 1 × 6` (`
 
 ## What Changes
 - **Práctica explícita de `1 × 1 … 1 × 10` en Mundo Manzana dentro de rondas cortas de Aventura:**
-  - Mantener explícitamente la experiencia de **Mundo Manzana** reutilizando los recursos visuales de la escena (`manzana.svg`, `plato.svg`, Fola) y las actividades/checkpoint vigentes (sin crear un modo nuevo, un motor nuevo, un mapa nuevo ni modificar mundos siguientes).
+  - Mantener explícitamente la experiencia de **Mundo Manzana** reutilizando los recursos visuales de la escena (`manzana.svg`, `plato.svg`, la estrella) y las actividades/checkpoint vigentes (sin crear un modo nuevo, un motor nuevo, un mapa nuevo ni modificar mundos siguientes).
+  - Ninguna escena de **Mundo Manzana** (`js/tabla-1-scene.js`, `js/tabla-1-commute-scene.js` ni la práctica `1 × b`) debe exponer «Fola» en texto visible, audio de interfaz ni nombres accesibles (`alt="Fola"`): usar `alt=""` si la imagen de la estrella es decorativa o su descripción localizada («la estrella») si aporta información, conservando archivos, clases, catálogo e IDs internos no expuestos al jugador y sin regenerar audios.
   - Presentar operaciones explícitas `1 × b` (`b = 1..10`) visibles, con una sola consigna y un gesto o elección claros, sin dropdowns ni botones primarios competidores.
   - Nunca mostrar el resultado antes del intento; si se ofrece apoyo visual o suma, debe ayudar a interpretar la operación sin revelar la opción correcta.
   - Un acierto tras corregir completa la práctica y cubre la operación, pero no se registra como acierto inicial ni acredita dominio.
