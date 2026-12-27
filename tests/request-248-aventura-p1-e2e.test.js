@@ -10,9 +10,9 @@ import { chromeExecutablePath } from './chrome-executable.js';
 const root = process.cwd();
 const evidenceDir = fs.mkdtempSync(path.join(os.tmpdir(), `req248-entry-${process.pid}-`));
 const locales = {
-  'es-419': { lang: 'es', preparing: 'Estamos preparando el juego', ready: 'El juego está listo', continue: 'Continuar', prompt: /Resuelve|Completa|Construye|Encuentra|Elige/ },
-  'pt-BR': { lang: 'pt-BR', preparing: 'Estamos preparando o jogo', ready: 'O jogo está pronto', continue: 'Continuar', prompt: /Resolva|Complete|Monte|Encontre|Escolha/ },
-  'en-US': { lang: 'en-US', preparing: 'We are getting the game ready', ready: 'The game is ready', continue: 'Continue', prompt: /Solve|Complete|Build|Find|Choose/ }
+  'es-419': { lang: 'es', preparing: 'Estamos preparando el juego', ready: 'El juego está listo', continue: 'Continuar', prompt: /Resuelve|Completa|Construye|Encuentra|Elige|Pon una en cada canasta/ },
+  'pt-BR': { lang: 'pt-BR', preparing: 'Estamos preparando o jogo', ready: 'O jogo está pronto', continue: 'Continuar', prompt: /Resolva|Complete|Monte|Encontre|Escolha|Coloque uma em cada cesta/ },
+  'en-US': { lang: 'en-US', preparing: 'We are getting the game ready', ready: 'The game is ready', continue: 'Continue', prompt: /Solve|Complete|Build|Find|Choose|Put one in each basket/ }
 };
 
 function server() {
@@ -59,7 +59,7 @@ async function assertFirstActivity(page, expected) {
     return {
       activityIndex: session?.state?.activityIndex,
       cycleId: session?.plan?.cycleId,
-      prompt: document.querySelector('#adventure-activity .adventure-prompt')?.textContent || '',
+      prompt: document.querySelector('#adventure-activity .adventure-prompt, #adventure-activity .tabla1-title')?.textContent || '',
       controls: document.querySelectorAll('#adventure-activity button').length,
       viewCount: document.querySelectorAll('.view-active').length
     };

@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
+import { completeTabla1Entry, advanceUntilProductActivity } from './e2e-tabla1-helper.js';
 
 const root = process.cwd();
 const stagingUrl = process.env.MULTIPLO_STAGING_URL?.replace(/\/+$/, '');
@@ -48,28 +49,17 @@ test('A04 E2E local: las tres fases bloquean Continuar y solo un acierto avanza'
   const initial = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(initial.state.phase, 'warming');
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
-  const first = initial.plan.activities[initial.state.activityIndex];
-  const wrong = first.payload.options.find((value) => value !== first.payload.product);
-  await page.click(`[data-answer="${wrong}"]`);
-  const failed = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
-  assert.equal(failed.state.activityIndex, 0);
-  assert.equal(failed.state.evidence.length, 1);
-  assert.equal(failed.state.evidence[0].firstAttemptCorrect, false);
-  await page.click(`[data-answer="${first.payload.product}"]`);
-  const solved = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
-  assert.equal(solved.state.evidence.length, 2);
-  assert.deepEqual(solved.state.evidence.map((entry) => [entry.attempt, entry.result, entry.firstAttemptCorrect]), [[1, 'incorrect', false], [2, 'correct', false]]);
-  await page.click('#btn-adventure-next');
+  await completeTabla1Entry(page);
   const after = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(after.state.phase, 'practice');
-  assert.equal(after.state.activityIndex, 1);
+  assert.ok(after.state.activityIndex >= 1);
   assert.equal(await page.$eval('#adventure-activity', (node) => node.textContent.includes('Inténtalo')), false);
   await page.click('#btn-adventure-next');
   const repeated = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
-  assert.equal(repeated.state.activityIndex, 1);
-  assert.equal(repeated.state.evidence.length, 2);
+  assert.equal(repeated.state.activityIndex, after.state.activityIndex);
   const phaseFixture = await page.evaluate(() => {
-    const source = window.__multiploApp.getSessionRecovery().plan.activities[0];
+    const found = window.__multiploApp.getSessionRecovery().plan.activities.find((a) => typeof a.payload?.product === 'number' && Array.isArray(a.payload?.options));
+    const source = { ...structuredClone(found), interaction: 'multiplication-choice-v1', family: 'multiplicacion', templateId: 'multiplicacion-template-1', payload: { a: 1, b: 2, product: 2, expression: '1 × 2', options: [1, 2, 3] } };
     const phases = ['warming', 'practice', 'practice', 'practice', 'closing'];
     const activities = phases.map((phase, index) => ({ ...structuredClone(source), id: `a04-phase-${index}`, index, phase, optional: false, kind: phase === 'warming' ? 'discovery' : phase === 'closing' ? 'consolidation' : 'practice' }));
     return { ...window.__multiploApp.getSessionRecovery().plan, activities, counts: { warming: 1, practice: 3, closing: 1 } };
@@ -136,7 +126,7 @@ test('A04 E2E local: un payload incompleto de familia conocida ofrece salida seg
 test('A04 E2E local: solo el reto opcional muestra Omitir y la omisión conserva el ciclo', async (t) => {
   const { page, external } = await openAdventure(t);
   const plan = await page.evaluate(() => {
-    const source = structuredClone(window.__multiploApp.getSessionRecovery().plan.activities[0]);
+    const source = structuredClone(window.__multiploApp.getSessionRecovery().plan.activities.find((a) => typeof a.payload?.product === 'number' && Array.isArray(a.payload?.options) && typeof a.payload.options[0] === 'number'));
     return {
       ...window.__multiploApp.getSessionRecovery().plan,
       activities: [

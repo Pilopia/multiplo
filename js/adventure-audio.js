@@ -99,6 +99,11 @@ const TEMPLATE_ACTIVITY_AUDIO = Object.freeze({
     instruction: 'adv_memory_operation_product_instruction',
     hint: 'adv_memory_operation_product_hint1',
     check: 'adv_memory_operation_product_check'
+  }),
+  'tabla-1-scene-v1': Object.freeze({
+    instruction: 'adv_groups_build_instruction',
+    hint: 'adv_groups_build_hint1',
+    check: 'adv_groups_build_check'
   })
 });
 
@@ -108,7 +113,8 @@ const FAMILY_DEFAULT_AUDIO = Object.freeze({
   'series-conteo': TEMPLATE_ACTIVITY_AUDIO['series-conteo-template-1'],
   patrones: TEMPLATE_ACTIVITY_AUDIO['patrones-template-1'],
   multiplicacion: TEMPLATE_ACTIVITY_AUDIO['multiplicacion-template-3'],
-  'memoria-asociacion': TEMPLATE_ACTIVITY_AUDIO['memoria-asociacion-template-1']
+  'memoria-asociacion': TEMPLATE_ACTIVITY_AUDIO['memoria-asociacion-template-1'],
+  'tabla-1-scene': TEMPLATE_ACTIVITY_AUDIO['tabla-1-scene-v1']
 });
 
 export const ADVENTURE_AUDIO_TRIGGERS = Object.freeze([

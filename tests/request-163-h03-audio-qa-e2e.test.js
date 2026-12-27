@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
+import { completeTabla1Entry, advanceUntilProductActivity } from './e2e-tabla1-helper.js';
 import {
   EDITORIAL_AUDIO_ROOT,
   EDITORIAL_LOCALES,
@@ -474,6 +475,8 @@ test('Request #163 H03 E2E positiva: paquete único y reproducción audible real
       await waitForTelemetryRecord(localePage, { locale, category: 'entry' });
       await waitForEntryAudioEnded(localePage, locale);
       await waitForTelemetryRecord(localePage, { locale, category: 'instruction' });
+      await completeTabla1Entry(localePage);
+      await advanceUntilProductActivity(localePage);
       await interactWithAdventureOptions(localePage);
       await waitForTelemetryRecord(localePage, { locale, category: 'feedback' });
 

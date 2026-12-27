@@ -1144,6 +1144,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
           onFinish: (finalState) => {
             Object.assign(answerState, finalState, { status: 'correct' });
             persistAdventureInteraction(current, answerState, 'tabla1-finish');
+            persistAdventureEvidence(current, answerState, { correct: true, firstAttemptCorrect: !answerState.conectar?.wrongOption });
             const nextBtn = document.getElementById('btn-adventure-next');
             if (nextBtn) { nextBtn.disabled = false; nextBtn.click(); }
           },
@@ -1193,6 +1194,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     }
     const audioId = resolveActivityInstructionAudioId(activity);
     const text = document.querySelector('#adventure-activity .adventure-prompt')?.textContent
+      || document.querySelector('#adventure-activity .tabla1-title')?.textContent
       || document.querySelector('#adventure-activity .adventure-operation')?.textContent
       || document.getElementById('adventure-guidance')?.textContent
       || 'Seguimos juntos.';

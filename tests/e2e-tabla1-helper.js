@@ -1,0 +1,120 @@
+/** Helper E2E para recorrer la entrada normal de Tabla del 1 (#262) sin saltar comprobaciones. */
+export async function completeTabla1Entry(page) {
+  const scene = await page.$('.tabla1-scene');
+  if (!scene) return false;
+  await page.waitForSelector('.tabla1-scene[data-phase="repartir"]');
+  await page.click('[data-tabla1-token="0"]');
+  await page.click('[data-tabla1-token="0"]');
+  await page.waitForSelector('#tabla1-next-elegir');
+  await page.click('#tabla1-next-elegir');
+
+  await page.waitForSelector('.tabla1-scene[data-phase="elegir"]');
+  for (let i = 0; i < 5; i += 1) {
+    await page.click(`[data-tabla1-choice="${i}"]`);
+  }
+  await page.click('#tabla1-elegir-submit');
+  await page.waitForSelector('#tabla1-elegir-eq');
+  await page.click('#tabla1-elegir-submit');
+
+  await page.waitForSelector('.tabla1-scene[data-phase="conectar"]');
+  await page.click('[data-tabla1-op="4 × 1"]');
+  await page.waitForSelector('.tabla1-scene[data-phase="celebrar"]');
+  await page.click('#tabla1-finish');
+  await page.waitForFunction(() => !document.querySelector('.tabla1-scene'));
+  return true;
+}
+
+async function scrollAndClick(page, selector) {
+  await page.waitForSelector(selector);
+  await page.$eval(selector, (el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+  await page.click(selector);
+}
+
+export async function advanceUntilProductActivity(page, maxSteps = 12) {
+  for (let step = 0; step < maxSteps; step += 1) {
+    const isProduct = await page.evaluate(() => {
+      const s = window.__multiploApp?.getSessionRecovery?.();
+      const act = s?.plan?.activities?.[s?.state?.activityIndex];
+      return (act?.interaction === 'multiplication-choice-v1' || act?.interaction === 'multiplication-operation-choice-v1')
+        && Boolean(document.querySelector('.adventure-options [data-answer]'));
+    });
+    if (isProduct) return true;
+    if (await page.$('.tabla1-scene')) {
+      await completeTabla1Entry(page);
+      continue;
+    }
+    const isOptional = await page.$eval('#btn-adventure-skip', (el) => !el.hidden).catch(() => false);
+    if (isOptional) {
+      await scrollAndClick(page, '#btn-adventure-skip');
+      continue;
+    }
+    if (await page.$('.adventure-multiplication-representation-card')) {
+      const validId = await page.evaluate(() => {
+        const s = window.__multiploApp.getSessionRecovery();
+        const p = s.plan.activities[s.state.activityIndex].payload;
+        return p.options.find((o) => o.valid)?.id || p.options[0]?.id;
+      });
+      await scrollAndClick(page, `[data-b07-option="${validId}"]`);
+      await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+      await scrollAndClick(page, '#btn-adventure-next');
+      continue;
+    }
+    if (await page.$('.adventure-grouping-card')) {
+      const target = await page.evaluate(() => {
+        const s = window.__multiploApp.getSessionRecovery();
+        const p = s.plan.activities[s.state.activityIndex].payload;
+        return { groups: p.a, value: p.b };
+      });
+      for (let i = 0; i < 20; i += 1) {
+        const counts = await page.$$eval('.grouping-group', (nodes) => nodes.map((n) => Number((n.getAttribute('aria-label') || '').match(/(\d+)/g)?.[1] ?? 0)));
+        if (counts.length === target.groups && counts.every((c) => c === target.value)) break;
+        if (await page.$('#adventure-grouping-plus')) {
+          const g = counts.findIndex((c) => c < target.value);
+          if (g >= 0) { await page.select('#adventure-grouping-group-select', String(g)); await scrollAndClick(page, '#adventure-grouping-plus'); }
+        } else if (await page.$('#adventure-grouping-transfer')) {
+          const src = counts.findIndex((c) => c > target.value);
+          const dst = counts.findIndex((c) => c < target.value);
+          if (src >= 0 && dst >= 0) { await page.select('#adventure-grouping-group-select', String(src)); await page.select('#adventure-grouping-transfer-target', String(dst)); await scrollAndClick(page, '#adventure-grouping-transfer'); }
+        }
+      }
+      await scrollAndClick(page, '#adventure-grouping-check');
+      await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+      await scrollAndClick(page, '#btn-adventure-next');
+      continue;
+    }
+    if (await page.$('.adventure-repeated-sum-card')) {
+      const solved = await page.evaluate(() => {
+        const s = window.__multiploApp.getSessionRecovery();
+        const p = s.plan.activities[s.state.activityIndex].payload;
+        return { variant: p.variant, value: p.value, product: p.product, groups: p.groups };
+      });
+      if (solved.variant === 'construir') {
+        for (let i = 0; i < (solved.groups || 1); i += 1) {
+          await scrollAndClick(page, `[data-repeated-sum-term="${solved.value}"]`);
+        }
+        await scrollAndClick(page, '#adventure-repeated-sum-check');
+      } else {
+        const targetVal = solved.variant === 'asociar' ? solved.product : solved.value;
+        await scrollAndClick(page, `[data-repeated-sum-answer="${targetVal}"]`);
+      }
+      await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+      await scrollAndClick(page, '#btn-adventure-next');
+      continue;
+    }
+    const solved = await page.evaluate(() => {
+      const s = window.__multiploApp?.getSessionRecovery?.();
+      const act = s?.plan?.activities?.[s?.state?.activityIndex];
+      return act?.payload?.answer ?? act?.payload?.value ?? act?.payload?.rule ?? null;
+    });
+    if (solved !== null) {
+      const opt = await page.$(`#adventure-activity [data-series-option="${solved}"], #adventure-activity [data-pattern-option="${solved}"], #adventure-activity [data-answer="${solved}"]`);
+      if (opt) { await opt.click(); await page.click('#btn-adventure-next'); continue; }
+    }
+    break;
+  }
+  return await page.evaluate(() => {
+    const s = window.__multiploApp?.getSessionRecovery?.();
+    const act = s?.plan?.activities?.[s?.state?.activityIndex];
+    return act?.interaction === 'multiplication-choice-v1' && Boolean(document.querySelector('.adventure-options [data-answer]'));
+  });
+}
