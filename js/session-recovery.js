@@ -125,6 +125,7 @@ function recoveredStateSolved(activity, value) {
       && pair.cards.every((card) => value.cards[card.id] === 'resolved'));
   if (activity.family === 'tabla-1-scene') return value.phase === 'celebrar' && value.conectar?.completed === true;
   if (activity.family === 'tabla-1-commute') return value.step === 'emparejar4' && value.matchSolved === true;
+  if (activity.family === 'tabla-1-object-action') return Number(value.placed) === Number(activity.payload?.targetApples ?? activity.payload?.factor ?? 1);
   return false;
 }
 
@@ -183,6 +184,11 @@ function validRecoveredActivityState(activity, value) {
     const validStep = ['repartir6', 'ver6x1', 'juntar1x6', 'predecir4', 'emparejar4'].includes(value.step);
     const validPlates = Array.isArray(value.plates6) && value.plates6.length === 6 && value.plates6.every((n) => Number.isInteger(n) && n >= 0 && n <= 1);
     return validStep && validPlates && (value.status !== 'correct' || recoveredStateSolved(activity, value));
+  }
+  if (activity.family === 'tabla-1-object-action') {
+    const target = Number(activity.payload?.targetApples ?? activity.payload?.factor ?? 1);
+    const validPlaced = Number.isInteger(value.placed) && value.placed >= 0 && value.placed <= target;
+    return validPlaced && (value.status !== 'correct' || recoveredStateSolved(activity, value));
   }
   return value.status !== 'correct' || recoveredStateSolved(activity, value);
 }

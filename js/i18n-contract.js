@@ -345,6 +345,11 @@ const REQUEST_262_TABLA1_ENTRIES = [
   { key: 'adventure.tabla1.commute.match.retry', context: 'aventura', parameters: {}, es: 'Mira cuántos platos hay y cuántas manzanas tiene cada plato.', pt: 'Veja quantos pratos há e quantas maçãs cada prato tem.', en: 'Look at how many plates there are and how many apples each plate has.' },
   { key: 'adventure.tabla1.commute.match.correct', context: 'aventura', parameters: {}, es: '¡Muy bien! 4 platos con 1 manzana es 4 × 1.', pt: 'Muito bem! 4 pratos com 1 maçã é 4 × 1.', en: 'Great job! 4 plates with 1 apple is 4 × 1.' },
   { key: 'adventure.tabla1.practice.prompt', context: 'aventura', parameters: {}, es: 'Elige la respuesta', pt: 'Escolha a resposta', en: 'Choose the answer' },
+  { key: 'adventure.tabla1.action.prompt.one', context: 'aventura', parameters: {}, es: 'Pon 1 manzana en el plato', pt: 'Coloque 1 maçã no prato', en: 'Put 1 apple on the plate' },
+  { key: 'adventure.tabla1.action.prompt.many', context: 'aventura', parameters: { count: 'number' }, es: 'Pon {count} manzanas en el plato', pt: 'Coloque {count} maçãs no prato', en: 'Put {count} apples on the plate' },
+  { key: 'adventure.tabla1.action.add', context: 'aventura', parameters: {}, es: 'Poner 1 manzana', pt: 'Colocar 1 maçã', en: 'Add 1 apple' },
+  { key: 'adventure.tabla1.action.remove', context: 'aventura', parameters: {}, es: 'Quitar 1', pt: 'Tirar 1', en: 'Remove 1' },
+  { key: 'adventure.tabla1.action.done', context: 'aventura', parameters: { count: 'number' }, es: '¡Listo! Ya tienes 1 grupo de {count}.', pt: 'Pronto! Você tem 1 grupo de {count}.', en: 'Ready! You have 1 group of {count}.' },
   { key: 'adventure.tabla1.exit', context: 'accesibilidad', parameters: {}, es: 'Volver después', pt: 'Voltar depois', en: 'Come back later' }
 ];
 

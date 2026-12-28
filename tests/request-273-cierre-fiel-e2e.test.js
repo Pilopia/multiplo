@@ -40,7 +40,14 @@ async function solveRemainingToFin(page, { failOne = false } = {}) {
       await completeTabla1Entry(page);
       continue;
     }
-    if (await page.$('.tabla1-commute-scene')) {
+    if (await page.$('.tabla1-action-scene')) {
+      const factor = await page.$eval('.tabla1-action-scene', (el) => Number(el.dataset.factor || 1));
+      for (let i = 0; i < factor; i += 1) {
+        const addBtn = await page.$('.tabla1-action-scene [data-action-add="1"]:not([disabled])');
+        if (!addBtn) break;
+        await addBtn.click();
+      }
+    } else if (await page.$('.tabla1-commute-scene')) {
       if (failOne && !didFail) {
         didFail = true;
         await page.waitForSelector('.tabla1-commute-scene[data-step="repartir6"]');
@@ -257,6 +264,19 @@ test('Bug #273 E2E privado: cierre fiel de Aventura (primer intento, corrección
   await p2.setRequestInterception(true);
   p2.on('request', (req) => (req.url().startsWith(base) || req.url().startsWith('data:')) ? req.continue() : req.abort());
   await p2.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+  await p2.evaluate(() => {
+    localStorage.setItem('multiplo_tabla1_coverage_v1_guest', JSON.stringify({
+      version: 1,
+      namespace: 'guest',
+      introCompleted: true,
+      commuteCompleted: false,
+      stage: 'learning',
+      learningFactor: 5,
+      learningStep: 'action',
+      learnedFactors: [1, 2, 3, 4],
+      coveredFactors: [1, 2, 3, 4]
+    }));
+  });
   await p2.waitForSelector('#btn-start-game:not([disabled])');
   await p2.click('#btn-start-game');
   await p2.waitForSelector('#btn-welcome-continue:not([hidden])');
