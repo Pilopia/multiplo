@@ -1562,7 +1562,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   const audioPlaybackLog = [];
   const APPLE_AUDIO_CATALOG_VERSION = 'editorial-mundo-manzana-v2';
   const isSpanishApple = (activity) => activity?.payload?.world === 'mundo-manzana' && i18n.effectiveLocale() === 'es-419';
-  const appleQuestionClip = ({a, b}, activity) => `${isSpanishApple(activity) ? 'mm_' : ''}pregunta_${String(a).padStart(2, '0')}x${String(b).padStart(2, '0')}`;
+  const appleQuestionClip = ({a, b}) => `pregunta_${String(a).padStart(2, '0')}x${String(b).padStart(2, '0')}`;
 
   function speakAdventureActivityInstruction(activity) {
     if (!activity) return null;
@@ -1581,13 +1581,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     if (state?.mmSeries) return null;
     const review = appleReviewQuestion(state?.mmReview);
     if (review) {
-      const audioId = appleQuestionClip(review, activity);
+      const audioId = appleQuestionClip(review);
       return guide.speakInstruction(earlyAppleText('reviewprompt'), {
         audioId, event: 'apple:review:' + review.expression, activity, editorialOnly: true, returnState: GUIDE_STATES.NORMAL
       });
     }
     const audioId = earlyAppleFactor(activity) ? null
-      : isEarlyAppleQuestion(activity) ? appleQuestionClip(activity.payload, activity)
+      : isEarlyAppleQuestion(activity) ? appleQuestionClip(activity.payload)
       : resolveActivityInstructionAudioId(activity);
     const text = document.querySelector('#adventure-activity .adventure-prompt')?.textContent
       || document.querySelector('#adventure-activity .tabla1-title')?.textContent
