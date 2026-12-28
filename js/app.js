@@ -531,7 +531,11 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
 
   function basketLesson(activity, state) {
     if (state?.status !== 'correct') return null;
-    if (isAppleQuest(activity?.payload)) return (state.mmExplanation ?? 0) === 0 ? [1, activity.payload.factor, 'explainquest' + activity.payload.factor] : null;
+    if (isAppleQuest(activity?.payload)) {
+      const factor = activity.payload.factor;
+      const holder = { 8: 'sack', 9: 'orchard-cart', 10: 'apple-gift' }[factor];
+      return (state.mmExplanation ?? 0) === 0 ? [1, factor, 'explainquest' + factor, holder] : null;
+    }
     if (!activity?.payload?.teachBaskets) return null;
     const layout = activity.payload.basketLayout ?? 'compareTwo';
     return appleExplanation(layout, state.mmExplanation ?? 0);
@@ -576,7 +580,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     guide.playEffect(correct ? 'acierto' : 'intento');
     renderAdventureView();
     const lesson = basketLesson(activity, state);
-    if (lesson) speakBasketLesson(activity, lesson);
+    if (lesson) {
+      guide.setSceneAmbience(null);
+      speakBasketLesson(activity, lesson);
+    }
     document.getElementById('btn-adventure-next')?.focus({ preventScroll: true });
     return correct;
   }
@@ -1424,6 +1431,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         const renderAction = isAppleQuest(current.payload) ? renderAppleQuest : renderEarlyAppleAction;
         activity.append(renderAction({
           factor: earlyFactor, layout: current.payload.basketLayout, state: answerState, t: earlyAppleText,
+          onFlightEffect: (name) => {
+            if (currentView === 'aventura' && currentAdventureActivity()?.id === current.id) guide.playSceneEffect(name);
+          },
           change: (patch, focusSelector, save = true) => {
             const animal = appleAnimal(current.payload.basketLayout);
             const received = save && ['pig','horse'].includes(animal) && Array.isArray(patch.mmBaskets)
@@ -1574,7 +1584,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   }
 
   const audioPlaybackLog = [];
-  const APPLE_AUDIO_CATALOG_VERSION = 'editorial-mundo-manzana-v3';
+  const APPLE_AUDIO_CATALOG_VERSION = 'editorial-mundo-manzana-v4';
+  let lastAppleEffectScene = null;
   const isSpanishApple = (activity) => activity?.payload?.world === 'mundo-manzana' && i18n.effectiveLocale() === 'es-419';
   const appleQuestionClip = ({a, b}) => `pregunta_${String(a).padStart(2, '0')}x${String(b).padStart(2, '0')}`;
 
@@ -1591,7 +1602,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     }
     const state = getAdventureAnswerState(activity);
     const lesson = basketLesson(activity, state);
-    if (lesson) return speakBasketLesson(activity, lesson);
+    if (lesson) {
+      guide.setSceneAmbience(null);
+      return speakBasketLesson(activity, lesson);
+    }
     if (state?.mmSeries) {
       if (state.mmSeries.status === 'correct') return null;
       const series = appleSeries(activity.payload?.seriesAfter, activity.payload?.seriesDirection);
@@ -1609,7 +1623,11 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         audioId, event: 'apple:review:' + review.expression, activity, editorialOnly: true, returnState: GUIDE_STATES.NORMAL
       });
     }
-    const audioId = earlyAppleFactor(activity) ? null
+    const factor = earlyAppleFactor(activity);
+    const applePrompt = factor ? (isAppleQuest(activity.payload) ? 'quest' + factor
+      : factor === 1 ? 'one' : !activity.payload.basketLayout || activity.payload.basketLayout === 'compareTwo'
+      ? 'two' : activity.payload.basketLayout.toLowerCase()) : null;
+    const audioId = applePrompt ? 'mm_prompt_' + applePrompt
       : isEarlyAppleQuestion(activity) ? appleQuestionClip(activity.payload)
       : resolveActivityInstructionAudioId(activity);
     const text = document.querySelector('#adventure-activity .adventure-prompt')?.textContent
@@ -1617,6 +1635,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       || document.querySelector('#adventure-activity .adventure-operation')?.textContent
       || document.getElementById('adventure-guidance')?.textContent
       || 'Seguimos juntos.';
+    const scene = applePrompt ? activity.id : null;
+    const shouldCaw = applePrompt === 'quest7' && lastAppleEffectScene !== scene;
+    lastAppleEffectScene = scene;
+    guide.setSceneAmbience(applePrompt && (isRiverLayout(activity.payload.basketLayout) || applePrompt === 'quest8') ? 'rio' : null);
     const locale = i18n.effectiveLocale();
     const staticPath = audioId ? staticEditorialAudioPath(locale, audioId) : null;
     audioPlaybackLog.push({
@@ -1637,6 +1659,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     }
     return guide.speakInstruction(text, {
       event: `activity:${activity.templateId || activity.family}`,
+      ...(shouldCaw ? { onComplete: () => {
+        if (currentView === 'aventura' && currentAdventureActivity()?.id === scene
+          && getAdventureAnswerState(activity)?.status !== 'correct') guide.playSceneEffect('cuervo');
+      } } : {}),
       audioId,
       editorialOnly: true,
       activity,
@@ -2239,6 +2265,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     });
 
     if (viewId !== 'aventura') {
+      guide.setSceneAmbience(null);
+      guide.stopCurrentEffectAudio();
+      lastAppleEffectScene = null;
       openAppleQuestion = null;
       clearAppleCelebration();
     }
@@ -3470,6 +3499,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         }, getLocale: () => i18n.effectiveLocale(),
         onExit: () => navigateTo('mapa', { preserveSession: true }),
         effect: (name) => guide.playEffect(name),
+        sceneEffect: (name) => guide.playSceneEffect(name),
         speak: (text, options) => guide.speakInstruction(text, {
           event: 'wheels:instruction', editorialOnly: true, returnState: GUIDE_STATES.NORMAL, ...options
         })

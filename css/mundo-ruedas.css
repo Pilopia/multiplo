@@ -33,3 +33,14 @@
 #view-ruedas .wheel-compare-items{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem}
 #view-ruedas .wheel-compare-group{display:flex;flex-wrap:wrap;justify-content:center;gap:.1rem;padding:.15rem;border:1px solid #9eb9ed;border-radius:.45rem}
 #view-ruedas .wheel-compare-group .wheel-piece{height:1rem;width:1rem}
+
+@media (prefers-reduced-motion:no-preference) {
+  .wheels-scene-art[data-wheel-motion="depart"] { animation: wheel-depart .7s ease-out both; }
+  .wheels-scene-art[data-wheel-motion="stage"] { animation: wheel-stage .65s ease-out both; }
+  .wheels-scene-art[data-wheel-motion="bike"] { animation: wheel-bike .38s ease-out both; }
+  .wheels-scene-art[data-wheel-motion="dino"] { animation: wheel-dino .63s ease-out both; }
+}
+@keyframes wheel-depart { 35% { transform:translateX(-4px); } 72% { transform:translateX(9px); } }
+@keyframes wheel-stage { 45% { filter:brightness(1.22) saturate(1.18); } }
+@keyframes wheel-bike { 40% { transform:translateY(-5px); } }
+@keyframes wheel-dino { 34% { transform:scale(1.04) rotate(-1.6deg); } 58% { transform:rotate(1deg); } }

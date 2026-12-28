@@ -2461,3 +2461,33 @@ button.adventure-series-term[aria-pressed="true"] { outline: 4px solid var(--col
 }
 .mm-basket-board[data-river="crossFive"] .mm-basket-target .mm-apple-token {inline-size:14px;block-size:14px;border:0;}
 .mm-basket-board[data-river="crossFive"] .mm-basket-target .mm-apple-token img {width:14px;height:14px;}
+
+.mm-quest-destination[data-holder-factor="9"] .mm-quest-holder {
+  display:inline-flex;
+  transform:translateY(var(--cart-drop)) rotate(var(--cart-lean)) scaleY(var(--cart-sag));
+  transform-origin:bottom center;
+}
+
+.mm-explain [data-quest-lesson] > .tabla1-practice-plate {
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:136px;
+  height:82px;
+  padding:0;
+}
+.mm-explain [data-quest-lesson] .tabla1-practice-apples {
+  top:auto;
+  bottom:15px;
+  left:50%;
+  transform:translateX(-50%);
+  display:grid;
+  grid-template-columns:repeat(5, 15px);
+  justify-content:center;
+  gap:1px;
+  width:max-content;
+}
+.mm-explain [data-quest-lesson] .tabla1-practice-apple { width:15px; height:15px; }
+.mm-explain [data-quest-lesson="8"] .tabla1-practice-apples { bottom:20px; }
+.mm-explain [data-quest-lesson="9"] .tabla1-practice-apples { bottom:27px; }
+.mm-explain [data-quest-lesson="10"] .tabla1-practice-apples { bottom:24px; }

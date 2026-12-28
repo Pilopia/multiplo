@@ -292,6 +292,13 @@ export function renderAppleQuest({ factor, state, t, change }) {
   destination.setAttribute('aria-label', t('questcount', { count }));
   const holder = el('span', 'mm-quest-holder', factor === 10 ? '' : factor === 9 ? '🛒' : '');
   if (factor === 7) holder.innerHTML = TREE_BASKET;
+  if (factor === 9) {
+    const overload = Math.max(0, count - 9);
+    holder.style.setProperty('--cart-lean', (-overload * 4) + 'deg');
+    holder.style.setProperty('--cart-sag', (1 - overload * .07).toFixed(2));
+    holder.style.setProperty('--cart-drop', (overload * 2) + 'px');
+    holder.innerHTML = '<svg viewBox="0 0 108 52" width="108" height="52"><path d="M5 12h13l11 25h57l12-26" fill="none" stroke="#8a532c" stroke-width="5" stroke-linecap="round"/><path class="mm-cart-bed" d="M20 10h77L86 33H29Z" fill="#d89b55" stroke="#8a532c" stroke-width="3" stroke-linejoin="round"/><path d="M33 17h52m-48 7h44" stroke="#ad7239" stroke-width="3" stroke-linecap="round"/><circle cx="36" cy="44" r="6" fill="#5e4a41"/><circle cx="81" cy="44" r="6" fill="#5e4a41"/></svg>';
+  }
   if (factor === 10) holder.classList.add('mm-gift-box-open');
   holder.setAttribute('aria-hidden', 'true');
   const apples = el('div', 'mm-quest-apples');

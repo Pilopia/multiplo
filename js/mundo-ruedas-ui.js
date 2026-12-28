@@ -1,6 +1,7 @@
 import { getWheelsRound, wheelsRoundText, wheelsRoundPlan, wheelsCountingSteps,
   isWheelsGroupingCorrect, wheelsFinalFacts, answerWheelsFinal } from './mundo-ruedas-plan.js';
 import { drawWheelsScene, drawWheelsItem } from './mundo-ruedas-art.js';
+import { wheelsComparisonText } from './mundo-ruedas-comparisons.js';
 
 const KEY='multiplo:mundo-ruedas:v1';
 const COMPLETED_KEY=KEY+':completed';
@@ -60,7 +61,7 @@ function candidateAnswers(answer, seed){
  const offset=Number(seed)%4;
  return values.slice(offset).concat(values.slice(0,offset));
 }
-export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefined, onExit=()=>{}, effect=()=>{}}){
+export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefined, onExit=()=>{}, effect=()=>{}, sceneEffect=()=>{}}){
  let state=initial(), visible=false, generation=0, countingPending=false;
  const t=()=>COPY[lang(getLocale())]??COPY.es;
  const viewTitle=()=>mount.closest('section')?.querySelector('h2');
@@ -96,6 +97,11 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   if(!visible)return;
   const labels=t(); const p=plan(); const current=state.phase==='final'?p.final[state.index]:p.review[state.index];
   if((state.phase==='review'||state.phase==='final')&&!state.solved&&current) speak(labels[8]+' '+current.expression+'?',{audioId:audioQuestion(current)});
+  if(state.phase==='build'){
+   const {orientation}=sides();
+   speak(wheelsRoundText(state.factor,getLocale())[orientation],{audioId:'wr_prompt_'+state.factor+'_'+Number(orientation==='inverse')});
+  }
+  if(state.phase==='compare')speak(wheelsComparisonText(state.factor,getLocale()),{audioId:'wr_compare_'+state.factor});
   if(state.phase==='series'&&!state.solved)speak(labels[9],{audioId:'adv_series_gap_instruction'});
   if(state.phase==='finalIntro')speak(labels[10]+'. '+labels[11],{audioId:'wr_final_intro'});
   if(state.phase==='done')speak(labels[12],{audioId:'adv_cooldown_04'});
@@ -127,8 +133,14 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   if(state.phase!=='final')return;
   const f=answerWheelsFinal(p.final,state.index,answer);
   if(!f.correct){patch({feedback:'retry'});effect('intento');speak(labels[6],{audioId:'adv_retry_01'});return;}
-  patch({index:f.completed,solved:true,feedback:''});effect('acierto');
-  speak(labels[7],{audioId:'evento_acierto_01'});
+  patch({index:f.completed,solved:true,feedback:''});
+  if(f.done) stageCue('ruedas_rugido','dino');
+  else {effect('acierto');speak(labels[7],{audioId:'evento_acierto_01'});}
+ }
+ function stageCue(sound, motion){
+  const art=mount.querySelector('.wheels-scene-art');
+  if(art && motion)art.dataset.wheelMotion=motion;
+  sceneEffect(sound);
  }
  function groupBoard(scene, info, counting){
   const labels=t(),grid=el('div','wheel-group-grid');const cells=new Map();
@@ -150,7 +162,9 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
      const total=counts.reduce((a,b)=>a+b,0);
      if(delta>0&&total>=info.layout.groups*info.layout.perGroup+2)return;
      counts[group]=Math.max(0,counts[group]+delta);
-     patch({counts,feedback:''});mount.querySelector('[data-wheel-control="'+group+':'+delta+'"]')?.focus({preventScroll:true});
+     patch({counts,feedback:''});
+     if(state.factor===2&&delta===1&&counts[group]===info.layout.perGroup)stageCue('ruedas_bici','bike');
+     mount.querySelector('[data-wheel-control="'+group+':'+delta+'"]')?.focus({preventScroll:true});
     };
     controls.append(button('−',()=>adjust(-1),{disabled:!countFor(group),label:labels[4]+' · '+noun+' '+(group+1),data:{wheelControl:group+':-1'}}),
       button('+ '+action,()=>adjust(1),{disabled:state.counts.reduce((a,b)=>a+b,0)>=info.layout.groups*info.layout.perGroup+2,label:action+' · '+noun+' '+(group+1),data:{wheelControl:group+':1'}}));
@@ -167,6 +181,7 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
  function grouping(content,p){
   const labels=t(), info=sides(), copy=wheelsRoundText(state.factor,getLocale());
   const counting=state.phase==='count';
+  content.dataset.wheelOrientation=info.orientation;
   const instruction=el('p','wheel-instruction',counting?labels[5]:copy[info.orientation]);content.append(instruction);
   const steps=wheelsCountingSteps(info.layout,p.factor);
   const art=drawWheelsScene(state.factor===1?(info.layout.groups===1?'bicycle':'monocycle'):p.scene,{round:p.factor,placed:counting?state.count:state.counts.reduce((a,b)=>a+b,0),variant:info.orientation,label:copy.title});
@@ -177,6 +192,10 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
     const counts=Array.from({length:info.layout.groups},(_,i)=>state.counts[i]||0);
     if(!isWheelsGroupingCorrect(info.layout,counts)){patch({feedback:'shape'});effect('intento');speak(labels[18],{audioId:'adv_retry_01'});return;}
     enterPhase('count',{counts,count:0});
+    if(info.orientation==='direct') {
+     const cue={6:['ruedas_tren','depart'],8:['ruedas_aplauso','stage'],9:['ruedas_camion','depart']}[state.factor];
+     if(cue)stageCue(...cue);
+    }
    },{className:'btn btn-primary',data:{wheelNext:'group'}}));
    return;
   }
@@ -238,7 +257,7 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
    }
    panel.append(items);sc.append(panel);
   }
-  content.append(sc,el('p','wheel-instruction',({en:'Same total, different groups.',pt:'Mesmo total, grupos diferentes.'}[lang(getLocale())]??'Distintos grupos, el mismo total.')),
+  content.append(sc,el('p','wheel-instruction',wheelsComparisonText(state.factor,getLocale())),
     button(labels[2],()=>enterPhase('review'),{className:'btn btn-primary',data:{wheelNext:'compare'}}));
  }
  function questioning(content,p){

@@ -69,7 +69,7 @@ function photo(src, cls = '') {
   const el = node('img', cls); el.src = src; el.alt = ''; el.draggable = false; return el;
 }
 
-export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t, change }) {
+export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t, change, onFlightEffect }) {
   const done = state.status === 'correct';
   const isPlate = factor === 1;
   const animal = appleAnimal(layout);
@@ -132,7 +132,7 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
       if (launched && (!source || zone !== landing)) return;
       change({ mmBaskets: next, mmSelected: null, ...(launched ? {mmLoaded:null} : {}) },
         launched ? '[data-mm-load]' : `[data-mm-apple="${id}"]`);
-      if (source) launchRiverApple(source, id);
+      if (source) launchRiverApple(source, id, onFlightEffect);
     };
     for (const [side, { counts, zones }] of panels.entries()) {
       const panel = node('section', 'mm-basket-panel' + (done ? ' is-complete' : ''));
@@ -326,6 +326,11 @@ export function renderAppleExplanation([a, b, key, animal, comparison], t) {
   scene.dataset.expression = `${a}x${b}`;
   const groups = drawAppleGroups(a, b, { baskets: animal !== 'river', animal: animal === 'river' ? null : animal, river: animal === 'river' });
   groups.setAttribute('aria-hidden', 'true');
+  scene.dataset.lessonAudio = 'mm_' + key;
+  if (key.startsWith('explainquest')) {
+    groups.dataset.questLesson = String(b);
+    if (b === 10) groups.querySelector('.mm-animal-icon')?.replaceWith(node('span', 'mm-gift-box-open'));
+  }
   if (comparison) {
     const pair = node('div', 'mm-equality-pair');
     for (const [count, size, icon] of [[b,a,comparison === 'basket' ? null : comparison],[a,b,animal]]) {
@@ -424,11 +429,13 @@ export function freshAppleChoices(product, previous = [], random = Math.random) 
   return ordered;
 }
 
-function launchRiverApple(source, id) {
-  if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+function launchRiverApple(source, id, onEffect) {
+  const land = () => onEffect?.('manzana_caida');
+  if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { land(); return; }
   const token = document.querySelector(`.mm-basket-board[data-river] [data-mm-apple="${id}"]`);
   const to = token?.getBoundingClientRect();
-  if (!to || !token.animate) return;
+  if (!to || !token.animate) { land(); return; }
+  onEffect?.('manzana_vuelo');
   const flying = photo(APPLE, 'mm-river-flight');
   const x = source.x + source.width / 2, y = source.y + source.height / 2;
   flying.style.left = x + 'px';
@@ -441,7 +448,7 @@ function launchRiverApple(source, id) {
     { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(285deg)` }
   ], { duration: 480, easing: 'ease-in-out' });
   token.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 470 });
-  flight.finished.catch(() => {}).finally(() => {
+  flight.finished.then(land, () => {}).finally(() => {
     flying.remove();
     token.closest('.mm-basket-target')?.querySelector('.mm-river-catcher')?.animate(
       [{ translate:'0 0' }, { translate:'0 -3px' }, { translate:'0 0' }], { duration:180 }

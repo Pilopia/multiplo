@@ -48,7 +48,10 @@ export function wheelsCountingSteps(value, round) {
   const factor = typeof round === 'number' ? round : round?.factor ?? value.groups * value.perGroup / 2;
   const rows = Array.from({length:value.groups}, (_, group) =>
     Array.from({length:value.perGroup}, (_, index) => ({group,index})));
-  if (factor === 1) return rows.flat().map((cell,index) => ({total:index + 1,cells:[cell]}));
+  if (factor === 1) {
+    return value.perGroup === 1 ? rows.flat().map((cell,index) => ({total:index + 1,cells:[cell]}))
+      : [{total:2,cells:rows.flat()}];
+  }
   const pairs = value.groups === 2 && factor !== 2
     ? Array.from({length:value.perGroup}, (_, index) => rows.map(row => row[index]))
     : rows;
