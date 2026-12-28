@@ -116,13 +116,15 @@ test('Request #248: Chromium local prueba portada, mapa y una sola entrada a Mun
       firstWorld: document.getElementById('btn-world-apple').innerText.trim(),
       medalVisible: document.getElementById('world-apple-medal').getClientRects().length > 0,
       wheelsVisible: document.getElementById('world-wheels-reveal').getClientRects().length > 0,
+      wheelsEnabled: !document.getElementById('world-wheels-reveal').disabled,
       active: [...document.querySelectorAll('.view-active')].map(el => el.id),
       hasStarted: Boolean(window.__multiploApp.getSessionRecovery()),
     }));
     assert.deepEqual(map.active, ['view-mapa']);
     assert.equal(map.hasStarted, false);
     assert.equal(map.medalVisible, false, 'Una partida nueva no muestra la medalla');
-    assert.equal(map.wheelsVisible, false, 'Mundo Ruedas se revela al terminar');
+    assert.equal(map.wheelsVisible, true, 'Ruedas se ve desde el primer mapa');
+    assert.equal(map.wheelsEnabled, true, 'Ruedas no requiere completar Manzana');
     assert.equal(map.firstWorld, { 'es-419': 'Mundo Manzana', 'pt-BR': 'Mundo Maçã', 'en-US': 'Apple World' }[locale]);
     await enterAppleWorld(page);
     await assertFirstActivity(page, expected);
