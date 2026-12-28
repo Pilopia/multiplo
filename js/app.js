@@ -179,7 +179,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       } else if (currentView === 'mapa') {
         worldMap?.render();
       } else if (currentView === 'ruedas') {
-        wheelsWorld?.render();
+        wheelsWorld?.refreshLocale();
       } else if (currentView === 'fin') {
         renderFinView(lastFinSummary, lastFinProgressionResult);
         renderCelebrationSurface();

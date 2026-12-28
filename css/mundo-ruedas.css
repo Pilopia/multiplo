@@ -1,21 +1,16 @@
 /* Escenas interiores: el encabezado, fondo, tarjeta y pie viven en la aplicación. */
 #view-ruedas .wheel-screen{display:grid;gap:clamp(.55rem,2vw,1rem);margin-inline:auto;max-width:58rem}
-#view-ruedas .wheel-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.4rem}
-#view-ruedas .wheel-scene-name{margin:0;font-size:clamp(1rem,3vw,1.4rem)}
-#view-ruedas .wheel-round{font-weight:700;border:1px solid currentColor;border-radius:999px;padding:.18rem .6rem}
 #view-ruedas .wheel-screen > svg{display:block;width:min(100%,37rem);max-height:clamp(8rem,32vh,15rem);margin-inline:auto}
 #view-ruedas .wheel-instruction,.wheel-equation,.wheel-feedback,.wheel-progress{margin:0;text-align:center}
 #view-ruedas .wheel-instruction{font-size:clamp(1.05rem,3vw,1.35rem);font-weight:700}
 #view-ruedas .wheel-equation{font-size:clamp(1.85rem,8vw,3.1rem);line-height:1.1;font-weight:800}
 #view-ruedas .wheel-group-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.1rem),1fr));gap:.5rem}
-#view-ruedas .wheel-group{min-width:0;background:var(--color-surface, #f4f7ff);color:var(--color-text,#162d51);border:2px solid #9eb9ed;border-radius:1rem;padding:.4rem;display:grid;gap:.4rem;align-content:start;text-align:center}
-#view-ruedas .wheel-group-name{font-size:.85rem;font-weight:700}
 #view-ruedas .wheel-items{display:flex;justify-content:center;flex-wrap:wrap;gap:.16rem;min-height:1.55rem}
 #view-ruedas .wheel-piece{display:inline-grid;place-items:center;width:1.4rem;height:1.4rem;flex:none;border-radius:50%;transition:background-color .16s,transform .16s}
 #view-ruedas .wheel-piece > svg{display:block;width:100%;height:100%}
 #view-ruedas .wheel-piece.is-lit{background:#ffe28e;transform:scale(1.18);outline:2px solid #9c5e0d}
-#view-ruedas .wheel-controls,.wheel-choice-grid,.wheel-keypad{display:flex;justify-content:center;gap:.4rem;flex-wrap:wrap}
-#view-ruedas .wheel-controls button,.wheel-choice-grid button,.wheel-keypad button{min-width:2.8rem;min-height:2.8rem;padding:.25rem .55rem}
+#view-ruedas .wheel-choice-grid,#view-ruedas .wheel-keypad{display:flex;justify-content:center;gap:.4rem;flex-wrap:wrap}
+#view-ruedas .wheel-choice-grid button,#view-ruedas .wheel-keypad button{min-width:2.8rem;min-height:2.8rem;padding:.25rem .55rem}
 #view-ruedas .wheel-series{display:flex;flex-wrap:wrap;justify-content:center;gap:.42rem}
 #view-ruedas .wheel-series > span{min-width:2.35rem;min-height:2.35rem;display:grid;place-items:center;padding:.16rem .35rem;border-radius:.55rem;border:1px solid currentColor;font-weight:800}
 #view-ruedas .wheel-series > .wheel-series-hole{border:2px dashed}
@@ -26,7 +21,6 @@
 #world-wheels-reveal .wheel-map-medal{font-size:1.8rem;color:#8b4d03;background:#ffe28e;border-radius:50%;min-width:2.25rem}
 @media (prefers-reduced-motion:reduce){#view-ruedas .wheel-piece{transition:none}}
 
-#view-ruedas .wheel-controls button{font-size:.85rem;line-height:1.1}
 #view-ruedas .wheel-comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.7rem}
 #view-ruedas .wheel-compare-panel{border-radius:1rem;border:2px solid #9eb9ed;padding:.6rem}
 #view-ruedas .wheel-compare-panel .wheel-equation{font-size:clamp(1.35rem,5vw,2rem);margin-bottom:.5rem}
@@ -44,3 +38,32 @@
 @keyframes wheel-stage { 45% { filter:brightness(1.22) saturate(1.18); } }
 @keyframes wheel-bike { 40% { transform:translateY(-5px); } }
 @keyframes wheel-dino { 34% { transform:scale(1.04) rotate(-1.6deg); } 58% { transform:rotate(1deg); } }
+
+#view-ruedas .wheel-scene-surface{position:relative;width:min(100%,35rem);margin:auto}
+#view-ruedas .wheel-scene-surface svg{display:block;width:100%;height:auto}
+#view-ruedas .wheel-scene-zone{position:absolute;display:grid;place-items:center;pointer-events:none}
+#view-ruedas .wheel-scene-zone .wheel-scenic-target{width:100%;height:100%;min-height:0;border:0;background:transparent;pointer-events:auto}
+#view-ruedas .wheel-scenic-target{min-height:2.75rem;cursor:pointer;border-radius:.8rem}
+#view-ruedas .wheel-scenic-target:focus-visible{outline:3px solid #2854a6;outline-offset:2px}
+#view-ruedas .wheel-group-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,4.35rem),1fr))}
+#view-ruedas .wheel-group-grid .wheel-scenic-target{display:grid;align-items:center;padding:.33rem;border:2px solid #7798c3;background:#e8f1ff}
+#view-ruedas .wheel-group-grid [data-wheel-vessel="bread-box"]{background:#ffdfa9;border-color:#a46a39}
+#view-ruedas .wheel-group-grid [data-wheel-vessel="pot"]{background:#ffd9be;border-color:#a86548;border-radius:0 0 1.1rem 1.1rem}
+#view-ruedas .wheel-group-grid [data-wheel-vessel="pencil-holder"]{background:#d1ecdf;border-color:#4e8a75;border-radius:.24rem .24rem .85rem .85rem}
+#view-ruedas .wheel-group-grid [data-wheel-vessel="mirror"]{background:#edf5ff;border-color:#ac7fbd;border-radius:35%}
+#view-ruedas .wheel-group-grid [data-wheel-vessel="bone-pair"]{background:#eee2d5;border-color:#aa8d72}
+#view-ruedas .wheel-workbench{display:flex;align-items:center;justify-content:center;gap:.6rem}
+#view-ruedas .wheel-source{display:grid;place-items:center;min-width:2.75rem;min-height:2.75rem;border-radius:.75rem;background:#f0e2ca;cursor:grab}
+#view-ruedas .wheel-source svg,.wheel-extra svg{width:1.65rem}
+#view-ruedas .wheel-extra{display:flex;position:absolute;right:0;bottom:0}
+#view-ruedas .wheel-undo{min-width:2.75rem;min-height:2.75rem;font-size:1.25rem}
+#view-ruedas .wheels-scene-art .is-lit{filter:drop-shadow(0 0 3px #e6a600) drop-shadow(0 0 2px #ffdc40);stroke:#a95803;stroke-width:4}
+
+#view-ruedas .wheel-hidden-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0}
+#view-ruedas .wheel-series > .wheel-series-hole{display:flex;align-items:center;gap:.13rem}
+#view-ruedas .wheel-series-digit{min-width:1em;height:1.2em;border-bottom:2px solid currentColor;text-align:center}
+
+#view-ruedas .wheel-undo[hidden]{display:none}
+#view-ruedas .wheel-undo{border:1px solid #9eb9ed;background:#f4f7ff;border-radius:.75rem;padding:.2rem;color:#234674;cursor:pointer}
+#view-ruedas .wheel-source{border:0;padding:.22rem}
+#view-ruedas .wheel-target-cue{outline:2px dashed #396aac;outline-offset:-2px}

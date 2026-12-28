@@ -19,7 +19,7 @@ const trays = (ready) => group(0,0,rect(24,128,312,13,'#ad7549')+rect(43,75,127,
 const plant = (x,y,s=1) => group(x,y,path('M0 13V-9M0 1Q-17-2-13-14Q0-16 0 0Q15-19 20-11Q20 1 0 3','#78cd92'),s);
 const school = (ready) => rect(43,37,274,89,'#86c0aa')+path('M58 52H302M58 66H302M58 80H302')+rect(25,118,310,19,'#b8835f')+rect(54,84,120,37,'#ffc67b')+rect(186,84,120,37,'#bda9f3')+Array.from({length:14},(_,i)=>{const x=65+(i%7)*16+Math.floor(i/7)*132;return progress(ready(Math.floor(i/7),i%7,7),group(x,101,glyph('pencil',colors[i%5]),.62),line(x-2,111,x+3,91));}).join('');
 const train = (ready) => path('M18 134H342M18 146H342M25 146L42 134M92 146L109 134M159 146L176 134M226 146L243 134M293 146L310 134')+[34,190].map((x,i)=>group(x,63,rect(0,0,135,52,i?'#aeb9fd':'#8bcfbd')+rect(13,10,27,18,'#f2fdff')+rect(53,10,27,18,'#f2fdff')+rect(94,10,27,18,'#f2fdff')+[24,67,111].map((v,j)=>tire(v,-3,8,ready(i,j,6))+tire(v,55,9,ready(i,j+3,6))).join(''))).join('')+line(169,106,190,106);
-const truck = (ready) => rect(31,31,211,79,'#97bcf6')+rect(39,38,193,57,'#cce5fe')+Array.from({length:18},(_,i)=>tire(53+(i%9)*20,53+Math.floor(i/9)*26,7,ready(Math.floor(i/9),i%9,9))).join('')+path('M241 110V73H298L330 95V111Z','#f89970')+path('M256 79H291L308 94H256Z','#effafe')+rect(16,111,327,13,'#657490')+[63,100,197,228,309].map(x=>wheel(x,125,15)).join('');
+const truck = (ready) => rect(31,31,211,79,'#97bcf6')+rect(39,38,193,57,'#cce5fe')+Array.from({length:18},(_,i)=>tire(53+(i%9)*20,53+Math.floor(i/9)*26,7,ready(Math.floor(i/9),i%9,9))).join('')+path('M241 110V73H298L330 95V111Z','#f89970')+path('M256 79H291L308 94H256Z','#effafe')+rect(16,111,327,13,'#657490');
 const theater = (ready) => path('M25 29H335V44H25Z','#b875bb')+path('M29 41H84Q84 84 44 105L56 144H29Z','#d37aa9')+path('M331 41H276Q276 84 316 105L304 144H331Z','#d37aa9')+rect(91,49,77,76,'#475779')+rect(192,49,77,76,'#475779')+Array.from({length:16},(_,i)=>progress(ready(Math.floor(i/8),i%8,8),circle(107+(i%4)*15+(i>=8?101:0),72+Math.floor(i%8/4)*25,6,'#ffe191'),circle(107+(i%4)*15+(i>=8?101:0),72+Math.floor(i%8/4)*25,5,'#657591'))).join('')+path('M36 144H324');
 const bones = [
   [[102,64,-9,.9],[109,81,11,.72]],
@@ -34,6 +34,11 @@ const bones = [
   [[224,113,64,.83],[232,135,82,.77]]
 ];
 const dino = (ready,final=false) => rect(21,24,318,134,'#f0eafd',11)+path('M37 145H322')+bones.map((pair,i)=>'<g data-bone-pair="'+(i+1)+'">'+pair.map((p,j)=>{const live=final?ready(0,i,10):ready(j,i,10); const shape=i===0&&j===0?path('M79 53Q96 42 117 52L121 64L113 70H84L75 63Z',live?'#ffe1a1':'#bcc3d4')+circle(105,56,3,INK)+path('M81 64H109'):bone(...p,live?'#ffe1a1':'#bcc3d4');return '<g data-bone-state="'+(live?'placed':'empty')+'" opacity="'+(live?1:.22)+'">'+shape+'</g>';}).join('')+'</g>').join('');
+// The exhibition presents rows; the assembled skeleton belongs to the last challenge only.
+const exhibit = ready => rect(20,22,320,134,'#f0eafd',12)+[66,116].map((y,i)=>
+ rect(33,y-23,294,42,i?'#e3d4f4':'#f8eecf',8)+Array.from({length:10},(_,j)=>
+   progress(ready(i,j,10),bone(52+j*28,y,-12+(j%3)*12,.49),line(46+j*28,y+6,58+j*28,y+6))).join('')
+).join('');
 const variants = (id,variant,ready) => {
   if (id==='monocycle') return uni(110,128,.9,+ready(0,0,1))+uni(250,128,.9,+ready(1,0,1));
   if (id==='bicycle') return bike(180,119,1.24,+ready(0,0,2)+Number(ready(0,1,2)));
@@ -48,7 +53,7 @@ const variants = (id,variant,ready) => {
   if (id==='school') return school(ready);
   if (id==='theater') return theater(ready);
   if (id==='truck') return truck(ready);
-  if (id==='museum') return dino(ready);
+  if (id==='museum') return exhibit(ready);
   return '';
 };
 const aliases = {

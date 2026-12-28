@@ -51,9 +51,11 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
     const ui=await page.evaluate(()=>{
       const d=document.querySelector('.wheel-screen');const q=s=>d.querySelector(s);
       const values=q('.wheel-series');
-      return {phase:d.dataset.wheelPhase,orientation:d.dataset.wheelOrientation,factor:Number(d.dataset.wheelFactor),groups:d.querySelectorAll('.wheel-group').length,
+      return {phase:d.dataset.wheelPhase,orientation:d.dataset.wheelOrientation,factor:Number(d.dataset.wheelFactor),groups:d.querySelectorAll('[data-wheel-target]').length,
         expression:q('.wheel-equation')?.textContent,multi:[...d.querySelectorAll('.wheel-compare-panel .wheel-equation')].map(n=>n.textContent),
-        progress:q('.wheel-progress')?.textContent,series:values&&[...values.children].map(s=>s.classList.contains('wheel-series-hole')?null:Number(s.textContent)),
+        progress:q('.wheel-progress')?.textContent,
+        noLabels:!q('.wheel-head,.wheel-scene-name,.wheel-round')&&document.querySelector('#heading-ruedas').classList.contains('wheel-hidden-heading'),
+        interactiveLabels:[...d.querySelectorAll('[data-wheel-target]')].map(n=>n.textContent.trim()),series:values&&[...values.children].map(s=>s.classList.contains('wheel-series-hole')?null:Number(s.textContent)),
         actualWidth:document.documentElement.scrollWidth,viewport:innerWidth,frame:window.wheelFrame.every(x=>x?.isConnected&&x.getClientRects().length)};
     });
     assert.deepEqual(errors,[]);
@@ -62,21 +64,23 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
     const {phase,factor}=ui;
     visited.add(factor);
     if(phase==='build'){
+      assert.equal(ui.noLabels,true,'La escena no tiene títulos ni contador de rondas');
+      assert.ok(ui.interactiveLabels.every(s=>s===''),'Los objetivos son objetos de la escena, no botones con texto');
       await heard('/'+locale+'/wr_prompt_'+factor+'_'+Number(ui.orientation==='inverse')+'.mp3');
       if(first){
         await tap('[data-wheel-next="group"]');
         assert.ok(await page.$('.wheel-feedback'));
-        await tap('[data-wheel-control="0:1"]');
+        await tap('[data-wheel-target="0"]');
         await tap('[data-wheel-exit]');
         await page.waitForSelector('#view-mapa.view-active');
         await tap('#world-wheels-reveal:not([hidden])');
-        assert.equal(await page.$$eval('.wheel-piece',els=>els.length),1);
-        await tap('[data-wheel-control="0:-1"]');
+        assert.equal(await page.$$eval('.wheel-scene-surface [data-placement=placed]',els=>els.length),1);
+        await tap('[data-wheel-undo]');
         first=false;
       }
       const perGroup=2*factor/ui.groups;
       for(let group=0;group<ui.groups;group++){
-        for(let p=0;p<perGroup;p++)await tap('[data-wheel-control="'+group+':1"]');
+        for(let p=0;p<perGroup;p++)await tap('[data-wheel-target="'+group+'"]');
       }
       if(factor===2)await heard('/ruedas_bici.wav');
       await tap('[data-wheel-next="group"]');
@@ -85,9 +89,10 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
       if(ui.orientation==='direct'&&factor===9)await heard('/ruedas_camion.wav');
     } else if(phase==='count'){
       if(!ui.expression){
-        await tap('[data-wheel-next="count"]');
-        await page.waitForSelector('.wheel-equation',{visible:true,timeout:12000});
+        assert.equal(await page.$('[data-wheel-next="count"]'),null,'No hay botón para empezar a contar');
+        await page.waitForSelector('.wheel-equation',{visible:true,timeout:18000});
       }
+      assert.equal(await page.$$eval('.wheel-screen .is-lit',nodes=>nodes.length),factor===1&&ui.orientation==='direct'?1:2,'Se ilumina el par en la escena real');
       const actual=await page.$eval('.wheel-equation',n=>n.textContent);
       assert.equal(Number(actual.split('=').at(-1)),factor*2);
       await tap('[data-wheel-next="count"]');

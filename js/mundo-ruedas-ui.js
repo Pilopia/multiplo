@@ -62,7 +62,7 @@ function candidateAnswers(answer, seed){
  return values.slice(offset).concat(values.slice(0,offset));
 }
 export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefined, onExit=()=>{}, effect=()=>{}, sceneEffect=()=>{}}){
- let state=initial(), visible=false, generation=0, countingPending=false;
+ let state=initial(), visible=false, generation=0, countingPending=false, countingDone=false, lastGroup=null;
  const t=()=>COPY[lang(getLocale())]??COPY.es;
  const viewTitle=()=>mount.closest('section')?.querySelector('h2');
  function read(){try{return restore(storage.getItem(KEY));}catch{return initial();}}
@@ -84,6 +84,7 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
  }
  function activate({replay=false}={}){
   state=read();
+  countingDone=false;lastGroup=null;
   if(replay&&state.phase==='done'){
    try{storage.setItem(COMPLETED_KEY,'1');}catch{/* Offline play can continue without storage */}
    state=initial();save();
@@ -101,15 +102,17 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
    const {orientation}=sides();
    speak(wheelsRoundText(state.factor,getLocale())[orientation],{audioId:'wr_prompt_'+state.factor+'_'+Number(orientation==='inverse')});
   }
+  if(state.phase==='count'&&!countingPending&&!countingDone)runCount();
   if(state.phase==='compare')speak(wheelsComparisonText(state.factor,getLocale()),{audioId:'wr_compare_'+state.factor});
   if(state.phase==='series'&&!state.solved)speak(labels[9],{audioId:'adv_series_gap_instruction'});
   if(state.phase==='finalIntro')speak(labels[10]+'. '+labels[11],{audioId:'wr_final_intro'});
   if(state.phase==='done')speak(labels[12],{audioId:'adv_cooldown_04'});
  }
- function enterPhase(phase, extra={}){
-  generation++;countingPending=false;
+ function enterPhase(phase, extra={}, beforeAnnounce){
+  generation++;countingPending=false;countingDone=false;lastGroup=null;
   patch({phase,answer:'',index:0,solved:false,feedback:'',...extra});
-  announce(); viewTitle()?.focus({preventScroll:true});
+  if(beforeAnnounce)beforeAnnounce();else announce();
+  viewTitle()?.focus({preventScroll:true});
  }
  function nextRound(){
   if(state.factor===10){enterPhase('finalIntro');return;}
@@ -140,104 +143,160 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
  function stageCue(sound, motion){
   const art=mount.querySelector('.wheels-scene-art');
   if(art && motion)art.dataset.wheelMotion=motion;
-  sceneEffect(sound);
+  return sceneEffect(sound);
  }
- function groupBoard(scene, info, counting){
-  const labels=t(),grid=el('div','wheel-group-grid');const cells=new Map();
-  const countFor=group=>counting ? info.layout.perGroup : state.counts[group]||0;
+ // Group targets are the instruments and containers themselves, not a second control panel.
+ const sceneTargets={
+  monocycle:[[8,37,45,62],[53,37,45,62]],bicycle:[[15,31,70,66]],
+  'bike-two':[[4,25,46,73],[50,25,46,73]],weights:[[12,23,38,49],[50,23,38,49]],
+  bakery:[[11,38,37,40],[52,38,37,40]],nursery:[[8,47,40,34],[52,47,40,34]],
+  train:[[8,25,41,54],[51,25,42,54]],school:[[13,38,36,35],[50,38,36,35]],
+  theatre:[[23,22,26,57],[51,22,25,57]],truck:[[8,2,60,38],[8,40,60,45]],
+  museum:[[12,22,78,28],[12,52,78,30]],
+ };
+ function grouping(content,p){
+  const labels=t(),info=sides(),copy=wheelsRoundText(state.factor,getLocale());
+  const counting=state.phase==='count';
+  const steps=wheelsCountingSteps(info.layout,p.factor);
+  const counts=Array.from({length:info.layout.groups},(_,i)=>counting?info.layout.perGroup:state.counts[i]||0);
+  const countFor=counts.reduce((sum,n)=>sum+n,0);
+  const step=counting?steps[state.count-1]:null;
+  const lit=new Set(step?.cells.map(c=>c.group+'-'+c.index)??[]);
+  const scene=p.factor===1?(info.layout.groups===1?'bicycle':'monocycle'):p.scene;
+  const positions=info.orientation==='direct'||p.factor===1?sceneTargets[scene]:null;
   const noun=labelFor(CONTAINERS,info.layout.container,getLocale(),labels[14]);
   const action=labelFor(VERBS,info.layout.item,getLocale(),labels[3]);
-  for(let group=0;group<info.layout.groups;group++){
-   const wrap=el('div','wheel-group');wrap.setAttribute('aria-label',noun+' '+(group+1));
-   const row=el('div','wheel-items');row.dataset.wheelContainer=info.layout.container;
-   for(let j=0;j<countFor(group);j++){
-    const piece=el('span','wheel-piece');piece.append(drawWheelsItem(info.layout.item,{color:(pColor(info.layout.container,group,j))}));
-    cells.set(group+'-'+j,piece);row.append(piece);
-   }
-   wrap.append(el('span','wheel-group-name',noun+' '+(group+1)),row);
-   if(!counting){
-    const controls=el('div','wheel-controls');
-    const adjust=delta=>{
-     const counts=Array.from({length:info.layout.groups},(_,i)=>state.counts[i]||0);
-     const total=counts.reduce((a,b)=>a+b,0);
-     if(delta>0&&total>=info.layout.groups*info.layout.perGroup+2)return;
-     counts[group]=Math.max(0,counts[group]+delta);
-     patch({counts,feedback:''});
-     if(state.factor===2&&delta===1&&counts[group]===info.layout.perGroup)stageCue('ruedas_bici','bike');
-     mount.querySelector('[data-wheel-control="'+group+':'+delta+'"]')?.focus({preventScroll:true});
-    };
-    controls.append(button('−',()=>adjust(-1),{disabled:!countFor(group),label:labels[4]+' · '+noun+' '+(group+1),data:{wheelControl:group+':-1'}}),
-      button('+ '+action,()=>adjust(1),{disabled:state.counts.reduce((a,b)=>a+b,0)>=info.layout.groups*info.layout.perGroup+2,label:action+' · '+noun+' '+(group+1),data:{wheelControl:group+':1'}}));
-    wrap.append(controls);
-   }
-   grid.append(wrap);
-  }
-  if(counting){
-   const steps=wheelsCountingSteps(info.layout,state.factor);
-   if(state.count>0)for(const cell of steps[Math.min(state.count,steps.length)-1].cells)cells.get(cell.group+'-'+cell.index)?.classList.add('is-lit');
-  }
-  scene.append(grid);return cells;
- }
- function grouping(content,p){
-  const labels=t(), info=sides(), copy=wheelsRoundText(state.factor,getLocale());
-  const counting=state.phase==='count';
+  const adjust=(group,delta)=>{
+   if(group==null||group<0||!visible||state.phase!=='build')return;
+   if(delta>0&&(countFor>=2*p.factor+2||counts[group]>=info.layout.perGroup+2))return;
+   counts[group]=Math.max(0,counts[group]+delta);
+   lastGroup=counts[group]?group:counts.findIndex(n=>n>0);
+   patch({counts,feedback:''});
+   if(delta===1&&p.factor===2&&counts[group]===info.layout.perGroup)stageCue('ruedas_bici','bike');
+   mount.querySelector('[data-wheel-target="'+group+'"]')?.focus({preventScroll:true});
+  };
+  const target=group=>{
+   const b=button('',()=>adjust(group,1),{className:'wheel-scenic-target',label:action+' · '+noun+' '+(group+1),data:{wheelTarget:String(group)}});
+   b.addEventListener('dragover',event=>event.preventDefault());
+   b.addEventListener('drop',event=>{event.preventDefault();if(event.dataTransfer?.getData('application/x-multiplo-piece')==='wheels')adjust(group,1);});
+   return b;
+  };
   content.dataset.wheelOrientation=info.orientation;
-  const instruction=el('p','wheel-instruction',counting?labels[5]:copy[info.orientation]);content.append(instruction);
-  const steps=wheelsCountingSteps(info.layout,p.factor);
-  const art=drawWheelsScene(state.factor===1?(info.layout.groups===1?'bicycle':'monocycle'):p.scene,{round:p.factor,placed:counting?info.layout.groups*info.layout.perGroup:state.counts.reduce((a,b)=>a+b,0),counts:counting?Array(info.layout.groups).fill(info.layout.perGroup):state.counts,variant:info.orientation,label:copy.title});
-  if(art)content.append(art);
-  groupBoard(content,info,counting);
-  if(!counting){
-   content.append(button(labels[2],()=>{
-    const counts=Array.from({length:info.layout.groups},(_,i)=>state.counts[i]||0);
-    if(!isWheelsGroupingCorrect(info.layout,counts)){patch({feedback:'shape'});effect('intento');speak(labels[18],{audioId:'adv_retry_01'});return;}
-    enterPhase('count',{counts,count:0});
-    if(info.orientation==='direct') {
-     const cue={6:['ruedas_tren','depart'],8:['ruedas_aplauso','stage'],9:['ruedas_camion','depart']}[state.factor];
-     if(cue)stageCue(...cue);
+  const prompt=el('div','tabla1-practice-header');
+  const star=el('img','tabla1-practice-star');star.src='assets/mascot/normal.svg';star.alt='';
+  if(!counting)prompt.append(star,el('p','adventure-prompt wheel-instruction',copy[info.orientation]));
+  else prompt.append(star);
+  content.append(prompt);
+  if(positions){
+   const surface=el('div','wheel-scene-surface');const art=drawWheelsScene(scene,{round:p.factor,placed:countFor,counts,variant:info.orientation,label:copy.title});
+   if(art){
+    const places=[...art.querySelectorAll('[data-placement], [data-bone-state]')];
+    places.forEach((node,i)=>{
+     let group,index;
+     if(p.factor===6){group=Math.floor(i/6);index=[0,3,1,4,2,5][i%6];}
+     else {group=Math.floor(i/info.layout.perGroup);index=i%info.layout.perGroup;}
+     if(lit.has(group+'-'+index))node.classList.add('is-lit');
+    });
+    surface.append(art);
+   }
+   positions.forEach(([left,top,width,height],group)=>{
+    const hit=el('div','wheel-scene-zone');hit.style.cssText='left:'+left+'%;top:'+top+'%;width:'+width+'%;height:'+height+'%';
+    if(!counting)hit.append(target(group));
+    const overflow=counts[group]-info.layout.perGroup;
+    if(overflow>0){
+     const extras=el('span','wheel-extra');
+     for(let j=0;j<overflow;j++)extras.append(drawWheelsItem(info.layout.item));
+     hit.append(extras);
     }
+    surface.append(hit);
+   });
+   content.append(surface);
+  }else{
+   const grid=el('div','wheel-group-grid');
+   for(let group=0;group<info.layout.groups;group++){
+    const tile=counting?el('div','wheel-scenic-target'):target(group);
+    tile.dataset.wheelVessel=info.layout.container;
+    if(counting)tile.setAttribute('aria-label',noun+' '+(group+1));
+    const row=el('span','wheel-items');
+    for(let j=0;j<counts[group];j++){
+     const piece=el('span','wheel-piece'+(lit.has(group+'-'+j)?' is-lit':''));
+     piece.append(drawWheelsItem(info.layout.item,{color:pColor(info.layout.container,group,j)}));row.append(piece);
+    }
+    tile.append(row);grid.append(tile);
+   }
+   content.append(grid);
+  }
+  if(!counting){
+   const tray=el('div','wheel-workbench');
+   const source=button('',()=>{
+    if(info.layout.groups===1){adjust(0,1);return;}
+    content.querySelectorAll('[data-wheel-target]').forEach(e=>e.classList.add('wheel-target-cue'));
+   },{className:'wheel-source',label:action});source.draggable=true;
+   source.append(drawWheelsItem(info.layout.item));
+   source.addEventListener('dragstart',event=>event.dataTransfer?.setData('application/x-multiplo-piece','wheels'));
+   const undo=button('↶',()=>adjust(lastGroup??counts.findIndex(n=>n>0),-1),{className:'wheel-undo',label:labels[4],disabled:!countFor,data:{wheelUndo:'true'}});
+   undo.hidden=!countFor;
+   tray.append(source,undo);content.append(tray);
+   content.append(button(labels[2],()=>{
+    if(!isWheelsGroupingCorrect(info.layout,counts)){patch({feedback:'shape'});effect('intento');speak(labels[18],{audioId:'adv_retry_01'});return;}
+    enterPhase('count',{counts,count:0},()=>{
+     const cue=info.orientation==='direct'&&{6:['ruedas_tren','depart'],8:['ruedas_aplauso','stage'],9:['ruedas_camion','depart']}[state.factor];
+     const player=cue&&stageCue(...cue);
+     if(!player){announce();return;}
+     const active=generation;
+     let waiting=true;
+     const next=()=>{
+      if(!waiting)return;
+      waiting=false;clearTimeout(backup);
+      if(visible&&generation===active)announce();
+     };
+     const backup=setTimeout(next,1650);
+     player.addEventListener('ended',next,{once:true});
+     player.addEventListener('error',next,{once:true});
+    });
    },{className:'btn btn-primary',data:{wheelNext:'group'}}));
    return;
   }
-  const current=steps[state.count-1];
-  if(current){
-   const tally=el('strong','wheel-tally',current.total);tally.setAttribute('aria-live','polite');content.append(tally);
+  if(step&&!countingDone){
+   const tally=el('strong','wheel-tally',step.total);tally.setAttribute('aria-live','polite');content.append(tally);
   }
-  if(state.count<steps.length){
-   content.append(button(labels[5],()=>{
-    if(countingPending)return;
-    const active=generation;countingPending=true;render();
-    const begin=()=>{
-     if(!visible||generation!==active)return;
-     const step=steps[state.count];
-     if(!step){countingPending=false;render();mount.querySelector('[data-wheel-next="count"]')?.focus({preventScroll:true});return;}
-     let committed=false, completed=false;
-     const showCount=()=>{
-      if(committed||!visible||generation!==active)return;
-      committed=true;patch({count:state.count+1});
-     };
-     const finish=()=>{
-      if(completed||!visible||generation!==active)return;
-      completed=true;
-      const withoutAudio=!committed;showCount();
-      if(withoutAudio)setTimeout(begin,320);else queueMicrotask(begin);
-     };
-     const result=speak(String(step.total),{
-      audioId:audioCount(step.total),
-      onMedia:media=>media?.addEventListener('playing',showCount,{once:true}),
-      onComplete:finish
-     });
-     if(result?.catch)result.catch(finish);
-     else if(!result)finish();
-    };
-    begin();
-   },{className:'btn btn-primary',disabled:countingPending,data:{wheelNext:'count'}}));
-  }else{
+  if(countingDone){
    content.append(el('p','wheel-equation',info.layout.expression+' = '+p.factor*2));
    content.append(button(labels[2],()=>{
     if(info.last)enterPhase(p.inverse?'compare':'review');else enterPhase('build',{part:1,counts:[],count:0});
    },{className:'btn btn-primary',data:{wheelNext:'count'}}));
   }
+ }
+ function runCount(){
+  const active=generation,steps=wheelsCountingSteps(sides().layout,state.factor);
+  const current=()=>visible&&generation===active;
+  countingPending=true;
+  const begin=()=>{
+   if(!current())return;
+   const step=steps[state.count];
+   if(!step){countingPending=false;countingDone=true;render();return;}
+   let shown=false,finished=false;
+   const show=()=>{
+    if(shown||!current())return;
+    shown=true;patch({count:state.count+1});
+   };
+   const finish=()=>{
+    if(finished||!current())return;
+    finished=true;
+    clearTimeout(watch);
+    const silent=!shown;
+    show();setTimeout(begin,silent?550:130);
+   };
+   const watch=setTimeout(finish,3500);
+   const result=speak(String(step.total),{
+    audioId:audioCount(step.total),
+    onMedia:media=>media?.addEventListener('playing',show,{once:true}),
+    onComplete:finish,
+   });
+   if(result?.then)result.then(player=>{if(!player)finish();},finish);
+   else if(!result)finish();
+  };
+  begin();
  }
  function compare(content,p){
   const sc=document.createElement('div');sc.className='wheel-comparison';
@@ -263,7 +322,6 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
  function questioning(content,p){
   const labels=t(),final=state.phase==='final';
   if(final){
-   content.append(el('p','wheel-instruction',labels[11]));
    const art=drawWheelsScene('museum',{placed:state.index,final:true,label:labels[16]+': '+state.index*2+' / 20'});
    if(art)content.append(art);const progress=el('p','wheel-progress',labels[16]+': '+state.index*2+' / 20');progress.setAttribute('aria-live','polite');content.append(progress);
   }
@@ -288,7 +346,12 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   const labels=t(),task=p.series;
   content.append(el('p','wheel-instruction',labels[9]));
   const list=el('div','wheel-series');list.setAttribute('role','group');list.setAttribute('aria-label',labels[21]);
-  for(const value of task.values)list.append(el('span',value===null?'wheel-series-hole':'',value===null?(state.solved?task.answer:state.answer||'□'):value));
+  for(const value of task.values){
+   if(value!==null){list.append(el('span','',value));continue;}
+   const hole=el('span','wheel-series-hole');hole.setAttribute('aria-label',labels[21]);
+   for(let i=0;i<String(task.answer).length;i++)hole.append(el('span','wheel-series-digit',state.answer[i]??''));
+   list.append(hole);
+  }
   content.append(list);
   if(state.solved){content.append(button(labels[2],nextRound,{className:'btn btn-primary',data:{wheelNext:'series'}}));return;}
   const keys=el('div','wheel-keypad');
@@ -305,10 +368,12 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
  function render(){
   if(!visible)return;
   const p=plan(),labels=t();const title=viewTitle();
-  if(title)title.textContent=['finalIntro','final'].includes(state.phase)?labels[10]:state.phase==='done'?labels[12]:labels[0];
-  const content=el('div','wheel-screen');content.dataset.wheelPhase=state.phase;content.dataset.wheelFactor=state.factor;
-  const top=el('div','wheel-head');const sceneLabel=state.phase==='review'?labels[20]:wheelsRoundText(state.factor,getLocale()).title;
-  top.append(el('h3','wheel-scene-name',sceneLabel),el('span','wheel-round',labels[15]+' '+state.factor+' / 10'));content.append(top);
+  if(title){
+   const special=state.phase==='finalIntro'||state.phase==='done';
+   title.textContent=state.phase==='done'?labels[12]:state.phase==='finalIntro'?labels[10]:labels[0];
+   title.classList.toggle('wheel-hidden-heading',!special);
+  }
+  const content=el('div','wheel-screen mm-clean');content.dataset.wheelPhase=state.phase;content.dataset.wheelFactor=state.factor;
   if(state.phase==='build'||state.phase==='count')grouping(content,p);
   if(state.phase==='compare')compare(content,p);
   if(state.phase==='review'||state.phase==='final')questioning(content,p);
@@ -326,5 +391,11 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   if(state.phase!=='done')content.append(button(labels[1],leave,{className:'btn btn-secondary wheel-exit',data:{wheelExit:'true'}}));
   mount.replaceChildren(content);
  }
- return {activate,render,hide(){visible=false;generation++;countingPending=false;},completed};
+ function refreshLocale(){
+  if(!visible)return;
+  generation++;countingPending=false;
+  if(state.phase==='count'&&!countingDone)state={...state,count:0};
+  render();announce();
+ }
+ return {activate,render,refreshLocale,hide(){visible=false;generation++;countingPending=false;},completed};
 }

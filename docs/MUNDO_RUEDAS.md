@@ -34,3 +34,17 @@ La estrella dice «Final del nivel. Último reto: arma el dinosaurio». Pregunta
 - Las instrucciones y las comparaciones se reproducen con locuciones de Valentina, Bella o Keren para el idioma activo. Preguntas, números, consignas de series y retroalimentación reutilizan los recursos aprobados. Las instrucciones visibles permiten jugar con el dispositivo en silencio.
 - Campana al completar cada bicicleta de la ronda 2; pito al partir los vagones en la 6; aplauso al encender el teatro en la 8; pito de la tractomula al salir en la 9. La ronda 10 no tiene efecto especial. El rugido se dispara solo tras el décimo acierto del reto final y no se repite al recargar ni al volver al mapa.
 - Verificación: `node --test tests/mundo-ruedas-plan.test.js tests/world-map.test.js` y `node --test tests/mundo-ruedas-e2e.test.js` (Chromium). La segunda inicia sin progreso de Manzana, prueba reanudar y verifica reproducción efectiva de cada consigna, comparación y efecto.
+
+## Revisión comparativa con Mundo Manzana
+
+- Ruedas usa el mismo marco y la misma jerarquía: estrella, una consigna y la escena. «Mundo Ruedas» queda en el mapa; no hay nombres de escenario, badges ni contadores de ronda durante las actividades.
+- El niño toca los objetos ilustrados para colocar cada pieza. Puede deshacer con un símbolo si ya colocó una. «Continuar» verifica el reparto, no sirve como un botón de sumar ni de contar. La serie sigue siendo el único ejercicio con teclado numérico.
+- Los dos repartos son manipulables, salvo el cuadrado, que no se repite. Al confirmar el reparto correcto suenan los números automáticamente. Cada número resalta las piezas correspondientes en el dibujo real. La ecuación aparece al terminar el conteo.
+- Las consignas, comparaciones, efectos y premios acordados no cambian. No se difunde otra entrega hasta completar una revisión de uso real.
+
+### Criterios de aceptación
+
+- **Given** un invitado que elige Ruedas desde el mapa, **When** abre cualquiera de las diez rondas, **Then** ve un objetivo ilustrado y una sola consigna, sin rótulos de ronda, de escenario ni botones de texto para colocar piezas.
+- **Given** que ha repartido dos grupos iguales, **When** continúa, **Then** los números se reproducen sin otra acción y los objetos se iluminan en la misma escena a medida que suena cada número.
+- **Given** el reto de una serie, **When** introduce una respuesta equivocada, **Then** el hueco vuelve a quedar limpio sin dar la respuesta, con una casilla por cada dígito esperado.
+- **Given** el último reto, **When** acierta las diez preguntas mezcladas, **Then** completa el dinosaurio, se oye un solo rugido y al regresar al mapa ve su medalla; Manzana mantiene su propio progreso.
