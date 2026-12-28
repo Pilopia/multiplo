@@ -1,9 +1,9 @@
 /**
- * Múltiplo — Coordinador de guía estrella, voz Fola y efectos sonoros
+ * Múltiplo — Coordinador de guía estrella, voz editorial y efectos sonoros
  * Alcance: MVP-02 (Issue #2 - Estrella guía e instrucciones con voz en español)
  * 
  * Cumple con:
- * - Selección de locuciones Fola con degradación elegante si falta el recurso
+ * - Selección de locuciones editoriales con degradación elegante si falta el recurso
  * - Texto siempre visible como fuente de verdad
  * - Repetición de última instrucción sin alterar pregunta o progreso
  * - Ciclo de cancelación para evitar solapamiento de discursos
@@ -13,24 +13,21 @@
  * - Sin backend, sin dependencias externas, sin recopilación de datos de menores
  */
 
-import { selectFolaClip, isMathTextCompatible, FOLA_BASE_PATH } from './fola-catalog.js';
 import { resolveAdventureVoice } from './editorial-contract.js';
 import {
-  EDITORIAL_MANIFEST_PATH,
-  isAdventureEditorialEvent,
+  EDITORIAL_MANIFEST_PATH, APPLE_WORLD_AUDIO_ROOT,
   resolveAdventureAudioTrigger,
   resolveEditorialManifestEntry
 } from './adventure-audio.js';
 
 async function defaultEditorialManifestLoader() {
-  if (typeof fetch !== 'function') return null;
-  try {
-    const response = await fetch(EDITORIAL_MANIFEST_PATH, { cache: 'no-store' });
-    if (!response?.ok) return null;
-    return await response.json();
-  } catch (_e) {
-    return null;
-  }
+  const response = await fetch(EDITORIAL_MANIFEST_PATH, { cache:'no-store' });
+  if (!response.ok) return null;
+  const base = await response.json();
+  const extra = await fetch(APPLE_WORLD_AUDIO_ROOT + '/manifest.json', { cache:'no-store' })
+    .then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!Array.isArray(base?.entries) || !Array.isArray(extra?.entries)) return base;
+  return { ...base, entries:[...base.entries, ...extra.entries.filter(entry => entry?.audio_id?.startsWith('mm_'))] };
 }
 
 export const MASCOT_ASSETS = {
@@ -44,6 +41,9 @@ export const AUDIO_ASSETS = {
   acierto: 'assets/audio/acierto.wav',
   intento: 'assets/audio/intento.wav',
   celebracion: 'assets/audio/celebracion.wav',
+  avance: 'assets/audio/avance.wav',
+  cerdo: 'assets/audio/cerdo.wav',
+  caballo: 'assets/audio/caballo.wav',
   clic: 'assets/audio/clic.wav'
 };
 
@@ -323,32 +323,12 @@ export class StarGuideCoordinator {
 
     const returnState = options.returnState || GUIDE_STATES.NORMAL;
     const narrationId = ++this.activeNarrationId;
-    const isEditorial = Boolean(
-      options.editorialOnly
-      || options.mode === 'editorial'
-      || isAdventureEditorialEvent(options.event)
-      || (typeof options.audioId === 'string' && options.audioId.startsWith('adv_'))
-    );
-    if (isEditorial) {
-      return this._speakEditorialInstruction(text, options, narrationId, returnState);
-    }
-
-    const association = options.editorialAssociation || resolveAdventureVoice(options.event, options.locale || 'es-419');
-    const directClip = selectFolaClip(options.event || 'custom', options.context || {}, { clipId: options.clipId });
-    const clip = options.clip || directClip || (association?.audio_id
-      ? selectFolaClip(options.event || 'custom', options.context || {}, { clipId: association.audio_id })
-      : null);
-    const { onComplete, ...replayOptions } = options;
-    this.lastNarration = { text, options: replayOptions, clip, attemptGestureEpoch: this._gestureEpoch };
-    if (!this.soundEnabled || !this._hasUserGesture || !clip?.file || !isMathTextCompatible(clip.expectedText || text, options.context || {})) {
-      // El fallback textual conserva el estado semántico del evento sin fingir audio.
-      if (this.soundEnabled && this._hasUserGesture && (!clip?.file || !isMathTextCompatible(clip.expectedText || text, options.context || {}))) {
-        this.onAudioStatusChange({ code: 'resource-missing', text, audio_id: clip?.id || null, locale: this.localeProvider() });
-      }
-      this.setState(returnState);
-      return null;
-    }
-    return this._playClipWithCacheOrDirect({ clip, text, locale: this.localeProvider(), narrationId, returnState, onComplete });
+    const locale = options.locale || this.localeProvider() || 'es-419';
+    const association = options.editorialAssociation || resolveAdventureVoice(options.event, locale);
+    const audioId = options.audioId || options.clipId || association?.audio_id || null;
+    // Only catalog entries for the current locale can supply spoken audio.
+    // An absent clip keeps the on-screen instruction without switching voice.
+    return this._speakEditorialInstruction(text, { ...options, locale, audioId }, narrationId, returnState);
   }
 
   _speakEditorialInstruction(text, options, narrationId, returnState) {
@@ -388,7 +368,9 @@ export class StarGuideCoordinator {
         locale: entry.locale
       };
       this.lastNarration = { text, options: replayOptions, clip, attemptGestureEpoch: this._gestureEpoch };
-      return this._playClipWithCacheOrDirect({ clip, text, locale, narrationId, returnState, onComplete });
+      const onMedia = typeof options.onMedia === 'function'
+        ? media => options.onMedia(media, entry.entry.count_cues_ms) : null;
+      return this._playClipWithCacheOrDirect({ clip, text, locale, narrationId, returnState, onComplete, onMedia });
     };
 
     if (this.editorialManifest) {
@@ -397,7 +379,7 @@ export class StarGuideCoordinator {
     return this.preloadEditorialManifest().then((manifest) => playWithManifest(manifest));
   }
 
-  _playClipWithCacheOrDirect({ clip, text, locale, narrationId, returnState, onComplete }) {
+  _playClipWithCacheOrDirect({ clip, text, locale, narrationId, returnState, onComplete, onMedia }) {
     const createAudio = (source) => {
       let audio;
       try { audio = this.audioFactory?.(source); } catch (_e) { audio = null; }
@@ -417,7 +399,7 @@ export class StarGuideCoordinator {
         if (cached.blob && typeof URL?.createObjectURL === 'function') {
           try { source = URL.createObjectURL(cached.blob); } catch (_) {}
         }
-        const audio = this._startNarrationAudio({ audio: createAudio(source), text, clip, narrationId, returnState, onComplete, url: source, objectUrl: cached.blob && source.startsWith('blob:') ? source : null });
+        const audio = this._startNarrationAudio({ audio: createAudio(source), text, clip, narrationId, returnState, onComplete, onMedia, url: source, objectUrl: cached.blob && source.startsWith('blob:') ? source : null });
         if (!audio) {
           this.setState(returnState);
           try { onComplete?.('error'); } catch (_e) { /* Completion must not break the textual fallback. */ }
@@ -433,10 +415,10 @@ export class StarGuideCoordinator {
     }
     void this.cacheOnlineNarration({ audioId: clip.id, locale, resource: { url: clip.file } });
     const audio = createAudio(clip.file);
-    return this._startNarrationAudio({ audio, text, clip, narrationId, returnState, onComplete, url: clip.file, objectUrl: null });
+    return this._startNarrationAudio({ audio, text, clip, narrationId, returnState, onComplete, onMedia, url: clip.file, objectUrl: null });
   }
 
-  _startNarrationAudio({ audio, text, clip, narrationId, returnState, onComplete, url, objectUrl = null }) {
+  _startNarrationAudio({ audio, text, clip, narrationId, returnState, onComplete, onMedia, url, objectUrl = null }) {
     if (!audio || typeof audio.play !== 'function') {
       revokeObjectUrl(objectUrl);
       this.onAudioStatusChange({ code: 'invalid-player', text, audio_id: clip.id || null });
@@ -444,6 +426,7 @@ export class StarGuideCoordinator {
     }
     this.currentAudio = audio;
     this.currentSpeechObjectUrl = objectUrl;
+    try { onMedia?.(audio); } catch (_) { /* Keep spoken guidance if the visual was removed. */ }
     let completed = false;
     const finish = (result = 'ended') => {
       if (this.activeNarrationId !== narrationId || completed) return;
@@ -500,6 +483,17 @@ export class StarGuideCoordinator {
   /**
    * Dispara un efecto sonoro respetando soundEnabled sin interferir con el canal de narración.
    */
+  playSceneEffect(name) {
+    if (!this.soundEnabled || (this.currentAudio && !this.currentAudio.paused)) return null;
+    this.stopCurrentEffectAudio();
+    this.currentEffectAudio = playAudioEffect(name, true, source => {
+      const effect = this.audioFactory?.(source);
+      if (effect) effect.volume = .34;
+      return effect;
+    });
+    return this.currentEffectAudio;
+  }
+
   playEffect(name) {
     // Un efecto nuevo pertenece al evento actual: una locución anterior no
     // debe seguir sonando por debajo del feedback ni reactivar su estado.
@@ -510,5 +504,3 @@ export class StarGuideCoordinator {
     return audio;
   }
 }
-
-export { FOLA_BASE_PATH };

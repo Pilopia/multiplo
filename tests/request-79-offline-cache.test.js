@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { EDITORIAL_TEST_MANIFEST } from './fixtures/editorial-audio-test-manifest.js';
 import assert from 'node:assert/strict';
 import { CacheApiAudioCache, MemoryAudioCache, audioCacheIdentity, serializeAudioCacheIdentity } from '../js/offline-audio-cache.js';
 import { NarrationAudioPlayer } from '../js/narration-audio-player.js';
@@ -176,7 +177,7 @@ test('Request #79 guía: el camino real StarGuide usa el clip cacheado al quedar
   await cache.put({ catalogVersion: 'req-79-v1', locale: 'es-419', audioId: 'evento_bienvenida', namespace: 'guest' }, { blob: blob('cached-guide'), url: 'data:audio/mpeg;base64,network' });
   const played = []; const revoked = []; const originalRevoke = URL.revokeObjectURL; URL.revokeObjectURL = (url) => revoked.push(url);
   try {
-    const guide = new StarGuideCoordinator({ storage: null, audioCache: cache, catalogVersion: 'req-79-v1', online: false, audioFactory: (url) => ({ url, play() { played.push(url); queueMicrotask(() => this.onended?.()); return Promise.resolve(); }, pause() {} }) });
+    const guide = new StarGuideCoordinator({ editorialManifest: EDITORIAL_TEST_MANIFEST, storage: null, audioCache: cache, catalogVersion: 'req-79-v1', online: false, audioFactory: (url) => ({ url, play() { played.push(url); queueMicrotask(() => this.onended?.()); return Promise.resolve(); }, pause() {} }) });
     guide.notifyUserGesture();
     let completed = null;
     const pending = guide.speakInstruction('¡Hola! Vamos a jugar', { event: 'bienvenida', onComplete: (result) => { completed = result; } });
@@ -195,7 +196,7 @@ test('Request #79 guía: libera el object URL si el reproductor offline es invá
   const revoked = []; const originalCreate = URL.createObjectURL; const originalRevoke = URL.revokeObjectURL;
   URL.createObjectURL = () => 'blob:invalid-guide-player'; URL.revokeObjectURL = (url) => revoked.push(url);
   try {
-    const guide = new StarGuideCoordinator({ storage: null, audioCache: cache, catalogVersion: 'req-79-v1', online: false, audioFactory: () => ({}) });
+    const guide = new StarGuideCoordinator({ editorialManifest: EDITORIAL_TEST_MANIFEST, storage: null, audioCache: cache, catalogVersion: 'req-79-v1', online: false, audioFactory: () => ({}) });
     guide.notifyUserGesture();
     let completed = null;
     await guide.speakInstruction('¡Hola! Vamos a jugar', { event: 'bienvenida', onComplete: (result) => { completed = result; } });

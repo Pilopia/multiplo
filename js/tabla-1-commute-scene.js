@@ -117,7 +117,6 @@ export function renderTabla1CommuteScene(container, options = {}) {
   const onExit = typeof options.onExit === 'function' ? options.onExit : () => {};
 
   let state = restoreTabla1CommuteState(options.initialState);
-  const muted = options.muted !== false;
 
   const root = document.createElement('section');
   root.className = 'tabla1-scene tabla1-commute-scene';
@@ -129,7 +128,6 @@ export function renderTabla1CommuteScene(container, options = {}) {
   const topbarHtml = () => `
     <div class="tabla1-topbar">
       <button type="button" class="tabla1-icon-btn" id="commute-close" aria-label="${t('adventure.exit', {}, 'Volver después')}">←</button>
-      <span class="tabla1-sound-pill" aria-label="${muted ? t('adventure.tabla1.sound.off', {}, 'Sonido apagado') : t('adventure.tabla1.sound.on', {}, 'Sonido activo')}">${muted ? '🔇' : '🔊'}</span>
     </div>
   `;
 

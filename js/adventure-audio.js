@@ -6,6 +6,7 @@
  */
 
 export const EDITORIAL_BASE_PATH = 'assets/audio/editorial';
+export const APPLE_WORLD_AUDIO_ROOT = 'assets/audio/mundo-manzana';
 export const EDITORIAL_MANIFEST_PATH = `${EDITORIAL_BASE_PATH}/manifest.json`;
 export const AUTHORIZED_EDITORIAL_LOCALES = Object.freeze(['es-419', 'pt-BR', 'en-US']);
 
@@ -256,7 +257,7 @@ export function resolveEditorialManifestEntry(manifest, { audioId, locale } = {}
   return Object.freeze({
     audio_id: entry.audio_id,
     locale: entry.locale,
-    staticPath: `${EDITORIAL_BASE_PATH}/${entry.filename}`,
+    staticPath: `${audioId.startsWith('mm_') ? APPLE_WORLD_AUDIO_ROOT : EDITORIAL_BASE_PATH}/${entry.filename}`,
     text: localizedEntryText(entry, locale),
     entry
   });

@@ -1,0 +1,164 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+import { chromeExecutablePath } from './chrome-executable.js';
+import { enterAppleWorld, selectGameLanguage } from './world-map-entry-helpers.js';
+
+const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.mp3':'audio/mpeg','.json':'application/json','.wav':'audio/wav'};
+const server = () => http.createServer((req,res) => {
+  const p=path.resolve('.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));
+  if (!p.startsWith(process.cwd()+'/') || !fs.existsSync(p) || !fs.statSync(p).isFile()) return res.writeHead(404).end();
+  res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');
+  fs.createReadStream(p).pipe(res);
+});
+const topics = new Map([
+  ['compareTwo',[['pool0','a','b'],['pool1','c','c']]],['threeOfOne',[['pool0','a','b','c']]],
+  ['oneOfThree',[['pool0','a','a','a']]], ['feedPig',[['pool0','a','a','a','a']]],
+  ['feedHorses',[['pool0','a','b','c','d']]],['serveSix',[['pool0',...Array(6).fill('a')]]],
+  ...Object.entries({serveEach:6,crowEach:7,millEach:8,loadCarts:9,giftEach:10}).map(([k,n])=>[k,[['pool0',...'abcdefghij'.slice(0,n)]]])
+]);
+const next='#btn-adventure-next';
+for (const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]) {
+test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
+  const srv=process.env.MULTIPLO_STAGING_URL ? null : server();
+  if(srv) await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+  const base=process.env.MULTIPLO_STAGING_URL || 'http://127.0.0.1:'+srv.address().port;
+  const browser=await puppeteer.launch({executablePath:chromeExecutablePath(),args:['--no-sandbox','--mute-audio']});
+  const page=await browser.newPage();
+  t.after(async()=>{await browser.close(); if(srv) await new Promise(r=>srv.close(r));});
+  await page.setViewport({width,height:780,isMobile:true,hasTouch:true});
+  const pageErrors=[];
+  page.on('pageerror',e=>{pageErrors.push(e.stack||e.message);t.diagnostic(e.stack||e.message);});
+  await page.evaluateOnNewDocument(()=>{
+    const play=HTMLMediaElement.prototype.play;
+    window.played=[];
+    HTMLMediaElement.prototype.play=function(){this.addEventListener('playing',()=>window.played.push(this.currentSrc||this.src),{once:true});return play.call(this)};
+  });
+  const tap=async selector=>{
+    await page.waitForSelector(selector,{visible:true,timeout:5000});
+    await page.$eval(selector, el=>el.scrollIntoView({block:'center',inline:'nearest'}));
+    await page.tap(selector);
+  };
+  await page.goto(base,{waitUntil:'domcontentloaded'});
+  await selectGameLanguage(page,locale);
+  if(process.env.MANZANA_FINAL_ONLY==='1') await page.evaluate(()=>{
+    localStorage.setItem('multiplo_tabla1_coverage_v1_guest',JSON.stringify({version:1,stage:'learning',learningFactor:10,learningStep:'action',learnedFactors:[1,2,3,4,5,6,7,8,9],introCompleted:true,commuteCompleted:true}));
+  });
+  await page.evaluate(()=>{
+    window.frameNodes=[document.querySelector('.app-header'),document.querySelector('#app-view-card'),document.querySelector('.app-footer')];
+  });
+  await enterAppleWorld(page);
+  const seen=new Set(),reviews=new Map();let retry=false, resumed=false;
+  for(let i=0;i<140;i++){
+    const ui=await page.evaluate(()=>{
+      const q=(s)=>document.querySelector(s);
+      const action=q('.mm-action'),quest=q('.mm-quest'),lesson=q('.mm-explain'),choice=q('.mm-choice'),series=q('.mm-series');
+      return {fin:!!q('#view-fin.view-active'),map:!!q('#view-mapa.view-active'),kind:lesson?'lesson':quest?'quest':action?'action':choice?'choice':series?'series':'unknown',
+        factor:Number((action??quest)?.dataset.factor??quest?.dataset.mmQuest),layout:action?.dataset.basketLayout,
+        expr:choice?.querySelector('.adventure-operation')?.textContent, review:choice?.dataset.reviewAfter,
+        prefix:series?.dataset.afterFactor,done:!!series?.dataset.celebration,
+        series:series&&[...series.querySelector('.mm-series-line').children].map(e=>e.classList.contains('mm-series-gap')?null:Number(e.textContent)),
+        frame:window.frameNodes.every(el=>el?.isConnected&&el.getClientRects().length>0)&&document.querySelectorAll('#app-view-card').length===1,
+        wide:document.documentElement.scrollWidth>window.innerWidth,
+        sound:!!q('.tabla1-sound-pill,#btn-sound-toggle:not([hidden])'),
+        };
+    });
+    t.diagnostic(JSON.stringify({i,kind:ui.kind,factor:ui.factor,layout:ui.layout,expr:ui.expr,review:ui.review,prefix:ui.prefix}));
+    assert.deepEqual(pageErrors,[],'La app no puede fallar al cambiar de escena');
+    assert.equal(ui.frame,true,'Encabezado, tarjeta y pie deben permanecer montados y visibles');
+    assert.equal(ui.map,false,'No hay mapa antes de terminar');
+    assert.equal(ui.wide,false,'No hay desborde horizontal');
+    if(ui.fin)break;
+    if(ui.kind==='lesson'){
+      if(await page.$('.mm-explain[data-expression="2x1"]')) {
+        await page.waitForFunction(() => window.played.some(src=>src.includes('/mundo-manzana/')&&src.endsWith('/mm_explaintwoone.mp3')), {timeout:7000});
+        await page.waitForFunction(() => document.querySelector('.mm-explain [data-mm-count-target].mm-count-active'), {timeout:8500});
+      }
+      await tap(next);continue;
+    }
+    if(ui.kind==='action'){
+      if(!ui.layout) {await tap('[data-action-add]');await tap(next);await tap(next);continue;}
+      if(ui.layout==='crossFive'||ui.layout==='crossEach'){
+        for(const zone of ui.layout==='crossFive'?Array(5).fill('a'):'abcde'){
+          await tap('[data-mm-zone="pool0"] [data-mm-apple]');
+          await tap('[data-mm-load]');
+          if(ui.layout==='crossEach')await tap('[data-mm-zone="'+zone+'"] .mm-basket-control');
+          await tap('[data-mm-fire]:not([disabled])');
+        }
+      } else {
+        assert.ok(topics.has(ui.layout),ui.layout);
+        for(const [pool,...targets] of topics.get(ui.layout)) {
+          for(const target of targets){
+            await tap('[data-mm-zone="'+pool+'"] [data-mm-apple]');
+            await tap('[data-mm-zone="'+target+'"] .mm-basket-control');
+          }
+        }
+      }
+      await tap(next);continue;
+    }
+    if(ui.kind==='quest'){
+      let picks=[];
+      if(ui.factor===7)picks=[0,0,2,2,3,3,4,4,5,5,7,7,8,8];
+      if(ui.factor===8)picks=Array(8).fill('send');
+      if(ui.factor===9)picks=[0,1,2,3];
+      if(ui.factor===10)picks=[2,3];
+      assert.ok(picks.length,'Juego reconocido '+JSON.stringify(ui));
+      for(const key of picks)await tap('[data-mm-quest-control="'+key+'"]:not([disabled])');
+      await tap(next);continue;
+    }
+    if(ui.kind==='choice'){
+      const match=ui.expr.match(/^(\d+) × (\d+)/);
+      assert.ok(match,ui.expr);const a=Number(match[1]),b=Number(match[2]);
+      if(ui.review==='7'&&!resumed){
+        await tap('#btn-adventure-exit');
+        await page.waitForSelector('#view-mapa.view-active',{visible:true});
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.evaluate(()=>{window.frameNodes=[document.querySelector('.app-header'),document.querySelector('#app-view-card'),document.querySelector('.app-footer')];});
+        await enterAppleWorld(page);
+        assert.equal(await page.$eval('.mm-choice .adventure-operation',el=>el.textContent),ui.expr);
+        assert.equal(await page.$eval('html',el=>el.lang),locale==='es-419'?'es':locale);
+        resumed=true;
+      }
+      if(!ui.review)seen.add(a+'x'+b);
+      else reviews.set(ui.review,[...(reviews.get(ui.review)||[]),a+'x'+b]);
+      const successClips=await page.evaluate(() => window.played.filter(src=>/(?:mm_|evento_)acierto/.test(src)).length);
+      const retryNow = Boolean(ui.review&&!retry);
+      if(retryNow){
+        await tap('.mm-choice [data-answer]:not([data-answer="'+a*b+'"])');
+        await page.waitForSelector('.mm-choice .feedback-retry');
+        await page.waitForFunction(() => window.played.some(src=>/\/(mm_retry|adv_retry_01)\.mp3$/.test(src)), {timeout:7000});
+        retry=true;
+      }
+      await tap('.mm-choice [data-answer="'+a*b+'"]:not([disabled])');
+      if(retryNow) await page.waitForFunction((min) => window.played.filter(src=>/(?:mm_|evento_)acierto/.test(src)).length>min, {timeout:7000}, successClips);
+      await page.waitForSelector('.mm-choice .feedback-success');await tap(next);continue;
+    }
+    if(ui.kind==='series'){
+      assert.notEqual(ui.prefix,'10','El regalo final sustituye la última serie');
+      if(!ui.done){
+        const k=ui.series.indexOf(null), a=ui.series.findIndex(x=>x!==null), b=ui.series.findIndex((x,i)=>i>a&&x!==null);
+        const answer=String(ui.series[a]+(k-a)*(ui.series[b]-ui.series[a])/(b-a));
+        assert.equal(await page.$$eval('.mm-series-digit-slot',el=>el.length),answer.length);
+        for(const d of answer)await tap('[data-mm-digit="'+d+'"]');
+        await tap(next);
+      }
+      await tap(next);continue;
+    }
+    assert.fail('Escena no reconocida '+JSON.stringify(ui));
+  }
+  await page.waitForSelector('#view-fin.view-active',{visible:true,timeout:5000});
+  if(process.env.MANZANA_FINAL_ONLY!=='1'){
+    for(let i=1;i<=10;i++)assert.ok(seen.has('1x'+i));
+    for(let i=2;i<=10;i++)assert.ok(seen.has(i+'x1'));
+    for(const i of ['5','6','7','8','9'])assert.equal(new Set(reviews.get(i)).size,5);
+  }
+  assert.equal(new Set(reviews.get('10')).size,10);
+  await tap('#btn-fin-home');
+  await page.waitForSelector('#world-apple-medal:not([hidden])',{visible:true});
+  await page.waitForSelector('#world-wheels-reveal:not([hidden])',{visible:true});
+  assert.ok((await page.evaluate(()=>window.played)).every(src=>!src.includes('/audio/fola/')));
+});
+}

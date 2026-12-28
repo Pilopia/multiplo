@@ -85,6 +85,7 @@ import {
   renderAppleExplanation, renderAppleSeries, renderEarlyAppleAction, solvedBasketComparison
 } from './mundo-manzana-early.js';
 import { initialAppleQuest, isAppleQuest, renderAppleQuest, solvedAppleQuest } from './mundo-manzana-huerto.js';
+import { bindSpokenCount } from './spoken-count.js';
 import { celebrateAppleSeries, clearAppleCelebration } from './mundo-manzana-celebraciones.js';
 import {
   readTabla1Coverage,
@@ -524,16 +525,19 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
 
   function speakBasketLesson(activity, lesson) {
     const [a, b, key] = lesson;
-    const audioId = `explicacion_${String(a).padStart(2, '0')}x${String(b).padStart(2, '0')}`;
     return guide.speakInstruction(earlyAppleText(key), {
-      event: `apple:explain:${a}x${b}`, audioId, editorialOnly: true,
-      activity, returnState: GUIDE_STATES.NORMAL
+      event: `apple:explain:${a}x${b}`, audioId: `mm_${key}`, editorialOnly: true,
+      activity, returnState: GUIDE_STATES.NORMAL,
+      onMedia: (media, cues) => bindSpokenCount(document.querySelector(`.mm-explain[data-expression="${a}x${b}"]`), media, cues)
     });
   }
 
   function changeAppleSeries(activity, state, digit) {
     const previous = state.mmSeries.input;
-    const input = digit === '⌫' ? previous.slice(0, -1) : (previous + digit).slice(0, 2);
+    const definition = appleSeries(activity.payload.seriesAfter, activity.payload.seriesDirection);
+    if (!definition) return;
+    const digits = String(definition.answer).length;
+    const input = digit === '⌫' ? previous.slice(0, -1) : (previous + digit).slice(0, digits);
     state.mmSeries = { input, status: 'pending' };
     persistAdventureInteraction(activity, state, 'tabla1-series-input');
     renderAdventureView();
@@ -549,9 +553,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     state.accepted = correct;
     persistAdventureInteraction(activity, state, 'tabla1-action-check');
     persistAdventureEvidence(activity, state, { correct, firstAttemptCorrect: correct && !state.hadError });
-    if (correct && !(isAppleQuest(activity.payload) && factor === 6
+    if (correct && !(isAppleQuest(activity.payload) && factor >= 7)
+      && !(isAppleQuest(activity.payload) && factor === 6
       && !readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest').commuteCompleted)
-      && !['threeOfOne', 'feedPig', 'crossFive'].includes(activity.payload.basketLayout)) {
+      && !['threeOfOne', 'feedPig', 'crossFive', 'serveSix'].includes(activity.payload.basketLayout)) {
       recordTabla1FactorActionCompleted(contextStorage, authContext.get().profileId || 'guest', factor);
     }
     guide.playEffect(correct ? 'acierto' : 'intento');
@@ -972,7 +977,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const earlyFactor = earlyAppleFactor(current);
     const earlyQuestion = isEarlyAppleQuestion(current);
     const seriesFactor = current?.payload?.seriesAfter;
-    const showAppleSeries = earlyQuestion && appleSeries(seriesFactor) && answerState?.mmSeries;
+    const showAppleSeries = earlyQuestion && seriesFactor !== 10 && appleSeries(seriesFactor) && answerState?.mmSeries;
     const reviewing = earlyQuestion ? appleReviewQuestion(answerState?.mmReview) : null;
     const lesson = basketLesson(current, answerState);
     if (!earlyQuestion || showAppleSeries) openAppleQuestion = null;
@@ -1042,7 +1047,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
             shown.attempts = (shown.attempts || 0) + 1;
             persistAdventureInteraction(current, answerState, 'tabla1-review-answer');
             renderAdventureView();
-            guide.playEffect(shown.status === 'correct' ? 'acierto' : 'intento');
+            speakAdventureFeedback(shown.status === 'correct', current);
           });
           options.append(button);
         }
@@ -1082,7 +1087,33 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
             visual.append(groups);
           }
           visual.append(operation);
-          scene.append(header, visual, options, feedback);
+          scene.append(header);
+          if (reviewing && seriesFactor === 10) {
+            const goal = document.createElement('div');
+            const score = Math.min(shown.order.length, shown.evidence.length + Number(shown.status === 'correct'));
+            goal.className = 'mm-final-gift-progress';
+            goal.dataset.completed = String(score);
+            goal.setAttribute('role', 'status');
+            goal.setAttribute('aria-label', earlyAppleText('finalgiftprogress', { score, total: shown.order.length }));
+            const gift = document.createElement('span');
+            gift.className = 'mm-final-gift';
+            gift.textContent = '🎁';
+            gift.setAttribute('aria-hidden', 'true');
+            goal.append(gift);
+            const seals = document.createElement('div');
+            seals.className = 'mm-final-seals';
+            seals.setAttribute('aria-hidden', 'true');
+            for (let i = 0; i < shown.order.length; i += 1) {
+              const seal = document.createElement('span');
+              seal.textContent = i < score ? '🍎' : '◇';
+              seal.classList.toggle('is-complete', i < score);
+              if (i === score - 1 && shown.status === 'correct') seal.classList.add('just-completed');
+              seals.append(seal);
+            }
+            goal.append(seals);
+            scene.append(goal);
+          }
+          scene.append(visual, options, feedback);
           activity.append(scene);
         } else {
           activity.append(prompt, operation, options, feedback);
@@ -1380,7 +1411,11 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         activity.append(renderAction({
           factor: earlyFactor, layout: current.payload.basketLayout, state: answerState, t: earlyAppleText,
           change: (patch, focusSelector, save = true) => {
+            const animal = appleAnimal(current.payload.basketLayout);
+            const received = save && ['pig','horse'].includes(animal) && Array.isArray(patch.mmBaskets)
+              && patch.mmBaskets.some((zone,index) => answerState.mmBaskets?.[index]?.startsWith('pool') && !zone.startsWith('pool'));
             Object.assign(answerState, patch);
+            if (received) guide.playSceneEffect(animal === 'pig' ? 'cerdo' : 'caballo');
             if (save) {
               answerState.status = 'pending';
               persistAdventureInteraction(current, answerState, 'tabla1-action-place');
@@ -1525,6 +1560,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   }
 
   const audioPlaybackLog = [];
+  const APPLE_AUDIO_CATALOG_VERSION = 'editorial-mundo-manzana-v2';
+  const isSpanishApple = (activity) => activity?.payload?.world === 'mundo-manzana' && i18n.effectiveLocale() === 'es-419';
+  const appleQuestionClip = ({a, b}, activity) => `${isSpanishApple(activity) ? 'mm_' : ''}pregunta_${String(a).padStart(2, '0')}x${String(b).padStart(2, '0')}`;
 
   function speakAdventureActivityInstruction(activity) {
     if (!activity) return null;
@@ -1543,12 +1581,14 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     if (state?.mmSeries) return null;
     const review = appleReviewQuestion(state?.mmReview);
     if (review) {
-      const audioId = `pregunta_${String(review.a).padStart(2, '0')}x${String(review.b).padStart(2, '0')}`;
+      const audioId = appleQuestionClip(review, activity);
       return guide.speakInstruction(earlyAppleText('reviewprompt'), {
         audioId, event: 'apple:review:' + review.expression, activity, editorialOnly: true, returnState: GUIDE_STATES.NORMAL
       });
     }
-    const audioId = earlyAppleFactor(activity) ? null : resolveActivityInstructionAudioId(activity);
+    const audioId = earlyAppleFactor(activity) ? null
+      : isEarlyAppleQuestion(activity) ? appleQuestionClip(activity.payload, activity)
+      : resolveActivityInstructionAudioId(activity);
     const text = document.querySelector('#adventure-activity .adventure-prompt')?.textContent
       || document.querySelector('#adventure-activity .tabla1-title')?.textContent
       || document.querySelector('#adventure-activity .adventure-operation')?.textContent
@@ -1605,6 +1645,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     return speakAdventureActivityInstruction(current);
   }
 
+  let appleSuccessClip = 0;
   function speakAdventureFeedback(correct, activity) {
     if (correct && isOptionalAdventureActivity(activity)) {
       guide.playEffect('acierto');
@@ -1620,6 +1661,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       const text = document.querySelector('#adventure-activity .feedback-success')?.textContent || '¡Muy bien!';
       return guide.speakInstruction(text, {
         event: 'feedback:success',
+        ...(activity?.payload?.world === 'mundo-manzana'
+          ? { audioId: isSpanishApple(activity) ? 'mm_acierto0' + ((appleSuccessClip++ % 4) + 1) : 'evento_acierto_0' + ((appleSuccessClip++ % 6) + 1) }
+          : {}),
         editorialOnly: true,
         activity,
         returnState: GUIDE_STATES.CELEBRANDO
@@ -1629,6 +1673,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const text = document.querySelector('#adventure-activity .feedback-retry')?.textContent || 'Probemos otra vez.';
     return guide.speakInstruction(text, {
       event: 'feedback:retry',
+      ...(activity?.payload?.world === 'mundo-manzana' ? { audioId: isSpanishApple(activity) ? (getAdventureAnswerState(activity)?.mmSeries ? 'mm_seriesretry' : 'mm_retry') : 'adv_retry_01' } : {}),
       editorialOnly: true,
       activity,
       returnState: GUIDE_STATES.PENSANDO
@@ -1692,7 +1737,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       }
       const after = current?.payload?.seriesAfter;
       const series = appleSeries(after, current?.payload?.seriesDirection);
-      if (series && answerState.status === 'correct') {
+      if ((series || after === 10) && answerState.status === 'correct') {
         const reviewFacts = appleReviewFacts(after);
         if (!answerState.mmSeries && reviewFacts.length) {
           let review = answerState.mmReview;
@@ -1717,7 +1762,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
             return false;
           }
         }
-        if (!answerState.mmSeries) {
+        if (after !== 10 && !answerState.mmSeries) {
           answerState.mmSeries = { input: '', status: 'pending' };
           persistAdventureInteraction(current, answerState, 'tabla1-series-start');
           guide.cancelSpeech?.();
@@ -1725,15 +1770,23 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           document.getElementById('mm-instruction')?.focus({ preventScroll: true });
           return false;
         }
-        if (answerState.mmSeries.status !== 'correct') {
+        if (after !== 10 && answerState.mmSeries?.status !== 'correct') {
           if (!answerState.mmSeries.input) return false;
           const correct = Number(answerState.mmSeries.input) === series.answer;
           answerState.mmSeries.status = correct ? 'correct' : 'error';
+          if (!correct) answerState.mmSeries.input = '';
           persistAdventureInteraction(current, answerState, 'tabla1-series-check');
-          guide.playEffect(correct ? 'acierto' : 'intento');
+          guide.playEffect(correct ? 'avance' : 'intento');
           renderAdventureView();
-          if (correct) celebrateAppleSeries(series.celebration);
-          (correct ? document.getElementById('mm-instruction') : document.querySelector('[data-mm-digit="⌫"]'))?.focus({ preventScroll: true });
+          if (correct) {
+            celebrateAppleSeries(series.celebration);
+            guide.speakInstruction(series.celebration, {
+              event: 'apple:series:complete', ...(isSpanishApple(current) ? { audioId:'mm_advanced' } : {}),
+              editorialOnly:true, activity:current, returnState:GUIDE_STATES.CELEBRANDO
+            });
+          }
+          if (!correct) speakAdventureFeedback(false, current);
+          (correct ? document.getElementById('mm-instruction') : document.querySelector('[data-mm-digit="1"]'))?.focus({ preventScroll: true });
           return false;
         }
       }
@@ -2003,10 +2056,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   const audioCache = createAudioCacheAdapter({ cacheName: 'multiplo-audio-req-79', maxBytes: 5 * 1024 * 1024, maxEntryBytes: 512 * 1024, maxEntries: 32 });
   // Descarta entradas de catálogos anteriores antes de habilitar cualquier uso
   // interactivo de la guía; un fallo de almacenamiento no debe bloquear el juego.
-  void audioCache.clearIncompatible({ catalogVersion: 'req-79-v1', namespace: 'guest' }).catch(() => null);
+  void audioCache.clearIncompatible({ catalogVersion: APPLE_AUDIO_CATALOG_VERSION, namespace: 'guest' }).catch(() => null);
   guide = new StarGuideCoordinator({
     audioCache,
-    catalogVersion: 'req-79-v1',
+    catalogVersion: APPLE_AUDIO_CATALOG_VERSION,
     namespace: 'guest',
     localeProvider: () => i18n.effectiveLocale(),
     onStateChange: (state, info) => {
@@ -2161,6 +2214,15 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       openAppleQuestion = null;
       clearAppleCelebration();
     }
+    if (viewId === 'mapa') {
+      const completed = readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest').reviewCoveredFactors.length === 10;
+      for (const id of ['world-apple-medal', 'world-wheels-reveal']) {
+        const part = document.getElementById(id);
+        if (!part) continue;
+        part.hidden = !completed;
+        part.classList.toggle('just-revealed', completed && currentView === 'fin');
+      }
+    }
     currentView = viewId;
     if (viewId === 'inicio') {
       startingFromHome = false;
@@ -2268,9 +2330,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         }
       }
       if (options.speak) {
-        guide.playEffect('celebracion');
+        guide.playEffect(options.fromAdventure && enteredFromWorldMap ? 'avance' : 'celebracion');
         if (options.fromAdventure) {
-          guide.speakInstruction(finSpoken, { event: 'closing:end', editorialOnly: true, returnState: GUIDE_STATES.CELEBRANDO });
+          guide.speakInstruction(finSpoken, { event: 'closing:end', ...(enteredFromWorldMap ? { audioId:'mm_questworlddone' } : {}), editorialOnly: true, returnState: GUIDE_STATES.CELEBRANDO });
         } else {
           guide.speakInstruction(finSpoken, { event: 'finRonda', returnState: GUIDE_STATES.CELEBRANDO });
         }
@@ -3039,9 +3101,15 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       if (appleFinish) {
         const finalRound = nextApple.reviewCoveredFactors.length === 10;
         if (heading) heading.textContent = earlyAppleText(finalRound ? 'questworlddone' : 'questsectiondone');
-        if (message) message.textContent = earlyAppleText(finalRound ? 'questallreviewed' : 'questnextsection');
+        if (message) message.textContent = finalRound ? '' : earlyAppleText('questnextsection');
+        const home = document.getElementById('btn-fin-home');
+        if (home && finalRound) home.textContent = adventureText('celebration.continue', {}, 'Continuar');
+        if (finalRound) {
+          if (starsCount) starsCount.hidden = true;
+          if (scoreText) scoreText.hidden = true;
+        }
       }
-      return { stars: summary.completedRequired || 0, spokenText: message?.textContent || '' };
+      return { stars: summary.completedRequired || 0, spokenText: message?.textContent || heading?.textContent || '' };
     }
 
     if (starsContainer) starsContainer.hidden = false;
@@ -3362,14 +3430,16 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     if (advanceButton) {
       let pending = null;
       let consumedTouch = false;
+      let advancePressed = false;
       // A new physical pointer sequence (not the mouse click synthesized from
       // a touch) unlocks the button for the next deliberate activation.
       document.addEventListener('pointerdown', event => {
-        if (event.pointerType === 'touch' || !event.sourceCapabilities?.firesTouchEvents) consumedTouch = false;
+        if (event.pointerType === 'touch' || !event.sourceCapabilities?.firesTouchEvents) { consumedTouch = false; advancePressed = false; }
       }, true);
       const advance = () => { guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure(); };
       advanceButton.addEventListener('pointerdown', event => {
-        if (event.pointerType === 'touch' && event.isPrimary && advanceButton.closest('.mm-clean')) {
+        advancePressed = event.isPrimary && event.button === 0;
+        if (event.pointerType === 'touch' && advancePressed && advanceButton.closest('.mm-clean')) {
           pending = { id:event.pointerId, x:event.clientX, y:event.clientY };
         }
       });
@@ -3384,7 +3454,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         advance();
       });
       advanceButton.addEventListener('click', event => {
-        if (event.detail > 0 && consumedTouch) return;
+        if (event.detail > 0 && (consumedTouch || (enteredFromWorldMap && !advancePressed))) return;
+        advancePressed = false;
         advance();
       });
     }
@@ -3569,7 +3640,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
 
     const btnFinHome = document.getElementById('btn-fin-home');
     if (btnFinHome) {
-      btnFinHome.addEventListener('click', () => {
+      let finHomePressed = false;
+      document.addEventListener('pointerdown', () => { finHomePressed = false; }, true);
+      btnFinHome.addEventListener('pointerdown', event => { finHomePressed = event.isPrimary && event.button === 0; });
+      btnFinHome.addEventListener('pointercancel', () => { finHomePressed = false; });
+      btnFinHome.addEventListener('click', event => {
+        if (enteredFromWorldMap && event.detail > 0 && !finHomePressed) return;
+        finHomePressed = false;
         guide.notifyUserGesture();
         guide.playEffect('clic');
         updateLevelsView();

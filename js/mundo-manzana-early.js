@@ -9,15 +9,17 @@ const BASKET_LAYOUTS = {
   feedPig: [[4]],
   feedHorses: [[1, 1, 1, 1]],
   crossFive: [[5]],
-  crossEach: [[1, 1, 1, 1, 1]]
+  crossEach: [[1, 1, 1, 1, 1]],
+  serveSix: [[6]], serveEach: [Array(6).fill(1)], crowEach: [Array(7).fill(1)],
+  millEach: [Array(8).fill(1)], loadCarts: [Array(9).fill(1)], giftEach: [Array(10).fill(1)]
 };
-const basketNames = ['a', 'b', 'c', 'd', 'e'];
+const basketNames = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
 const RIVER_CATCHER = '<svg class="mm-river-catcher" viewBox="0 0 100 94" aria-hidden="true"><path d="M41 65 35 89h11l4-15 4 15h12l-7-24" fill="#374966"/><path d="M30 90h16m8 0h16" stroke="#27304e" stroke-width="6" stroke-linecap="round"/><path class="mm-catcher-shirt" d="M34 68V54a16 16 0 0 1 32 0v14Z" fill="#6c80dc"/><circle class="mm-catcher-skin" cx="50" cy="26" r="17" fill="#c77d50"/><path class="mm-catcher-hair" d="M32 28v-6a18 18 0 0 1 36-1v7l-6-8q-9 5-22 1Z" fill="#503329"/><path d="M45 27h.1m10 0h.1m-10 6q5 5 10 0" fill="none" stroke="#422b34" stroke-width="2.4" stroke-linecap="round"/><path d="M23 63Q28 50 40 51h20q13 1 17 12" fill="none" stroke="#925620" stroke-width="4"/><path d="M18 64h64l-7 19H25Z" fill="#f2c582" stroke="#925620" stroke-width="3" stroke-linejoin="round"/><path d="M24 71h52m-50 6h48m-42-11 2 15m32-15-2 15" stroke="#c9884b" stroke-width="2"/><path class="mm-catcher-skin" d="M37 51 21 63m42-12 16 12" fill="none" stroke="#c77d50" stroke-width="8" stroke-linecap="round"/></svg>';
 const RIVER_WATER = '<svg viewBox="0 0 64 220" preserveAspectRatio="none" aria-hidden="true"><path d="M13-8C-14 53 6 57 13 106S-5 170 11 228h53c-19-60 1-95-2-128S40 42 61-8Z" fill="#94dcea"/><path d="M20-8C-7 53 14 63 21 108S3 171 18 228h39c-18-60 2-93-2-128S34 42 54-8Z" fill="#2fabe0"/><path d="M19 32q14-4 25 0M15 70q15-4 23 0m-8 46q11-4 26 0m-34 42q16-4 30 0m-36 38q10-4 24 0" fill="none" stroke="#d8faff" stroke-width="3" stroke-linecap="round"/></svg>';
-export const appleAnimal = (layout) => ({ feedPig: 'pig', feedHorses: 'horse' })[layout] ?? null;
+export const appleAnimal = (layout) => ({ feedPig:'pig', feedHorses:'horse', serveSix:'waiter', serveEach:'waiter', millEach:'sack', loadCarts:'orchard-cart', giftEach:'apple-gift' })[layout] ?? null;
 export const isSingleAppleLayout = (layout) => BASKET_LAYOUTS[layout]?.length === 1;
 export const isRiverLayout = (layout) => ['crossFive', 'crossEach'].includes(layout);
-const appleStock = (layout) => isRiverLayout(layout) ? STOCK + 2 : STOCK;
+const appleStock = (layout) => isRiverLayout(layout) ? STOCK + 2 : Math.max(STOCK, ...BASKET_LAYOUTS[layout].map(group => group.reduce((x, y) => x + y, 0)));
 const animalImage = (animal) => 'assets/objects/' + animal + '.svg';
 function basketPanels(layout) {
   let basket = 0;
@@ -109,6 +111,7 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
     const board = node('div', 'mm-basket-board' + (panels.length === 1 ? ' mm-single-board' : ''));
     scene.dataset.basketLayout = layout;
     if (animal) board.dataset.animal = animal;
+    if (panels.some(panel => panel.counts.length > 5)) board.dataset.compactGroups = '';
     if (river) board.dataset.river = layout;
     const positions = validBasketPositions(state.mmBaskets, layout) ? state.mmBaskets : initialBasketPositions(layout);
     let selected = Number.isInteger(state.mmSelected) ? state.mmSelected : null;
@@ -150,7 +153,7 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
         target.dataset.mmZone = zone;
         const drop = node('button', pool ? 'mm-pool-control' : 'mm-basket-control');
         drop.type = 'button';
-        drop.setAttribute('aria-label', pool ? t(river ? 'returnriver' : 'tray') : t(animal || (river ? 'catcher' : 'basket'), { count: basketNames.indexOf(zone) + 1 }));
+        drop.setAttribute('aria-label', pool ? t(river ? 'returnriver' : 'tray') : t(animal?.replaceAll('-', '') || (river ? 'catcher' : 'basket'), { count: basketNames.indexOf(zone) + 1 }));
         drop.disabled = done;
         if (pool) {
           drop.textContent = '↶';
@@ -180,6 +183,12 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
             });
             fire.addEventListener('click', launch);
             target.append(fire);
+            if (layout === 'crossEach' && loaded !== null && landing === null) {
+              const hint = node('span','mm-river-recipient-hint',t('chooseriverrecipient'));
+              hint.setAttribute('role','status');
+              target.append(hint);
+              board.dataset.needsRecipient = '';
+            }
           }
         }
         else if (animal) drop.append(photo(animalImage(animal), 'mm-animal-icon'));
@@ -264,6 +273,7 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
 
 export function drawAppleGroups(groupCount, applesPerGroup, { baskets = false, animal = null, river = false } = {}) {
   const groups = node('div', 'mm-choice-groups');
+  if (groupCount > 5) groups.dataset.compactGroups = '';
   if (animal) groups.dataset.animal = animal;
   if (river) groups.dataset.riverGroups = '';
   for (let i = 0; i < groupCount; i += 1) {
@@ -291,7 +301,13 @@ export function appleExplanation(layout, index = 0) {
     feedPig: [[1, 4, 'explainpig', 'pig']],
     feedHorses: [[4, 1, 'explainhorses', 'horse']],
     crossFive: [[1, 5, 'explaincrossfive', 'river']],
-    crossEach: [[5, 1, 'explaincrosseach', 'river']]
+    crossEach: [[5,1,'explaincrosseach','river']],
+    serveSix: [[1,6,'explainservesix','waiter']],
+    serveEach: [[6,1,'explainserveeach','waiter'],[6,1,'explainboth6','waiter','waiter']],
+    crowEach: [[7,1,'explaincroweach'],[7,1,'explainboth7',null,'basket']],
+    millEach: [[8,1,'explainmilleach','sack'],[8,1,'explainboth8','sack','sack']],
+    loadCarts: [[9,1,'explainloadcarts','orchard-cart'],[9,1,'explainboth9','orchard-cart','orchard-cart']],
+    giftEach: [[10,1,'explaingifteach','apple-gift'],[10,1,'explainboth10','apple-gift','apple-gift']]
   })[layout]?.[index] ?? null;
 }
 
@@ -305,12 +321,24 @@ function lessonHeader(text, celebrating = false) {
   return line;
 }
 
-export function renderAppleExplanation([a, b, key, animal], t) {
+export function renderAppleExplanation([a, b, key, animal, comparison], t) {
   const scene = node('div', 'mm-lesson mm-explain');
   scene.dataset.expression = `${a}x${b}`;
   const groups = drawAppleGroups(a, b, { baskets: animal !== 'river', animal: animal === 'river' ? null : animal, river: animal === 'river' });
   groups.setAttribute('aria-hidden', 'true');
-  scene.append(lessonHeader(t(key)), groups, node('p', 'adventure-operation', `${a} × ${b} = ${a * b}`));
+  if (comparison) {
+    const pair = node('div', 'mm-equality-pair');
+    for (const [count, size, icon] of [[b,a,comparison === 'basket' ? null : comparison],[a,b,animal]]) {
+      const column = node('div', 'mm-equality-side');
+      column.append(drawAppleGroups(count, size, { baskets:!icon, animal:icon }),
+        node('p', 'adventure-operation', `${count} × ${size}`));
+      pair.append(column);
+    }
+    scene.append(lessonHeader(t(key)), pair, node('p', 'mm-equality-equation', `${b} × ${a} = ${a} × ${b}`));
+  } else {
+    for (const target of a > 1 ? groups.children : groups.querySelectorAll('.tabla1-practice-apple')) target.dataset.mmCountTarget = '';
+    scene.append(lessonHeader(t(key)), groups, node('p', 'adventure-operation', `${a} × ${b} = ${a * b}`));
+  }
   return scene;
 }
 
@@ -336,8 +364,15 @@ export function renderAppleSeries({ factor, direction, state, t, change }) {
   series.setAttribute('role', 'group');
   series.setAttribute('aria-label', values.map((value, i) => i === hole ? (state.input || t('missing')) : value).join(', '));
   for (const [i, value] of values.entries()) {
-    const cell = node('span', i === hole ? 'mm-series-gap' : '', i === hole ? (state.input || '□') : String(value));
+    const cell = node('span', i === hole ? 'mm-series-gap' : '', i === hole ? '' : String(value));
     cell.setAttribute('aria-hidden', 'true');
+    if (i === hole) {
+      const digits = String(values[hole]).length;
+      cell.dataset.digits = String(digits);
+      for (let index = 0; index < digits; index += 1) {
+        cell.append(node('i', 'mm-series-digit-slot', state.input[index] || ''));
+      }
+    }
     series.append(cell);
   }
   scene.append(series);
@@ -414,12 +449,33 @@ function launchRiverApple(source, id) {
   });
 }
 
-export function appleReviewFacts(factor) {
-  if (factor === 10) return Array.from({ length: 10 }, (_, index) => `1x${index + 1}`);
-  if (!Number.isInteger(factor) || factor < 2 || factor > 5) return [];
+function appleFactsThrough(factor) {
   return ['1x1', ...Array.from({ length: factor - 1 }, (_, i) => [
     `1x${i + 2}`, `${i + 2}x1`
   ]).flat()];
+}
+
+export function appleReviewFacts(factor, seed = '') {
+  if (!Number.isInteger(factor) || factor < 2 || factor > 10) return [];
+  if (factor === 10) return Array.from({ length: 10 }, (_, index) => `1x${index + 1}`);
+  if (factor < 5) return appleFactsThrough(factor);
+  const start = [...String(seed)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 0);
+  let previous = [];
+  for (let level = 5; level <= factor; level += 1) {
+    const newFact = level % 2 ? `1x${level}` : `${level}x1`;
+    const available = appleFactsThrough(level).filter(fact => fact !== newFact && !previous.includes(fact));
+    const offset = (start + level) % available.length;
+    const rotated = available.slice(offset).concat(available.slice(0, offset));
+    previous = [newFact, ...rotated.slice(0, 4)];
+  }
+  return previous;
+}
+
+export function appleReviewFactsForRecovery(factor, savedOrder) {
+  // The previous format had all nine facts after round five. Do not discard a
+  // student's in-flight review when a newer build chooses only five.
+  if (factor === 5 && savedOrder?.length === 9) return appleFactsThrough(5);
+  return appleReviewFacts(factor);
 }
 
 export function appleReviewQuestion(review) {

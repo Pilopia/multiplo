@@ -4,7 +4,7 @@ import { isCanonicalProfileId } from './auth-context.js';
 import { ADVENTURE_PLAN_VERSION, ADVENTURE_PHASES, validateAdventurePlan } from './adventure-orchestrator.js';
 
 import { isAppleQuest, solvedAppleQuest, validAppleQuest } from './mundo-manzana-huerto.js';
-import { appleReviewFacts, appleReviewQuestion, appleSeries, isRiverLayout, isSingleAppleLayout, PLATE_LIMIT, validBasketPositions, solvedBasketComparison } from './mundo-manzana-early.js';
+import { appleReviewFactsForRecovery, appleReviewQuestion, appleSeries, isRiverLayout, isSingleAppleLayout, PLATE_LIMIT, validBasketPositions, solvedBasketComparison } from './mundo-manzana-early.js';
 
 export const SESSION_CHECKPOINT_VERSION = 2;
 export const SESSION_PHASES = Object.freeze(['warming', 'practice', 'reinforcement', 'closing']);
@@ -173,7 +173,7 @@ function validRecoveredActivityState(activity, value) {
   if (activity.family === 'patrones' || activity.family === 'multiplicacion') {
     if (value.mmReview !== undefined) {
       const review = value.mmReview;
-      const facts = appleReviewFacts(activity.payload?.seriesAfter);
+      const facts = appleReviewFactsForRecovery(activity.payload?.seriesAfter, review?.order);
       if (!record(review) || value.status !== 'correct' || !facts.length || !Array.isArray(review.order)
         || review.order.length !== facts.length || new Set(review.order).size !== facts.length
         || !review.order.every((fact) => facts.includes(fact)) || !Number.isInteger(review.index)

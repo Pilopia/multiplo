@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { EDITORIAL_TEST_MANIFEST } from './fixtures/editorial-audio-test-manifest.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -112,15 +113,15 @@ function numberWordForTest(value) {
   return ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'][value - 1];
 }
 
-test('Fola: coordinador cancela reproducción anterior, descarta callback tardío y respeta silencio', () => {
+test('Audio editorial: el coordinador cancela reproducción anterior, descarta callback tardío y respeta silencio', () => {
   const audios = [];
-  const guide = new StarGuideCoordinator({ storage: null, audioFactory: (src) => {
+  const guide = new StarGuideCoordinator({ editorialManifest: EDITORIAL_TEST_MANIFEST, storage: null, audioFactory: (src) => {
     const audio = { src, play() { this.onplay?.(); return Promise.resolve(); }, pause() { this.paused = true; } };
     audios.push(audio); return audio;
   }});
   guide.notifyUserGesture();
-  guide.speakInstruction('Mira: hay tres grupos.', { event: 'aprende', context: { a: 3, b: 2 } });
-  guide.speakInstruction('¿Cuánto es tres por dos?', { event: 'pregunta', context: { a: 3, b: 2, producto: 6 } });
+  guide.speakInstruction('Mira: hay tres grupos.', { audioId:'adv_groups_build_instruction', event: 'aprende', context: { a: 3, b: 2 } });
+  guide.speakInstruction('¿Cuánto es tres por dos?', { audioId:'pregunta_03x02', event: 'pregunta', context: { a: 3, b: 2, producto: 6 } });
   assert.equal(audios.length, 2);
   assert.equal(audios[0].paused, true);
   const stale = audios[0].onended;
@@ -133,12 +134,12 @@ test('Fola: coordinador cancela reproducción anterior, descarta callback tardí
 
 test('Audio: un efecto nuevo cancela voz y efecto anteriores sin bloquear', () => {
   const audios = [];
-  const guide = new StarGuideCoordinator({ storage: null, audioFactory: (src) => {
+  const guide = new StarGuideCoordinator({ editorialManifest: EDITORIAL_TEST_MANIFEST, storage: null, audioFactory: (src) => {
     const audio = { src, play: () => Promise.resolve(), pause() { this.paused = true; } };
     audios.push(audio); return audio;
   }});
   guide.notifyUserGesture();
-  const speechAudio = guide.speakInstruction('Mira: tres grupos de dos.', { event: 'aprende', context: { a: 3, b: 2 } });
+  const speechAudio = guide.speakInstruction('Mira: tres grupos de dos.', { audioId:'adv_groups_build_instruction', event: 'aprende', context: { a: 3, b: 2 } });
   const effectAudio = guide.playEffect('acierto');
 
   assert.equal(speechAudio.paused, true, 'El efecto debe cancelar una locución obsoleta');

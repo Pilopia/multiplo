@@ -1,0 +1,1397 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explaintwoone",
+      "filename": "es-419/mm_explaintwoone.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Hay dos canastas con una manzana en cada una. Contemos: uno, dos. Dos por uno es dos.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        4389,
+        5132
+      ],
+      "sha256": "d1145c6b6ff1ff08b62a5e32bcf6b53ba03f01833539587a5e807d8e3eb981dd"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainonetwo",
+      "filename": "es-419/mm_explainonetwo.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Hay una canasta con dos manzanas. Contemos: uno, dos. Uno por dos es dos.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        3424,
+        3993
+      ],
+      "sha256": "dd5f72babe559dd7eb72b7972a7dd3e5d01aabf9b0655dbad323365676fd1790"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainthreeone",
+      "filename": "es-419/mm_explainthreeone.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Hay tres canastas con una manzana en cada una. Contemos: uno, dos, tres. Tres por uno es tres.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        3992,
+        4503,
+        5002
+      ],
+      "sha256": "45a5bf12fc58ac464248d59b76073122e9b7177d7491988434b48446e5065a18"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainonethree",
+      "filename": "es-419/mm_explainonethree.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Hay una canasta con tres manzanas. Contemos: uno, dos, tres. Uno por tres es tres.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        3435,
+        4016,
+        4619
+      ],
+      "sha256": "c503deea9b0e7df50a870e2daa521d77aa8ccc8a25e6bd2140561576fc4dc8f7"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainpig",
+      "filename": "es-419/mm_explainpig.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "El cerdo tiene cuatro manzanas. Contemos: uno, dos, tres, cuatro. Uno por cuatro es cuatro.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        3436,
+        3993,
+        4504,
+        5096
+      ],
+      "sha256": "d9322b46faea2dc113abac8978e6bff5aa6ca8fafde5872a5c04154adf4ef6f7"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainhorses",
+      "filename": "es-419/mm_explainhorses.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Hay cuatro caballos con una manzana para cada uno. Contemos: uno, dos, tres, cuatro. Cuatro por uno es cuatro.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        4433,
+        5200,
+        5920,
+        6744
+      ],
+      "sha256": "c650450d366994376746f34bb03a3fe74fe934156e563776c829a897f8032c29"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explaincrossfive",
+      "filename": "es-419/mm_explaincrossfive.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Una persona recibió cinco manzanas en la canasta. Contemos: uno, dos, tres, cuatro, cinco. Uno por cinco es cinco.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        4806,
+        5503,
+        6037,
+        6768,
+        7546
+      ],
+      "sha256": "bef39576fc3dbafa3ebddeddfe06c366d0dd718dd6f1fbb90196185957f38801"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explaincrosseach",
+      "filename": "es-419/mm_explaincrosseach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Cinco personas recibieron una manzana cada una. Contemos: uno, dos, tres, cuatro, cinco. Cinco por uno es cinco.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        4318,
+        4921,
+        5537,
+        6222,
+        6907
+      ],
+      "sha256": "f7df0d4fb4983a8efdf37f4bf0e3504cba352a5503eae5f995c163ef78000467"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainservesix",
+      "filename": "es-419/mm_explainservesix.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Un mesero tiene seis manzanas en su plato. Contemos: uno, dos, tres, cuatro, cinco, seis. Uno por seis es seis.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        4410,
+        5351,
+        6163,
+        7011,
+        7858,
+        8706
+      ],
+      "sha256": "04669d52e8d5dbb19689bc4241805a9b57da650ba749c3aef33b49b8e602b5a7"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainserveeach",
+      "filename": "es-419/mm_explainserveeach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Hay seis meseros con una manzana en cada plato. Contemos: uno, dos, tres, cuatro, cinco, seis. Seis por uno es seis.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        4120,
+        4596,
+        5038,
+        5432,
+        5815,
+        6210
+      ],
+      "sha256": "d6ff40ef89fcfddea782abf2092ce8b80c36d7cd436328074a628c8e4da9d201"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainquest7",
+      "filename": "es-419/mm_explainquest7.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Hay siete manzanas en una sola canasta. Contemos: uno, dos, tres, cuatro, cinco, seis, siete. Uno por siete es siete.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        3725,
+        4201,
+        4723,
+        5606,
+        6488,
+        7220,
+        7974
+      ],
+      "sha256": "f47a7e8098d53fa2ebab3e05e26fc3e5846ee9de38dbed8da9da5676c6df331d"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explaincroweach",
+      "filename": "es-419/mm_explaincroweach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Hay siete canastas con una manzana en cada una. Contemos: uno, dos, tres, cuatro, cinco, seis, siete. Siete por uno es siete.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        4306,
+        5072,
+        5873,
+        6605,
+        7591,
+        8543,
+        9403
+      ],
+      "sha256": "a13ae471a454c34613ebd027d32e3ce2fbe657c46635a21d0985279bdbf8607e"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainquest8",
+      "filename": "es-419/mm_explainquest8.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Hay ocho manzanas en el saco. Contemos: uno, dos, tres, cuatro, cinco, seis, siete, ocho. Uno por ocho es ocho.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        3493,
+        4225,
+        4875,
+        5618,
+        6581,
+        7499,
+        8358,
+        9438
+      ],
+      "sha256": "a5c3676a443a1df14fc3fd53ed2c473b03a8a49c08a52df3c1ecc2239b0f3971"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainmilleach",
+      "filename": "es-419/mm_explainmilleach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Hay ocho sacos con una manzana en cada uno. Contemos: uno, dos, tres, cuatro, cinco, seis, siete, ocho. Ocho por uno es ocho.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        4085,
+        4677,
+        5211,
+        5792,
+        6442,
+        7406,
+        8160,
+        9170
+      ],
+      "sha256": "9c9cdba9f8f837cd269f13cd36a463704cc8cb3157b86cbb34716476e64cb003"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainquest9",
+      "filename": "es-419/mm_explainquest9.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Hay nueve manzanas en el carro. Contemos: uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve. Uno por nueve es nueve.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        3505,
+        4213,
+        4898,
+        5583,
+        6349,
+        7150,
+        7719,
+        8601,
+        9321
+      ],
+      "sha256": "98a2be09ff462cc59aa4b6efef4dff94f99efab02944e4e818c705cd4f4692d1"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainloadcarts",
+      "filename": "es-419/mm_explainloadcarts.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Hay nueve carritos con una manzana en cada uno. Contemos: uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve. Nueve por uno es nueve.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        4330,
+        4840,
+        5224,
+        5595,
+        6013,
+        6419,
+        6721,
+        7197,
+        7511
+      ],
+      "sha256": "94401b6267e738af49d8446854decc835752490edc49c3612728482631cc461e"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainquest10",
+      "filename": "es-419/mm_explainquest10.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "La caja de regalo tiene diez manzanas. Contemos: uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez. Uno por diez es diez.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        3888,
+        4549,
+        5374,
+        6210,
+        7127,
+        8149,
+        8961,
+        9936,
+        10645,
+        11539
+      ],
+      "sha256": "3fc0df87efd75c0e09b8c923035abea92fc852caf2982304380a3e007c0994ab"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explaingifteach",
+      "filename": "es-419/mm_explaingifteach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "texto_es_original": "Hay diez cajitas con una manzana en cada una. Contemos: uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez. Diez por uno es diez.",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "count_cues_ms": [
+        4341,
+        4968,
+        5595,
+        6349,
+        7104,
+        7882,
+        8590,
+        9635,
+        10215,
+        10958
+      ],
+      "sha256": "0a14190a19f616bb01a2526c33d51a9e89ff63482a29a9fb3762a3023dc0aef6"
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explaintwoone",
+      "filename": "en-US/mm_explaintwoone.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "90e7291a3cfcc76fa5852207522a92bd45ebe72024aeeaf4a3a999844bb248a8",
+      "en_US": "Two baskets, with one apple in each. Let's count: one, two. two times one equals two.",
+      "count_cues_ms": [
+        3495,
+        3820
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainonetwo",
+      "filename": "en-US/mm_explainonetwo.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "d44c9b11f8f9f1b833bb71e50ec8da647693774447da098586bb9ffa09c7eccb",
+      "en_US": "One basket with two apples. Let's count: one, two. one times two equals two.",
+      "count_cues_ms": [
+        2670,
+        2937
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainthreeone",
+      "filename": "en-US/mm_explainthreeone.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "fbd25d5bfe867bfc7061db9cf6c483f5096ae08d313bd295af3d53f2aa524484",
+      "en_US": "Three baskets, with one apple in each. Let's count: one, two, three. three times one equals three.",
+      "count_cues_ms": [
+        3357,
+        3624,
+        3925
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainonethree",
+      "filename": "en-US/mm_explainonethree.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "2ac59f32200135d316d1275e91fa1451f106d6cee6a215234d4c38e35f258d94",
+      "en_US": "One basket with three apples. Let's count: one, two, three. one times three equals three.",
+      "count_cues_ms": [
+        2589,
+        2845,
+        3112
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainpig",
+      "filename": "en-US/mm_explainpig.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "7aa6f9ad33efcadc855165a26027c8c0a991a7dcbb3e98674ddf69139fab0801",
+      "en_US": "The pig has four apples. Let's count: one, two, three, four. one times four equals four.",
+      "count_cues_ms": [
+        2461,
+        2717,
+        2984,
+        3298
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainhorses",
+      "filename": "en-US/mm_explainhorses.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "5f41d7914fa7108693335e031e3f8956e1441634e56022ae05f5b8bcdde7a630",
+      "en_US": "Four horses, with one apple for each horse. Let's count: one, two, three, four. four times one equals four.",
+      "count_cues_ms": [
+        3297,
+        3587,
+        3901,
+        4237
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explaincrossfive",
+      "filename": "en-US/mm_explaincrossfive.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "343efdfec0af3616227fc780aee3740879e4fad276c5daea3d8915cc93b2c31a",
+      "en_US": "One person caught five apples in a basket. Let's count: one, two, three, four, five. one times five equals five.",
+      "count_cues_ms": [
+        3309,
+        3576,
+        3867,
+        4180,
+        4482
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explaincrosseach",
+      "filename": "en-US/mm_explaincrosseach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "3a47be2dbcf1a286b1afb47311d0cc2d43bd348a995e28cb003101721c6c1bd0",
+      "en_US": "Five people each caught one apple. Let's count: one, two, three, four, five. five times one equals five.",
+      "count_cues_ms": [
+        3390,
+        3681,
+        3971,
+        4296,
+        4621
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainservesix",
+      "filename": "en-US/mm_explainservesix.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "c5733fb8d80648a0680423b90812acf7a3ded676a311ed81be956ece90d678cf",
+      "en_US": "One waiter has six apples on their plate. Let's count: one, two, three, four, five, six. one times six equals six.",
+      "count_cues_ms": [
+        3274,
+        3541,
+        3820,
+        4145,
+        4447,
+        4760
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainserveeach",
+      "filename": "en-US/mm_explainserveeach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "509ca43dfd7338d75181e6a3f4d95a42a31ae27a14af3748fcdcddd736fbdc3a",
+      "en_US": "Six waiters, with one apple on each plate. Let's count: one, two, three, four, five, six. six times one equals six.",
+      "count_cues_ms": [
+        3507,
+        3774,
+        4088,
+        4413,
+        4749,
+        5074
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainquest7",
+      "filename": "en-US/mm_explainquest7.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "15b8ea2dec492b798668cb2dce79e5825b3dab088a163aa0c8aad3e2a8b6ec4a",
+      "en_US": "There are seven apples in one basket. Let's count: one, two, three, four, five, six, seven. one times seven equals seven.",
+      "count_cues_ms": [
+        3170,
+        3426,
+        3716,
+        4029,
+        4331,
+        4656,
+        4958
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explaincroweach",
+      "filename": "en-US/mm_explaincroweach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "2534282be4bb3984b5651f823f761e77a2e26f5fffe2ff14ea77f5314b9e5d06",
+      "en_US": "There are seven baskets with one apple in each. Let's count: one, two, three, four, five, six, seven. seven times one equals seven.",
+      "count_cues_ms": [
+        3321,
+        3565,
+        3832,
+        4145,
+        4447,
+        4772,
+        5062
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainquest8",
+      "filename": "en-US/mm_explainquest8.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "ad3c652b0b59ad3ca48578f44645c9f444864cb53bb7d79d82284dc1134eea2d",
+      "en_US": "There are eight apples in one sack. Let's count: one, two, three, four, five, six, seven, eight. one times eight equals eight.",
+      "count_cues_ms": [
+        3123,
+        3460,
+        3831,
+        4203,
+        4539,
+        4876,
+        5190,
+        5550
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainmilleach",
+      "filename": "en-US/mm_explainmilleach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "08e67ce5482bf502ee939cddebc0c07f5cd46623b6959532f2fc9f8be2237bad",
+      "en_US": "There are eight sacks with one apple in each. Let's count: one, two, three, four, five, six, seven, eight. eight times one equals eight.",
+      "count_cues_ms": [
+        3343,
+        3634,
+        3947,
+        4295,
+        4609,
+        4945,
+        5247,
+        5607
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainquest9",
+      "filename": "en-US/mm_explainquest9.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "1fdc90577d7c25f90d44c2f907ad7ae1672deb6a5429d13060605db2bf20daf9",
+      "en_US": "There are nine apples in one cart. Let's count: one, two, three, four, five, six, seven, eight, nine. one times nine equals nine.",
+      "count_cues_ms": [
+        2694,
+        2914,
+        3170,
+        3448,
+        3715,
+        4029,
+        4296,
+        4586,
+        4842
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainloadcarts",
+      "filename": "en-US/mm_explainloadcarts.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "08d0f3bcf4d2eaf5304c17d9ab155b962754bc225766c5e7ff3a7457c4db7875",
+      "en_US": "There are nine carts with one apple in each. Let's count: one, two, three, four, five, six, seven, eight, nine. nine times one equals nine.",
+      "count_cues_ms": [
+        3495,
+        3832,
+        4169,
+        4528,
+        4842,
+        5155,
+        5446,
+        5771,
+        6038
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainquest10",
+      "filename": "en-US/mm_explainquest10.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "1be2a087721556d63566b53b4a5d745ba4fd12b7a3488ed7f9a2573f8ed8f85b",
+      "en_US": "The gift box has ten apples inside. Let's count: one, two, three, four, five, six, seven, eight, nine, ten. one times ten equals ten.",
+      "count_cues_ms": [
+        3252,
+        3542,
+        3820,
+        4122,
+        4401,
+        4714,
+        4981,
+        5318,
+        5573,
+        5840
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explaingifteach",
+      "filename": "en-US/mm_explaingifteach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "5c9bad9fccc874d44bfff22ce07d9be54e00845aef549cc2cd0e28ffc7018958",
+      "en_US": "There are ten small boxes, with one apple in each. Let's count: one, two, three, four, five, six, seven, eight, nine, ten. ten times one equals ten.",
+      "count_cues_ms": [
+        4412,
+        4702,
+        5004,
+        5341,
+        5631,
+        5921,
+        6188,
+        6513,
+        6769,
+        7047
+      ]
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainboth6",
+      "filename": "en-US/mm_explainboth6.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "a85f164e53cf35fc4b5b471251d97b9bba5049c18bb6e064b3f7b4c7ff2f25f1",
+      "en_US": "One times six is the same as six times one. There are six apples."
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainboth7",
+      "filename": "en-US/mm_explainboth7.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "7c0e6d099850c287b9e43b56b0b645dbfdf3a1e9fd5b90e7c909ddef42dd2df4",
+      "en_US": "One times seven is the same as seven times one. There are seven apples."
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainboth8",
+      "filename": "en-US/mm_explainboth8.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "89844832761f49e872f0f31ab43b791842ca4a17039715c762959b3e7768ff5b",
+      "en_US": "One times eight is the same as eight times one. There are eight apples."
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainboth9",
+      "filename": "en-US/mm_explainboth9.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "db8789072d21c7800bbd4bbb5405ce5bdbb2a559358d23c0e17057fcad6c10bf",
+      "en_US": "One times nine is the same as nine times one. There are nine apples."
+    },
+    {
+      "locale": "en-US",
+      "audio_id": "mm_explainboth10",
+      "filename": "en-US/mm_explainboth10.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "sha256": "9e6a4f8801543bae4b2e7ebf86de728669ac350df2f3db615c520b3b44af98ff",
+      "en_US": "One times ten is the same as ten times one. There are ten apples."
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explaintwoone",
+      "filename": "pt-BR/mm_explaintwoone.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "998576d4070ed9dbcbdb74dfffe3ac2d632ec11e7a7048d6d5236aec73d9d4fe",
+      "pt_BR": "Duas cestas com uma maçã em cada uma. Vamos contar: um, dois. dois vezes um é igual a dois.",
+      "count_cues_ms": [
+        3634,
+        4284
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainonetwo",
+      "filename": "pt-BR/mm_explainonetwo.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "15ef0196c4e07be55856449bae33d830342bc9aec72a3dbb0a249743354f9f87",
+      "pt_BR": "Uma cesta com duas maçãs. Vamos contar: um, dois. um vezes dois é igual a dois.",
+      "count_cues_ms": [
+        3030,
+        3622
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainthreeone",
+      "filename": "pt-BR/mm_explainthreeone.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "c4921f3204fa55f0391703626a4da0ac3a51f2f3c6840880a3436adfd196fe57",
+      "pt_BR": "Três cestas com uma maçã em cada uma. Vamos contar: um, dois, três. três vezes um é igual a três.",
+      "count_cues_ms": [
+        3530,
+        4145,
+        4783
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainonethree",
+      "filename": "pt-BR/mm_explainonethree.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "073e3da7063ef1cdfe6b89f2fec1922b9d1ad9b2850dbe2b122ebc077b047274",
+      "pt_BR": "Uma cesta com três maçãs. Vamos contar: um, dois, três. um vezes três é igual a três.",
+      "count_cues_ms": [
+        3704,
+        4447,
+        5562
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainpig",
+      "filename": "pt-BR/mm_explainpig.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "00867c86cb325e7b3f3fc6b34a544d076610fe500a6f03c9ec86b9af9f6d0dd5",
+      "pt_BR": "O porco tem quatro maçãs. Vamos contar: um, dois, três, quatro. um vezes quatro é igual a quatro.",
+      "count_cues_ms": [
+        3124,
+        3658,
+        4203,
+        4958
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainhorses",
+      "filename": "pt-BR/mm_explainhorses.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "64fc8dbb9980ff3f19807e9aaad1297a5217c829bbb8618a47af52d6afac7705",
+      "pt_BR": "Quatro cavalos com uma maçã para cada um. Vamos contar: um, dois, três, quatro. quatro vezes um é igual a quatro.",
+      "count_cues_ms": [
+        3959,
+        4760,
+        5515,
+        6467
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explaincrossfive",
+      "filename": "pt-BR/mm_explaincrossfive.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "355205e8049712a6db8a04aa938a905daf3ae21fd6062352432735ddeb60bbff",
+      "pt_BR": "Uma pessoa pegou cinco maçãs na cesta. Vamos contar: um, dois, três, quatro, cinco. um vezes cinco é igual a cinco.",
+      "count_cues_ms": [
+        3820,
+        4308,
+        4807,
+        5399,
+        5933
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explaincrosseach",
+      "filename": "pt-BR/mm_explaincrosseach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "c98df28cc1e3efc04c704593f8c94f6b48fd544bccd8014ddd713fab94cd1ce4",
+      "pt_BR": "Cinco pessoas pegaram uma maçã cada uma. Vamos contar: um, dois, três, quatro, cinco. cinco vezes um é igual a cinco.",
+      "count_cues_ms": [
+        4772,
+        5213,
+        5794,
+        6479,
+        7036
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainservesix",
+      "filename": "pt-BR/mm_explainservesix.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "4e2ebf38f70b61db5c0fa243a5c5b09fe8af364f1daf4b8410d8f9e6e34ca486",
+      "pt_BR": "Um garçom tem seis maçãs no prato. Vamos contar: um, dois, três, quatro, cinco, seis. um vezes seis é igual a seis.",
+      "count_cues_ms": [
+        3425,
+        3948,
+        4528,
+        5167,
+        5584,
+        6014
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainserveeach",
+      "filename": "pt-BR/mm_explainserveeach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "3c57e914ad4d69d6bcc7c5ba1fb1779b1bd9d532830ddff37e33c08f0ce78c0e",
+      "pt_BR": "Seis garçons com uma maçã em cada prato. Vamos contar: um, dois, três, quatro, cinco, seis. seis vezes um é igual a seis.",
+      "count_cues_ms": [
+        4110,
+        4540,
+        5248,
+        5852,
+        6758,
+        7547
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainquest7",
+      "filename": "pt-BR/mm_explainquest7.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "07c42a93fd96170698f31947243475a75a29e112e4aee95f41109f0510b58136",
+      "pt_BR": "Há sete maçãs em uma cesta. Vamos contar: um, dois, três, quatro, cinco, seis, sete. um vezes sete é igual a sete.",
+      "count_cues_ms": [
+        3727,
+        4447,
+        5318,
+        6293,
+        7106,
+        8151,
+        8987
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explaincroweach",
+      "filename": "pt-BR/mm_explaincroweach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "eea5e51b7208aa028dcf74a304c2bbb8e919f8b5827ab2ccd1de0f0a6a7a65b9",
+      "pt_BR": "Há sete cestas com uma maçã em cada uma. Vamos contar: um, dois, três, quatro, cinco, seis, sete. sete vezes um é igual a sete.",
+      "count_cues_ms": [
+        4540,
+        5085,
+        5735,
+        6525,
+        7163,
+        8034,
+        8893
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainquest8",
+      "filename": "pt-BR/mm_explainquest8.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "e5d2bfed6fa861119cbaae31e4ae2563e33dfe1e826e9f3af7c2cdce06fbeffe",
+      "pt_BR": "Há oito maçãs em um saco. Vamos contar: um, dois, três, quatro, cinco, seis, sete, oito. um vezes oito é igual a oito.",
+      "count_cues_ms": [
+        3704,
+        4656,
+        5701,
+        6792,
+        7872,
+        9021,
+        10148,
+        11309
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainmilleach",
+      "filename": "pt-BR/mm_explainmilleach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "a960c711a56a0089fefaea365de1ef5bdeecc307513ece30733c2404771ba915",
+      "pt_BR": "Há oito sacos com uma maçã em cada um. Vamos contar: um, dois, três, quatro, cinco, seis, sete, oito. oito vezes um é igual a oito.",
+      "count_cues_ms": [
+        3693,
+        4238,
+        4865,
+        5469,
+        5956,
+        6432,
+        7036,
+        8011
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainquest9",
+      "filename": "pt-BR/mm_explainquest9.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "5037365d32b11c527eaedaa1f3abc44514aa9e6b41ea8862e09ce001c57a7dd5",
+      "pt_BR": "Há nove maçãs em um carrinho. Vamos contar: um, dois, três, quatro, cinco, seis, sete, oito, nove. um vezes nove é igual a nove.",
+      "count_cues_ms": [
+        3449,
+        3925,
+        4703,
+        5423,
+        5957,
+        6444,
+        6990,
+        7571,
+        7977
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainloadcarts",
+      "filename": "pt-BR/mm_explainloadcarts.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "b45577e15bd1cb2f5b81b44544c4094683970508df77ccfc42f1a6f58cf4984e",
+      "pt_BR": "Há nove carrinhos com uma maçã em cada um. Vamos contar: um, dois, três, quatro, cinco, seis, sete, oito, nove. nove vezes um é igual a nove.",
+      "count_cues_ms": [
+        4168,
+        4969,
+        5666,
+        6548,
+        7210,
+        7860,
+        8696,
+        9416,
+        9845
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainquest10",
+      "filename": "pt-BR/mm_explainquest10.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "ae0ff7ca4f7ece770b00eb5581309dfef308315e9ebc7d64b7c94acfa11aa034",
+      "pt_BR": "Há dez maçãs na caixa de presente. Vamos contar: um, dois, três, quatro, cinco, seis, sete, oito, nove, dez. um vezes dez é igual a dez.",
+      "count_cues_ms": [
+        3495,
+        4273,
+        4912,
+        5852,
+        6293,
+        7152,
+        8058,
+        9033,
+        9788,
+        10775
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explaingifteach",
+      "filename": "pt-BR/mm_explaingifteach.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "aefaa0666cf5754476840476a78445fa75466a1a5d148a4634004621fad6fd23",
+      "pt_BR": "Há dez caixas com uma maçã em cada uma. Vamos contar: um, dois, três, quatro, cinco, seis, sete, oito, nove, dez. dez vezes um é igual a dez.",
+      "count_cues_ms": [
+        4389,
+        4981,
+        5805,
+        6618,
+        7291,
+        8046,
+        8928,
+        9962,
+        10588,
+        11297
+      ]
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainboth6",
+      "filename": "pt-BR/mm_explainboth6.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "43062cf138adf7912b676d8cc18062cdcac05a2f2203313da5a69fabb4c32ab5",
+      "pt_BR": "Um vezes seis é igual a seis vezes um. São seis maçãs."
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainboth7",
+      "filename": "pt-BR/mm_explainboth7.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "a2d6a26d717cf181c2233b0c1f245604f86c54c4ea9c25a71b514807ba13ae41",
+      "pt_BR": "Um vezes sete é igual a sete vezes um. São sete maçãs."
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainboth8",
+      "filename": "pt-BR/mm_explainboth8.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "f636817ff342eeb1764e0a4fa69df06728b53f596c0da93ebdaa1e45fcb290ae",
+      "pt_BR": "Um vezes oito é igual a oito vezes um. São oito maçãs."
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainboth9",
+      "filename": "pt-BR/mm_explainboth9.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "b2e6c095a8cb97d408d8a92dbb3c88ddf3d76416b538a8ca98957042af37a019",
+      "pt_BR": "Um vezes nove é igual a nove vezes um. São nove maçãs."
+    },
+    {
+      "locale": "pt-BR",
+      "audio_id": "mm_explainboth10",
+      "filename": "pt-BR/mm_explainboth10.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "BG0ZffZX9WDo5dUnLWCR",
+      "sha256": "99fbb97fccb5f2dc537ec3c4dec90920e7e895f9c64cd1c2a5fd125086b14d46",
+      "pt_BR": "Um vezes dez é igual a dez vezes um. São dez maçãs."
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_01x01",
+      "filename": "es-419/mm_pregunta_01x01.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "0780c907c81c5d822244227dc587a5f62b8f070c901be981697ab51d947b8ac7",
+      "texto_es_original": "¿Cuánto es uno por uno?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_01x02",
+      "filename": "es-419/mm_pregunta_01x02.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "1ab8a6317a91ced41d8a495f25aa8b9953884234f732faae3ffba5c028f0e7d1",
+      "texto_es_original": "¿Cuánto es uno por dos?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_02x01",
+      "filename": "es-419/mm_pregunta_02x01.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "38ab2fc93990cfe7162bc00dff6dfcccc990d0aace63775e536bd38222fb91da",
+      "texto_es_original": "¿Cuánto es dos por uno?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_01x03",
+      "filename": "es-419/mm_pregunta_01x03.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "84e1b4c7c8485b961d4defdb289cb38d927504d46ba87eff85d384f7ce058886",
+      "texto_es_original": "¿Cuánto es uno por tres?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_03x01",
+      "filename": "es-419/mm_pregunta_03x01.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "de0b2d8b4634427e85caa7e1f9d9f48165947c3a1f215720045674f740b09bf8",
+      "texto_es_original": "¿Cuánto es tres por uno?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_01x04",
+      "filename": "es-419/mm_pregunta_01x04.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "88a072fb7e624776c719139597523eb8d7c26e37f3269671d6e153073098ce01",
+      "texto_es_original": "¿Cuánto es uno por cuatro?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_04x01",
+      "filename": "es-419/mm_pregunta_04x01.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "36e4bcb52977c5fc762c4d73f2a4b4e890eea8676f771dd40bed8a6f21593bf9",
+      "texto_es_original": "¿Cuánto es cuatro por uno?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_01x05",
+      "filename": "es-419/mm_pregunta_01x05.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "8183b851114e0f03ca11c8d094cec651b3a2a41a82366d8b4b527029b001bb79",
+      "texto_es_original": "¿Cuánto es uno por cinco?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_05x01",
+      "filename": "es-419/mm_pregunta_05x01.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "3a9bfd0afe8ebebdf8c55d5cfe95af341b022ad71f22058ddc0a143f6e63bac8",
+      "texto_es_original": "¿Cuánto es cinco por uno?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_01x06",
+      "filename": "es-419/mm_pregunta_01x06.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "f758e3a31e3a94048dadc4bcc3a01b3817cb77d236ea7822091957f09e129850",
+      "texto_es_original": "¿Cuánto es uno por seis?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_06x01",
+      "filename": "es-419/mm_pregunta_06x01.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "1b474ad304be0a10ec407ddcdaae197aeb3d05be267d8cbbb6f84793d40ee002",
+      "texto_es_original": "¿Cuánto es seis por uno?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_01x07",
+      "filename": "es-419/mm_pregunta_01x07.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "dcfa7e893cf5409b1e132a243cc23effc069cfd711db795e181df04011a4ab6f",
+      "texto_es_original": "¿Cuánto es uno por siete?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_07x01",
+      "filename": "es-419/mm_pregunta_07x01.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "612999ba8a05a890dc3460910fff92afb2f87efd812dd0fdbd68b103eab8ca1d",
+      "texto_es_original": "¿Cuánto es siete por uno?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_01x08",
+      "filename": "es-419/mm_pregunta_01x08.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "7753634134988d047969a9da9c1826139a7aec73509ae2cddf0f9d96a9497be6",
+      "texto_es_original": "¿Cuánto es uno por ocho?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_08x01",
+      "filename": "es-419/mm_pregunta_08x01.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "b2c04b03a588fd17bfa5f9133875c045a3f20f75c501728a2d743eb880b8eb89",
+      "texto_es_original": "¿Cuánto es ocho por uno?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_01x09",
+      "filename": "es-419/mm_pregunta_01x09.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "1f1fe7944c2c7d4536058526010e7141e94e56dbf9f8324eabc5096b39443dc6",
+      "texto_es_original": "¿Cuánto es uno por nueve?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_09x01",
+      "filename": "es-419/mm_pregunta_09x01.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "ff6295b4bfc91381eb44a698e0356126dc4fcbb800a3c5497923a8d1d529547d",
+      "texto_es_original": "¿Cuánto es nueve por uno?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_01x10",
+      "filename": "es-419/mm_pregunta_01x10.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "882ffc389eae2ad97279381ae0d44a6e19403e68fd1adad105a6c0e40e4d8124",
+      "texto_es_original": "¿Cuánto es uno por diez?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_pregunta_10x01",
+      "filename": "es-419/mm_pregunta_10x01.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "c454afa650a4b5286923f43b6ff9b80c5ef33650b51a0ab9b8cbfb259fcc9444",
+      "texto_es_original": "¿Cuánto es diez por uno?"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainboth6",
+      "filename": "es-419/mm_explainboth6.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "efba952441003dc97d58652447415787d2ebc9c2222686166ea9c1e5eac712d6",
+      "texto_es_original": "Uno por seis es lo mismo que seis por uno. Son seis manzanas."
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainboth7",
+      "filename": "es-419/mm_explainboth7.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "57f950987be7d553487b15792fca00ca2373ceb4bb593ddda180c4d55e84021a",
+      "texto_es_original": "Uno por siete es lo mismo que siete por uno. Son siete manzanas."
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainboth8",
+      "filename": "es-419/mm_explainboth8.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "79ceefb2c224dfa54231713bc20cfc37a783755dcc5c051560726375dd0429d0",
+      "texto_es_original": "Uno por ocho es lo mismo que ocho por uno. Son ocho manzanas."
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainboth9",
+      "filename": "es-419/mm_explainboth9.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "3113322327c1186ae888b25861297afa09c3a3083d0d6aaeb7ced5599cda10bf",
+      "texto_es_original": "Uno por nueve es lo mismo que nueve por uno. Son nueve manzanas."
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_explainboth10",
+      "filename": "es-419/mm_explainboth10.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "9d3d5f47b2c889765f5fc65045fd439381a1085a1f2dbb044ea4fe9107179b57",
+      "texto_es_original": "Uno por diez es lo mismo que diez por uno. Son diez manzanas."
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_acierto01",
+      "filename": "es-419/mm_acierto01.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "aca8762fde4fe97e98e7a8b52b56fcbd616bce1340d7295758aef0b6bfd5dd39",
+      "texto_es_original": "¡Muy bien!"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_acierto02",
+      "filename": "es-419/mm_acierto02.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "5d9619640b097b0034debde476434171dad9285e1395b61fdd0ab758b67e377c",
+      "texto_es_original": "¡Es correcto!"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_acierto03",
+      "filename": "es-419/mm_acierto03.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "5e955a5f454a7dd4f7c0039b3af7733ec4716a84728948d1664862b0d98904f7",
+      "texto_es_original": "¡Fantástico!"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_acierto04",
+      "filename": "es-419/mm_acierto04.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "5c23dcfaf193ae7c9e4c3d6a6be5c3dfbfe3d90a2d94b69ed9ed55689b47ec2a",
+      "texto_es_original": "¡Lo lograste!"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_retry",
+      "filename": "es-419/mm_retry.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "98bca3b0cd4f73e2437fcfa1ae5946c218054dc78eb382ff8f49002e0a495305",
+      "texto_es_original": "Busquemos otra opción. Puedes intentarlo de nuevo."
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_seriesretry",
+      "filename": "es-419/mm_seriesretry.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "1a44420a70a2da9ed7334fdac1489c59642bc7e5df7bcbed8c034220e477cf28",
+      "texto_es_original": "Intentémoslo de nuevo. Mira cómo cambian los números."
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_advanced",
+      "filename": "es-419/mm_advanced.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "1864d71f33a184686dfe8ce27d21d5cf955f7f7a840e7de200fc35f323830daf",
+      "texto_es_original": "¡Avanzaste!"
+    },
+    {
+      "locale": "es-419",
+      "audio_id": "mm_questworlddone",
+      "filename": "es-419/mm_questworlddone.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "sha256": "23f88e1d9b28dbd431676f822f782a798380f366448a887b8168887d5d4db9b3",
+      "texto_es_original": "¡Terminaste Mundo Manzana!"
+    }
+  ]
+}

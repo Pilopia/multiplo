@@ -1,8 +1,12 @@
 const PACKS = [2, 4, 5, 5, 6, 3];
 const ICONS = { 7: '🐦‍⬛', 9: '🛒', 10: '🎁' };
-const LIMIT = { 6: 10, 7: 11, 8: 12, 9: 10, 10: PACKS.length };
-const BRUISED = 6;
-const RED_HERRINGS = [1, 6];
+const LIMIT = { 6: 10, 7: 11, 8: 12, 9: 13, 10: PACKS.length };
+const CROW_POSSIBLE_FRUIT = [0, 2, 3, 4, 5, 7, 8, 9, 10];
+function crowFruitIds(state) {
+  // Retain already collected fruit in resumed legacy games.
+  return new Set([...new Set([...state.picks, ...CROW_POSSIBLE_FRUIT])].slice(0, Math.max(7, state.picks.length)));
+}
+const cartTotal = (state) => state.cartTotal === 13 ? 13 : 10;
 const APPLE_ICON = 'assets/objects/manzana.svg';
 const TREE_FRUIT = [[.27,.25],[.47,.17],[.65,.26],[.34,.39],[.54,.36],[.72,.43],[.22,.43],[.41,.54],[.58,.54],[.77,.32]];
 const TREE = '<svg viewBox="0 0 240 140" aria-hidden="true"><ellipse cx="120" cy="128" rx="59" ry="8" fill="#89ba5c"/><path d="M110 123q5-30 1-67h24q-6 37-1 67l9 5h-43Z" fill="#a36939" stroke="#744321" stroke-width="3"/><path d="m120 80-25-16m30 16 20-20" fill="none" stroke="#744321" stroke-width="7" stroke-linecap="round"/><path d="M53 80Q27 69 37 48q4-15 23-17 8-21 31-20 13-16 39-10 16-4 34 9 21-1 29 17 23 2 27 23 7 24-21 34-18 18-42 12-21 13-47 3-25 8-46-13Z" fill="#73bb4f" stroke="#3e8636" stroke-width="4"/><path d="M53 51q12-12 38-13m27-20q19-5 41 8m17 30q12-6 25-1" fill="none" stroke="#a4d76d" stroke-width="6" stroke-linecap="round"/></svg>';
@@ -11,26 +15,27 @@ const TREE_BASKET = '<svg viewBox="0 0 150 70" aria-hidden="true"><path d="M25 3
 export function isAppleQuest(payload) {
   return Object.hasOwn(LIMIT, payload?.factor) && payload.quest === payload.factor;
 }
-export const initialAppleQuest = () => ({ picks: [], seen: [], routes: [], gate: false });
+export const initialAppleQuest = () => ({ picks: [], seen: [], routes: [], gate: false, cartTotal: 13 });
 export function validAppleQuest(f, s) {
   if (!Object.hasOwn(LIMIT, f) || !s || typeof s.gate !== 'boolean') return false;
   const ids = (xs) => Array.isArray(xs) && new Set(xs).size === xs.length
     && xs.every((x) => Number.isInteger(x) && x >= 0 && x < LIMIT[f]);
   if (!ids(s.picks) || !ids(s.seen) || !Array.isArray(s.routes)
     || s.routes.length > LIMIT[f] || !s.routes.every(x => typeof x === 'boolean')) return false;
+  if (f === 9 && s.picks.some(i => i >= cartTotal(s))) return false;
   if (f !== 8 && (s.gate || s.routes.length)) return false;
   if (f === 8 && s.picks.length) return false;
   if (f !== 7 && s.seen.length) return false;
-  return f !== 7 || s.picks.every(i => s.seen.includes(i) && !RED_HERRINGS.includes(i));
+  return f !== 7 || s.picks.every(i => s.seen.includes(i) && CROW_POSSIBLE_FRUIT.includes(i));
 }
 export function questCount(f, s) {
   if (f === 8) return s.routes.filter(Boolean).length;
-  if (f === 9) return 10 - s.picks.length;
+  if (f === 9) return cartTotal(s) - s.picks.length;
   if (f === 10) return s.picks.reduce((count, i) => count + PACKS[i], 0);
   return s.picks.length;
 }
 export function solvedAppleQuest(f, s) {
-  return validAppleQuest(f, s) && questCount(f, s) === f && (f !== 9 || s.picks.includes(BRUISED));
+  return validAppleQuest(f, s) && questCount(f, s) === f;
 }
 export function changeAppleQuest(f, s, action, id) {
   if (!validAppleQuest(f, s)) return s;
@@ -41,15 +46,14 @@ export function changeAppleQuest(f, s, action, id) {
     return fruit === -1 ? s : { ...s, picks: [...s.picks, fruit] };
   }
   if (f === 8) {
-    if (action === 'gate') return { ...s, gate: !s.gate };
-    if (action === 'send' && s.routes.length < LIMIT[f]) return { ...s, routes: [...s.routes, s.gate] };
+    if (action === 'send' && s.routes.length < LIMIT[f]) return { ...s, routes: [...s.routes, true] };
     if (action === 'undo' && s.routes.length) return { ...s, routes: s.routes.slice(0, -1) };
     return s;
   }
-  if (!Number.isInteger(id) || id < 0 || id >= LIMIT[f]) return s;
+  if (!Number.isInteger(id) || id < 0 || id >= (f === 9 ? cartTotal(s) : LIMIT[f])) return s;
   if (f === 7) {
     if (!s.seen.includes(id)) return { ...s, seen: [...s.seen, id] };
-    if (RED_HERRINGS.includes(id)) return s;
+    if (!crowFruitIds(s).has(id)) return s;
   }
   return { ...s, picks: s.picks.includes(id) ? s.picks.filter(x => x !== id) : [...s.picks, id] };
 }
@@ -151,8 +155,17 @@ function treeScene(s, t, change) {
 function millScene(s, t, change) {
   const field = el('div','mm-mill-field');
   const map = el('div','mm-mill-map');
-  map.dataset.divert = String(s.gate);
-  map.innerHTML = '<svg viewBox="0 0 300 145" aria-hidden="true"><path d="M0 60h300v85H0Z" fill="#d6eda6"/><path d="M10 84h283M133 84q25 0 44 25l22 28" fill="none" stroke="#b1e3ea" stroke-width="25" stroke-linecap="round"/><path d="M10 84h283M133 84q25 0 44 25l22 28" fill="none" stroke="#348dc3" stroke-width="15" stroke-linecap="round"/><path d="M13 84h278m-149 0q19 6 53 50" stroke="#dcfaff" stroke-width="2" stroke-dasharray="9 8" fill="none"/><path d="M23 27h75v44H23Z" fill="#ffe1a9" stroke="#96532e" stroke-width="3"/><path d="M12 31 60 4l50 27Z" fill="#b85c3c" stroke="#893c29" stroke-width="3"/><path d="M35 46h20v25H35zm29-1h18v14H64Z" fill="#b57842" stroke="#96532e" stroke-width="2"/><g stroke="#895128"><circle cx="96" cy="64" r="21" fill="#e3ab61" stroke-width="5"/><path d="M96 43v42m-21-21h42M81 49l30 30m0-30L81 79" stroke-width="3"/><circle cx="96" cy="64" r="5" fill="#f7cf91" stroke-width="2"/></g><path class="mm-mill-gate" d="M147 74v23" stroke="#734a27" stroke-width="6" stroke-linecap="round"/><circle cx="147" cy="84" r="4" fill="#ffce5b"/><path d="m263 75 13 9-13 9" fill="none" stroke="#edfcfd" stroke-width="3" stroke-linecap="round"/><path d="m182 123 14 6-3-15" fill="none" stroke="#edfcfd" stroke-width="3" stroke-linecap="round"/></svg>';
+  map.innerHTML = `<svg viewBox="0 0 300 145" aria-hidden="true">
+    <path d="M0 66q51 17 102-4t114 0q49 19 84-10v93H0Z" fill="#d6eda6"/>
+    <path d="M-12 82q53 19 101 4t92 2q60 23 130-20" fill="none" stroke="#aee5ec" stroke-width="48"/>
+    <path d="M-12 82q53 19 101 4t92 2q60 23 130-20" fill="none" stroke="#459fca" stroke-width="32"/>
+    <g fill="none" stroke="#d9f7fa" stroke-width="2" stroke-linecap="round">
+      <path d="M8 82q9 5 21 5m19 8q11-1 20-4m26-3q9-3 21-3m40 5q10 1 17 5m51-1q13 0 25-4m20-9 14-5"/>
+    </g>
+    <path d="M23 27h75v44H23Z" fill="#ffe1a9" stroke="#96532e" stroke-width="3"/><path d="M12 31 60 4l50 27Z" fill="#b85c3c" stroke="#893c29" stroke-width="3"/><path d="M35 46h20v25H35zm29-1h18v14H64Z" fill="#b57842" stroke="#96532e" stroke-width="2"/>
+    <g stroke="#895128"><circle cx="96" cy="64" r="21" fill="#e3ab61" stroke-width="5"/><path d="M96 43v42m-21-21h42M81 49l30 30m0-30L81 79" stroke-width="3"/><circle cx="96" cy="64" r="5" fill="#f7cf91" stroke-width="2"/></g>
+    ${[0,1,2,3].map((i) => `<image class="mm-river-floating-apple" href="${APPLE_ICON}" width="17" height="17" x="-8" y="-8" style="--float-delay:${-i*2}s"/>`).join('')}
+  </svg>`;
   const sack = el('div','mm-mill-sack');
   sack.setAttribute('role','status'); sack.setAttribute('aria-label',t('questcount',{count:questCount(8,s)}));
   sack.innerHTML = '<svg viewBox="0 0 116 62" aria-hidden="true"><path d="M6 10q52-14 104 0l-8 42q-44 17-88 0Z" fill="#efc28b" stroke="#975f34" stroke-width="3"/><path d="M6 11q53-10 104 0l-2 10q-48-8-100 0Z" fill="#ffdfaa" stroke="#975f34" stroke-width="3"/><path d="M21 53q39 9 73 0" stroke="#c68d5b" stroke-width="2" stroke-dasharray="4 3" fill="none"/></svg>';
@@ -176,13 +189,12 @@ function millScene(s, t, change) {
       const from = map.getBoundingClientRect();
       change({mmQuest:next}, '[data-mm-quest-control="' + key + '"]');
       if(key!=='send' || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-      playMillRoute(from,s.gate);
+      playMillRoute(from,true);
     });
     controls.append(b);
     return b;
   };
-  add('gate',t(s.gate ? 'milltosack' : 'millstraight')).setAttribute('aria-pressed',String(s.gate));
-  add('send',t('millsend'),s.routes.length >= LIMIT[8]);
+  add('send',t('millcapture'),s.routes.length >= LIMIT[8]);
   const undo=add('undo','↶',!s.routes.length);
   undo.setAttribute('aria-label',t('questundo'));
   field.append(map,controls);
@@ -260,24 +272,27 @@ export function renderAppleQuest({ factor, state, t, change }) {
     controls.append(b);
     return b;
   };
-  for (let i = 0; i < LIMIT[factor]; i++) {
+  for (let i = 0; i < (factor === 9 ? cartTotal(s) : LIMIT[factor]); i++) {
     const picked = s.picks.includes(i);
     const hidden = factor === 7 && !s.seen.includes(i);
-    const empty = factor === 7 && RED_HERRINGS.includes(i) && !hidden;
+    const empty = factor === 7 && !crowFruitIds(s).has(i) && !hidden;
     const icon = factor === 10 ? (picked ? '📭' : '📦') + ' ' + PACKS[i]
       : hidden ? ['🌿', '🍂', '🪵'][i % 3]
-      : empty ? '🍃' : picked ? '↶' : i === BRUISED && factor === 9 ? '🟤' : '🍎';
+      : empty ? '🍃' : picked ? '↶' : '🍎';
     const label = t(hidden ? 'questsearch' : empty ? 'questempty' : picked ? 'questundo'
-      : factor === 10 ? 'questpack' : factor === 9 && i === BRUISED ? 'questbruised' : factor === 9 ? 'questremove' : 'questtake',
+      : factor === 10 ? 'questpack' : factor === 9 ? 'questremove' : 'questtake',
     { count: factor === 10 ? PACKS[i] : i + 1 });
     const b = button(String(i), icon, label, 'pick', i, empty);
     if (!hidden && !empty) b.setAttribute('aria-pressed', String(picked));
   }
   const destination = el('div', 'mm-quest-destination');
+  destination.dataset.holderFactor = String(factor);
   destination.setAttribute('role', 'status');
   const count = questCount(factor, s);
   destination.setAttribute('aria-label', t('questcount', { count }));
-  const holder = el('span', 'mm-quest-holder', factor === 10 ? '🎁' : factor === 9 ? '🛒' : '🧺');
+  const holder = el('span', 'mm-quest-holder', factor === 10 ? '' : factor === 9 ? '🛒' : '');
+  if (factor === 7) holder.innerHTML = TREE_BASKET;
+  if (factor === 10) holder.classList.add('mm-gift-box-open');
   holder.setAttribute('aria-hidden', 'true');
   const apples = el('div', 'mm-quest-apples');
   apples.dataset.mmQuestCount = count;

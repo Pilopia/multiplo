@@ -56,6 +56,7 @@
 
     <!-- Contenedor principal de vistas -->
     <main id="app-main" class="main-container" role="main" tabIndex="-1">
+      <div id="app-view-card" class="view-card">
       
       <!-- Portada infantil y mapa de mundos -->
       <section id="view-portada" class="view view-active" aria-labelledby="heading-portada">
@@ -74,13 +75,20 @@
           <button id="btn-world-apple" class="world-map-tile" type="button">
             <img src="assets/objects/manzana.svg" alt="" width="114" height="114">
             <span data-i18n="worldmap.apple">Mundo Manzana</span>
+            <span id="world-apple-medal" class="world-apple-medal" hidden>
+              <img src="assets/objects/apple-medal.svg" alt="" width="52" height="52">
+              <span class="sr-only" data-i18n="worldmap.apple.completed">Completado</span>
+            </span>
           </button>
+          <div id="world-wheels-reveal" class="world-map-tile world-wheels-reveal" hidden>
+            <svg viewBox="0 0 72 72" width="60" height="60" aria-hidden="true"><circle cx="36" cy="36" r="28" fill="#cbd8f6" stroke="#354f94" stroke-width="7"/><path d="M36 11v50M11 36h50M18 18l36 36m0-36L18 54" stroke="#536eb1" stroke-width="4"/><circle cx="36" cy="36" r="8" fill="#ffc455"/></svg>
+            <span data-i18n="worldmap.wheels">Mundo Ruedas</span>
+          </div>
         </div>
       </section>
 
       <!-- VISTA 1: Inicio y niveles -->
       <section id="view-inicio" class="view" aria-labelledby="heading-inicio" hidden>
-        <div class="view-card">
           <p id="audio-status" class="audio-status" role="status" aria-live="polite" hidden></p>
           <div id="child-home-surface" class="child-home-surface">
             <div class="mascot-wrapper">
@@ -190,12 +198,10 @@
 
             </div>
           </div>
-        </div>
       </section>
 
       <!-- Superficie opcional dentro del flujo; no es una quinta vista evaluable -->
       <section id="view-practica" class="view" aria-labelledby="heading-practica" hidden>
-        <div class="view-card">
           <div id="optional-practice-surface" hidden>
             <div class="view-header-row"><span class="section-tag">Práctica opcional</span><span aria-hidden="true">⭐</span></div>
             <h2 id="heading-optional-practice" class="view-title">Actividades opcionales de Mundo 1</h2>
@@ -237,12 +243,10 @@
             <button id="btn-grouping-reset" class="btn btn-secondary" type="button">Reiniciar</button>
             <button id="btn-grouping-back" class="btn btn-link" type="button">Volver a niveles</button>
           </div>
-        </div>
       </section>
 
       <!-- Ruta infantil primaria: aventura continua; el motor clásico queda como adaptador. -->
       <section id="view-aventura" class="view" aria-labelledby="heading-aventura" hidden>
-        <div class="view-card">
           <div class="view-header-row">
             <span id="adventure-section-tag" class="section-tag">Aventura</span>
             <span id="adventure-phase-label" class="progress-indicator" aria-live="polite">Calentamiento</span>
@@ -255,12 +259,10 @@
             <button id="btn-adventure-skip" class="btn btn-secondary" type="button" hidden>Omitir reto</button>
             <button id="btn-adventure-exit" class="btn btn-link" type="button">Volver después</button>
           </div>
-        </div>
       </section>
 
       <!-- VISTA 2: Aprende -->
       <section id="view-aprende" class="view" aria-labelledby="heading-aprende" hidden>
-        <div class="view-card">
           <div class="view-header-row">
             <span class="section-tag">Demostración inicial</span>
             <button id="btn-aprende-sound" class="btn-icon-small" aria-label="Repetir explicación" title="Repetir explicación" type="button" aria-describedby="aprende-sound-status">
@@ -290,12 +292,10 @@
               Volver a niveles
             </button>
           </div>
-        </div>
       </section>
 
       <!-- VISTA 3: Juego -->
       <section id="view-juego" class="view" aria-labelledby="heading-juego" hidden>
-        <div class="view-card">
           <div class="game-meta-row">
             <span class="progress-indicator" id="game-progress-text" aria-live="polite">Pregunta 1 de 4</span>
             <button id="btn-juego-sound" class="btn-icon-small" aria-label="Repetir consigna" title="Repetir consigna" type="button" aria-describedby="juego-sound-status">
@@ -338,12 +338,10 @@
               Volver a niveles
             </button>
           </div>
-        </div>
       </section>
 
       <!-- VISTA 4: Fin de ronda -->
       <section id="view-fin" class="view" aria-labelledby="heading-fin" hidden>
-        <div class="view-card">
           <div class="mascot-wrapper">
             <img id="mascot-img-fin" src="assets/mascot/celebrando.svg" alt="Mascota estrella Múltiplo celebrando alegremente" class="mascot-img mascot-celebrando" width="160" height="160">
             <div id="mascot-status-fin" class="mascot-status-tag" data-state="celebrando" aria-live="polite">
@@ -405,9 +403,9 @@
               Volver a niveles
             </button>
           </div>
-        </div>
       </section>
 
+      </div>
     </main>
 
     <footer class="app-footer" aria-label="Información institucional de Pilopia" data-i18n-aria="footer.aria">

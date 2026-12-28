@@ -39,7 +39,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Prepare verified Fola assets for Pages artifact checks
-        run: npm run prepare:fola
       - name: Validate Worker and D1 locally
         run: npm run test:metrics

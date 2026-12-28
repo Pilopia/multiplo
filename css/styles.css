@@ -1061,11 +1061,6 @@ button.adventure-series-term[aria-pressed="true"] { outline: 4px solid var(--col
   margin-top: var(--space-md);
 }
 
-body:has(#view-aprende:not([hidden])) .app-footer,
-body:has(#view-juego:not([hidden])) .app-footer,
-body:has(#view-practica:not([hidden])) .app-footer {
-  display: none;
-}
 
 .footer-brand {
   display: flex;
@@ -1729,40 +1724,7 @@ body:has(#view-practica:not([hidden])) .app-footer {
 }
 
 /* #272: 6 x 1 = 1 x 6 en 360x740 sin scroll y platos reconocibles */
-.app-shell:has(.tabla1-commute-scene) .app-header,
-.app-shell:has(.tabla1-commute-scene) .app-footer,
-.app-shell:has(.tabla1-commute-scene) #view-aventura .view-header-row,
-.app-shell:has(.tabla1-commute-scene) #heading-aventura,
-.app-shell:has(.tabla1-commute-scene) #adventure-guidance,
-.app-shell:has(.tabla1-commute-scene) #view-aventura .actions-group {
-  display: none;
-}
-
-.app-shell:has(.tabla1-commute-scene) {
-  min-height: 100dvh;
-  padding: 0;
-}
-
-.app-shell:has(.tabla1-commute-scene) #app-main,
-.app-shell:has(.tabla1-commute-scene) #view-aventura,
-.app-shell:has(.tabla1-commute-scene) #view-aventura .view-card,
-.app-shell:has(.tabla1-commute-scene) #adventure-activity {
-  margin: 0;
-  padding: 0;
-  border: none;
-  box-shadow: none;
-  background: transparent;
-  width: 100%;
-  max-width: 100%;
-}
-
-.tabla1-commute-scene {
-  min-height: min(680px, 100dvh);
-  max-height: 100dvh;
-  height: 100dvh;
-  box-sizing: border-box;
-  border-radius: 0;
-}
+.tabla1-commute-scene {min-height:0; height:auto; box-sizing:border-box;}
 
 @media (min-width: 481px) {
   .tabla1-commute-scene {
@@ -2095,10 +2057,7 @@ body:has(#view-practica:not([hidden])) .app-footer {
 }
 
 /* Portada infantil: una sola acción; el mapa es la siguiente pantalla. */
-.app-shell:has(#view-portada:not([hidden])) {
-  min-height: 100svh;
-  background: radial-gradient(ellipse at 50% 35%, #fff8d6 0, #fff3dc 37%, #e9f4ff 85%);
-}
+
 #view-portada { max-width: none; }
 .cover-pair {
   --cover-size: clamp(112px, 36vmin, 200px);
@@ -2175,7 +2134,7 @@ body:has(#view-practica:not([hidden])) .app-footer {
 #view-aventura.mm-clean .view-header-row,
 #view-aventura.mm-clean #heading-aventura,
 #view-aventura.mm-clean #adventure-guidance { display: none; }
-#view-aventura.mm-clean > .view-card { padding: clamp(10px, 3vw, 22px); }
+#app-main[data-view="aventura"] > .view-card { padding: clamp(10px, 3vw, 22px); }
 #view-aventura.mm-clean #adventure-activity { margin: 0; min-height: 0; padding: 4px; }
 .mm-clean .tabla1-practice-header { gap: 8px; margin: 0 0 5px; }
 .mm-clean .tabla1-practice-header .adventure-prompt { font-size: 1.12rem; line-height: 1.15; }
@@ -2241,7 +2200,16 @@ body:has(#view-practica:not([hidden])) .app-footer {
   min-block-size: 47px; border-radius: 11px; background: #f4f8ed;
   color: #22472a; font: 800 1.5rem/1 var(--font-title);
 }
-.mm-series-line .mm-series-gap { border: 2px dashed #52713f; background: #fff8d7; }
+.mm-series-line .mm-series-gap {
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  border: 2px dashed #52713f; background: #fff8d7;
+}
+.mm-series-line .mm-series-gap[data-digits="2"] { min-inline-size: 46px; }
+.mm-series-digit-slot {
+  display: grid; place-items: center; inline-size: min(5.4vw, 23px); block-size: 29px;
+  border: 1px solid #52713f; border-radius: 4px; background: #fff; font-style: normal;
+  font-size: clamp(1rem, 5vw, 1.4rem);
+}
 .mm-series-pad { display: grid; grid-template-columns: repeat(4, minmax(45px, 1fr)); gap: 5px; }
 .mm-series-pad .btn-option {
   min-width: 0; min-height: 44px; padding: 3px 9px; touch-action: manipulation;
@@ -2371,7 +2339,7 @@ body:has(#view-practica:not([hidden])) .app-footer {
   @keyframes mm-quest-collect { from {transform:translateY(-17px) rotate(-12deg);opacity:.3} to {transform:none;opacity:1} }
 }
 .mm-quest-flight { position:fixed; z-index:1250; font-size:1.28rem; pointer-events:none; }
-#view-fin.mm-fin .view-card { padding:clamp(12px,3vw,24px); }
+#app-main[data-view="fin"] > .view-card { padding:clamp(12px,3vw,24px); }
 #view-fin.mm-fin .mascot-wrapper { margin:0 auto; min-height:0; }
 #view-fin.mm-fin .mascot-img { width:clamp(74px,20vw,110px); height:auto; }
 #view-fin.mm-fin #mascot-status-fin,
@@ -2425,3 +2393,71 @@ body:has(#view-practica:not([hidden])) .app-footer {
 .mm-mill-controls .mm-quest-choice {font-size:.79rem;}
 .mm-mill-controls [aria-pressed="true"] {background:#ffefc6;border-style:solid;outline:2px solid #af6c2a;outline-offset:-4px;}
 .mm-mill-flight {width:16px;height:16px;}
+
+.mm-final-gift-progress {display:flex; align-items:center; justify-content:center; gap:.5rem; margin:.25rem 0;}
+.mm-final-gift {font-size:clamp(1.7rem, 8vw, 2.8rem);}
+.mm-final-seals {display:grid; grid-template-columns:repeat(5, minmax(19px, 25px)); gap:3px;}
+.mm-final-seals span {display:grid; place-items:center; border-radius:6px; background:#edf4e6; color:#547142; line-height:1.2;}
+.mm-final-seals .is-complete {background:#fff0af;}
+@media (prefers-reduced-motion:no-preference) {
+  .mm-final-seals .just-completed {animation:mm-final-seal 480ms ease-out both;}
+  @keyframes mm-final-seal {0%{transform:scale(.4);} 70%{transform:scale(1.2);} 100%{transform:scale(1);}}
+}
+
+.mm-mill-controls {grid-template-columns: minmax(0,1fr) 48px;}
+.mm-river-floating-apple {
+  offset-path:path("M-12 82 Q41 101 89 86 T181 88 Q241 111 311 68");
+  animation:mm-river-float 8s linear infinite; animation-delay:var(--float-delay);
+}
+@keyframes mm-river-float {from{offset-distance:0%;}to{offset-distance:100%;}}
+@media(prefers-reduced-motion:reduce) {.mm-river-floating-apple {animation:none;offset-distance:48%;}}
+.mm-quest-destination[data-holder-factor="7"], .mm-quest-destination[data-holder-factor="10"] {
+  position:relative; min-height:77px; min-width:136px;
+}
+.mm-quest-destination[data-holder-factor="7"] .mm-quest-holder {width:136px; position:relative;}
+.mm-quest-destination[data-holder-factor="7"] .mm-quest-holder svg {display:block;width:100%;}
+.mm-quest-destination[data-holder-factor="7"] .mm-quest-apples,
+.mm-quest-destination[data-holder-factor="10"] .mm-quest-apples {
+  position:absolute; inset:auto 12px 15px; font-size:14px;
+  display:grid; grid-template-columns:repeat(5, 15px); justify-content:center; gap:0;
+}
+.mm-quest-destination[data-holder-factor="7"] .mm-quest-apples {bottom:18px;}
+.mm-gift-box-open {
+  display:block; width:136px; height:56px; margin-top:17px; border:3px solid #a12e52;
+  border-radius:8px 8px 14px 14px;
+  background:linear-gradient(90deg,#ef7392 0 42%,#fcd354 42% 58%,#ef7392 58%);
+  box-shadow:0 -6px 0 #fbd16b;
+}
+
+.mm-basket-board[data-compact-groups] .mm-basket-panel {grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;}
+.mm-basket-board[data-compact-groups] .mm-basket-target {min-height:52px;}
+.mm-basket-board[data-compact-groups] .mm-basket-control img {max-height:48px;}
+.mm-basket-board[data-compact-groups] .mm-basket-target .mm-apple-token img {width:15px;height:15px;}
+.mm-choice-groups[data-compact-groups] {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;}
+.mm-choice-groups[data-compact-groups] .tabla1-practice-plate,
+.mm-choice-groups[data-compact-groups] .mm-animal-group {width:auto;min-width:0;height:51px;padding:0;}
+.mm-choice-groups[data-compact-groups] .tabla1-practice-apple {width:13px;height:13px;}
+.mm-equality-pair {display:grid;grid-template-columns:1fr 1fr;gap:.5rem;align-items:center;}
+.mm-equality-side {min-width:0;padding:4px;border:1px solid #b2c89b;border-radius:12px;background:#f5faed;}
+.mm-equality-side .adventure-operation, .mm-equality-equation {margin:.3rem 0;text-align:center;}
+
+.world-map-tile {position:relative;}
+.world-apple-medal {position:absolute;inset:6px 6px auto auto;filter:drop-shadow(0 2px 3px #2f573572);}
+.world-apple-medal[hidden], .world-wheels-reveal[hidden] {display:none;}
+.world-wheels-reveal:not([hidden]) {display:grid;place-items:center;gap:.3rem;cursor:default;}
+@media(prefers-reduced-motion:no-preference) {
+ .world-apple-medal.just-revealed {animation:mm-world-award 620ms ease-out both;}
+ .world-wheels-reveal.just-revealed {animation:mm-world-award 640ms 380ms ease-out both;}
+ @keyframes mm-world-award {0%{opacity:0;transform:scale(.65) translateY(10px);}75%{opacity:1;transform:scale(1.1);}100%{transform:none;}}
+}
+
+[data-mm-count-target].mm-count-active {border-radius:9px;outline:3px solid #c76d19;outline-offset:1px;filter:drop-shadow(0 0 3px #ffd15e);}
+
+.mm-river-recipient-hint {display:block; margin:2px 0 0; font-size:.75rem; line-height:1.08;}
+.mm-basket-board[data-needs-recipient] .mm-basket-control[aria-pressed="false"] {outline:2px dashed #3e65a0; border-radius:8px;}
+.mm-basket-board[data-river="crossFive"] .mm-river-catcher {max-width:136px;margin:auto;}
+.mm-basket-board[data-river="crossFive"] .mm-basket-target .mm-apple-tokens {
+  display:grid;grid-template-columns:repeat(4,14px);gap:1px;left:50%;top:71%;width:auto;
+}
+.mm-basket-board[data-river="crossFive"] .mm-basket-target .mm-apple-token {inline-size:14px;block-size:14px;border:0;}
+.mm-basket-board[data-river="crossFive"] .mm-basket-target .mm-apple-token img {width:14px;height:14px;}

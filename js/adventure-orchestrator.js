@@ -138,8 +138,13 @@ export function validateAdventureActivity(item) {
 export function validateAdventurePlan(plan) {
   if (!record(plan) || plan.version !== ADVENTURE_PLAN_VERSION || typeof plan.sessionId !== 'string' || typeof plan.seed !== 'string' || !Array.isArray(plan.activities)) throw new TypeError('Plan de aventura inválido.');
   const counts = Object.fromEntries(ADVENTURE_PHASES.map((phase) => [phase, plan.activities.filter((item) => item.phase === phase).length]));
-  if (Object.entries(counts).some(([phase, count]) => count < ADVENTURE_PHASE_RANGES[phase].min || count > ADVENTURE_PHASE_RANGES[phase].max)) throw new RangeError('Composición de fases fuera de rango.');
-  if (plan.activities.length < 5 || plan.activities.length > 13 || plan.activities.some((item) => !validateAdventureActivity(item))) throw new TypeError('Actividades de aventura inválidas.');
+  // The final gift loop already contains ten required questions. Padding its
+  // terminal plan would add an unrelated drill after the last apple seal.
+  const appleFinal = plan.table === 1 && plan.activities.length >= 2
+    && plan.activities.at(-1)?.payload?.seriesAfter === 10
+    && plan.activities.every(item => item.payload?.world === 'mundo-manzana');
+  if (Object.entries(counts).some(([phase, count]) => count < (appleFinal && phase === 'practice' ? 0 : ADVENTURE_PHASE_RANGES[phase].min) || count > ADVENTURE_PHASE_RANGES[phase].max)) throw new RangeError('Composición de fases fuera de rango.');
+  if (plan.activities.length < (appleFinal ? 2 : 5) || plan.activities.length > 13 || plan.activities.some((item) => !validateAdventureActivity(item))) throw new TypeError('Actividades de aventura inválidas.');
   if (new Set(plan.activities.map((item) => item.id)).size !== plan.activities.length) throw new TypeError('Actividad duplicada en el ciclo.');
   return plan;
 }
@@ -220,7 +225,7 @@ function createTabla1ObjectActionActivity({ seed, objective, factor, index, phas
       actionType: 'place',
       ...(factor === 2 || basketLayout ? { teachBaskets: true } : {}),
       ...(basketLayout ? { basketLayout } : {}),
-      ...(factor >= 6 ? { quest: factor } : {})
+      ...(factor >= 6 && !basketLayout ? { quest: factor } : {})
     }),
     text: factor === 1 ? 'Pon 1 manzana en el plato' : `Pon ${factor} manzanas en el plato`,
     audio_id: 'adv_groups_build_instruction',
@@ -257,9 +262,13 @@ function createTabla1PracticeActivity({ seed, objective, factor, index, phase, k
       world: 'mundo-manzana',
       tabla1Stage,
       hideResultUntilAnswered: true,
-      ...(tabla1Stage === 'learning' && [4, 5].includes(factor) ? { visualLayout: factor === 4 ? (transposed ? 'feedHorses' : 'feedPig') : (transposed ? 'crossEach' : 'crossFive') } : {}),
+      ...(tabla1Stage === 'learning' ? { visualLayout: ({
+        4:transposed?'feedHorses':'feedPig', 5:transposed?'crossEach':'crossFive',
+        6:transposed?'serveEach':'serveSix', 7:transposed?'crowEach':null,
+        8:'millEach', 9:'loadCarts', 10:'giftEach'
+      })[factor] ?? null } : {}),
       ...(tabla1Stage === 'learning' && factor >= 2 && factor <= 10
-        && (factor > 5 || transposed) ? { seriesAfter: factor, ...(factor >= 5 ? { seriesDirection: factor === 5 || hash(slotSeed) % 2 === 1 ? 'down' : 'up' } : {}) } : {})
+        && transposed ? { seriesAfter: factor, ...(factor >= 5 ? { seriesDirection: factor === 5 || hash(slotSeed) % 2 === 1 ? 'down' : 'up' } : {}) } : {})
     }),
     text: 'Elige la respuesta',
     audio_id: audioId,
@@ -317,16 +326,16 @@ function buildTabla1PracticeActivities(normalized) {
     for (let factor = startFactor; factor <= 10 && baseSlots < 8; factor += 1) {
       const includeAction = !(factor === startFactor && startStep === 'question');
       if (factor <= 5 && includeAction && baseSlots === 7) break;
-      const realSlots = (includeAction ? ([3, 4, 5].includes(factor) || (factor === 6 && !coverage.commuteCompleted) ? 2 : 1) : 0)
-        + (baseSlots + Number(includeAction) < 8 ? ([2, 3, 4, 5].includes(factor) ? 2 : 1) : 0);
+      const realSlots = (includeAction ? (factor >= 3 ? 2 : 1) : 0)
+        + (baseSlots + Number(includeAction) < 8 ? (factor >= 2 ? 2 : 1) : 0);
       if (activities.length + realSlots > 11) break; // Cabe el factor completo en una sola ronda.
       if (includeAction) {
-        if (factor === 6 && !coverage.commuteCompleted) {
+        if (factor === 6) {
+          addAction(factor, 'serveSix');
+          addAction(factor, 'serveEach');
+        } else if (factor >= 7) {
           addAction(factor);
-          activities.push(createTabla1CommuteActivity({
-            seed: normalized.seed, objective: normalized.objective, index: activities.length,
-            phase: 'practice', kind: 'practice'
-          }));
+          addAction(factor, ({ 7:'crowEach', 8:'millEach', 9:'loadCarts', 10:'giftEach' })[factor]);
         } else if (factor === 3) {
           addAction(factor, 'threeOfOne');
           addAction(factor, 'oneOfThree');
@@ -343,11 +352,11 @@ function buildTabla1PracticeActivities(normalized) {
       }
       if (baseSlots < 8) {
         addQuestion(factor);
-        if ([2, 3, 4, 5].includes(factor)) addQuestion(factor, true);
+        if (factor >= 2) addQuestion(factor, true);
         baseSlots += 1;
       }
     }
-    if (activities.length < 5) {
+    if (activities.length < 5 && activities.at(-1)?.payload?.seriesAfter !== 10) {
       const fillFactors = pickReviewFactors(5 - activities.length);
       fillFactors.forEach((factor) => {
         activities.push(createTabla1PracticeActivity({
