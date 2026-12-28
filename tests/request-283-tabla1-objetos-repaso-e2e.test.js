@@ -79,7 +79,11 @@ async function tapVisible(page, selector, label, at = 0.5) {
   assert.equal(rect.disabled, false, `${label}: ${selector} debe estar habilitado`);
   assert.ok(rect.left >= 0 && rect.top >= 0 && rect.right <= rect.vw + 1 && rect.bottom <= rect.vh + 1, `${label}: ${selector} fuera del viewport: ${JSON.stringify(rect)}`);
   assert.ok(rect.hit, `${label}: el centro de ${selector} está tapado`);
+  const wasInWorld = await page.$('#view-aventura.view-active');
   await page.touchscreen.tap(rect.left + rect.width / 2, rect.top + rect.height * at);
+  if (wasInWorld && selector !== '#btn-adventure-exit') {
+    assert.equal(await page.$('#view-mapa.view-active'), null, label + ': un avance nunca debe regresar al mapa');
+  }
   assert.equal(await page.evaluate(() => window.scrollY), 0, `${label}: scrollY debe seguir en 0 tras tocar ${selector}`);
 }
 
@@ -152,7 +156,12 @@ async function finishSeries(page, factor, { wrong = false } = {}) {
   for (const digit of String(answer)) await tap('[data-mm-digit="' + digit + '"]', 'completar serie');
   assert.equal(await page.$('.mm-series[data-celebration]'), null);
   await tap('#btn-adventure-next', 'validar serie');
-  await page.waitForSelector('.mm-series[data-celebration="' + ((factor - 2) % 5) + '"]');
+  await page.waitForSelector('#view-aventura.view-active .mm-series[data-celebration="' + ((factor - 2) % 5) + '"]');
+  assert.equal(await page.$('#view-mapa.view-active'), null, 'La celebración debe aparecer sobre la serie y no sobre el mapa');
+  assert.match(await page.$eval('.mm-series .adventure-prompt', el => el.textContent), /¡Avanzaste!/);
+  const achievement = await page.$eval('.mm-series-progress', el => el.textContent);
+  if (factor < 10) assert.match(achievement, new RegExp('Completaste la serie.*' + (factor + 1)));
+  else assert.match(achievement, /repaso de la tabla del uno/);
   const effects = await page.$eval('.mm-celebration', el => {
     const r = el.getBoundingClientRect();
     const style = getComputedStyle(el);
@@ -162,6 +171,19 @@ async function finishSeries(page, factor, { wrong = false } = {}) {
   assert.deepEqual(effects.slice(0,5), [expected, 'none', 'fixed', true, true]);
   assert.ok(effects[5] >= 10);
   await tap('#btn-adventure-next', 'pasar a la siguiente multiplicación');
+  assert.equal(await page.$('.mm-celebration'), null, 'La celebración no cubre una pantalla posterior');
+  if (factor < 10) {
+    assert.equal(await page.$('#view-fin.view-active'), null, 'La serie no cierra el mundo');
+    assert.ok(await page.$('#view-aventura.view-active'), 'Continuar mantiene el mundo abierto');
+    if (factor === 2) {
+      // Un click de compatibilidad reasignado a Salir no empezó sobre Salir.
+      await page.$eval('#btn-adventure-exit', button => {
+        button.dispatchEvent(new MouseEvent('click', { bubbles:true, detail:1 }));
+      });
+      assert.equal(await page.$('#view-mapa.view-active'), null,
+        'Un click reasignado después de la serie no lleva al mapa');
+    }
+  }
 }
 
 async function completeActionAndQuestion(page, expectedFactor, { wrongFirst = false } = {}) {
@@ -242,6 +264,7 @@ async function completeActionAndQuestion(page, expectedFactor, { wrongFirst = fa
 
   await tapVisible(page, `.tabla1-practice-scene [data-answer="${info.product}"]`, `acierto 1x${expectedFactor}`);
   await page.waitForSelector('.tabla1-practice-scene .adventure-feedback.feedback-success');
+  assert.equal(await page.$eval('.tabla1-practice-scene .adventure-operation', el => el.textContent), `1 × ${expectedFactor} = ${expectedFactor}`);
   await tapVisible(page, '#btn-adventure-next', `continuar 1x${expectedFactor}`);
   if (expectedFactor > 5 && expectedFactor <= 10) await finishSeries(page, expectedFactor);
 }
@@ -345,10 +368,8 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
   await tapVisible(page, next, 'continuar 3 × 1');
   await finishSeries(page, 3);
 
-  await page.waitForSelector('#view-fin.view-active');
-  await page.waitForSelector('#btn-fin-next', { visible: true });
-  assert.match(await page.$eval('#btn-fin-next', el => el.textContent), /Seguir con el 4/);
-  await page.click('#btn-fin-next');
+  await page.waitForSelector('#view-aventura.view-active [data-basket-layout="feedPig"]');
+  assert.equal(await page.$('#view-fin.view-active'), null, 'El tres lleva al cuatro sin cierre intermedio');
   // Ronda siguiente: del cerdo y los caballos a ambas preguntas, sin volver al mapa.
 
   await page.waitForSelector('.mm-action[data-basket-layout="feedPig"]');
@@ -441,9 +462,7 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
   }
   await finishSeries(page, 5);
   for (let factor = 6; factor <= 10; factor += 1) {
-    if (await page.$('#view-fin.view-active')) {
-      await tapVisible(page, '#btn-fin-next', 'retomar el recorrido con el ' + factor);
-    }
+    assert.equal(await page.$('#view-fin.view-active'), null, 'Solo se cierra después del repaso del diez');
     await completeActionAndQuestion(page, factor);
   }
   await page.waitForSelector('#view-fin.view-active');

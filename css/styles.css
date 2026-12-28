@@ -2391,3 +2391,5 @@ body:has(#view-practica:not([hidden])) .app-footer {
 .mm-river-launcher, .mm-river-fire, .mm-basket-board[data-river] .mm-pool-control { touch-action:manipulation; }
 .mm-river-launcher svg { height:calc(100% - 12px); }
 .mm-launch-caption { display:block; white-space:nowrap; color:#633e19; font:700 .60rem/12px system-ui,sans-serif; pointer-events:none; }
+
+.mm-series-progress { margin:3px 0 0; font-weight:700; text-wrap:balance; }

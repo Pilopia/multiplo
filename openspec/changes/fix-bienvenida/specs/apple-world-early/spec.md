@@ -85,3 +85,9 @@ El mundo SHALL conservar el arranque en 1 × 1 y las actividades ya aprobadas. L
 - **WHEN** el jugador envía de más o de menos, incluso a la misma persona repetidamente
 - **THEN** el juego permite ajustar el reparto y no lo evalúa hasta Continuar. Un reparto incorrecto conserva las manzanas y permite recuperarlas para redistribuirlas.
 - **THEN** en las explicaciones y preguntas se ven completas las personas y sus canastas, también a 320 px de ancho.
+
+#### Scenario: Permanecer dentro de Mundo Manzana
+- **WHEN** el jugador termina una acción, una pregunta o una serie y toca Continuar
+- **THEN** avanza dentro del mismo mundo aunque termine el tramo interno de actividades; el cierre final solo aparece tras el repaso del diez.
+- **WHEN** el navegador reasigna un clic de compatibilidad al enlace Volver después tras redibujar
+- **THEN** dicho clic no abre el mapa sin una pulsación que empezara en ese enlace; el teclado sigue pudiendo activar la salida.

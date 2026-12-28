@@ -341,7 +341,12 @@ export function renderAppleSeries({ factor, direction, state, t, change }) {
     series.append(cell);
   }
   scene.append(series);
-  if (won) scene.dataset.celebration = String(celebration);
+  if (won) {
+    scene.dataset.celebration = String(celebration);
+    const progress = node('p', 'mm-series-progress', t(factor === 10 ? 'seriesfinaldone' : 'seriesnext', { factor: factor + 1 }));
+    progress.setAttribute('role', 'status');
+    scene.append(progress);
+  }
   else {
     const pad = node('div', 'mm-series-pad');
     pad.setAttribute('role', 'group');

@@ -85,7 +85,7 @@ import {
   renderAppleExplanation, renderAppleSeries, renderEarlyAppleAction, solvedBasketComparison
 } from './mundo-manzana-early.js';
 import { initialAppleQuest, isAppleQuest, renderAppleQuest, solvedAppleQuest } from './mundo-manzana-huerto.js';
-import { celebrateAppleSeries } from './mundo-manzana-celebraciones.js';
+import { celebrateAppleSeries, clearAppleCelebration } from './mundo-manzana-celebraciones.js';
 import {
   readTabla1Coverage,
   recordTabla1CommuteCompleted,
@@ -1011,7 +1011,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           : adventureText('adventure.multiplication.prompt', { a: question.a, b: question.b }, `Resuelve ${question.expression}.`);
         const operation = document.createElement('p');
         operation.className = 'adventure-operation';
-        operation.textContent = question.expression;
+        operation.textContent = earlyQuestion && shown.status === 'correct'
+          ? `${question.expression} = ${question.product}` : question.expression;
         const options = document.createElement('div');
         options.className = 'options-grid adventure-options';
         options.setAttribute('role', 'group');
@@ -1052,7 +1053,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           feedback.textContent = adventureText('adventure.multiplication.retry', {}, 'Inténtalo de nuevo.');
         } else if (shown.status === 'correct') {
           feedback.classList.add('feedback-success');
-          feedback.textContent = adventureText('adventure.multiplication.correct', { answer: question.product }, '¡Correcto! Puedes continuar.');
+          feedback.textContent = earlyQuestion
+            ? earlyAppleText('solvedmultiplication')
+            : adventureText('adventure.multiplication.correct', { answer: question.product }, '¡Correcto! Puedes continuar.');
         } else if (!earlyQuestion) feedback.textContent = adventureText('adventure.multiplication.pending', {}, 'Elige una respuesta para continuar.');
         if (isMundoManzana) {
           const scene = document.createElement('div');
@@ -1650,6 +1653,11 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     return true;
   }
 
+  function startAppleWorld() {
+    return startAdventure(1, { includeB10: true, includeTabla1Scene: true,
+      optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
+  }
+
   function startAdventure(level = 1, options = {}) {
     if (!sessionRecovery.current) startNewRound(level, options);
     adventureGroupingEnabled = true;
@@ -1735,10 +1743,20 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       renderAdventureView();
       return false;
     }
+    clearAppleCelebration();
     const nextIndex = session.state.activityIndex + 1;
     if (nextIndex >= session.plan.activities.length) {
       lastAdventureAdvance = current?.id || null;
       sessionRecovery.complete();
+      const coverage = enteredFromWorldMap && session.plan.table === 1 &&
+        current?.payload?.world === 'mundo-manzana' &&
+        readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest');
+      if (coverage?.stage === 'learning') {
+        // The session boundary is internal. Continue inside the selected world.
+        sessionRecovery.explicitExit();
+        startAppleWorld();
+        return;
+      }
       navigateTo('fin', { speak: true, fromAdventure: true });
       return;
     }
@@ -1976,7 +1994,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     if (continueButton) continueButton.hidden = true;
     const adventureButton = document.getElementById('btn-adventure-start');
     if (adventureButton) adventureButton.hidden = true;
-    startAdventure(1, { includeB10: true, includeTabla1Scene: true, optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
+    startAppleWorld();
     welcomeTransitionInFlight = false;
     return true;
   }
@@ -2139,7 +2157,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       }
     });
 
-    if (viewId !== 'aventura') openAppleQuestion = null;
+    if (viewId !== 'aventura') {
+      openAppleQuestion = null;
+      clearAppleCelebration();
+    }
     currentView = viewId;
     if (viewId === 'inicio') {
       startingFromHome = false;
@@ -3335,45 +3356,31 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       if (currentView !== 'mapa') return;
       guide.notifyUserGesture();
       enteredFromWorldMap = true;
-      startAdventure(1, { includeB10: true, includeTabla1Scene: true, optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
+      startAppleWorld();
     });
     const advanceButton = document.getElementById('btn-adventure-next');
-    if (advanceButton) {
-      let pendingTap = null;
-      let handledTap = null;
-      document.addEventListener('pointerdown', () => { handledTap = null; }, true);
-      document.addEventListener('click', (event) => {
-        // Advancing on pointerup redraws the view. Its synthetic click can land on
-        // another button at the same coordinates, including Volver después.
-        if (!handledTap || event.detail === 0 || event.pointerType === 'mouse'
-          || performance.now() > handledTap.until
-          || Math.hypot(event.clientX - handledTap.x, event.clientY - handledTap.y) > 12) return;
-        handledTap = null;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }, true);
-      const advance = () => { guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure(); };
-      advanceButton.addEventListener('pointerdown', (event) => {
-        if (event.pointerType === 'touch' && event.isPrimary && advanceButton.closest('.mm-clean')) {
-          pendingTap = { id: event.pointerId, x: event.clientX, y: event.clientY };
-        }
-      });
-      advanceButton.addEventListener('pointercancel', () => { pendingTap = null; });
-      advanceButton.addEventListener('pointerup', (event) => {
-        if (!pendingTap || event.pointerId !== pendingTap.id) return;
-        const tap = pendingTap; pendingTap = null;
-        if (advanceButton.disabled || Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 12
-          || !advanceButton.contains(document.elementFromPoint(event.clientX, event.clientY))) return;
-        handledTap = { x: event.clientX, y: event.clientY, until: performance.now() + 400 };
-        advance();
-      });
-      // Keyboard, mouse and assistive activation still use the native click.
-      advanceButton.addEventListener('click', advance);
-    }
+    // Change views on click, not on pointerup: the browser must finish
+    // dispatching the tap against the control the child actually pressed.
+    advanceButton?.addEventListener('click', () => {
+      guide.notifyUserGesture();
+      guide.playEffect('clic');
+      advanceAdventure();
+    });
     document.getElementById('btn-adventure-skip')?.addEventListener('click', () => {
       guide.notifyUserGesture(); advanceAdventure({ skip: true });
     });
-    document.getElementById('btn-adventure-exit')?.addEventListener('click', () => {
+    const exitAdventure = document.getElementById('btn-adventure-exit');
+    let exitPressed = false;
+    document.addEventListener('pointerdown', () => { exitPressed = false; }, true);
+    exitAdventure?.addEventListener('pointerdown', event => {
+      exitPressed = event.isPrimary && event.button === 0;
+    });
+    exitAdventure?.addEventListener('pointercancel', () => { exitPressed = false; });
+    exitAdventure?.addEventListener('click', event => {
+      // Keep keyboard / assistive activation, but ignore a pointer click
+      // retargeted here from a different control after a mobile redraw.
+      if (enteredFromWorldMap && event.detail > 0 && !exitPressed) return;
+      exitPressed = false;
       guide.notifyUserGesture(); sessionRecovery.handleVisibility(false);
       navigateTo(enteredFromWorldMap ? 'mapa' : 'inicio', { preserveSession: true });
     });
@@ -3514,7 +3521,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           && readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest');
         if (nextApple?.stage === 'learning') {
           sessionRecovery.explicitExit();
-          startAdventure(1, { includeB10: true, includeTabla1Scene: true, optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
+          startAppleWorld();
           return;
         }
         const currentLevel = currentRound ? currentRound.level : 1;
