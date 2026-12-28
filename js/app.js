@@ -86,6 +86,7 @@ import {
 } from './mundo-manzana-early.js';
 import { initialAppleQuest, isAppleQuest, renderAppleQuest, solvedAppleQuest } from './mundo-manzana-huerto.js';
 import { bindSpokenCount } from './spoken-count.js';
+import { createWheelsWorld } from './mundo-ruedas-ui.js';
 import { celebrateAppleSeries, clearAppleCelebration } from './mundo-manzana-celebraciones.js';
 import {
   readTabla1Coverage,
@@ -173,6 +174,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         }
       } else if (currentView === 'aventura') {
         renderAdventureView();
+      } else if (currentView === 'ruedas') {
+        wheelsWorld?.render();
       } else if (currentView === 'fin') {
         renderFinView(lastFinSummary, lastFinProgressionResult);
         renderCelebrationSurface();
@@ -402,7 +405,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   let lastAdventureAdvance = null;
   let adventureInteractionSequence = 0;
   const optionalStore = createOptionalPracticeStore({ storage: globalThis.localStorage });
-  const BASE_VIEWS = [...VALID_VIEWS];
+  const BASE_VIEWS = [...VALID_VIEWS, 'ruedas'];
+  let wheelsWorld = null;
   const ADVENTURE_PHASE_KEYS = Object.freeze({
     warming: 'adventure.phase.warming',
     practice: 'adventure.phase.practice',
@@ -2191,6 +2195,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
 
     // Cancelar voz anterior de forma inmediata antes de cambiar de actividad
     guide.cancelSpeech();
+    if (viewId !== 'ruedas') wheelsWorld?.hide();
 
     if ((viewId === 'inicio' && currentView !== 'inicio'
         || viewId === 'mapa' && currentView === 'fin') && !options.preserveSession) {
@@ -2228,6 +2233,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     }
     if (viewId === 'mapa') {
       const completed = readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest').reviewCoveredFactors.length === 10;
+      const wheelsMedal = document.getElementById('world-wheels-medal');
+      if (wheelsMedal) wheelsMedal.hidden = !completed || !wheelsWorld?.completed();
       for (const id of ['world-apple-medal', 'world-wheels-reveal']) {
         const part = document.getElementById(id);
         if (!part) continue;
@@ -3438,6 +3445,23 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       enteredFromWorldMap = true;
       startAppleWorld();
     });
+    const wheelsMount = document.getElementById('wheels-world-content');
+    if (wheelsMount) {
+      wheelsWorld = createWheelsWorld({
+        mount: wheelsMount, storage: contextStorage, getLocale: () => i18n.effectiveLocale(),
+        onExit: () => navigateTo('mapa', { preserveSession: true }),
+        effect: (name) => guide.playEffect(name),
+        speak: (text, options) => guide.speakInstruction(text, {
+          event: 'wheels:instruction', editorialOnly: true, returnState: GUIDE_STATES.NORMAL, ...options
+        })
+      });
+      document.getElementById('world-wheels-reveal')?.addEventListener('click', () => {
+        if (currentView !== 'mapa' || readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest').reviewCoveredFactors.length !== 10) return;
+        guide.notifyUserGesture();
+        navigateTo('ruedas');
+        wheelsWorld.activate();
+      });
+    }
     const advanceButton = document.getElementById('btn-adventure-next');
     if (advanceButton) {
       let pending = null;

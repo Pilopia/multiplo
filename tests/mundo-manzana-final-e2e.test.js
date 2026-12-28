@@ -51,7 +51,7 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
     window.frameNodes=[document.querySelector('.app-header'),document.querySelector('#app-view-card'),document.querySelector('.app-footer')];
   });
   await enterAppleWorld(page);
-  const seen=new Set(),reviews=new Map();let retry=false, resumed=false, firstCelebrationChecked=false, seriesVoiceChecked=false;
+  const seen=new Set(),reviews=new Map();let retry=false, resumed=false, firstCelebrationChecked=false, seriesVoiceChecked=false, seriesPlaybackCount=0;
   for(let i=0;i<140;i++){
     const ui=await page.evaluate(()=>{
       const q=(s)=>document.querySelector(s);
@@ -116,6 +116,7 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
         await tap('#btn-adventure-exit');
         await page.waitForSelector('#view-mapa.view-active',{visible:true});
         await page.reload({waitUntil:'domcontentloaded'});
+        seriesPlaybackCount=0; // Playback events belong to this document, not the saved game.
         await page.evaluate(()=>{window.frameNodes=[document.querySelector('.app-header'),document.querySelector('#app-view-card'),document.querySelector('.app-footer')];});
         await enterAppleWorld(page);
         assert.equal(await page.$eval('.mm-choice .adventure-operation',el=>el.textContent),ui.expr);
@@ -146,7 +147,7 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
         const k=ui.series.indexOf(null), a=ui.series.findIndex(x=>x!==null), b=ui.series.findIndex((x,i)=>i>a&&x!==null);
         const clip=ui.series[b]<ui.series[a]?'adv_series_descending_instruction':'adv_series_ascending_instruction';
         const playedSeries = await page.evaluate(() => window.played.filter(src=>/\/adv_series_(?:ascending|descending)_instruction\.mp3$/.test(src)).length);
-        const expectedSeriesIndex = Number(ui.prefix) - 1;
+        const expectedSeriesIndex = ++seriesPlaybackCount;
         if(playedSeries<expectedSeriesIndex) await page.waitForFunction(n=>window.played.filter(src=>/\/adv_series_(?:ascending|descending)_instruction\.mp3$/.test(src)).length>=n,{timeout:7000},expectedSeriesIndex);
         assert.ok(await page.evaluate(c=>window.played.filter(src=>/\/adv_series_(?:ascending|descending)_instruction\.mp3$/.test(src)).at(-1)?.endsWith('/'+c+'.mp3'),clip));
         const answer=String(ui.series[a]+(k-a)*(ui.series[b]-ui.series[a])/(b-a));

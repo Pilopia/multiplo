@@ -1,0 +1,27 @@
+/* Escenas interiores: el encabezado, fondo, tarjeta y pie viven en la aplicación. */
+#view-ruedas .wheel-screen{display:grid;gap:clamp(.55rem,2vw,1rem);margin-inline:auto;max-width:58rem}
+#view-ruedas .wheel-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.4rem}
+#view-ruedas .wheel-scene-name{margin:0;font-size:clamp(1rem,3vw,1.4rem)}
+#view-ruedas .wheel-round{font-weight:700;border:1px solid currentColor;border-radius:999px;padding:.18rem .6rem}
+#view-ruedas .wheel-screen > svg{display:block;width:min(100%,37rem);max-height:clamp(8rem,32vh,15rem);margin-inline:auto}
+#view-ruedas .wheel-instruction,.wheel-equation,.wheel-feedback,.wheel-progress{margin:0;text-align:center}
+#view-ruedas .wheel-instruction{font-size:clamp(1.05rem,3vw,1.35rem);font-weight:700}
+#view-ruedas .wheel-equation{font-size:clamp(1.85rem,8vw,3.1rem);line-height:1.1;font-weight:800}
+#view-ruedas .wheel-group-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.1rem),1fr));gap:.5rem}
+#view-ruedas .wheel-group{min-width:0;background:var(--color-surface, #f4f7ff);color:var(--color-text,#162d51);border:2px solid #9eb9ed;border-radius:1rem;padding:.4rem;display:grid;gap:.4rem;align-content:start;text-align:center}
+#view-ruedas .wheel-group-name{font-size:.85rem;font-weight:700}
+#view-ruedas .wheel-items{display:flex;justify-content:center;flex-wrap:wrap;gap:.16rem;min-height:1.55rem}
+#view-ruedas .wheel-piece{display:inline-grid;place-items:center;width:1.4rem;height:1.4rem;flex:none;border-radius:50%;transition:background-color .16s,transform .16s}
+#view-ruedas .wheel-piece > svg{display:block;width:100%;height:100%}
+#view-ruedas .wheel-piece.is-lit{background:#ffe28e;transform:scale(1.18);outline:2px solid #9c5e0d}
+#view-ruedas .wheel-controls,.wheel-choice-grid,.wheel-keypad{display:flex;justify-content:center;gap:.4rem;flex-wrap:wrap}
+#view-ruedas .wheel-controls button,.wheel-choice-grid button,.wheel-keypad button{min-width:2.8rem;min-height:2.8rem;padding:.25rem .55rem}
+#view-ruedas .wheel-series{display:flex;flex-wrap:wrap;justify-content:center;gap:.42rem}
+#view-ruedas .wheel-series > span{min-width:2.35rem;min-height:2.35rem;display:grid;place-items:center;padding:.16rem .35rem;border-radius:.55rem;border:1px solid currentColor;font-weight:800}
+#view-ruedas .wheel-series > .wheel-series-hole{border:2px dashed}
+#view-ruedas .wheel-tally{display:block;text-align:center;font-size:clamp(2rem,8vw,3rem);color:var(--color-primary,#2048a2)}
+#view-ruedas .wheel-exit{justify-self:center}
+#view-ruedas .wheel-feedback{font-weight:700}
+#world-wheels-reveal:not([hidden]){cursor:pointer}
+#world-wheels-reveal .wheel-map-medal{font-size:1.8rem;color:#8b4d03;background:#ffe28e;border-radius:50%;min-width:2.25rem}
+@media (prefers-reduced-motion:reduce){#view-ruedas .wheel-piece{transition:none}}
