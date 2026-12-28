@@ -250,7 +250,7 @@ test('Request #159 F01 E2E: cambio de idioma en caliente dentro de Aventura cons
     return typeof opt === 'object' ? opt.id : String(opt);
   });
   await page.click(`[data-answer="${right}"]`);
-  assert.match(await page.$eval('.adventure-feedback', (node) => node.textContent), /Correct! The answer is|Great job!/);
+  assert.equal(await page.$eval('.adventure-feedback', (node) => node.textContent.trim()), 'You solved the multiplication!');
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.textContent), 'Continue');
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
   await page.screenshot({ path: path.join(screenshotDir, 'adventure-live-switch.png'), fullPage: true });

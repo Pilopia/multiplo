@@ -245,7 +245,17 @@ export function renderTabla1CommuteScene(container, options = {}) {
     });
 
     root.querySelectorAll('[data-commute-plate]').forEach((plate) => {
-      plate.addEventListener('click', () => {
+      // A delayed compatibility click can land here after Continue has opened
+      // this scene. Accept physical clicks only if the gesture began here.
+      let pressedHere = false;
+      plate.addEventListener('pointerdown', (event) => {
+        pressedHere = event.button === 0 && event.isPrimary !== false;
+      });
+      plate.addEventListener('pointercancel', () => { pressedHere = false; });
+      plate.addEventListener('click', (event) => {
+        const startedHere = pressedHere;
+        pressedHere = false;
+        if (event.detail !== 0 && !startedHere) return;
         state = placeInCommutePlate(state, Number(plate.dataset.commutePlate));
         emit('repartir6-plate');
         render();

@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 /** Helper E2E para recorrer la entrada normal de Tabla del 1 (#262) sin saltar comprobaciones. */
 export async function completeTabla1Entry(page) {
   const scene = await page.$('.tabla1-scene');
@@ -34,8 +36,11 @@ export async function completeTabla1Commute(page) {
   const scene = await page.$('.tabla1-commute-scene');
   if (!scene) return false;
   await page.waitForSelector('.tabla1-commute-scene[data-step="repartir6"]');
+  const remaining = () => page.$eval('[data-commute-token]:not([disabled])', tokens => tokens.length);
+  assert.equal(await remaining(), 6, 'El puente debe abrir sin manzanas ya colocadas');
   for (let i = 0; i < 6; i += 1) {
     await page.click('[data-commute-token]:not([disabled])');
+    assert.equal(await remaining(), 5 - i, 'Cada gesto coloca una sola manzana');
   }
   await page.waitForSelector('.tabla1-commute-scene[data-step="ver6x1"]');
   await page.click('#commute-join');
