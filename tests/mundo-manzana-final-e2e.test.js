@@ -79,7 +79,11 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
       }
       await tap(next);continue;
     }
+    const heard = (suffix) => page.waitForFunction(
+      suffix=>window.played.some(src=>src.endsWith(suffix)),{timeout:10500},suffix);
     if(ui.kind==='action'){
+      const key = ui.layout === 'compareTwo' ? 'two' : ui.layout?.toLowerCase() || 'one';
+      await heard('/'+locale+'/mm_prompt_'+key+'.mp3');
       if(!ui.layout) {await tap('[data-action-add]');await tap(next);await tap(next);continue;}
       if(ui.layout==='crossFive'||ui.layout==='crossEach'){
         for(const zone of ui.layout==='crossFive'?Array(5).fill('a'):'abcde'){
@@ -87,6 +91,9 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
           await tap('[data-mm-load]');
           if(ui.layout==='crossEach')await tap('[data-mm-zone="'+zone+'"] .mm-basket-control');
           await tap('[data-mm-fire]:not([disabled])');
+          await heard('/rio.wav');
+          await heard('/manzana_vuelo.wav');
+          await heard('/manzana_caida.wav');
         }
       } else {
         assert.ok(topics.has(ui.layout),ui.layout);
@@ -97,9 +104,14 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
           }
         }
       }
+      if(ui.layout === 'feedPig') await heard('/cerdo.wav');
+      if(ui.layout === 'feedHorses') await heard('/caballo.wav');
       await tap(next);continue;
     }
     if(ui.kind==='quest'){
+      await heard('/'+locale+'/mm_prompt_quest'+ui.factor+'.mp3');
+      if(ui.factor===7) await heard('/cuervo.wav');
+      if(ui.factor===8) await heard('/rio.wav');
       let picks=[];
       if(ui.factor===7)picks=[0,0,2,2,3,3,4,4,5,5,7,7,8,8];
       if(ui.factor===8)picks=Array(8).fill('send');

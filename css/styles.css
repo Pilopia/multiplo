@@ -2461,3 +2461,9 @@ button.adventure-series-term[aria-pressed="true"] { outline: 4px solid var(--col
 }
 .mm-basket-board[data-river="crossFive"] .mm-basket-target .mm-apple-token {inline-size:14px;block-size:14px;border:0;}
 .mm-basket-board[data-river="crossFive"] .mm-basket-target .mm-apple-token img {width:14px;height:14px;}
+
+.mm-quest-destination[data-holder-factor="9"] .mm-quest-holder {
+  display:inline-flex;
+  transform:translateY(var(--cart-drop)) rotate(var(--cart-lean)) scaleY(var(--cart-sag));
+  transform-origin:bottom center;
+}

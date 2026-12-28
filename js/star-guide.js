@@ -44,6 +44,10 @@ export const AUDIO_ASSETS = {
   avance: 'assets/audio/avance.wav',
   cerdo: 'assets/audio/cerdo.wav',
   caballo: 'assets/audio/caballo.wav',
+  cuervo: 'assets/audio/cuervo.wav',
+  rio: 'assets/audio/rio.wav',
+  manzana_vuelo: 'assets/audio/manzana_vuelo.wav',
+  manzana_caida: 'assets/audio/manzana_caida.wav',
   clic: 'assets/audio/clic.wav'
 };
 
@@ -173,6 +177,7 @@ export class StarGuideCoordinator {
     this.currentSpeechAudio = null;
     this.currentSpeechObjectUrl = null;
     this.currentEffectAudio = null;
+    this.sceneOneShot = null;
   }
 
   isOffline() {
@@ -254,6 +259,7 @@ export class StarGuideCoordinator {
     if (!this.soundEnabled) {
       this.cancelSpeech();
       this.stopCurrentEffectAudio();
+      this.setSceneAmbience(null);
     }
     return this.soundEnabled;
   }
@@ -268,6 +274,7 @@ export class StarGuideCoordinator {
     revokeObjectUrl(this.currentSpeechObjectUrl);
     this.currentSpeechAudio = null;
     this.currentSpeechObjectUrl = null;
+    this.mixSceneAudio();
   }
 
   stopCurrentEffectAudio() {
@@ -278,6 +285,7 @@ export class StarGuideCoordinator {
       } catch (_e) {}
     }
     this.currentEffectAudio = null;
+    this.sceneOneShot = null;
   }
 
   cancelSpeech() {
@@ -425,6 +433,7 @@ export class StarGuideCoordinator {
       return null;
     }
     this.currentAudio = audio;
+    this.mixSceneAudio();
     this.currentSpeechObjectUrl = objectUrl;
     try { onMedia?.(audio); } catch (_) { /* Keep spoken guidance if the visual was removed. */ }
     let completed = false;
@@ -434,6 +443,7 @@ export class StarGuideCoordinator {
       revokeObjectUrl(objectUrl);
       this.currentSpeechObjectUrl = null;
       this.currentAudio = null;
+      this.mixSceneAudio();
       this.setState(returnState);
       try { onComplete?.(result); } catch (_e) { /* Completion must not break audio cleanup. */ }
     };
@@ -483,14 +493,32 @@ export class StarGuideCoordinator {
   /**
    * Dispara un efecto sonoro respetando soundEnabled sin interferir con el canal de narración.
    */
+  mixSceneAudio() {
+    if (this.sceneAmbience) this.sceneAmbience.volume = this.currentAudio ? .065 : .17;
+    if (this.sceneOneShot) this.sceneOneShot.volume = this.currentAudio ? .22 : .63;
+  }
+
+  setSceneAmbience(name) {
+    if (!this.soundEnabled) name = null;
+    if (this.sceneAmbienceName === name && this.sceneAmbience && !this.sceneAmbience.paused) return;
+    this.sceneAmbience?.pause();
+    this.sceneAmbienceName = name;
+    this.sceneAmbience = name ? playAudioEffect(name, true, source => {
+      const loop = this.audioFactory?.(source);
+      if (loop) { loop.loop = true; loop.volume = this.currentAudio ? .065 : .17; }
+      return loop;
+    }) : null;
+  }
+
   playSceneEffect(name) {
-    if (!this.soundEnabled || (this.currentAudio && !this.currentAudio.paused)) return null;
+    if (!this.soundEnabled) return null;
     this.stopCurrentEffectAudio();
     this.currentEffectAudio = playAudioEffect(name, true, source => {
       const effect = this.audioFactory?.(source);
-      if (effect) effect.volume = .34;
+      if (effect) effect.volume = this.currentAudio ? .22 : .63;
       return effect;
     });
+    this.sceneOneShot = this.currentEffectAudio;
     return this.currentEffectAudio;
   }
 
