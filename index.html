@@ -41,6 +41,7 @@
 
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/mundo-ruedas.css">
+  <link rel="stylesheet" href="css/world-map.css">
 </head>
 <body>
   <div class="app-shell">
@@ -73,19 +74,25 @@
       <section id="view-mapa" class="view world-map" aria-labelledby="heading-mapa" hidden>
         <h1 id="heading-mapa" class="view-title" data-i18n="worldmap.title">Mapa de mundos</h1>
         <div class="world-map-landscape">
+          <div class="world-map-play" data-world-play>
           <button id="btn-world-apple" class="world-map-tile" type="button">
             <img src="assets/objects/manzana.svg" alt="" width="114" height="114">
             <span data-i18n="worldmap.apple">Mundo Manzana</span>
-            <span id="world-apple-medal" class="world-apple-medal" hidden>
+            <span id="world-apple-medal" class="world-apple-medal" data-world-medal hidden>
               <img src="assets/objects/apple-medal.svg" alt="" width="52" height="52">
-              <span class="sr-only" data-i18n="worldmap.apple.completed">Completado</span>
+              <span class="sr-only" data-world-completed data-i18n="worldmap.apple.completed">Completado</span>
             </span>
           </button>
-          <button id="world-wheels-reveal" class="world-map-tile world-wheels-reveal" type="button" hidden>
+          <button id="world-wheels-reveal" class="world-map-tile world-wheels-reveal" type="button">
             <svg viewBox="0 0 72 72" width="60" height="60" aria-hidden="true"><circle cx="36" cy="36" r="28" fill="#cbd8f6" stroke="#354f94" stroke-width="7"/><path d="M36 11v50M11 36h50M18 18l36 36m0-36L18 54" stroke="#536eb1" stroke-width="4"/><circle cx="36" cy="36" r="8" fill="#ffc455"/></svg>
             <span data-i18n="worldmap.wheels">Mundo Ruedas</span>
-            <span id="world-wheels-medal" class="world-apple-medal wheel-map-medal" hidden aria-hidden="true">★</span>
+            <span id="world-wheels-medal" class="world-apple-medal wheel-map-medal" data-world-medal hidden><span aria-hidden="true">★</span><span class="sr-only" data-world-completed>Completado</span></span>
           </button>
+          </div>
+          <aside class="world-map-rewards" data-world-rewards aria-labelledby="world-rewards-heading" hidden>
+            <h2 id="world-rewards-heading">Tablero de medallas</h2>
+            <div class="world-map-medal-shelf" data-world-shelf></div>
+          </aside>
         </div>
       </section>
 

@@ -3,6 +3,7 @@ import { getWheelsRound, wheelsRoundText, wheelsRoundPlan, wheelsCountingSteps,
 import { drawWheelsScene, drawWheelsItem } from './mundo-ruedas-art.js';
 
 const KEY='multiplo:mundo-ruedas:v1';
+const COMPLETED_KEY=KEY+':completed';
 const COPY={
  es:['Mundo Ruedas','Volver después','Continuar','Añadir','Quitar','Cuenta','Inténtalo de nuevo.','¡Muy bien!','¿Cuánto es','Mira el patrón. ¿Qué número falta?','Final del nivel: último reto','Arma el dinosaurio. Cada acierto coloca un par de huesos.','¡Terminaste Mundo Ruedas!','Volver al mapa','Grupo','Ronda','Huesos','Borrar','Comprueba que queden los necesarios en cada grupo.','Miremos el otro reparto.','Repaso rápido','Número que falta'],
  en:['Wheel World','Come back later','Continue','Add','Remove','Count','Try again.','Well done!','What is','Look at the pattern. What number is missing?','End of the level: last challenge','Build the dinosaur. Each correct answer adds a pair of bones.','You finished Wheel World!','Back to the map','Group','Round','Bones','Delete','Check how many are in each group.','Let’s look at another way to group them.','Quick review','Missing number'],
@@ -64,7 +65,7 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
  const t=()=>COPY[lang(getLocale())]??COPY.es;
  const viewTitle=()=>mount.closest('section')?.querySelector('h2');
  function read(){try{return restore(storage.getItem(KEY));}catch{return initial();}}
- function save(){try{storage.setItem(KEY,JSON.stringify(state));}catch{/* Offline play can continue without storage */}}
+ function save(){try{storage.setItem(KEY,JSON.stringify(state));if(state.phase==='done')storage.setItem(COMPLETED_KEY,'1');}catch{/* Offline play can continue without storage */}}
  function plan(){return wheelsRoundPlan(state.factor,state.seed);}
  function sides(){
   const r=plan(); const order=state.factor===1?['inverse','direct']:r.inverse?['direct','inverse']:['direct'];
@@ -77,8 +78,16 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   if(opts.label)b.setAttribute('aria-label',opts.label); if(opts.data)for(const [k,v] of Object.entries(opts.data))b.dataset[k]=v;
   b.addEventListener('click',action);return b;
  }
- function activate(){
-  state=read();visible=true;render();announce();
+ function completed(){
+  try{return storage.getItem(COMPLETED_KEY)==='1'||read().phase==='done';}catch{return false;}
+ }
+ function activate({replay=false}={}){
+  state=read();
+  if(replay&&state.phase==='done'){
+   try{storage.setItem(COMPLETED_KEY,'1');}catch{/* Offline play can continue without storage */}
+   state=initial();save();
+  }
+  visible=true;render();announce();
  }
  function leave(){
   visible=false;generation++;countingPending=false;save();onExit();
@@ -298,5 +307,5 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   if(state.phase!=='done')content.append(button(labels[1],leave,{className:'btn btn-secondary wheel-exit',data:{wheelExit:'true'}}));
   mount.replaceChildren(content);
  }
- return {activate,render,hide(){visible=false;generation++;countingPending=false;},completed(){return read().phase==='done';}};
+ return {activate,render,hide(){visible=false;generation++;countingPending=false;},completed};
 }
