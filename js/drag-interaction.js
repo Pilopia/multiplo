@@ -39,7 +39,7 @@ export function attachPointerDrag(root, { sourceSelector, targetSelector, onDrop
     if (cancelled) onCancel?.();
   };
   const onPointerDown = (event) => {
-    if (event.button !== undefined && event.button !== 0) return;
+    if (gesture.active || event.isPrimary === false || (event.button !== undefined && event.button !== 0)) return;
     const source = event.target.closest?.(sourceSelector);
     if (!source || !root.contains(source)) return;
     pointerId = event.pointerId ?? null;
@@ -63,16 +63,61 @@ export function attachPointerDrag(root, { sourceSelector, targetSelector, onDrop
     if (result.committed) onDrop?.(source, result.target);
     else onCancel?.();
   };
-  const onPointerCancel = () => { if (gesture.active) clear(true); };
+  const onPointerCancel = (event) => { if (gesture.active && (pointerId === null || event.pointerId === pointerId)) clear(true); };
   root.addEventListener('pointerdown', onPointerDown);
   root.addEventListener('pointermove', onPointerMove);
   root.addEventListener('pointerup', onPointerUp);
   root.addEventListener('pointercancel', onPointerCancel);
+  root.addEventListener('lostpointercapture', onPointerCancel);
   return () => {
     root.removeEventListener('pointerdown', onPointerDown);
     root.removeEventListener('pointermove', onPointerMove);
     root.removeEventListener('pointerup', onPointerUp);
     root.removeEventListener('pointercancel', onPointerCancel);
+    root.removeEventListener('lostpointercapture', onPointerCancel);
     clear();
   };
+}
+
+/** Touch browsers do not consistently implement native HTML drag-and-drop. */
+export function bindTouchDrop(source, { root, targetSelector, onDrop }) {
+  let active = null;
+  let suppressClick = false;
+  const down = event => {
+    if (!event.isPrimary || !['touch', 'pen'].includes(event.pointerType) || event.button !== 0) return;
+    suppressClick = false;
+    active = { id: event.pointerId, x: event.clientX, y: event.clientY, ghost: null };
+    source.setPointerCapture?.(event.pointerId);
+  };
+  const move = event => {
+    if (active?.id !== event.pointerId) return;
+    if (!active.ghost && Math.hypot(event.clientX-active.x,event.clientY-active.y)>7) {
+      active.ghost = source.querySelector('svg')?.cloneNode(true) ?? document.createElement('span');
+      active.ghost.classList.add('mm-drag-ghost');
+      active.ghost.setAttribute('aria-hidden','true');
+      document.body.append(active.ghost);
+      suppressClick = true;
+    }
+    if (active.ghost) {
+      active.ghost.style.left = event.clientX+'px';
+      active.ghost.style.top = event.clientY+'px';
+    }
+  };
+  const finish = (event, cancel) => {
+    if (active?.id !== event.pointerId) return;
+    const dragged = Boolean(active.ghost);
+    active.ghost?.remove();active = null;
+    if (cancel || !dragged) return;
+    const target = document.elementFromPoint(event.clientX,event.clientY)?.closest(targetSelector);
+    if (target && root.contains(target)) onDrop(target);
+  };
+  source.addEventListener('pointerdown',down);
+  source.addEventListener('pointermove',move);
+  source.addEventListener('pointerup',event=>finish(event,false));
+  source.addEventListener('pointercancel',event=>finish(event,true));
+  source.addEventListener('lostpointercapture',event=>finish(event,true));
+  source.addEventListener('click',event=>{
+    if(!suppressClick||event.detail===0)return;
+    suppressClick=false;event.preventDefault();event.stopImmediatePropagation();
+  },true);
 }

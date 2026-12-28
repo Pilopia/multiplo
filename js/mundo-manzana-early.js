@@ -244,7 +244,7 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
             if (targetZone && (!river || targetZone === 'pool0')) move(id, targetZone);
           };
           token.addEventListener('pointerdown', (event) => {
-            if (done || event.button !== 0) return;
+            if (done || !event.isPrimary || event.button !== 0 || active) return;
             active = { id: event.pointerId, x: event.clientX, y: event.clientY, ghost: null };
             token.setPointerCapture?.(event.pointerId);
           });

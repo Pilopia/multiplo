@@ -86,6 +86,7 @@ import {
 } from './mundo-manzana-early.js';
 import { initialAppleQuest, isAppleQuest, renderAppleQuest, solvedAppleQuest } from './mundo-manzana-huerto.js';
 import { bindSpokenCount } from './spoken-count.js';
+import { makeSpokenText } from './spoken-text.js';
 import { createWorldMap } from './world-map.js';
 import { createWheelsWorld } from './mundo-ruedas-ui.js';
 import { celebrateAppleSeries, clearAppleCelebration } from './mundo-manzana-celebraciones.js';
@@ -1562,6 +1563,18 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         activity.dataset.safeExit = 'true';
         activity.textContent = adventureText('adventure.unavailable', {}, 'Esta actividad no está disponible ahora. Conservamos tu progreso; puedes volver después.');
       }
+      if (cleanApple && !answerState?.recoveryInvalid) makeSpokenText(
+        activity, '#mm-instruction,.adventure-operation,.mm-equality-equation', i18n.effectiveLocale(), () => {
+          if (currentView !== 'aventura' || currentAdventureActivity()?.id !== current.id
+              || (guide.currentAudio && !guide.currentAudio.paused)) return;
+          guide.notifyUserGesture();
+          if (getAdventureAnswerState(current)?.mmSeries?.status === 'correct') {
+            guide.speakInstruction(earlyAppleText('advanced'), {
+              audioId: isSpanishApple(current) ? 'mm_advanced' : 'evento_acierto_05',
+              editorialOnly:true, activity:current, returnState:GUIDE_STATES.CELEBRANDO
+            });
+          } else speakAdventureActivityInstruction(current);
+        });
       if (answerState && !earlyFactor && !showAppleSeries && !reviewing && (!earlyQuestion || answerState.status === 'error')) renderC02Support(activity, current, answerState);
     }
     if (skip) skip.hidden = !isOptionalAdventureActivity(current);
@@ -3153,6 +3166,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         }
       }
       if (appleFinish) {
+        makeSpokenText(document.getElementById('view-fin'), '#heading-fin,#fin-summary-message', i18n.effectiveLocale(), () => {
+          if(currentView!=='fin'||(guide.currentAudio&&!guide.currentAudio.paused))return;
+          guide.notifyUserGesture();
+          guide.speakInstruction(message?.textContent||heading?.textContent, {
+            event:'closing:end', editorialOnly:true, returnState:GUIDE_STATES.CELEBRANDO
+          });
+        });
         const finalRound = nextApple.reviewCoveredFactors.length === 10;
         if (heading) heading.textContent = earlyAppleText(finalRound ? 'questworlddone' : 'questsectiondone');
         if (message) message.textContent = finalRound ? '' : earlyAppleText('questnextsection');
@@ -3500,6 +3520,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         onExit: () => navigateTo('mapa', { preserveSession: true }),
         effect: (name) => guide.playEffect(name),
         sceneEffect: (name) => guide.playSceneEffect(name),
+        onGesture: () => guide.notifyUserGesture(),
+        narrationPlaying: () => Boolean(guide.currentAudio && !guide.currentAudio.paused),
         speak: (text, options) => guide.speakInstruction(text, {
           event: 'wheels:instruction', editorialOnly: true, returnState: GUIDE_STATES.NORMAL, ...options
         })

@@ -67,3 +67,5 @@
 #view-ruedas .wheel-undo{border:1px solid #9eb9ed;background:#f4f7ff;border-radius:.75rem;padding:.2rem;color:#234674;cursor:pointer}
 #view-ruedas .wheel-source{border:0;padding:.22rem}
 #view-ruedas .wheel-target-cue{outline:2px dashed #396aac;outline-offset:-2px}
+#view-ruedas .wheel-source{touch-action:none;user-select:none;-webkit-user-drag:none}
+#view-ruedas .wheel-source svg{pointer-events:none}

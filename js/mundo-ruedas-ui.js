@@ -1,6 +1,8 @@
 import { getWheelsRound, wheelsRoundText, wheelsRoundPlan, wheelsCountingSteps,
   isWheelsGroupingCorrect, wheelsFinalFacts, answerWheelsFinal } from './mundo-ruedas-plan.js';
 import { drawWheelsScene, drawWheelsItem } from './mundo-ruedas-art.js';
+import { makeSpokenText } from './spoken-text.js';
+import { bindTouchDrop } from './drag-interaction.js';
 import { wheelsComparisonText } from './mundo-ruedas-comparisons.js';
 
 const KEY='multiplo:mundo-ruedas:v1';
@@ -61,7 +63,7 @@ function candidateAnswers(answer, seed){
  const offset=Number(seed)%4;
  return values.slice(offset).concat(values.slice(0,offset));
 }
-export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefined, onExit=()=>{}, effect=()=>{}, sceneEffect=()=>{}}){
+export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefined, onExit=()=>{}, effect=()=>{}, sceneEffect=()=>{}, onGesture=()=>{}, narrationPlaying=()=>false}){
  let state=initial(), visible=false, generation=0, countingPending=false, countingDone=false, lastGroup=null;
  const t=()=>COPY[lang(getLocale())]??COPY.es;
  const viewTitle=()=>mount.closest('section')?.querySelector('h2');
@@ -234,6 +236,8 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
    },{className:'wheel-source',label:action});source.draggable=true;
    source.append(drawWheelsItem(info.layout.item));
    source.addEventListener('dragstart',event=>event.dataTransfer?.setData('application/x-multiplo-piece','wheels'));
+   bindTouchDrop(source,{root:content,targetSelector:'[data-wheel-target]',
+    onDrop:destination=>adjust(Number(destination.dataset.wheelTarget),1)});
    const undo=button('↶',()=>adjust(lastGroup??counts.findIndex(n=>n>0),-1),{className:'wheel-undo',label:labels[4],disabled:!countFor,data:{wheelUndo:'true'}});
    undo.hidden=!countFor;
    tray.append(source,undo);content.append(tray);
@@ -372,6 +376,12 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
    const special=state.phase==='finalIntro'||state.phase==='done';
    title.textContent=state.phase==='done'?labels[12]:state.phase==='finalIntro'?labels[10]:labels[0];
    title.classList.toggle('wheel-hidden-heading',!special);
+   makeSpokenText(title.parentElement,'#heading-ruedas',getLocale(),()=>{
+    if(!visible||!['finalIntro','done'].includes(state.phase)||narrationPlaying())return;
+    onGesture();announce();
+   });
+   title.tabIndex=special?0:-1;
+   if(special)title.setAttribute('role','button');else title.removeAttribute('role');
   }
   const content=el('div','wheel-screen mm-clean');content.dataset.wheelPhase=state.phase;content.dataset.wheelFactor=state.factor;
   if(state.phase==='build'||state.phase==='count')grouping(content,p);
@@ -389,6 +399,21 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   }
   if(state.feedback){const report=el('p','wheel-feedback',state.feedback==='shape'?labels[18]:labels[6]);report.setAttribute('role','status');content.append(report);}
   if(state.phase!=='done')content.append(button(labels[1],leave,{className:'btn btn-secondary wheel-exit',data:{wheelExit:'true'}}));
+  makeSpokenText(content,'.wheel-instruction,.wheel-equation,.wheel-tally',getLocale(),()=>{
+   if(!visible||narrationPlaying())return;
+   onGesture();
+   if(state.phase==='count'){
+    if(!countingDone||countingPending)return;
+    generation++;countingDone=false;patch({count:0});runCount();return;
+   }
+   if(state.phase==='review'||state.phase==='final'){
+    const q=(state.phase==='final'?p.final:p.review)[Math.max(0,state.index-(state.phase==='final'&&state.solved?1:0))];
+    if(q)speak(labels[8]+' '+q.expression+'?',{audioId:audioQuestion(q)});
+    return;
+   }
+   if(state.phase==='series'&&state.solved){speak(labels[7],{audioId:'evento_acierto_05'});return;}
+   announce();
+  });
   mount.replaceChildren(content);
  }
  function refreshLocale(){

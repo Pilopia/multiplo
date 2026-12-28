@@ -2491,3 +2491,9 @@ button.adventure-series-term[aria-pressed="true"] { outline: 4px solid var(--col
 .mm-explain [data-quest-lesson="8"] .tabla1-practice-apples { bottom:20px; }
 .mm-explain [data-quest-lesson="9"] .tabla1-practice-apples { bottom:27px; }
 .mm-explain [data-quest-lesson="10"] .tabla1-practice-apples { bottom:24px; }
+
+/* No propagar el rebote del documento a la recarga del navegador.
+   El scroll vertical normal sigue disponible fuera de las piezas. */
+html, body { overscroll-behavior-y: none; }
+[data-spoken-text]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+[data-spoken-text]:focus-visible{outline:3px solid #2457a8;outline-offset:3px;border-radius:.25rem}
