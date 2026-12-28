@@ -2083,23 +2083,19 @@ body:has(#view-practica:not([hidden])) .app-footer {
 }
 
 /* Portada infantil: una sola acción; el mapa es la siguiente pantalla. */
-.app-shell:has(#view-portada:not([hidden])) > .app-header,
-.app-shell:has(#view-portada:not([hidden])) > .app-footer {
-  display: none;
-}
 .app-shell:has(#view-portada:not([hidden])) {
   min-height: 100svh;
   background: radial-gradient(ellipse at 50% 35%, #fff8d6 0, #fff3dc 37%, #e9f4ff 85%);
 }
 #view-portada { max-width: none; }
 .cover-pair {
-  --cover-size: clamp(112px, 38vmin, 216px);
+  --cover-size: clamp(112px, 36vmin, 200px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: clamp(16px, 5vh, 42px);
-  min-height: min(76svh, 540px);
+  min-height: clamp(300px, 56svh, 472px);
   padding: 12px;
 }
 .cover-star, .cover-play { inline-size: var(--cover-size); block-size: var(--cover-size); }

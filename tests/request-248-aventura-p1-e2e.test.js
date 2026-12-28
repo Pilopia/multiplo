@@ -98,10 +98,18 @@ test('Request #248: Chromium local prueba portada, mapa y una sola entrada a Mun
     const size = await page.evaluate(() => {
       const star = document.querySelector('.cover-star');
       const play = document.querySelector('#btn-cover-play');
-      return { star: star.offsetWidth, play: play.offsetWidth, scroll: document.documentElement.scrollHeight > innerHeight };
+      const visible = (selector) => document.querySelector(selector).getBoundingClientRect().height > 0;
+      return {
+        star: star.offsetWidth, play: play.offsetWidth,
+        playBottom: play.getBoundingClientRect().bottom,
+        viewportHeight: innerHeight,
+        header: visible('.app-header'), footer: visible('.app-footer'),
+      };
     });
     assert.equal(size.star, size.play);
-    assert.equal(size.scroll, false);
+    assert.equal(size.header, true);
+    assert.equal(size.footer, true);
+    assert.ok(size.playBottom <= size.viewportHeight, '▶ debe quedar visible sin desplazarse');
     await openWorldMap(page);
     const map = await page.evaluate(() => ({
       title: document.getElementById('heading-mapa').textContent,

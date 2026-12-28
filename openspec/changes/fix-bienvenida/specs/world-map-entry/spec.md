@@ -2,12 +2,12 @@
 
 ### Requirement: Entrada infantil de una sola acción
 
-La portada SHALL presentar una estrella animada y un único botón de reproducción de tamaño visual semejante. La portada SHALL NOT mostrar el saludo, mensajes de disponibilidad, ni accesos antiguos o de adultos. La animación SHALL respetar la preferencia de reducir movimiento.
+La portada SHALL presentar una estrella animada y un único botón de reproducción de tamaño visual semejante. La portada SHALL NOT mostrar el saludo, mensajes de disponibilidad, ni accesos antiguos o de adultos. La portada SHALL conservar el encabezado y el pie de página existentes. La animación SHALL respetar la preferencia de reducir movimiento.
 
 #### Scenario: Apertura en un móvil
 
 - **WHEN** una persona abre el juego en una pantalla de 360 × 740 píxeles
-- **THEN** puede ver la estrella y el botón de reproducción sin desplazarse
+- **THEN** puede ver la estrella y el botón de reproducción sin desplazarse, y puede acceder al encabezado y al pie de página
 - **AND** puede activar el botón por toque o teclado cuando el juego está listo
 
 ### Requirement: Acceso directo al mapa
