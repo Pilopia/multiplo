@@ -1,3 +1,4 @@
+import { selectGameLanguage } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -244,8 +245,8 @@ test('Tabla del 1 #272 E2E trilingüe: textos en es-419, pt-BR y en-US', async (
     });
     await p.setViewport({ width: 360, height: 740, isMobile: true, hasTouch: true });
     await p.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await p.waitForSelector('#language-selector-header select');
-    await p.select('#language-selector-header select', locale);
+    await p.waitForSelector('#language-selector-header .language-flag[data-locale="es-419"]');
+    await selectGameLanguage(p, locale);
     await p.waitForSelector('#btn-start-game:not([disabled])');
     const isSoundOn = await p.$eval('#btn-sound-toggle', (el) => el.getAttribute('aria-pressed') === 'true');
     if (isSoundOn) await p.click('#btn-sound-toggle');

@@ -1,3 +1,4 @@
+import { selectGameLanguage } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -331,8 +332,8 @@ test('Bug #273 E2E trilingüe: cierre fiel de Aventura en es-419, pt-BR y en-US'
     await p.setRequestInterception(true);
     p.on('request', (req) => (req.url().startsWith(base) || req.url().startsWith('data:')) ? req.continue() : req.abort());
     await p.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await p.waitForSelector('#language-selector-header select');
-    await p.select('#language-selector-header select', locale);
+    await p.waitForSelector('#language-selector-header .language-flag[data-locale="es-419"]');
+    await selectGameLanguage(p, locale);
     await p.waitForSelector('#btn-start-game:not([disabled])');
     await p.click('#btn-start-game');
     await p.waitForSelector('#btn-welcome-continue:not([hidden])');

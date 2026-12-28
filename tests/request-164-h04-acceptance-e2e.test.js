@@ -1,3 +1,4 @@
+import { selectGameLanguage } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -329,8 +330,8 @@ test('Request #164 H04 E2E: nueve combinaciones (niño, familia, colegio x es-41
       isFirstIteration = false;
       await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
 
-      await page.waitForSelector('#language-selector-header select.language-selector');
-      await page.select('#language-selector-header select.language-selector', locale);
+      await page.waitForSelector('#language-selector-header .language-flag[data-locale="es-419"]');
+      await selectGameLanguage(page, locale);
       await page.waitForFunction(
         (expectedLang) => document.documentElement.lang === expectedLang,
         {},

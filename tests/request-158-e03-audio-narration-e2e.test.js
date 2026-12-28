@@ -1,3 +1,4 @@
+import { selectGameLanguage } from './world-map-entry-helpers.js';
 import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -144,7 +145,7 @@ test('Request #158 E03 E2E: Aventura reproduce MP3 editoriales por fase y 3 loca
   );
 
   // 3. Cambio de idioma a pt-BR cancela audio previo y dispara en pt-BR
-  await page.select('#language-selector-header select.language-selector', 'pt-BR');
+  await selectGameLanguage(page, 'pt-BR');
   const activeAudioAfterSwitch = await page.evaluate(() => window.__multiploApp.guide.currentAudio);
   assert.equal(activeAudioAfterSwitch, null, 'Cambiar idioma debe cancelar cualquier reproducción activa');
 
@@ -160,7 +161,7 @@ test('Request #158 E03 E2E: Aventura reproduce MP3 editoriales por fase y 3 loca
   );
 
   // 4. Cambio de idioma a en-US + continuidad textual ante MP3 ausente (404)
-  await page.select('#language-selector-header select.language-selector', 'en-US');
+  await selectGameLanguage(page, 'en-US');
   simulateMissingUrlSuffix = 'assets/audio/editorial/en-US/adv_retry_01.mp3';
   await page.evaluate(() => {
     window.__multiploApp.guide.notifyUserGesture();

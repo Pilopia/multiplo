@@ -1,3 +1,4 @@
+import { selectGameLanguage } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -30,7 +31,7 @@ test('Request #70 E2E local: controles localizados, mute persistente y fallback 
   await page.evaluate(() => localStorage.clear());
 
   for (const locale of ['es-419', 'pt-BR', 'en-US']) {
-    await page.select('#language-selector-header select', locale).catch(() => {});
+    await selectGameLanguage(page, locale).catch(() => {});
     const controls = await page.evaluate(() => [...document.querySelectorAll('#btn-sound-toggle, #btn-aprende-sound, #btn-juego-sound')]
       .map((node) => ({ label: node.getAttribute('aria-label'), title: node.title, described: node.getAttribute('aria-describedby') })));
     assert.equal(controls.length, 3);

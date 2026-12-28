@@ -1,3 +1,4 @@
+import { selectGameLanguage } from './world-map-entry-helpers.js';
 import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -86,8 +87,8 @@ test('Request #159 F01 E2E: recorrido infantil de Aventura con ayuda y reintento
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#language-selector-header select');
-    await page.select('#language-selector-header select', locale);
+    await page.waitForSelector('#language-selector-header .language-flag[data-locale="es-419"]');
+    await selectGameLanguage(page, locale);
 
     await enterAppleWorld(page);
     await page.waitForSelector('#view-aventura.view-active');
@@ -186,7 +187,7 @@ test('Request #159 F01 E2E: cambio de idioma en caliente dentro de Aventura cons
     };
   });
 
-  await page.select('#language-selector-header select', 'pt-BR');
+  await selectGameLanguage(page, 'pt-BR');
   const afterPt = await page.evaluate(() => {
     const session = window.__multiploApp.getSessionRecovery();
     return {
@@ -213,7 +214,7 @@ test('Request #159 F01 E2E: cambio de idioma en caliente dentro de Aventura cons
   assert.equal(afterPt.hintBtnText, 'Ver dica');
   assert.match(afterPt.feedbackText, /Ainda não\./);
 
-  await page.select('#language-selector-header select', 'en-US');
+  await selectGameLanguage(page, 'en-US');
   const afterEn = await page.evaluate(() => {
     const session = window.__multiploApp.getSessionRecovery();
     return {

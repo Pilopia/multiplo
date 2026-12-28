@@ -1,3 +1,4 @@
+import { selectGameLanguage } from './world-map-entry-helpers.js';
 import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -279,8 +280,8 @@ test('Tabla del 1 #274 E2E móvil 360x740: salida entre #262 y #272, cobertura 1
 
   // 6. Probar pt-BR y en-US en Mundo Manzana
   for (const locale of ['pt-BR', 'en-US']) {
-    await page.waitForSelector('#language-selector-header select');
-    await page.select('#language-selector-header select', locale);
+    await page.waitForSelector('#language-selector-header .language-flag[data-locale="es-419"]');
+    await selectGameLanguage(page, locale);
     await startNuevaAventura(page);
     await page.waitForSelector('.tabla1-practice-scene');
     await assertFitsViewportAndNoFola(page, `locale ${locale}`);

@@ -1,4 +1,4 @@
-import { openAdultsFromMap } from './world-map-entry-helpers.js';
+import { openAdultArea } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -16,7 +16,7 @@ test('E2E local: invitado juega y la sincronización permanece apagada hasta acc
   t.after(async () => { await browser.close(); await new Promise((resolve) => server.close(resolve)); });
   const page = await browser.newPage(); const calls = []; await page.setRequestInterception(true); page.on('request', (request) => { if (request.url().startsWith('https://api.pilopia.com')) calls.push(request.url()); request.continue(); });
   await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: 'domcontentloaded' });
-  await openAdultsFromMap(page);
+  await openAdultArea(page);
   assert.equal(await page.$eval('#progress-sync-panel', (node) => node.hidden), true);
   assert.equal(calls.length, 0);
   await page.close();

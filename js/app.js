@@ -327,6 +327,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     adventureChallengeHelp.clear();
     progressionLoadResult = loadProgressionState(contextStorage);
     progressionState = progressionLoadResult.state;
+    progressionState.soundEnabled = true;
     sessionRecovery = makeSessionRecovery(context.profileId || 'guest');
     sessionRecovery.setContextGeneration(context.generation);
     sessionRecovery.recover();
@@ -3070,7 +3071,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     window.addEventListener('pageshow', () => { learningHistory.resume(); sessionRecovery.handleVisibility(true); });
 
     // Sincronizar estado inicial del botón de sonido según preferencia persistida
-    guide.setSoundEnabled(progressionState.soundEnabled);
+    progressionState.soundEnabled = true;
+    guide.setSoundEnabled(true);
     syncSoundControls(guide.isSoundEnabled());
     void guide.preloadEditorialManifest();
 
@@ -3292,15 +3294,6 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       });
     }
 
-    // 6. Conmutador de sonido
-    const btnSound = document.getElementById('btn-sound-toggle');
-    if (btnSound) {
-      btnSound.addEventListener('click', () => {
-        guide.notifyUserGesture();
-        toggleSound();
-      });
-    }
-
     // Iniciar en la vista inicio
     renderLanguageControls();
     setLevelsVisibility(false);
@@ -3308,6 +3301,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     if (startButton) startButton.hidden = false;
     setEntryReadiness(true);
     navigateTo('portada');
+    if (window.location.hash === '#adultos') openDirectAdultArea();
+    window.addEventListener('hashchange', () => {
+      if (window.location.hash === '#adultos') openDirectAdultArea();
+    });
     renderAllAccessoryLayers();
   }
 
@@ -3396,14 +3393,21 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       if ([401, 403].includes(Number(error?.status))) authSession.clearMemory();
     }
   }
+  function openDirectAdultArea() {
+    navigateTo('inicio', { preserveSession: true });
+    document.getElementById('child-home-surface').hidden = true;
+    document.getElementById('btn-save-progress')?.click();
+  }
+
   function initIdentitySurface() {
     const surface = document.getElementById('identity-surface');
     const save = document.getElementById('btn-save-progress');
     const adultBack = document.getElementById('btn-adult-back');
     if (!surface || !save) return;
     let previousLevelsVisibility = false;
-    let adultOpenedFromMap = false;
+    let openedDirectly = false;
     const openAdultSurface = () => {
+      openedDirectly = document.getElementById('child-home-surface').hidden;
       previousLevelsVisibility = levelsVisible;
       setLevelsVisibility(false);
       surface.hidden = false;
@@ -3415,23 +3419,18 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       setLevelsVisibility(previousLevelsVisibility);
       save.hidden = false;
       save.setAttribute('aria-expanded', 'false');
-      if (adultOpenedFromMap) {
-        adultOpenedFromMap = false;
+      if (openedDirectly) {
+        openedDirectly = false;
         document.getElementById('child-home-surface').hidden = false;
+        if (window.location.hash === '#adultos') window.history.replaceState(null, '', window.location.pathname + window.location.search);
         navigateTo('mapa');
-        document.getElementById('btn-map-adults')?.focus();
+        document.getElementById('btn-world-apple')?.focus();
         return;
       }
       if (document.contains(save) && !save.hidden && !save.disabled) save.focus();
       else document.getElementById('heading-inicio')?.focus();
     };
     save.addEventListener('click', openAdultSurface);
-    document.getElementById('btn-map-adults')?.addEventListener('click', () => {
-      adultOpenedFromMap = true;
-      navigateTo('inicio', { preserveSession: true });
-      document.getElementById('child-home-surface').hidden = true;
-      openAdultSurface();
-    });
     adultBack?.addEventListener('click', closeAdultSurface);
     document.getElementById('btn-google-login')?.addEventListener('click', async () => {
     try { const result = await authSession.startGoogle(); if (result.ok) navigateToAuthorization(window, result.authorizationUrl); else setIdentityStatus(identityErrorMessage({ status: 0 }, { locale: i18n.effectiveLocale() })); } catch (error) { setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })); }
@@ -3499,8 +3498,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus('Acceso infantil listo.', 'adult.child.login.ready'); } catch (error) { if ([401, 403].includes(Number(error?.status))) authSession.clearMemory(); setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })); } });
     document.getElementById('child-recovery-form')?.addEventListener('submit', async (event) => { event.preventDefault(); const token = document.getElementById('recovery-token').value; const password = document.getElementById('recovery-password').value; if (!recoveryPasswordIsValid(password)) { setIdentityStatus('Corrige la contraseña: debe tener entre 8 y 64 caracteres.', 'adult.recovery.invalidpassword'); return; } try { await authApi.recoverChild(token, password); event.target.reset(); setIdentityStatus('Recuperación lista. Ahora puedes iniciar sesión infantil.', 'adult.recovery.ready'); } catch (error) { setIdentityStatus(recoveryErrorMessage(error, { locale: i18n.effectiveLocale() })); } });
     void authSession.callbackFromLocation().then((result) => { if (result?.ok) {
-      navigateTo('mapa', { preserveSession: true });
-      document.getElementById('btn-map-adults')?.click();
+      openDirectAdultArea();
       showRestoredIdentity(); void loadAdultProfiles();
     } }).catch((error) => setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })));
     void authSession.restore().then((result) => {

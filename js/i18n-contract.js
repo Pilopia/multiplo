@@ -845,27 +845,44 @@ export function createLanguageSelectorModel({ runtime, onSelect = () => {} } = {
   })));
 }
 
+const LANGUAGE_FLAGS = Object.freeze([
+  { locale: 'en-US', file: 'us.svg' },
+  { locale: 'es-419', file: 'es.svg' },
+  { locale: 'pt-BR', file: 'br.svg' }
+]);
+
 export function renderLanguageSelector(container, { runtime, onSelect = () => {} } = {}) {
   if (!container) return null;
-  const model = createLanguageSelectorModel({ runtime, onSelect });
-  container.replaceChildren();
-  const label = document.createElement('label');
-  label.className = 'language-selector-label';
-  label.textContent = 'Idioma';
-  const select = document.createElement('select');
-  select.className = 'language-selector';
-  select.setAttribute('aria-label', 'Seleccionar idioma');
-  for (const option of model) {
-    const node = document.createElement('option');
-    node.value = option.locale; node.textContent = option.label; node.disabled = option.disabled; node.selected = option.selected;
-    if (option.disabled) node.setAttribute('aria-label', `${option.label}, próximamente`);
-    select.append(node);
+  const model = createLanguageSelectorModel({ runtime });
+  const group = document.createElement('div');
+  group.className = 'language-flags';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', ({ 'en-US': 'Choose language', 'es-419': 'Seleccionar idioma', 'pt-BR': 'Selecionar idioma' })[runtime.effectiveLocale()]);
+  for (const { locale, file } of LANGUAGE_FLAGS) {
+    const option = model.find((item) => item.locale === locale);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'language-flag';
+    button.dataset.locale = locale;
+    button.disabled = option.disabled;
+    button.setAttribute('aria-label', option.label);
+    button.setAttribute('aria-pressed', String(option.selected));
+    button.title = option.label;
+    const flag = document.createElement('img');
+    flag.src = new URL(`../assets/flags/${file}`, import.meta.url).href;
+    flag.alt = '';
+    flag.width = 30;
+    flag.height = 20;
+    button.append(flag);
+    button.addEventListener('click', () => {
+      const hadFocus = document.activeElement === button;
+      if (runtime.setLanguage(locale)) {
+        onSelect(locale);
+        if (hadFocus) container.querySelector(`[data-locale="${locale}"]`)?.focus({ preventScroll: true });
+      }
+    });
+    group.append(button);
   }
-  select.addEventListener('change', () => {
-    const next = select.value;
-    if (!runtime.setLanguage(next)) select.value = runtime.effectiveLocale();
-    else onSelect(next);
-  });
-  label.append(select); container.append(label);
-  return select;
+  container.replaceChildren(group);
+  return group;
 }

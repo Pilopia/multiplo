@@ -118,8 +118,8 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
   await openWorldMap(page);
-  const soundToggle = await page.$('#btn-sound-toggle'); const soundBox = await soundToggle.boundingBox();
-  await page.touchscreen.tap(soundBox.x + soundBox.width / 2, soundBox.y + soundBox.height / 2);
+  assert.equal(await page.$('#btn-sound-toggle'), null);
+  assert.equal(await page.evaluate(() => window.__multiploApp.isSoundEnabled()), true);
   await enterAppleWorld(page); await page.waitForSelector('#view-aventura.view-active');
   assert.equal(await page.$('#btn-grouping-practice'), null);
   assert.equal(await page.$('#btn-optional-practice'), null);

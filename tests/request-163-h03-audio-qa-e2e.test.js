@@ -1,3 +1,4 @@
+import { selectGameLanguage } from './world-map-entry-helpers.js';
 import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -216,8 +217,8 @@ async function decodeMp3InBrowser(page, url) {
 
 async function enterAdventureViaUi(page, baseUrl, locale) {
   await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#language-selector-header select.language-selector');
-  await page.select('#language-selector-header select.language-selector', locale);
+  await page.waitForSelector('#language-selector-header .language-flag[data-locale="es-419"]');
+  await selectGameLanguage(page, locale);
   await enterAppleWorld(page);
   await page.waitForSelector('#view-aventura.view-active');
 }

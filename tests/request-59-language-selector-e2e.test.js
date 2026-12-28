@@ -1,3 +1,4 @@
+import { openAdultArea, selectGameLanguage, openWorldMap } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -31,15 +32,22 @@ test('Request #59 E2E local: selector en encabezado/ajustes, teclado, responsive
     if (!request.url().startsWith(base) && !request.url().startsWith('data:')) { external.push(request.url()); request.abort(); } else request.continue();
   });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#language-selector-header select');
-  assert.deepEqual(await page.$$eval('#language-selector-header option', (options) => options.map((option) => ({ text: option.textContent, disabled: option.disabled }))), [
-    { text: 'Español', disabled: false }, { text: 'Português (Brasil)', disabled: false }, { text: 'English', disabled: false }
+  await page.waitForSelector('#language-selector-header .language-flag[data-locale="es-419"]');
+  assert.deepEqual(await page.$$eval('#language-selector-header .language-flag', (buttons) => buttons.map((button) => [button.dataset.locale, button.ariaLabel, button.disabled, button.querySelector('img').getAttribute('src').split('/').at(-1)])), [
+    ['en-US', 'English', false, 'us.svg'], ['es-419', 'Español', false, 'es.svg'], ['pt-BR', 'Português (Brasil)', false, 'br.svg']
   ]);
-  assert.equal(await page.$eval('#language-selector-header select', (select) => select.getAttribute('aria-label')), 'Seleccionar idioma');
-  await page.focus('#language-selector-header select');
-  assert.ok(await page.evaluate(() => document.querySelector('#language-selector-header select') === document.activeElement));
-  await page.click('#btn-save-progress');
-  await page.waitForSelector('#language-selector-settings select');
+  assert.equal(await page.$('#language-selector-header select'), null);
+  assert.equal(await page.$('#btn-sound-toggle'), null);
+  await page.focus('#language-selector-header [data-locale="en-US"]');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.documentElement.lang === 'en-US');
+  assert.equal(await page.$eval('#language-selector-header [aria-pressed="true"]', (el) => el.dataset.locale), 'en-US');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.locale), 'en-US');
+  await selectGameLanguage(page, 'es-419');
+  await openWorldMap(page);
+  assert.equal(await page.$eval('#view-mapa', (el) => /Opciones para adultos/i.test(el.innerText)), false);
+  await openAdultArea(page);
+  await page.waitForSelector('#language-selector-settings .language-flag[data-locale="es-419"]');
   assert.equal(await page.$eval('#families-link', (link) => link.href), 'https://pilopia.com/familias/');
   for (const viewport of [{ width: 360, height: 800 }, { width: 768, height: 1024 }, { width: 1280, height: 800 }]) {
     await page.setViewport(viewport);

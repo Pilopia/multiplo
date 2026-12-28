@@ -30,7 +30,7 @@ test('Request #67 E2E local: PT habilitado, invitado, selector, familias, foco y
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#btn-start-game');
   assert.equal(await page.$eval('#btn-start-game', (node) => node.textContent.trim()), 'Jogar grátis');
-  assert.equal(await page.$eval('.language-selector option[value="pt-BR"]', (node) => node.disabled), false);
+  assert.equal(await page.$eval('.language-flag[data-locale="pt-BR"]', (node) => node.disabled), false);
   assert.equal(await page.$eval('#families-link', (node) => node.href), 'https://pilopia.com/familias/');
   await page.focus('#btn-start-game'); assert.equal(await page.evaluate(() => document.activeElement.id), 'btn-start-game');
   for (const width of [360, 768, 1280]) { await page.setViewport({ width, height: 800 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)); }

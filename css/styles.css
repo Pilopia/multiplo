@@ -99,15 +99,27 @@ html, body {
 }
 
 .language-selector-surface { display: inline-flex; align-items: center; }
-.language-selector-label { display: inline-flex; align-items: center; gap: .35rem; color: var(--color-text, #24324a); font-size: .85rem; font-weight: 700; }
-.language-selector { min-height: var(--touch-target-min); border: 2px solid var(--color-gray-border); border-radius: var(--radius-pill); background: var(--color-white); padding: .25rem .55rem; font: inherit; color: inherit; }
-.language-selector:focus-visible { outline: 3px solid var(--color-primary-blue); outline-offset: 2px; }
+.language-flags { display: inline-flex; align-items: center; gap: 4px; }
+.language-flag {
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 48px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+.language-flag img { display: block; border-radius: 3px; box-shadow: 0 0 0 1px #18294430; }
+.language-flag[aria-pressed="true"] { border-color: var(--color-primary-blue); background: #eaf2ff; }
+.language-flag:focus-visible { outline: 3px solid #17284f; outline-offset: 2px; }
+.language-flag:disabled { opacity: .5; cursor: default; }
 .language-settings { margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--color-gray-border); }
 
 @media (max-width: 480px) {
   .header-content { flex-wrap: wrap; gap: var(--space-xs); }
   .header-content .language-selector-surface { margin-left: auto; max-width: 100%; }
-  .header-content .language-selector { max-width: 135px; }
 }
 
 .logo {
@@ -2158,4 +2170,3 @@ body:has(#view-practica:not([hidden])) .app-footer {
 }
 .world-map-tile img { display: block; width: clamp(76px, 24vw, 114px); height: auto; }
 .world-map-tile:active { transform: translateY(3px); }
-.world-map-adults { margin-top: 16px; }

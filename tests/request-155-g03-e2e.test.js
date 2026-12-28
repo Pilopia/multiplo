@@ -1,4 +1,4 @@
-import { enterAppleWorld, openAdultsFromMap } from './world-map-entry-helpers.js';
+import { enterAppleWorld, openAdultArea } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -63,7 +63,7 @@ test('Request #155 Chromium: adulto distingue indisponibilidad y niño continúa
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' });
 
-  await openAdultsFromMap(page);
+  await openAdultArea(page);
   await page.click('#btn-google-login');
   await page.waitForFunction(() => document.getElementById('identity-status')?.textContent.includes('indisponible'));
   const adultFailure = await page.evaluate(() => ({
