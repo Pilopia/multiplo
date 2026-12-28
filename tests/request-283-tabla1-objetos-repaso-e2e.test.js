@@ -33,7 +33,37 @@ function startServer() {
   });
 }
 
+async function assertMobileFit(page, label) {
+  const layout = await page.evaluate(() => {
+    const root = document.querySelector('#view-aventura.view-active #adventure-activity');
+    const wide = root ? [...root.querySelectorAll(
+      '.mm-lesson, .mm-choice-groups, .mm-choice-groups > *, .mm-choice-groups img, .mm-basket-board, .mm-basket-target, .mm-quest, .mm-quest-field, .mm-series-line'
+    )].flatMap(el => {
+      const box = el.getBoundingClientRect();
+      return box.width && (box.left < -1 || box.right > innerWidth + 1)
+        ? [{ node: el.className.baseVal || el.className, left: Math.round(box.left), right: Math.round(box.right) }] : [];
+    }) : [];
+    return { width: innerWidth, scrollWidth: document.documentElement.scrollWidth, wide };
+  });
+  assert.ok(layout.scrollWidth <= layout.width + 1 && layout.wide.length === 0,
+    `${label}: desbordamiento horizontal ${JSON.stringify(layout)}`);
+}
+
+async function checkRiverFit(page, selector) {
+  await page.waitForSelector(selector);
+  const viewport = page.viewport();
+  for (const width of [320, 360, 390]) {
+    await page.setViewport({ width, height: 740, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    await assertMobileFit(page, selector + ' @' + width);
+    assert.equal(await page.$$eval(selector + ' [data-river-groups] > .tabla1-practice-plate', items => items.length), 5);
+    assert.equal(await page.$$eval(selector + ' [data-river-groups] .tabla1-practice-apple', items => items.length), 5);
+    assert.equal(await page.$$eval(selector + ' [data-river-groups] .mm-river-catcher', items => items.length), 5);
+  }
+  await page.setViewport(viewport);
+}
+
 async function tapVisible(page, selector, label, at = 0.5) {
+  await assertMobileFit(page, label);
   await page.waitForSelector(selector, { visible: true });
   const rect = await page.$eval(selector, async (el, at) => {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -47,7 +77,7 @@ async function tapVisible(page, selector, label, at = 0.5) {
   }, at);
   assert.equal(rect.scrollY, 0, `${label}: scrollY debe ser 0 antes de tocar ${selector}`);
   assert.equal(rect.disabled, false, `${label}: ${selector} debe estar habilitado`);
-  assert.ok(rect.left >= 0 && rect.top >= 0 && rect.right <= rect.vw + 1 && rect.bottom <= rect.vh + 1, `${label}: ${selector} fuera de 360x740: ${JSON.stringify(rect)}`);
+  assert.ok(rect.left >= 0 && rect.top >= 0 && rect.right <= rect.vw + 1 && rect.bottom <= rect.vh + 1, `${label}: ${selector} fuera del viewport: ${JSON.stringify(rect)}`);
   assert.ok(rect.hit, `${label}: el centro de ${selector} está tapado`);
   await page.touchscreen.tap(rect.left + rect.width / 2, rect.top + rect.height * at);
   assert.equal(await page.evaluate(() => window.scrollY), 0, `${label}: scrollY debe seguir en 0 tras tocar ${selector}`);
@@ -70,6 +100,12 @@ async function finishSeries(page, factor, { wrong = false } = {}) {
       const op = await page.$eval(q + ' .adventure-operation', el => el.textContent);
       assert.equal(expected.delete(op), true, 'Cada operación se repasa exactamente una vez');
       const [a,b] = op.split(' × ').map(Number);
+      if (factor === 10 && i === 0) {
+        assert.equal(await page.$(q + ' .mm-choice-groups'), null, 'El repaso final no revela la respuesta de entrada');
+        await tapVisible(page, q + ' [data-answer]:not([data-answer="' + a*b + '"])', 'error en el repaso final');
+        await page.waitForSelector(q + ' .mm-choice-groups');
+        assert.equal(await page.$eval('#btn-adventure-next', b => b.disabled), true);
+      }
       if (factor === 2 && i === 0) {
         await tapVisible(page, q + ' [data-answer]:not([data-answer="' + a*b + '"])', 'intento de repaso incorrecto');
         await page.waitForSelector(q + ' .feedback-retry');
@@ -82,6 +118,14 @@ async function finishSeries(page, factor, { wrong = false } = {}) {
       await tapVisible(page, q + ' [data-answer="' + a*b + '"]', 'repaso ' + op);
       await page.waitForSelector(q + ' .feedback-success');
       await tapVisible(page, '#btn-adventure-next', 'continuar repaso');
+      if ((factor === 5 || factor === 10) && i === 4) {
+        const nextOperation = await page.$eval(q + ' .adventure-operation', el => el.textContent);
+        await tapVisible(page, '#btn-adventure-exit', 'guardar el repaso para después');
+        await page.reload({ waitUntil:'networkidle0' });
+        await startNuevaAventura(page);
+        await page.waitForSelector(q);
+        assert.equal(await page.$eval(q + ' .adventure-operation', el => el.textContent), nextOperation);
+      }
     }
     assert.equal(expected.size, 0);
   }
@@ -123,9 +167,53 @@ async function finishSeries(page, factor, { wrong = false } = {}) {
 async function completeActionAndQuestion(page, expectedFactor, { wrongFirst = false } = {}) {
   if (expectedFactor >= 6) {
     await page.waitForSelector(`[data-mm-quest="${expectedFactor}"]`);
-    await completeTabla1ObjectAction(page, {
-      press: s => tapVisible(page, s, 'escena del ' + expectedFactor), extraWrong: true
-    });
+    const tap = s => tapVisible(page, s, 'escena del ' + expectedFactor);
+    const control = key => '[data-mm-quest-control="' + key + '"]';
+    const count = () => page.$eval('[data-mm-quest-count]', el => Number(el.dataset.mmQuestCount));
+    const next = '#btn-adventure-next';
+    const before = await count();
+    await tap(next);
+    await page.waitForSelector('.mm-quest .feedback-retry');
+    assert.equal(await count(), before, 'Un intento incorrecto conserva la escena y las manzanas');
+    if (expectedFactor === 7) {
+      await tap(control(0)); // Descubrir no recoge ni revela el total.
+      assert.equal(await count(), 0);
+      await tap(control(0));
+      assert.equal(await count(), 1);
+      await tap('#btn-adventure-exit');
+      await page.reload({ waitUntil: 'networkidle0' });
+      await startNuevaAventura(page);
+      await page.waitForSelector('[data-mm-quest="7"]');
+      assert.equal(await count(), 1, 'Volver después conserva las manzanas recuperadas');
+      assert.equal(await page.$eval(control(0), el => el.getAttribute('aria-pressed')), 'true');
+      await tap(control(0)); // Dejar la manzana devuelta al escondite.
+    }
+    if (expectedFactor === 8) {
+      await tap(control('send'));
+      assert.equal(await count(), 0, 'La compuerta recta deja pasar la manzana sin entrar al saco');
+      await tap(control('undo'));
+    }
+    if (expectedFactor === 10) {
+      await tap(control(2));
+      await tap(control(3)); // Segunda solución válida: cinco más cinco.
+      assert.equal(await count(), 10);
+      await tap(control(0)); // No valida automáticamente ni impide poner de más.
+      assert.equal(await count(), 12);
+      await tap(next);
+      await page.waitForSelector('.mm-quest .feedback-retry');
+      await tap(control(0));
+      await tap(next);
+      await page.waitForSelector('.mm-explain[data-expression="1x10"]');
+      await tap(next);
+    } else if (expectedFactor === 7) {
+      // El primer escondite ya se conoce después de reanudar la partida.
+      for (const key of [0,2,2,3,3,4,4,5,5,7,7,8,8]) await tap(control(key));
+      await tap(next);
+      await page.waitForSelector('.mm-explain[data-expression="1x7"]');
+      await tap(next);
+    } else {
+      await completeTabla1ObjectAction(page, { press:tap, extraWrong:true });
+    }
     if (expectedFactor === 6 && await page.$('.tabla1-commute-scene')) await completeTabla1Commute(page);
   } else {
     await page.waitForSelector(`.mm-action[data-factor="${expectedFactor}"]`);
@@ -134,7 +222,8 @@ async function completeActionAndQuestion(page, expectedFactor, { wrongFirst = fa
 
   await page.waitForSelector(`.tabla1-practice-scene[data-factor="${expectedFactor}"]`);
   await page.waitForFunction(
-    (f) => window.__multiploApp.getAudioPlaybackLog().some((e) => e.family === 'multiplicacion' && e.factor === f),
+    (f) => window.__multiploApp.getAudioPlaybackLog().some((e) =>
+      e.family === 'multiplicacion' && e.factor === f && e.audioId === 'pregunta_01x' + String(f).padStart(2,'0')),
     { timeout: 6000 },
     expectedFactor
   );
@@ -178,7 +267,8 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
     else { external.push(req.url()); req.abort(); }
   });
 
-  await page.setViewport({ width: 360, height: 740, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  const mobileWidth = [320, 360, 390].find(w => w === Number(process.env.MULTIPLO_MOBILE_WIDTH)) ?? 360;
+  await page.setViewport({ width: mobileWidth, height: 740, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await page.goto(base, { waitUntil: 'networkidle0' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle0' });
@@ -292,18 +382,29 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
     const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   });
   const source = await riverPoint('[data-mm-apple="0"]');
+  const launcher = await riverPoint('[data-mm-load]');
   const landing = await riverPoint('[data-mm-zone="a"] .mm-basket-control');
-  assert.ok(landing.x - source.x > 70, 'El destino queda al otro lado del río');
+  assert.ok(landing.x - launcher.x > 70, 'La persona queda al otro lado del río');
+  assert.equal(await page.$eval('[data-mm-fire]', b => b.disabled), true);
   const riverTouch = await page.createCDPSession();
-  for (const [type, touchPoints] of [['touchStart', [source]], ['touchMove', [landing]], ['touchEnd', []]]) {
+  for (const [type, touchPoints] of [['touchStart', [source]], ['touchMove', [launcher]], ['touchEnd', []]]) {
     await riverTouch.send('Input.dispatchTouchEvent', { type, touchPoints });
   }
+  await page.waitForSelector('.mm-loaded-apple');
+  assert.deepEqual(await distribution(), [0], 'Cargar no debe enviar la manzana');
+  await tapVisible(page, '[data-mm-fire]', 'lanzar la primera manzana');
   await page.waitForSelector('.mm-river-flight');
   assert.deepEqual(await distribution(), [1]);
-  for (let id = 1; id < 6; id += 1) {
-    await tapVisible(page, '[data-mm-apple="' + id + '"]', 'elegir manzana para lanzar');
-    await tapVisible(page, '[data-mm-zone="a"] .mm-basket-control', 'lanzar a la bandeja', .25);
-  }
+  await tapVisible(page, next, 'una manzana no es cinco');
+  await page.waitForSelector('.mm-action .feedback-retry');
+  assert.deepEqual(await distribution(), [1]);
+  const sendTo = async (id, zone) => {
+    await tapVisible(page, '[data-mm-apple="' + id + '"]', 'elegir manzana');
+    await tapVisible(page, '[data-mm-load]', 'cargar catapulta');
+    await tapVisible(page, '[data-mm-zone="' + zone + '"] .mm-basket-control', 'elegir quién recibe', .25);
+    await tapVisible(page, '[data-mm-fire]', 'lanzar a la canasta');
+  };
+  for (let id = 1; id < 6; id += 1) await sendTo(id, 'a');
   await tapVisible(page, next, 'seis manzanas no son cinco');
   await page.waitForSelector('.mm-action .feedback-retry');
   assert.deepEqual(await distribution(), [6]);
@@ -312,16 +413,28 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
   await page.waitForSelector('.mm-explain[data-expression="1x5"]');
   await tapVisible(page, next, 'continuar río de una bandeja');
   await page.waitForSelector('.mm-action[data-basket-layout="crossEach"]');
-  for (const [id, zone] of ['a','b','c','d','e'].entries()) {
-    await tapVisible(page, '[data-mm-apple="' + id + '"]', 'elegir manzana');
-    await tapVisible(page, '[data-mm-zone="' + zone + '"] .mm-basket-control', 'cruzar el río', .25);
-  }
+  await page.waitForSelector('[data-mm-zone="e"] .mm-river-catcher');
+  await tapVisible(page, '[data-mm-apple="0"]', 'elegir primera manzana');
+  await tapVisible(page, '[data-mm-load]', 'cargar sin destino');
+  assert.equal(await page.$eval('[data-mm-fire]', b => b.disabled), true, 'Con cinco personas hay que elegir un destino');
+  await tapVisible(page, '[data-mm-zone="a"] .mm-basket-control', 'elegir primera persona', .25);
+  assert.deepEqual(await distribution(), [0,0,0,0,0], 'Elegir a la persona no dispara');
+  await tapVisible(page, '[data-mm-fire]', 'primer lanzamiento');
+  await sendTo(1, 'a');
+  for (const [id, zone] of [[2,'b'],[3,'c'],[4,'d']]) await sendTo(id, zone);
+  assert.deepEqual(await distribution(), [2,1,1,1,0], 'El juego debe permitir que dos manzanas lleguen a la misma persona');
+  await tapVisible(page, next, 'comprobar reparto incorrecto aunque la suma dé cinco');
+  await page.waitForSelector('.mm-action .feedback-retry');
+  assert.deepEqual(await distribution(), [2,1,1,1,0], 'El reparto queda editable tras el error');
+  await move(1,'pool0');
+  await sendTo(1,'e');
   assert.deepEqual(await distribution(), [1,1,1,1,1]);
-  await tapVisible(page, next, 'comprobar cinco bandejas');
-  await page.waitForSelector('.mm-explain[data-expression="5x1"]');
-  await tapVisible(page, next, 'continuar río de cinco bandejas');
+  await tapVisible(page, next, 'comprobar una manzana por persona');
+  await checkRiverFit(page, '.mm-explain[data-expression="5x1"]');
+  await tapVisible(page, next, 'continuar río de cinco personas');
   for (const operation of ['1 × 5', '5 × 1']) {
     await page.waitForFunction(op => document.querySelector('.mm-choice .adventure-operation')?.textContent === op, {}, operation);
+    if (operation === '5 × 1') await checkRiverFit(page, '.mm-choice');
     await tapVisible(page, '.mm-choice [data-answer="5"]', 'resolver ' + operation);
     await page.waitForSelector('.mm-choice .feedback-success');
     await tapVisible(page, next, 'continuar ' + operation);
@@ -335,20 +448,9 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
   }
   await page.waitForSelector('#view-fin.view-active');
 
-  const afterLearning = await page.evaluate(() => ({
-    cov: window.__multiploApp.getTabla1Coverage(),
-    audioLog: window.__multiploApp.getAudioPlaybackLog()
-  }));
-  assert.deepEqual(afterLearning.cov.reviewCoveredFactors, [1,2,3,4,5,6,7,8,9,10]);
-  assert.deepEqual(afterLearning.cov.learnedFactors, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-
-  // Verificar que los clips reproducidos para 1×7..1×10 son pregunta_01x07..pregunta_01x10 y NUNCA adv_multiply_match_instruction
-  for (const f of [7, 8, 9, 10]) {
-    const entry = afterLearning.audioLog.find((item) => item.family === 'multiplicacion' && item.factor === f);
-    assert.ok(entry, `Debe registrar audio para 1×${f}`);
-    assert.equal(entry.audioId, `pregunta_01x${String(f).padStart(2, '0')}`);
-    assert.notEqual(entry.audioId, 'adv_multiply_match_instruction');
-  }
+  const coverage = await page.evaluate(() => window.__multiploApp.getTabla1Coverage());
+  assert.deepEqual(coverage.reviewCoveredFactors, [1,2,3,4,5,6,7,8,9,10]);
+  assert.deepEqual(coverage.learnedFactors, [1,2,3,4,5,6,7,8,9,10]);
 
   assert.deepEqual(external, []);
 });

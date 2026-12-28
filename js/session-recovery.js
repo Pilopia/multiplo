@@ -4,7 +4,7 @@ import { isCanonicalProfileId } from './auth-context.js';
 import { ADVENTURE_PLAN_VERSION, ADVENTURE_PHASES, validateAdventurePlan } from './adventure-orchestrator.js';
 
 import { isAppleQuest, solvedAppleQuest, validAppleQuest } from './mundo-manzana-huerto.js';
-import { appleReviewFacts, appleReviewQuestion, appleSeries, isSingleAppleLayout, PLATE_LIMIT, validBasketPositions, solvedBasketComparison } from './mundo-manzana-early.js';
+import { appleReviewFacts, appleReviewQuestion, appleSeries, isRiverLayout, isSingleAppleLayout, PLATE_LIMIT, validBasketPositions, solvedBasketComparison } from './mundo-manzana-early.js';
 
 export const SESSION_CHECKPOINT_VERSION = 2;
 export const SESSION_PHASES = Object.freeze(['warming', 'practice', 'reinforcement', 'closing']);
@@ -220,7 +220,14 @@ function validRecoveredActivityState(activity, value) {
     const target = Number(activity.payload?.targetApples ?? activity.payload?.factor ?? 1);
     const layout = activity.payload.basketLayout;
     if (layout && !isSingleAppleLayout(layout)) return false;
-    if ((layout || target === 2) && value.mmBaskets !== undefined) return validBasketPositions(value.mmBaskets, layout);
+    if ((layout || target === 2) && value.mmBaskets !== undefined) {
+      if (!validBasketPositions(value.mmBaskets, layout)) return false;
+      if (isRiverLayout(layout)) {
+        if (value.mmLoaded != null && (!Number.isInteger(value.mmLoaded) || value.mmBaskets[value.mmLoaded] !== 'pool0')) return false;
+        if (value.mmLanding != null && !(layout === 'crossFive' ? ['a'] : ['a','b','c','d','e']).includes(value.mmLanding)) return false;
+      }
+      return true;
+    }
     const validPlaced = Number.isInteger(value.placed) && value.placed >= 0 && value.placed <= (target === 1 ? PLATE_LIMIT : target);
     return validPlaced && (value.status !== 'correct' || recoveredStateSolved(activity, value));
   }
@@ -250,7 +257,10 @@ export function createSessionOrchestrator({ storage = globalThis.localStorage, n
   const makeCheckpoint = (source = current, terminal = false) => ({ version: source.plan.version === 1 ? 1 : SESSION_CHECKPOINT_VERSION, sessionId: source.sessionId, cycleId: source.sessionId, namespace, profileId: namespace === 'guest' ? null : namespace, productId, terminal, updatedAtUtc: nowUtc().toISOString(), plan: clone(source.plan), state: { ...clone(source.state), activeSeconds: clock.seconds() } });
   function persist(source = current, terminal = false) { if (!source) return false; const checkpoint = makeCheckpoint(source, terminal); try { const ok = memoryOnly ? false : store.write(checkpoint); if (!ok) warn('No se pudo guardar la sesión; continúa en memoria.'); return ok; } catch (cause) { warn('El almacenamiento de la sesión no está disponible; continúa en memoria.'); return false; } }
   function commit(next) { const saved = persist(next); current = next; return saved; }
-  function start(planInput = {}) { const legacy = planInput.version === 1 || (planInput.version === undefined && (planInput.activities || []).length === 4); const plan = validateSessionPlan({ ...clone(planInput), version: legacy ? 1 : ADVENTURE_PLAN_VERSION, sessionId: planInput.sessionId || uuid('session'), seed: String(planInput.seed || uuid('seed')), table: Number(planInput.table || 1), activities: clone(planInput.activities || []), phases: legacy ? SESSION_PHASES : ADVENTURE_PHASES }); current = { sessionId: plan.sessionId, plan, state: { ...defaultState(), seed: plan.seed, contextGeneration: activeGeneration } }; clock.reset(); clock.start(); persist(); return clone(current); }
+  function start(planInput = {}) { const legacy = planInput.version === 1 || (planInput.version === undefined && (planInput.activities || []).length === 4); const plan = validateSessionPlan({ ...clone(planInput), version: legacy ? 1 : ADVENTURE_PLAN_VERSION, sessionId: planInput.sessionId || uuid('session'), seed: String(planInput.seed || uuid('seed')), table: Number(planInput.table || 1), activities: clone(planInput.activities || []), phases: legacy ? SESSION_PHASES : ADVENTURE_PHASES }); current = { sessionId: plan.sessionId, plan, state: { ...defaultState(), seed: plan.seed, contextGeneration: activeGeneration } };
+    // Una ronda nueva puede guardarse aunque la anterior haya agotado su presupuesto local.
+    memoryOnly = false;
+    clock.reset(); clock.start(); persist(); return clone(current); }
   function transition(phase, patch = {}) { if (!current || !(current.plan.version === 1 ? SESSION_PHASES : ADVENTURE_PHASES).includes(phase)) throw error('Transición de sesión inválida.'); const next = { ...current, state: { ...clone(current.state), ...clone(patch), phase, contextGeneration: activeGeneration } }; const previousActivityIndex = current.state.activityIndex; if (next.state.activityIndex !== previousActivityIndex) next.state.confirmedInteractions = []; try { validateSessionState(next.state, current.plan.version); } catch (cause) { if (cause?.code !== 'state-too-large') throw cause; warn('La sesión supera el límite local; conservamos el último checkpoint y continuamos en memoria.'); current = next; return clone(current); } commit(next); return clone(current); }
   function confirmInteraction({ activityId, kind = 'interaction', key, state, patch = {}, generation = activeGeneration } = {}) {
     if (!current || generation !== activeGeneration || !activityId) return { accepted: false, ignored: true };

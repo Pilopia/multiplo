@@ -12,6 +12,8 @@ const BASKET_LAYOUTS = {
   crossEach: [[1, 1, 1, 1, 1]]
 };
 const basketNames = ['a', 'b', 'c', 'd', 'e'];
+const RIVER_CATCHER = '<svg class="mm-river-catcher" viewBox="0 0 100 94" aria-hidden="true"><path d="M41 65 35 89h11l4-15 4 15h12l-7-24" fill="#374966"/><path d="M30 90h16m8 0h16" stroke="#27304e" stroke-width="6" stroke-linecap="round"/><path class="mm-catcher-shirt" d="M34 68V54a16 16 0 0 1 32 0v14Z" fill="#6c80dc"/><circle class="mm-catcher-skin" cx="50" cy="26" r="17" fill="#c77d50"/><path class="mm-catcher-hair" d="M32 28v-6a18 18 0 0 1 36-1v7l-6-8q-9 5-22 1Z" fill="#503329"/><path d="M45 27h.1m10 0h.1m-10 6q5 5 10 0" fill="none" stroke="#422b34" stroke-width="2.4" stroke-linecap="round"/><path d="M23 63Q28 50 40 51h20q13 1 17 12" fill="none" stroke="#925620" stroke-width="4"/><path d="M18 64h64l-7 19H25Z" fill="#f2c582" stroke="#925620" stroke-width="3" stroke-linejoin="round"/><path d="M24 71h52m-50 6h48m-42-11 2 15m32-15-2 15" stroke="#c9884b" stroke-width="2"/><path class="mm-catcher-skin" d="M37 51 21 63m42-12 16 12" fill="none" stroke="#c77d50" stroke-width="8" stroke-linecap="round"/></svg>';
+const RIVER_WATER = '<svg viewBox="0 0 64 220" preserveAspectRatio="none" aria-hidden="true"><path d="M13-8C-14 53 6 57 13 106S-5 170 11 228h53c-19-60 1-95-2-128S40 42 61-8Z" fill="#94dcea"/><path d="M20-8C-7 53 14 63 21 108S3 171 18 228h39c-18-60 2-93-2-128S34 42 54-8Z" fill="#2fabe0"/><path d="M19 32q14-4 25 0M15 70q15-4 23 0m-8 46q11-4 26 0m-34 42q16-4 30 0m-36 38q10-4 24 0" fill="none" stroke="#d8faff" stroke-width="3" stroke-linecap="round"/></svg>';
 export const appleAnimal = (layout) => ({ feedPig: 'pig', feedHorses: 'horse' })[layout] ?? null;
 export const isSingleAppleLayout = (layout) => BASKET_LAYOUTS[layout]?.length === 1;
 export const isRiverLayout = (layout) => ['crossFive', 'crossEach'].includes(layout);
@@ -110,13 +112,23 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
     if (river) board.dataset.river = layout;
     const positions = validBasketPositions(state.mmBaskets, layout) ? state.mmBaskets : initialBasketPositions(layout);
     let selected = Number.isInteger(state.mmSelected) ? state.mmSelected : null;
+    const loaded = river && Number.isInteger(state.mmLoaded) && positions[state.mmLoaded] === 'pool0' ? state.mmLoaded : null;
+    const landing = river && (layout === 'crossFive' || basketNames.includes(state.mmLanding))
+      ? (layout === 'crossFive' ? 'a' : state.mmLanding) : null;
+    const load = (id) => {
+      if (!river || done || positions[id] !== 'pool0') return;
+      change({ mmLoaded: id, mmSelected: null }, '[data-mm-load]');
+    };
     const move = (id, zone) => {
       if (done) return;
       const next = placeBasketApple(positions, id, zone, layout);
       if (!next) return;
-      const source = river && positions[id].startsWith('pool') && !zone.startsWith('pool')
-        ? board.querySelector(`[data-mm-apple="${id}"]`)?.getBoundingClientRect() : null;
-      change({ mmBaskets: next, mmSelected: null }, `[data-mm-apple="${id}"]`);
+      const source = river && id === loaded && !zone.startsWith('pool')
+        ? board.querySelector('[data-mm-load] .mm-loaded-apple')?.getBoundingClientRect() : null;
+      const launched = river && positions[id] === 'pool0' && !zone.startsWith('pool');
+      if (launched && (!source || zone !== landing)) return;
+      change({ mmBaskets: next, mmSelected: null, ...(launched ? {mmLoaded:null} : {}) },
+        launched ? '[data-mm-load]' : `[data-mm-apple="${id}"]`);
       if (source) launchRiverApple(source, id);
     };
     for (const [side, { counts, zones }] of panels.entries()) {
@@ -125,6 +137,7 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
       if (river) {
         const water = node('span', 'mm-river-water');
         water.setAttribute('aria-hidden', 'true');
+        water.innerHTML = RIVER_WATER;
         panel.append(water);
       }
       if (panels.length > 1) {
@@ -137,25 +150,54 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
         target.dataset.mmZone = zone;
         const drop = node('button', pool ? 'mm-pool-control' : 'mm-basket-control');
         drop.type = 'button';
-        drop.setAttribute('aria-label', pool ? t('tray') : t(animal || (river ? 'landing' : 'basket'), { count: basketNames.indexOf(zone) + 1 }));
+        drop.setAttribute('aria-label', pool ? t(river ? 'returnriver' : 'tray') : t(animal || (river ? 'catcher' : 'basket'), { count: basketNames.indexOf(zone) + 1 }));
         drop.disabled = done;
         if (pool) {
           drop.textContent = '↶';
           if (river) {
-            const launcher = node('span', 'mm-river-launcher');
+            const launcher = node('button', 'mm-river-launcher');
+            launcher.type = 'button'; launcher.dataset.mmLoad = '';
+            launcher.setAttribute('aria-label', t('loadlaunch'));
+            launcher.disabled = done;
             launcher.innerHTML = '<svg viewBox="0 0 72 44" role="presentation"><path d="M7 39h54" stroke="#90532c" stroke-width="5" stroke-linecap="round"/><path d="M21 38 30 22l14 16" fill="#e8a354" stroke="#90532c" stroke-width="3" stroke-linejoin="round"/><path d="M18 30 54 11" stroke="#90532c" stroke-width="6" stroke-linecap="round"/><path d="M48 7q4 11 13 7" fill="#f5ad51" stroke="#90532c" stroke-width="3" stroke-linecap="round"/><circle cx="56" cy="5" r="4" fill="#df543b"/></svg>';
-            launcher.setAttribute('aria-hidden', 'true');
+            if (loaded !== null) launcher.append(photo(APPLE, 'mm-loaded-apple'));
+            launcher.append(node('span', 'mm-launch-caption', t(loaded === null ? 'draghere' : 'loaded')));
+            launcher.addEventListener('click', () => { if (selected !== null) load(selected); });
+            if (loaded !== null) launcher.classList.add('is-loaded');
             target.append(launcher);
+            const fire = node('button', 'mm-river-fire', t('launch'));
+            fire.type = 'button'; fire.dataset.mmFire = '';
+            fire.disabled = done || loaded === null || landing === null;
+            let launched = false;
+            const launch = () => {
+              if (fire.disabled || launched) return;
+              launched = true;
+              move(loaded, landing);
+            };
+            // Process touch before the view redraw can suppress a synthetic click after dragging.
+            fire.addEventListener('pointerup', event => {
+              if (event.pointerType === 'touch' && event.isPrimary) { event.preventDefault(); launch(); }
+            });
+            fire.addEventListener('click', launch);
+            target.append(fire);
           }
         }
         else if (animal) drop.append(photo(animalImage(animal), 'mm-animal-icon'));
-        else if (river) drop.append(photo('assets/objects/plato.svg', 'mm-river-landing'));
+        else if (river) {
+          drop.innerHTML = RIVER_CATCHER;
+          drop.setAttribute('aria-pressed', String(zone === landing));
+        }
         else drop.innerHTML = BASKET;
-        drop.addEventListener('click', () => { if (selected !== null) move(selected, zone); });
+        drop.addEventListener('click', () => {
+          if (river && !pool) {
+            change({ mmLanding: zone }, `[data-mm-zone="${zone}"] .mm-basket-control`);
+          } else if (selected !== null) move(selected, zone);
+          else if (river && pool && loaded !== null) change({ mmLoaded: null }, '[data-mm-load]');
+        });
         target.append(drop);
         const tokens = node('div', 'mm-apple-tokens');
         positions.forEach((location, id) => {
-          if (location !== zone) return;
+          if (location !== zone || id === loaded) return;
           const token = node('button', 'mm-apple-token');
           token.type = 'button';
           token.dataset.mmApple = String(id);
@@ -187,8 +229,10 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
             active = null;
             if (cancelled) return;
             if (!dragged) { select(); return; }
-            const targetZone = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-mm-zone]')?.dataset.mmZone;
-            if (targetZone) move(id, targetZone);
+            const hit = document.elementFromPoint(event.clientX, event.clientY);
+            if (river && hit?.closest('[data-mm-load]')) { load(id); return; }
+            const targetZone = hit?.closest('[data-mm-zone]')?.dataset.mmZone;
+            if (targetZone && (!river || targetZone === 'pool0')) move(id, targetZone);
           };
           token.addEventListener('pointerdown', (event) => {
             if (done || event.button !== 0) return;
@@ -213,17 +257,19 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
   const feedback = node('div', 'mm-action-feedback');
   feedback.setAttribute('role', 'status');
   if (done && isPlate) feedback.append(node('p', '', t('groupone')), node('p', 'mm-equation', '1 × 1 = 1'));
-  if (state.status === 'error') feedback.append(node('p', 'feedback-retry', t(isPlate ? 'retryone' : layout === 'compareTwo' ? 'retrytwo' : 'retrybaskets')));
+  if (state.status === 'error') feedback.append(node('p', 'feedback-retry', t(isPlate ? 'retryone' : layout === 'compareTwo' ? 'retrytwo' : river ? 'retry' + layout.toLowerCase() : 'retrybaskets')));
   scene.append(feedback);
   return scene;
 }
 
-export function drawAppleGroups(groupCount, applesPerGroup, { baskets = false, animal = null } = {}) {
+export function drawAppleGroups(groupCount, applesPerGroup, { baskets = false, animal = null, river = false } = {}) {
   const groups = node('div', 'mm-choice-groups');
   if (animal) groups.dataset.animal = animal;
+  if (river) groups.dataset.riverGroups = '';
   for (let i = 0; i < groupCount; i += 1) {
     const group = node('div', 'tabla1-practice-plate' + (baskets ? ' mm-choice-basket' : ''));
-    if (animal) {
+    if (river) group.innerHTML = RIVER_CATCHER;
+    else if (animal) {
       group.classList.add('mm-animal-group');
       group.append(photo(animalImage(animal), 'mm-animal-icon'));
     } else if (baskets) group.innerHTML = BASKET;
@@ -262,8 +308,7 @@ function lessonHeader(text, celebrating = false) {
 export function renderAppleExplanation([a, b, key, animal], t) {
   const scene = node('div', 'mm-lesson mm-explain');
   scene.dataset.expression = `${a}x${b}`;
-  const groups = drawAppleGroups(a, b, { baskets: animal !== 'river', animal: animal === 'river' ? null : animal });
-  if (animal === 'river') groups.dataset.trays = 'river';
+  const groups = drawAppleGroups(a, b, { baskets: animal !== 'river', animal: animal === 'river' ? null : animal, river: animal === 'river' });
   groups.setAttribute('aria-hidden', 'true');
   scene.append(lessonHeader(t(key)), groups, node('p', 'adventure-operation', `${a} × ${b} = ${a * b}`));
   return scene;
@@ -356,7 +401,12 @@ function launchRiverApple(source, id) {
     { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(285deg)` }
   ], { duration: 480, easing: 'ease-in-out' });
   token.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 470 });
-  flight.finished.catch(() => {}).finally(() => flying.remove());
+  flight.finished.catch(() => {}).finally(() => {
+    flying.remove();
+    token.closest('.mm-basket-target')?.querySelector('.mm-river-catcher')?.animate(
+      [{ translate:'0 0' }, { translate:'0 -3px' }, { translate:'0 0' }], { duration:180 }
+    );
+  });
 }
 
 export function appleReviewFacts(factor) {

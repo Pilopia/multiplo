@@ -612,6 +612,15 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   function persistAdventureInteraction(activity, state, kind = 'partial') {
     if (!activity || !state || !sessionRecovery.current) return;
     const stableState = structuredClone(state);
+    if (/^tabla1-(action-place|series-(input|check|start)|review-(answer|step))$/.test(kind)) {
+      // Draft controls only need the last confirmed state, not a separate ID per tap.
+      const session = sessionRecovery.current;
+      const saved = session.state.activityStates ?? {};
+      sessionRecovery.transition(session.state.phase, {
+        activityStates: { ...saved, [activity.id]: { ...saved[activity.id], ...stableState, activityId: activity.id } }
+      });
+      return;
+    }
     sessionRecovery.confirmInteraction({ activityId: activity.id, kind, state: stableState });
   }
 
@@ -1065,8 +1074,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           visual.className = 'tabla1-practice-visual';
           if (!reviewing || (seriesFactor === 10 && shown.status === 'error')) {
             const river = isRiverLayout(question.visualLayout);
-            const groups = drawAppleGroups(question.a, question.b, { baskets: question.a > 1 && !river, animal: appleAnimal(question.visualLayout) });
-            if (river) groups.dataset.trays = 'river';
+            const groups = drawAppleGroups(question.a, question.b, { baskets: question.a > 1 && !river, animal: appleAnimal(question.visualLayout), river });
             groups.setAttribute('aria-hidden', 'true');
             visual.append(groups);
           }

@@ -78,3 +78,10 @@ El mundo SHALL conservar el arranque en 1 × 1 y las actividades ya aprobadas. L
 #### Scenario: Patrones a partir del cinco
 - **WHEN** llega a una serie del cinco al diez
 - **THEN** practica saltos constantes ascendentes o descendentes del tamaño del factor, sin salir de 0–100, y la celebración aparece después de acertar.
+
+#### Scenario: Cruzar el río con una catapulta y personas que reciben
+- **WHEN** el jugador arrastra una manzana a la catapulta (o la selecciona y toca el área de carga), elige quién la recibe y toca Lanzar
+- **THEN** la manzana cruza el río en arco hasta la canasta de esa persona; cargar o elegir no añade manzanas a la canasta.
+- **WHEN** el jugador envía de más o de menos, incluso a la misma persona repetidamente
+- **THEN** el juego permite ajustar el reparto y no lo evalúa hasta Continuar. Un reparto incorrecto conserva las manzanas y permite recuperarlas para redistribuirlas.
+- **THEN** en las explicaciones y preguntas se ven completas las personas y sus canastas, también a 320 px de ancho.

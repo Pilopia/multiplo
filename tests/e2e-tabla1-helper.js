@@ -86,7 +86,10 @@ export async function completeTabla1ObjectAction(page, { press = selector => pag
       const inZone = await page.$(`[data-mm-zone="${zone}"] [data-mm-apple="${id}"]`);
       if (inZone) continue;
       await page.click(`[data-mm-apple="${id}"]`);
+      if (layout.startsWith('cross')) await page.click('[data-mm-load]');
       await page.click(`[data-mm-zone="${zone}"] .mm-basket-control`);
+      if (layout.startsWith('cross')) await page.click('[data-mm-fire]');
+
     }
   } else {
     const factor = await page.$eval('.tabla1-action-scene', (el) => Number(el.dataset.factor || 1));
