@@ -1,0 +1,128 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  TABLA_1_ALL_FACTORS,
+  readTabla1Coverage,
+  recordTabla1FactorActionCompleted,
+  recordTabla1FactorLearned,
+  recordTabla1ReviewFactorCovered
+} from '../js/tabla-1-coverage.js';
+import { generateAdventurePlan } from '../js/adventure-orchestrator.js';
+import { resolveActivityInstructionAudioId, staticEditorialAudioPath } from '../js/adventure-audio.js';
+
+function createMemoryStorage() {
+  const map = new Map();
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: (k) => map.delete(k)
+  };
+}
+
+test('Estado #283: aprendizaje ordenado 1..10 (action -> question) transiciona a review solo al completar los 10 factores', () => {
+  const storage = createMemoryStorage();
+  const initial = readTabla1Coverage(storage, 'guest');
+  assert.equal(initial.stage, 'learning');
+  assert.equal(initial.learningFactor, 1);
+  assert.equal(initial.learningStep, 'action');
+  assert.deepEqual(initial.learnedFactors, []);
+
+  // Guardar punto exacto entre acción y pregunta
+  const afterAction = recordTabla1FactorActionCompleted(storage, 'guest', 1);
+  assert.equal(afterAction.learningFactor, 1);
+  assert.equal(afterAction.learningStep, 'question');
+
+  for (const factor of TABLA_1_ALL_FACTORS) {
+    recordTabla1FactorLearned(storage, 'guest', factor);
+  }
+  const readyForReview = readTabla1Coverage(storage, 'guest');
+  assert.equal(readyForReview.stage, 'review');
+  assert.deepEqual(readyForReview.learnedFactors, TABLA_1_ALL_FACTORS);
+
+  recordTabla1ReviewFactorCovered(storage, 'guest', 7);
+  assert.deepEqual(readTabla1Coverage(storage, 'guest').reviewCoveredFactors, [7]);
+});
+
+test('Orquestador #283: secuencia ordenada 1..10 (acción -> pregunta), #272 en factor 6 y repaso separado', () => {
+  // Ronda 1 desde 1..4: parejas action -> question en orden
+  const plan1 = generateAdventurePlan({
+    seed: 'req283-r1',
+    table: 1,
+    includeTabla1Practice: true,
+    tabla1Coverage: { stage: 'learning', learningFactor: 1, learningStep: 'action', learnedFactors: [] }
+  });
+  assert.equal(plan1.activities.length, 8);
+  assert.deepEqual(
+    plan1.activities.map((a) => `${a.family}:${a.payload.factor ?? a.payload.b}`),
+    [
+      'tabla-1-object-action:1', 'multiplicacion:1',
+      'tabla-1-object-action:2', 'multiplicacion:2',
+      'tabla-1-object-action:3', 'multiplicacion:3',
+      'tabla-1-object-action:4', 'multiplicacion:4'
+    ]
+  );
+
+  // Reanudación en factor 5 paso 'question', seguido de #272 en factor 6 -> pregunta 1×6 -> factor 7
+  const plan2 = generateAdventurePlan({
+    seed: 'req283-r2',
+    table: 1,
+    includeTabla1Practice: true,
+    tabla1Coverage: {
+      stage: 'learning',
+      learningFactor: 5,
+      learningStep: 'question',
+      learnedFactors: [1, 2, 3, 4],
+      commuteCompleted: false
+    }
+  });
+  assert.equal(plan2.activities[0].family, 'multiplicacion');
+  assert.equal(plan2.activities[0].payload.b, 5);
+  assert.equal(plan2.activities[1].family, 'tabla-1-commute');
+  assert.equal(plan2.activities[2].family, 'multiplicacion');
+  assert.equal(plan2.activities[2].payload.b, 6);
+
+  // Fase review solo tras completar 1..10
+  const reviewPlan = generateAdventurePlan({
+    seed: 'req283-rev',
+    table: 1,
+    includeTabla1Practice: true,
+    tabla1Coverage: {
+      stage: 'review',
+      learnedFactors: TABLA_1_ALL_FACTORS,
+      reviewCoveredFactors: [1, 2, 3, 4, 5]
+    }
+  });
+  assert.deepEqual(reviewPlan.activities.map((a) => a.payload.b).sort((a, b) => a - b), [6, 7, 8, 9, 10]);
+  assert.ok(reviewPlan.activities.every((a) => a.family === 'multiplicacion' && a.payload.tabla1Stage === 'review'));
+});
+
+test('Audio #283: 1×7..1×10 usan pregunta_01x07..pregunta_01x10 en los 3 locales, sin adv_multiply_match_instruction ni fallback cuando falta clip', () => {
+  const plan = generateAdventurePlan({
+    seed: 'req283-audio',
+    table: 1,
+    includeTabla1Practice: true,
+    tabla1Coverage: {
+      stage: 'review',
+      learnedFactors: TABLA_1_ALL_FACTORS,
+      reviewCoveredFactors: [1, 2, 3, 4, 5, 6]
+    }
+  });
+  for (const act of plan.activities) {
+    const audioId = resolveActivityInstructionAudioId(act);
+    assert.notEqual(audioId, 'adv_multiply_match_instruction');
+    const expected = `pregunta_01x${String(act.payload.b).padStart(2, '0')}`;
+    assert.equal(audioId, expected);
+    for (const locale of ['es-419', 'pt-BR', 'en-US']) {
+      assert.equal(staticEditorialAudioPath(locale, audioId), `assets/audio/editorial/${locale}/${expected}.mp3`);
+    }
+  }
+
+  // Caso explícito con clip faltante (audio_id: null) -> no cae a ningún fallback viejo
+  const missingClipAct = {
+    family: 'tabla-1-object-action',
+    templateId: 'tabla-1-object-action-v1',
+    payload: { world: 'mundo-manzana', factor: 2 },
+    audio_id: null
+  };
+  assert.equal(resolveActivityInstructionAudioId(missingClipAct), null);
+});

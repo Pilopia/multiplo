@@ -82,6 +82,7 @@ import { createTabla1CommuteState, renderTabla1CommuteScene, serializeTabla1Comm
 import {
   readTabla1Coverage,
   recordTabla1CommuteCompleted,
+  recordTabla1FactorActionCompleted,
   recordTabla1IntroCompleted,
   recordTabla1MultiplicationCoverage
 } from './tabla-1-coverage.js';
@@ -117,7 +118,7 @@ import { createRewardStore, deriveCycleRewardEvidence } from './achievements-rew
 import { createAccessoryStore, renderAccessoryLayers } from './accessory-layer-composition.js';
 import { createCelebrationStore, createCelebrationPayload, renderWardrobe } from './wardrobe-celebration.js';
 import { createAudioCacheAdapter } from './offline-audio-cache.js';
-import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from './adventure-audio.js';
+import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, staticEditorialAudioPath } from './adventure-audio.js';
 
 (function () {
   'use strict';
@@ -481,6 +482,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     return Boolean(activity?.family === 'tabla-1-commute' && activity?.interaction === 'tabla-1-commute-v1');
   }
 
+  function isTabla1ObjectActionActivity(activity) {
+    return Boolean(activity?.family === 'tabla-1-object-action' && activity?.interaction === 'tabla-1-object-action-v1');
+  }
+
   function isConnectedAdventureActivity(activity, planVersion) {
     return isProductActivity(activity, planVersion)
       || isMultiplicationRepresentationActivity(activity, planVersion)
@@ -490,11 +495,12 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       || isRepeatedSumActivity(activity)
       || isMemoryActivity(activity)
       || isTabla1SceneActivity(activity)
-      || isTabla1CommuteActivity(activity);
+      || isTabla1CommuteActivity(activity)
+      || isTabla1ObjectActionActivity(activity);
   }
 
   function getAdventureAnswerState(activity) {
-    if (!isProductActivity(activity) && !isMultiplicationRepresentationActivity(activity) && !isSeriesActivity(activity) && !isPatternActivity(activity) && !isGroupingActivity(activity) && !isRepeatedSumActivity(activity) && !isMemoryActivity(activity) && !isTabla1SceneActivity(activity) && !isTabla1CommuteActivity(activity)) return null;
+    if (!isProductActivity(activity) && !isMultiplicationRepresentationActivity(activity) && !isSeriesActivity(activity) && !isPatternActivity(activity) && !isGroupingActivity(activity) && !isRepeatedSumActivity(activity) && !isMemoryActivity(activity) && !isTabla1SceneActivity(activity) && !isTabla1CommuteActivity(activity) && !isTabla1ObjectActionActivity(activity)) return null;
     const existing = adventureAnswerStates.get(activity.id);
     if (existing) return existing;
     const state = isTabla1CommuteActivity(activity)
@@ -507,6 +513,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       ? { ...createGroupingState({ a: activity.payload.a, b: activity.payload.b, variant: activity.payload.variant, initialGroups: activity.payload.initialGroups, totalFixed: activity.payload.variant === 'redistribuir' ? activity.payload.product : null }), status: 'pending', selected: null }
       : isSeriesActivity(activity) ? createSeriesAnswerState(activity)
       : isMemoryActivity(activity) ? createMemoryAssociationState(activity.payload)
+      : isTabla1ObjectActionActivity(activity) ? { status: 'pending', placed: 0 }
       : { status: 'pending', selected: null };
     const persistedActivity = sessionRecovery.current?.state?.activityStates?.[activity.id];
     if (persistedActivity?.recoveryInvalid === true) {
@@ -1232,7 +1239,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
             Object.assign(answerState, finalState, { status: 'correct' });
             persistAdventureInteraction(current, answerState, 'commute-finish');
             persistAdventureEvidence(current, answerState, { correct: true, firstAttemptCorrect: !finalState.hadError });
-            recordTabla1CommuteCompleted(contextStorage, authContext.get().profileId || 'guest');
+            const ns = authContext.get().profileId || 'guest';
+            recordTabla1CommuteCompleted(contextStorage, ns);
+            recordTabla1FactorActionCompleted(contextStorage, ns, 6);
             const nextBtn = document.getElementById('btn-adventure-next');
             if (nextBtn) { nextBtn.disabled = false; nextBtn.click(); }
           },
@@ -1242,6 +1251,106 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
             document.getElementById('btn-adventure-exit')?.click();
           }
         });
+      } else if (isTabla1ObjectActionActivity(current)) {
+        const target = Number(current.payload?.targetApples ?? current.payload?.factor ?? 1);
+        const placed = Number.isInteger(answerState.placed) ? Math.max(0, Math.min(target, answerState.placed)) : 0;
+        const done = placed === target;
+        answerState.placed = placed;
+        answerState.status = done ? 'correct' : 'pending';
+
+        const scene = document.createElement('div');
+        scene.className = 'tabla1-action-scene';
+        scene.dataset.factor = String(target);
+        scene.dataset.placed = String(placed);
+
+        const header = document.createElement('div');
+        header.className = 'tabla1-practice-header';
+        const mascot = document.createElement('img');
+        mascot.className = 'tabla1-fola tabla1-practice-star';
+        mascot.src = done ? 'assets/mascot/celebrando.svg' : 'assets/mascot/normal.svg';
+        mascot.alt = '';
+        const prompt = document.createElement('p');
+        prompt.className = 'adventure-prompt';
+        prompt.textContent = target === 1
+          ? adventureText('adventure.tabla1.action.prompt.one', {}, 'Pon 1 manzana en el plato')
+          : adventureText('adventure.tabla1.action.prompt.many', { count: target }, `Pon ${target} manzanas en el plato`);
+        header.append(mascot, prompt);
+
+        const plate = document.createElement('button');
+        plate.type = 'button';
+        plate.className = `tabla1-action-plate${done ? ' is-complete' : ''}`;
+        plate.setAttribute('aria-label', `${placed} / ${target}`);
+        const plateBg = document.createElement('img');
+        plateBg.className = 'tabla1-practice-plate-svg';
+        plateBg.src = 'assets/objects/plato.svg';
+        plateBg.alt = '';
+        const apples = document.createElement('div');
+        apples.className = 'tabla1-practice-apples';
+        for (let i = 0; i < placed; i += 1) {
+          const apple = document.createElement('img');
+          apple.className = 'tabla1-practice-apple';
+          apple.src = 'assets/objects/manzana.svg';
+          apple.alt = '';
+          apples.append(apple);
+        }
+        plate.append(plateBg, apples);
+
+        const updatePlaced = (nextPlaced) => {
+          const clamped = Math.max(0, Math.min(target, nextPlaced));
+          answerState.placed = clamped;
+          answerState.status = clamped === target ? 'correct' : 'pending';
+          persistAdventureInteraction(current, answerState, 'tabla1-action-place');
+          if (clamped === target) {
+            persistAdventureEvidence(current, answerState, { correct: true, firstAttemptCorrect: true });
+            recordTabla1FactorActionCompleted(contextStorage, authContext.get().profileId || 'guest', target);
+          }
+          renderAdventureView();
+        };
+
+        plate.addEventListener('click', () => {
+          if (answerState.placed < target) updatePlaced(answerState.placed + 1);
+        });
+
+        const controls = document.createElement('div');
+        controls.className = 'tabla1-action-controls';
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'btn btn-primary tabla1-action-add';
+        addBtn.dataset.actionAdd = '1';
+        addBtn.disabled = done;
+        const addIcon = document.createElement('img');
+        addIcon.src = 'assets/objects/manzana.svg';
+        addIcon.alt = '';
+        addIcon.className = 'tabla1-action-add-icon';
+        const addLabel = document.createElement('span');
+        addLabel.textContent = adventureText('adventure.tabla1.action.add', {}, 'Poner 1 manzana');
+        addBtn.append(addIcon, addLabel);
+        addBtn.addEventListener('click', () => updatePlaced(answerState.placed + 1));
+
+        const counter = document.createElement('span');
+        counter.className = 'tabla1-action-counter';
+        counter.textContent = `${placed} / ${target}`;
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn btn-secondary tabla1-action-remove';
+        removeBtn.dataset.actionRemove = '1';
+        removeBtn.disabled = placed === 0 || done;
+        removeBtn.textContent = adventureText('adventure.tabla1.action.remove', {}, 'Quitar 1');
+        removeBtn.addEventListener('click', () => updatePlaced(answerState.placed - 1));
+
+        controls.append(addBtn, counter, removeBtn);
+
+        const feedback = document.createElement('div');
+        feedback.className = `adventure-feedback${done ? ' feedback-success' : ''}`;
+        feedback.setAttribute('role', 'status');
+        feedback.setAttribute('aria-live', 'polite');
+        feedback.textContent = done
+          ? adventureText('adventure.tabla1.action.done', { count: target }, `¡Listo! Ya tienes 1 grupo de ${target}.`)
+          : '';
+
+        scene.append(header, plate, controls, feedback);
+        activity.append(scene);
       } else if (isOptionalAdventureActivity(current)) {
         activity.textContent = adventureText('adventure.challenge.prompt', { objective: current.objective }, `Reto opcional: ${current.objective}. Puedes omitirlo sin penalización.`);
       } else {
@@ -1269,6 +1378,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
     }
   }
 
+  const audioPlaybackLog = [];
+
   function speakAdventureActivityInstruction(activity) {
     if (!activity) return null;
     if (isOptionalAdventureActivity(activity)) {
@@ -1286,6 +1397,24 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       || document.querySelector('#adventure-activity .adventure-operation')?.textContent
       || document.getElementById('adventure-guidance')?.textContent
       || 'Seguimos juntos.';
+    const locale = i18n.effectiveLocale();
+    const staticPath = audioId ? staticEditorialAudioPath(locale, audioId) : null;
+    audioPlaybackLog.push({
+      activityId: activity.id,
+      family: activity.family,
+      factor: activity.payload?.b ?? activity.payload?.factor ?? null,
+      audioId,
+      staticPath,
+      locale,
+      text,
+      mode: audioId ? 'audio' : 'text-only'
+    });
+    if (audioPlaybackLog.length > 50) audioPlaybackLog.shift();
+    if (!audioId) {
+      const guidance = document.getElementById('adventure-guidance');
+      if (guidance) guidance.textContent = text;
+      return null;
+    }
     return guide.speakInstruction(text, {
       event: `activity:${activity.templateId || activity.family}`,
       audioId,
@@ -1775,7 +1904,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
         const heading = section.querySelector('h1, h2');
         if (heading) {
           heading.setAttribute('tabindex', '-1');
-          heading.focus();
+          heading.focus({ preventScroll: true });
+        }
+        if (viewId === 'aventura' && typeof globalThis.scrollTo === 'function') {
+          globalThis.scrollTo(0, 0);
         }
       } else {
         section.hidden = true;
@@ -3392,6 +3524,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId } from
       getLearningMetrics: (range) => calculateLearningMetrics(learningHistory.getState(), range),
       getSessionRecovery: () => sessionRecovery.current,
       getTabla1Coverage: () => readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest'),
+      getAudioPlaybackLog: () => [...audioPlaybackLog],
       startAdventure,
       startAdventureWithPlan,
       advanceAdventure,

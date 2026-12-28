@@ -2018,3 +2018,66 @@ body:has(#view-practica:not([hidden])) .app-footer {
   line-height: 1.2;
   text-align: center;
 }
+
+.tabla1-action-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  touch-action: manipulation;
+}
+
+.tabla1-action-plate {
+  position: relative;
+  width: 164px;
+  height: 92px;
+  border: 2px dashed #cbd5e1;
+  border-radius: 18px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.tabla1-action-plate.is-complete {
+  border-color: #22c55e;
+  background: #f0fdf4;
+}
+
+.tabla1-action-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.tabla1-action-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+}
+
+.tabla1-action-add-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.tabla1-action-counter {
+  font-weight: 800;
+  font-size: 1rem;
+  min-width: 48px;
+  text-align: center;
+}
+
+.tabla1-action-remove {
+  min-height: 44px;
+  padding: 6px 10px;
+}

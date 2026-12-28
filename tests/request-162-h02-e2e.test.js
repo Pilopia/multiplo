@@ -242,6 +242,7 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
   }
 
   const kind = await page.evaluate(() => {
+    if (document.querySelector('.tabla1-action-scene')) return 'tabla-1-object-action';
     if (document.querySelector('.tabla1-commute-scene')) return 'tabla-1-commute';
     if (document.querySelector('.tabla1-scene')) return 'tabla-1-scene';
     if (document.querySelector('.adventure-grouping-card')) return 'grouping';
@@ -253,6 +254,18 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
     if (document.querySelector('.adventure-options [data-answer]')) return 'product';
     return 'unknown';
   });
+
+  if (kind === 'tabla-1-object-action') {
+    const factor = await page.$eval('.tabla1-action-scene', (el) => Number(el.dataset.factor || 1));
+    for (let i = 0; i < factor; i += 1) {
+      const addBtn = await page.$('.tabla1-action-scene [data-action-add="1"]:not([disabled])');
+      if (!addBtn) break;
+      await addBtn.click();
+    }
+    await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+    await page.click('#btn-adventure-next');
+    return { kind, skippedOptional: false, advancedBySelf: true };
+  }
 
   if (kind === 'tabla-1-commute') {
     await completeTabla1Commute(page);
@@ -559,6 +572,15 @@ test('Request #162 H02 E2E (positiva): tres fases desde Inicio/Jugar, ayuda, ret
 
   await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
 
+  await page.evaluate(() => {
+    localStorage.setItem('multiplo_tabla1_coverage_v1_guest', JSON.stringify({
+      version: 1,
+      namespace: 'guest',
+      introCompleted: true,
+      commuteCompleted: true,
+      coveredFactors: []
+    }));
+  });
   await enterAdventureFromHome(page);
 
   const visitedPhases = new Set();
@@ -594,7 +616,16 @@ test('Request #162 H02 E2E (positiva): tres fases desde Inicio/Jugar, ayuda, ret
       await saveEvidenceScreenshot(page, 'h02-partial-before-reload');
 
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await enterAdventureFromHome(page);
+      await page.evaluate(() => {
+    localStorage.setItem('multiplo_tabla1_coverage_v1_guest', JSON.stringify({
+      version: 1,
+      namespace: 'guest',
+      introCompleted: true,
+      commuteCompleted: true,
+      coveredFactors: []
+    }));
+  });
+  await enterAdventureFromHome(page);
 
       const after = await readCheckpointCounts(page);
       assert.equal(after.activityIndex, before.activityIndex, 'La recarga conserva el índice parcial');
@@ -679,6 +710,9 @@ test('Request #162 H02 E2E (teclado): recorrido por teclado con foco observable,
   }
 
   const correctSelector = await page.evaluate(() => {
+    if (document.querySelector('.tabla1-action-scene [data-action-add="1"]')) {
+      return '.tabla1-action-scene [data-action-add="1"]';
+    }
     const s = window.__multiploApp?.getSessionRecovery?.();
     const act = s?.plan?.activities?.[s?.state?.activityIndex];
     const validOpt = act?.payload?.options?.find((o) => typeof o === 'object' && o.valid);
@@ -723,6 +757,15 @@ test('Request #162 H02 E2E (negativa): impide omitir o avanzar actividad obligat
   await page.setViewport({ width: 360, height: 800 });
 
   await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    localStorage.setItem('multiplo_tabla1_coverage_v1_guest', JSON.stringify({
+      version: 1,
+      namespace: 'guest',
+      introCompleted: true,
+      commuteCompleted: true,
+      coveredFactors: []
+    }));
+  });
   await enterAdventureFromHome(page);
 
   assert.equal(await page.$eval('#btn-adventure-skip', (el) => el.hidden), true, 'Actividad obligatoria oculta Omitir reto');

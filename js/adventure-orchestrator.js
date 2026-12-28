@@ -3,7 +3,12 @@
  * persistence remains owned by session-recovery.js and existing stores.
  */
 import { ACTIVITY_CATALOG, ACTIVITY_CATALOG_VERSION, createObjectiveContext, generateCatalogActivity, generateMultiplicationChoiceActivity } from './activity-catalog.js';
-import { TABLA_1_ALL_FACTORS, getPendingTabla1Factors, normalizeTabla1Coverage } from './tabla-1-coverage.js';
+import {
+  TABLA_1_ALL_FACTORS,
+  getPendingTabla1Factors,
+  getPendingTabla1ReviewFactors,
+  normalizeTabla1Coverage
+} from './tabla-1-coverage.js';
 
 export const ADVENTURE_PLAN_VERSION = 2;
 export const ADVENTURE_PHASES = Object.freeze(['warming', 'practice', 'closing']);
@@ -195,9 +200,46 @@ function createTabla1CommuteActivity({ seed, objective, index = 1, phase = 'prac
   });
 }
 
-function createTabla1PracticeActivity({ seed, objective, factor, index, phase, kind }) {
+function createTabla1ObjectActionActivity({ seed, objective, factor, index, phase, kind }) {
+  const slotSeed = `${seed}:tabla1-action:${phase}:${index}:b${factor}`;
+  return Object.freeze({
+    catalogVersion: ACTIVITY_CATALOG_VERSION,
+    id: `tabla-1-accion:${seed}:${phase}:${index}:1x${factor}`,
+    family: 'tabla-1-object-action',
+    templateId: 'tabla-1-object-action-v1',
+    grade: 'exploración visual',
+    phase,
+    seed: slotSeed,
+    mechanics: Object.freeze(['colocar', 'tocar', 'arrastrar']),
+    payload: Object.freeze({
+      version: 'tabla-1-object-action.v1',
+      table: 1,
+      factor,
+      targetApples: factor,
+      world: 'mundo-manzana',
+      actionType: 'place'
+    }),
+    text: factor === 1 ? 'Pon 1 manzana en el plato' : `Pon ${factor} manzanas en el plato`,
+    audio_id: 'adv_groups_build_instruction',
+    solution: factor,
+    index,
+    objective,
+    table: 1,
+    kind,
+    activityType: 'required',
+    optional: false,
+    interaction: 'tabla-1-object-action-v1',
+    evaluable: true,
+    provenance: 'practice',
+    reason: 'tabla-1-accion-objetos',
+    selection: Object.freeze({ seed, version: ADVENTURE_PLAN_VERSION, phase, objective, reason: 'tabla-1-accion-objetos' })
+  });
+}
+
+function createTabla1PracticeActivity({ seed, objective, factor, index, phase, kind, tabla1Stage = 'review' }) {
   const slotSeed = `${seed}:tabla1:${phase}:${index}:b${factor}`;
   const choice = generateMultiplicationChoiceActivity({ table: 1, b: factor, seed: slotSeed });
+  const paddedFactor = String(factor).padStart(2, '0');
   return Object.freeze({
     catalogVersion: ACTIVITY_CATALOG_VERSION,
     id: `tabla-1-practica:${seed}:${phase}:${index}:1x${factor}`,
@@ -210,10 +252,11 @@ function createTabla1PracticeActivity({ seed, objective, factor, index, phase, k
     payload: Object.freeze({
       ...choice,
       world: 'mundo-manzana',
+      tabla1Stage,
       hideResultUntilAnswered: true
     }),
-    text: 'Elige cuánto es {a} × {b}',
-    audio_id: 'adv_mult_choice_instruction',
+    text: 'Elige la respuesta',
+    audio_id: `pregunta_01x${paddedFactor}`,
     solution: choice.product,
     index,
     objective,
@@ -224,22 +267,22 @@ function createTabla1PracticeActivity({ seed, objective, factor, index, phase, k
     interaction: 'multiplication-choice-v1',
     evaluable: true,
     provenance: 'practice',
-    reason: 'tabla-1-practica-mundo-manzana',
+    reason: tabla1Stage === 'learning' ? 'tabla-1-aprendizaje-mundo-manzana' : 'tabla-1-repaso-mundo-manzana',
     selection: Object.freeze({ seed, version: ADVENTURE_PLAN_VERSION, phase, objective, reason: 'tabla-1-practica-mundo-manzana' })
   });
 }
 
 function buildTabla1PracticeActivities(normalized) {
   const coverage = normalizeTabla1Coverage(normalized.tabla1Coverage, normalized.namespace);
-  const introCompleted = coverage.introCompleted;
-  const commuteCompleted = coverage.commuteCompleted;
-  const pending = getPendingTabla1Factors(coverage);
-  const pickFactors = (count) => {
+  const reviewPending = coverage.reviewCoveredFactors.length > 0 || coverage.learnedFactors.length === 10
+    ? getPendingTabla1ReviewFactors(coverage)
+    : getPendingTabla1Factors(coverage);
+  const pickReviewFactors = (count) => {
     const selected = [];
-    if (pending.length > 0) {
-      const start = hash(`${normalized.seed}:tabla1-pending:${pending.join(',')}`) % pending.length;
-      for (let i = 0; i < pending.length && selected.length < count; i += 1) {
-        selected.push(pending[(start + i) % pending.length]);
+    if (reviewPending.length > 0) {
+      const start = hash(`${normalized.seed}:tabla1-pending:${reviewPending.join(',')}`) % reviewPending.length;
+      for (let i = 0; i < reviewPending.length && selected.length < count; i += 1) {
+        selected.push(reviewPending[(start + i) % reviewPending.length]);
       }
     }
     const remaining = TABLA_1_ALL_FACTORS.filter((factor) => !selected.includes(factor));
@@ -253,44 +296,87 @@ function buildTabla1PracticeActivities(normalized) {
   };
 
   const activities = [];
-  if (!introCompleted) {
-    activities.push(createTabla1SceneActivity({ seed: normalized.seed, objective: normalized.objective, index: 0 }));
-    activities.push(createTabla1CommuteActivity({ seed: normalized.seed, objective: normalized.objective, index: 1, phase: 'practice', kind: 'practice' }));
-    const factors = pickFactors(4);
-    factors.slice(0, 3).forEach((factor) => {
-      activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor, index: activities.length, phase: 'practice', kind: 'practice' }));
+  if (coverage.stage === 'learning') {
+    const startFactor = coverage.learningFactor;
+    const startStep = coverage.learningStep;
+    const maxItems = 8;
+    for (let factor = startFactor; factor <= 10 && activities.length < maxItems; factor += 1) {
+      const includeAction = !(factor === startFactor && startStep === 'question');
+      if (includeAction && activities.length < maxItems) {
+        if (factor === 6 && !coverage.commuteCompleted) {
+          activities.push(createTabla1CommuteActivity({
+            seed: normalized.seed,
+            objective: normalized.objective,
+            index: activities.length,
+            phase: 'practice',
+            kind: 'practice'
+          }));
+        } else {
+          activities.push(createTabla1ObjectActionActivity({
+            seed: normalized.seed,
+            objective: normalized.objective,
+            factor,
+            index: activities.length,
+            phase: 'practice',
+            kind: 'practice'
+          }));
+        }
+      }
+      if (activities.length < maxItems) {
+        activities.push(createTabla1PracticeActivity({
+          seed: normalized.seed,
+          objective: normalized.objective,
+          factor,
+          index: activities.length,
+          phase: 'practice',
+          kind: 'practice',
+          tabla1Stage: 'learning'
+        }));
+      }
+    }
+    if (activities.length < 5) {
+      const fillFactors = pickReviewFactors(5 - activities.length);
+      fillFactors.forEach((factor) => {
+        activities.push(createTabla1PracticeActivity({
+          seed: normalized.seed,
+          objective: normalized.objective,
+          factor,
+          index: activities.length,
+          phase: 'practice',
+          kind: 'practice',
+          tabla1Stage: 'review'
+        }));
+      });
+    }
+    activities.forEach((act, idx) => {
+      const phase = idx === 0 ? 'warming' : idx === activities.length - 1 ? 'closing' : 'practice';
+      const kind = idx === 0 ? 'discovery' : idx === activities.length - 1 ? 'consolidation' : 'practice';
+      activities[idx] = Object.freeze({ ...act, index: idx, phase, kind });
     });
-    activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor: factors[3], index: activities.length, phase: 'closing', kind: 'consolidation' }));
-  } else if (!commuteCompleted) {
-    activities.push(createTabla1CommuteActivity({ seed: normalized.seed, objective: normalized.objective, index: 0, phase: 'warming', kind: 'discovery' }));
-    const factors = pickFactors(4);
-    factors.slice(0, 3).forEach((factor) => {
-      activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor, index: activities.length, phase: 'practice', kind: 'practice' }));
-    });
-    activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor: factors[3], index: activities.length, phase: 'closing', kind: 'consolidation' }));
   } else {
-    const factors = pickFactors(5);
-    activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor: factors[0], index: 0, phase: 'warming', kind: 'discovery' }));
+    const factors = pickReviewFactors(5);
+    activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor: factors[0], index: 0, phase: 'warming', kind: 'discovery', tabla1Stage: 'review' }));
     factors.slice(1, 4).forEach((factor) => {
-      activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor, index: activities.length, phase: 'practice', kind: 'practice' }));
+      activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor, index: activities.length, phase: 'practice', kind: 'practice', tabla1Stage: 'review' }));
     });
-    activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor: factors[4], index: activities.length, phase: 'closing', kind: 'consolidation' }));
+    activities.push(createTabla1PracticeActivity({ seed: normalized.seed, objective: normalized.objective, factor: factors[4], index: activities.length, phase: 'closing', kind: 'consolidation', tabla1Stage: 'review' }));
   }
 
   const deterministicChallenge = hash(`${normalized.seed}:optional-challenge:${normalized.objective}`) % 4 === 0;
   const offerOptionalChallenge = normalized.optionalChallengePolicy === 'force'
     || (normalized.optionalChallengePolicy === 'deterministic' && deterministicChallenge);
   const practiceCount = activities.filter((item) => item.phase === 'practice').length;
-  if (offerOptionalChallenge && practiceCount < ADVENTURE_PHASE_RANGES.practice.max && activities.length < 13) {
+  if (coverage.stage === 'review' && offerOptionalChallenge && practiceCount < ADVENTURE_PHASE_RANGES.practice.max && activities.length < 13) {
     const challengeSeed = `${normalized.seed}:contextual-challenge`;
     const challenge = Object.freeze({
       ...createTabla1PracticeActivity({
         seed: challengeSeed,
         objective: normalized.objective,
-        factor: pending[0] || 1,
+        factor: reviewPending[0] || 1,
         index: activities.length - 1,
         phase: 'practice',
-        kind: 'contextual-challenge'
+        kind: 'contextual-challenge',
+        tabla1Stage: 'review'
       }),
       id: `tabla-1-challenge:${normalized.seed}:optional`,
       activityType: 'optional-challenge',

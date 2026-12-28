@@ -109,6 +109,11 @@ const TEMPLATE_ACTIVITY_AUDIO = Object.freeze({
     instruction: 'adv_groups_build_instruction',
     hint: 'adv_groups_build_hint1',
     check: 'adv_groups_build_check'
+  }),
+  'tabla-1-object-action-v1': Object.freeze({
+    instruction: 'adv_groups_build_instruction',
+    hint: 'adv_groups_build_hint1',
+    check: 'adv_groups_build_check'
   })
 });
 
@@ -192,10 +197,18 @@ export function resolveActivityTemplateAudio(activity) {
 }
 
 export function resolveActivityInstructionAudioId(activity) {
+  if (!activity || typeof activity !== 'object') return null;
+  if (activity.audio_id === null) return null;
+  if (activity.payload?.world === 'mundo-manzana' || activity.family === 'tabla-1-object-action') {
+    return typeof activity.audio_id === 'string' && activity.audio_id.trim() ? activity.audio_id.trim() : null;
+  }
   return resolveActivityTemplateAudio(activity)?.instruction || null;
 }
 
 export function resolveActivitySupportAudioId(activity, kind = 'hint') {
+  if (activity?.payload?.world === 'mundo-manzana' || activity?.family === 'tabla-1-object-action') {
+    return kind === 'check' ? 'adv_controls_01' : 'evento_ofrecer_pista';
+  }
   const mapping = resolveActivityTemplateAudio(activity);
   if (!mapping) return kind === 'check' ? 'adv_controls_01' : 'evento_ofrecer_pista';
   return kind === 'check' ? mapping.check : mapping.hint;

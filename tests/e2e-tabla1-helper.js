@@ -53,6 +53,20 @@ export async function completeTabla1Commute(page) {
   return true;
 }
 
+export async function completeTabla1ObjectAction(page) {
+  const scene = await page.$('.tabla1-action-scene');
+  if (!scene) return false;
+  const factor = await page.$eval('.tabla1-action-scene', (el) => Number(el.dataset.factor || 1));
+  for (let i = 0; i < factor; i += 1) {
+    const addBtn = await page.$('.tabla1-action-scene [data-action-add="1"]:not([disabled])');
+    if (!addBtn) break;
+    await addBtn.click();
+  }
+  await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+  await page.click('#btn-adventure-next');
+  return true;
+}
+
 export async function advanceUntilProductActivity(page, maxSteps = 12) {
   for (let step = 0; step < maxSteps; step += 1) {
     const isProduct = await page.evaluate(() => {
@@ -62,6 +76,10 @@ export async function advanceUntilProductActivity(page, maxSteps = 12) {
         && Boolean(document.querySelector('.adventure-options [data-answer]'));
     });
     if (isProduct) return true;
+    if (await page.$('.tabla1-action-scene')) {
+      await completeTabla1ObjectAction(page);
+      continue;
+    }
     if (await page.$('.tabla1-commute-scene')) {
       await completeTabla1Commute(page);
       continue;
