@@ -3,6 +3,8 @@ import { createCheckpointStore, MAX_JSON_BYTES, PROGRESS_PRODUCT_ID } from './pr
 import { isCanonicalProfileId } from './auth-context.js';
 import { ADVENTURE_PLAN_VERSION, ADVENTURE_PHASES, validateAdventurePlan } from './adventure-orchestrator.js';
 
+import { PLATE_LIMIT, validBasketPositions, solvedBasketComparison } from './mundo-manzana-early.js';
+
 export const SESSION_CHECKPOINT_VERSION = 2;
 export const SESSION_PHASES = Object.freeze(['warming', 'practice', 'reinforcement', 'closing']);
 export const SESSION_STATE_MAX_BYTES = MAX_JSON_BYTES;
@@ -125,7 +127,11 @@ function recoveredStateSolved(activity, value) {
       && pair.cards.every((card) => value.cards[card.id] === 'resolved'));
   if (activity.family === 'tabla-1-scene') return value.phase === 'celebrar' && value.conectar?.completed === true;
   if (activity.family === 'tabla-1-commute') return value.step === 'emparejar4' && value.matchSolved === true;
-  if (activity.family === 'tabla-1-object-action') return Number(value.placed) === Number(activity.payload?.targetApples ?? activity.payload?.factor ?? 1);
+  if (activity.family === 'tabla-1-object-action') {
+    const target = Number(activity.payload?.targetApples ?? activity.payload?.factor ?? 1);
+    if (target === 2 && value.mmBaskets !== undefined) return value.mmChecked === true && solvedBasketComparison(value.mmBaskets);
+    return Number(value.placed) === target;
+  }
   return false;
 }
 
@@ -187,7 +193,8 @@ function validRecoveredActivityState(activity, value) {
   }
   if (activity.family === 'tabla-1-object-action') {
     const target = Number(activity.payload?.targetApples ?? activity.payload?.factor ?? 1);
-    const validPlaced = Number.isInteger(value.placed) && value.placed >= 0 && value.placed <= target;
+    if (target === 2 && value.mmBaskets !== undefined) return validBasketPositions(value.mmBaskets);
+    const validPlaced = Number.isInteger(value.placed) && value.placed >= 0 && value.placed <= (target === 1 ? PLATE_LIMIT : target);
     return validPlaced && (value.status !== 'correct' || recoveredStateSolved(activity, value));
   }
   return value.status !== 'correct' || recoveredStateSolved(activity, value);

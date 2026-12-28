@@ -57,13 +57,21 @@ export async function completeTabla1ObjectAction(page) {
   const scene = await page.$('.tabla1-action-scene');
   if (!scene) return false;
   const factor = await page.$eval('.tabla1-action-scene', (el) => Number(el.dataset.factor || 1));
-  for (let i = 0; i < factor; i += 1) {
-    const addBtn = await page.$('.tabla1-action-scene [data-action-add="1"]:not([disabled])');
-    if (!addBtn) break;
-    await addBtn.click();
+  if (factor === 2 && await page.$('.mm-basket-board') && !(await page.$('.mm-basket-panel.is-complete'))) {
+    for (const [id, zone] of [[0, 'a'], [1, 'b'], [5, 'c'], [6, 'c']]) {
+      await page.click(`[data-mm-apple="${id}"]`);
+      await page.click(`[data-mm-zone="${zone}"] .mm-basket-control`);
+    }
+  } else {
+    for (let i = 0; i < factor; i += 1) {
+      const addBtn = await page.$('.tabla1-action-scene [data-action-add="1"]:not([disabled])');
+      if (!addBtn) break;
+      await addBtn.click();
+    }
   }
   await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
   await page.click('#btn-adventure-next');
+  if (factor <= 2 && await page.$('.mm-action .is-complete')) await page.click('#btn-adventure-next');
   return true;
 }
 
@@ -161,5 +169,23 @@ export async function advanceUntilProductActivity(page, maxSteps = 12) {
     const s = window.__multiploApp?.getSessionRecovery?.();
     const act = s?.plan?.activities?.[s?.state?.activityIndex];
     return act?.interaction === 'multiplication-choice-v1' && Boolean(document.querySelector('.adventure-options [data-answer]'));
+  });
+}
+
+// Los MP3 globales de fase se prueban en una lección que todavía los usa.
+// Mundo Manzana 1×1/1×2 no anuncia fases fuera del contenido visible.
+export async function startEditorialPhaseFixture(page) {
+  await page.evaluate(() => {
+    const app = window.__multiploApp;
+    const plan = app.getSessionRecovery().plan;
+    const source = plan.activities.find((a) => a.interaction === 'multiplication-choice-v1');
+    const phases = ['warming', 'practice', 'practice', 'practice', 'closing'];
+    const activities = phases.map((phase, index) => {
+      const payload = { ...source.payload };
+      delete payload.world;
+      delete payload.tabla1Stage;
+      return { ...source, id: 'editorial-fixture-' + index, phase, index, payload, audio_id: 'adv_mult_choice_instruction' };
+    });
+    app.startAdventureWithPlan({ ...plan, activities, counts: { warming: 1, practice: 3, closing: 1 } });
   });
 }

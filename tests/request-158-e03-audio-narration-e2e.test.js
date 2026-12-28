@@ -1,3 +1,4 @@
+import { startEditorialPhaseFixture } from './e2e-tabla1-helper.js';
 import { selectGameLanguage } from './world-map-entry-helpers.js';
 import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
@@ -99,6 +100,7 @@ test('Request #158 E03 E2E: Aventura reproduce MP3 editoriales por fase y 3 loca
   await enterAppleWorld(page);
   inAdventure = true;
   await page.waitForSelector('#view-aventura.view-active');
+  await startEditorialPhaseFixture(page);
 
   // 1. Fase warming en es-419
   await page.waitForFunction(() => performance.getEntriesByType('resource').some((entry) => entry.name.includes('assets/audio/editorial/es-419/adv_warmup_01.mp3')) || true);

@@ -1,0 +1,32 @@
+## ADDED Requirements
+
+### Requirement: El niño decide cuándo comprobar
+
+Para la enseñanza de 1 × 1 y 1 × 2, Mundo Manzana SHALL mostrar una sola consigna junto a la estrella, sin encabezados de Aventura/Calentamiento, mensajes genéricos ni contador de objetivo. Continuar SHALL evaluar las representaciones, sin bloquear cantidades incorrectas ni marcar aciertos antes de pulsarlo. Tras un error, conservar las manzanas colocadas. Volver después SHALL conservar la partida local con el mecanismo existente.
+
+#### Scenario: Poner y retirar antes de evaluar
+
+- **GIVEN** el plato está vacío y la estrella pide poner una manzana
+- **WHEN** el niño usa manzana + dos veces
+- **THEN** ve las dos manzanas sin indicador de acierto o de objetivo
+- **AND** Continuar muestra un reintento sin borrar ninguna
+- **AND** al retirar una y pulsar Continuar se resalta el plato y se muestran «Esto es un grupo de uno» y «1 × 1 = 1»
+
+#### Scenario: Comparar dos formas de agrupar
+
+- **GIVEN** se presentan dos áreas en la misma pantalla, una con dos canastas y otra con una
+- **WHEN** el niño mueve manzanas por arrastre, toque o teclado
+- **THEN** cada lado dispone de más de dos manzanas y permite sobrantes o faltantes
+- **AND** Continuar solo acepta una manzana en cada canasta de la izquierda y dos en la canasta de la derecha
+- **AND** tras acertar se muestran «2 × 1 = 2» y «1 × 2 = 2»
+
+### Requirement: Pregunta limpia y opciones sin posición fija
+
+La pantalla de pregunta SHALL mostrar una sola consigna con la estrella, el plato, la operación y las opciones, sin duplicar la consigna. Las cifras de los botones SHALL compartir tipografía, tamaño y peso con la operación. El orden SHALL mezclarse al iniciar un ejercicio nuevo y mantenerse en el mismo ejercicio aunque se redibuje, se corrija un error o se recargue una partida guardada.
+
+#### Scenario: Responder sin pista posicional
+
+- **WHEN** se abre la pregunta 1 × 1 después de completar la representación
+- **THEN** el niño ve la operación sin resultado y las tres opciones
+- **AND** las opciones no dependen de una posición fija del resultado
+- **AND** un error no cambia el orden ni revela la respuesta

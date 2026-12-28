@@ -93,7 +93,7 @@ test('Request #159 F01 E2E: recorrido infantil de Aventura con ayuda y reintento
     await enterAppleWorld(page);
     await page.waitForSelector('#view-aventura.view-active');
     const promptText = await page.$eval('#adventure-activity .tabla1-title, #adventure-activity .adventure-prompt', (node) => node.textContent);
-    assert.match(promptText, /Pon 1 manzana en el plato|Coloque 1 maçã no prato|Put 1 apple on the plate|Pon una en cada canasta|Coloque uma em cada cesta|Put one in each basket/);
+    assert.match(promptText, /Pon (?:1|una) manzana en el plato|Coloque (?:1|uma) maçã no prato|Put (?:1|one) apple on the plate|Pon una en cada canasta|Coloque uma em cada cesta|Put one in each basket/);
     await completeTabla1Entry(page);
     await advanceUntilProductActivity(page);
 

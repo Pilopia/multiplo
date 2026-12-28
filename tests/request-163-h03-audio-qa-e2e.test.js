@@ -1,3 +1,4 @@
+import { startEditorialPhaseFixture } from './e2e-tabla1-helper.js';
 import { selectGameLanguage } from './world-map-entry-helpers.js';
 import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test, { after, before } from 'node:test';
@@ -221,6 +222,7 @@ async function enterAdventureViaUi(page, baseUrl, locale) {
   await selectGameLanguage(page, locale);
   await enterAppleWorld(page);
   await page.waitForSelector('#view-aventura.view-active');
+  await startEditorialPhaseFixture(page);
 }
 
 async function waitForTelemetryRecord(page, { locale, category, timeoutMs = 10000 }) {

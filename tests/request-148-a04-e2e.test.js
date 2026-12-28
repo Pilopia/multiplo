@@ -46,7 +46,8 @@ test('A04 E2E local: las tres fases bloquean Continuar y solo un acierto avanza'
   const { page, external } = await openAdventure(t);
   const initial = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(initial.state.phase, 'warming');
-  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
+  await page.click('#btn-adventure-next'); // La nueva acción evalúa un plato vacío sin avanzar.
+  assert.equal(await page.evaluate(() => window.__multiploApp.getSessionRecovery().state.activityIndex), initial.state.activityIndex);
   await advanceUntilProductActivity(page);
   const after = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(after.state.phase, 'practice');

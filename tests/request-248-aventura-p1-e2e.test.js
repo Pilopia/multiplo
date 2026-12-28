@@ -11,9 +11,9 @@ import { chromeExecutablePath } from './chrome-executable.js';
 const root = process.cwd();
 const evidenceDir = fs.mkdtempSync(path.join(os.tmpdir(), `req248-entry-${process.pid}-`));
 const locales = {
-  'es-419': { lang: 'es', preparing: 'Estamos preparando el juego', ready: 'El juego está listo', continue: 'Continuar', prompt: /Resuelve|Completa|Construye|Encuentra|Elige|Pon una en cada canasta|Pon 1 manzana/ },
-  'pt-BR': { lang: 'pt-BR', preparing: 'Estamos preparando o jogo', ready: 'O jogo está pronto', continue: 'Continuar', prompt: /Resolva|Complete|Monte|Encontre|Escolha|Coloque uma em cada cesta|Coloque 1 maçã/ },
-  'en-US': { lang: 'en-US', preparing: 'We are getting the game ready', ready: 'The game is ready', continue: 'Continue', prompt: /Solve|Complete|Build|Find|Choose|Put one in each basket|Put 1 apple/ }
+  'es-419': { lang: 'es', preparing: 'Estamos preparando el juego', ready: 'El juego está listo', continue: 'Continuar', prompt: /Resuelve|Completa|Construye|Encuentra|Elige|Pon una en cada canasta|Pon (?:1|una) manzana/ },
+  'pt-BR': { lang: 'pt-BR', preparing: 'Estamos preparando o jogo', ready: 'O jogo está pronto', continue: 'Continuar', prompt: /Resolva|Complete|Monte|Encontre|Escolha|Coloque uma em cada cesta|Coloque (?:1|uma) maçã/ },
+  'en-US': { lang: 'en-US', preparing: 'We are getting the game ready', ready: 'The game is ready', continue: 'Continue', prompt: /Solve|Complete|Build|Find|Choose|Put one in each basket|Put (?:1|one) apple/ }
 };
 
 function server() {

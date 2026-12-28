@@ -1,3 +1,4 @@
+import { completeTabla1ObjectAction } from './e2e-tabla1-helper.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -264,14 +265,7 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
   });
 
   if (kind === 'tabla-1-object-action') {
-    const factor = await page.$eval('.tabla1-action-scene', (el) => Number(el.dataset.factor || 1));
-    for (let i = 0; i < factor; i += 1) {
-      const addBtn = await page.$('.tabla1-action-scene [data-action-add="1"]:not([disabled])');
-      if (!addBtn) break;
-      await addBtn.click();
-    }
-    await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
-    await page.click('#btn-adventure-next');
+    await completeTabla1ObjectAction(page);
     return { kind, skippedOptional: false, advancedBySelf: true };
   }
 

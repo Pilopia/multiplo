@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { chromeExecutablePath } from './chrome-executable.js';
-import { completeTabla1Commute } from './e2e-tabla1-helper.js';
+import { completeTabla1Commute, completeTabla1ObjectAction } from './e2e-tabla1-helper.js';
 
 const root = process.cwd();
 const MIME = {
@@ -57,6 +57,9 @@ async function startNuevaAventura(page) {
 async function completeActionAndQuestion(page, expectedFactor, { wrongFirst = false } = {}) {
   if (expectedFactor === 6 && (await page.$('.tabla1-commute-scene'))) {
     await completeTabla1Commute(page);
+  } else if (expectedFactor <= 2) {
+    await page.waitForSelector(`.mm-action[data-factor="${expectedFactor}"]`);
+    await completeTabla1ObjectAction(page);
   } else {
     await page.waitForSelector(`.tabla1-action-scene[data-factor="${expectedFactor}"]`);
     for (let i = 0; i < expectedFactor; i += 1) {
@@ -190,4 +193,94 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
   }
 
   assert.deepEqual(external, []);
+});
+
+// Verifica los controles visibles desde la portada; el CDP emite eventos táctiles reales.
+test('Mundo Manzana 1 × 1 y 1 × 2: solo Continuar evalúa y se puede corregir sin perder manzanas', async (t) => {
+  const srv = startServer();
+  await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const browser = await puppeteer.launch({ executablePath: chromeExecutablePath(), args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  t.after(async () => { await browser.close(); await new Promise((resolve) => srv.close(resolve)); });
+  const context = await browser.createBrowserContext();
+  const page = await context.newPage();
+  await page.setViewport({ width: 360, height: 740, isMobile: true, hasTouch: true });
+  await page.setRequestInterception(true);
+  page.on('request', (request) => request.url().startsWith(base) || request.url().startsWith('data:') ? request.continue() : request.abort());
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await enterAppleWorld(page);
+  const next = '#btn-adventure-next';
+  const touch = (s) => tapVisible(page, s, 'Mundo Manzana');
+  await page.waitForSelector('.mm-action[data-factor="1"]');
+  const startUi = await page.$eval('#view-aventura', (element) => element.innerText);
+  assert.equal((startUi.match(/Pon una manzana en el plato/g) || []).length, 1);
+  assert.doesNotMatch(startUi, /Aventura|Calentamiento|Seguimos juntos|0\s*(?:\/|de)\s*1|1 × 1 = 1/i);
+  assert.equal(await page.$eval('[data-action-remove]', (b) => b.disabled), true);
+  await touch('[data-action-add]');
+  assert.equal(await page.$('.mm-plate.is-complete'), null);
+  await touch('[data-action-add]');
+  await page.waitForSelector('.mm-action[data-placed="2"]');
+  assert.equal(await page.$('.mm-equation'), null);
+  await touch(next);
+  await page.waitForSelector('.mm-action .feedback-retry');
+  assert.equal(await page.$eval('.mm-action', (el) => el.dataset.placed), '2');
+  await touch('[data-action-remove]');
+  assert.equal(await page.$('.mm-plate.is-complete'), null);
+  await touch(next);
+  await page.waitForSelector('.mm-plate.is-complete');
+  assert.match(await page.$eval('.mm-action-feedback', (el) => el.innerText), /Esto es un grupo de uno\s+1 × 1 = 1/);
+  await touch(next);
+  await page.waitForSelector('.mm-choice[data-factor="1"]');
+  const typography = await page.$eval('.mm-choice', (el) => {
+    const a = getComputedStyle(el.querySelector('.adventure-operation'));
+    const b = getComputedStyle(el.querySelector('.btn-option'));
+    return [a.fontFamily, a.fontSize, a.fontWeight].join() === [b.fontFamily, b.fontSize, b.fontWeight].join();
+  });
+  assert.equal(typography, true);
+  const readOrder = () => page.$$eval('.mm-choice [data-answer]', (buttons) => buttons.map((b) => b.dataset.answer));
+  const order = await readOrder();
+  assert.doesNotMatch(await page.$eval('#view-aventura', (el) => el.innerText), /Elige una respuesta para continuar|Seguimos juntos/);
+  await touch('[data-answer="2"]');
+  assert.deepEqual(await readOrder(), order);
+  await touch('#btn-adventure-exit');
+  await page.reload({ waitUntil: 'networkidle0' });
+  await enterAppleWorld(page);
+  assert.deepEqual(await readOrder(), order);
+  await touch('[data-answer="1"]');
+  await touch(next);
+  await page.waitForSelector('.mm-action[data-factor="2"]');
+  const point = async (selector) => page.$eval(selector, (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  const client = await page.createCDPSession();
+  const drag = async (id, zone, cancel = false) => {
+    const source = await point('[data-mm-apple="' + id + '"]');
+    const dest = await point('[data-mm-zone="' + zone + '"] .mm-basket-control');
+    for (const [type, points] of [['touchStart', [source]], ['touchMove', [dest]], [cancel ? 'touchCancel' : 'touchEnd', []]]) {
+      await client.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    }
+  };
+  const count = async (zone) => (await page.$$('[data-mm-zone="' + zone + '"] [data-mm-apple]')).length;
+  assert.equal(await count('pool0'), 5);
+  assert.equal(await count('pool1'), 5);
+  await drag(0, 'a', true);
+  assert.equal(await count('a'), 0);
+  await drag(0, 'a');
+  assert.equal(await count('a'), 1);
+  await drag(1, 'a');
+  assert.equal(await count('a'), 2);
+  await touch('[data-mm-apple="5"]');
+  await touch('[data-mm-zone="c"] .mm-basket-control');
+  assert.equal(await count('c'), 1);
+  assert.equal(await page.$('.mm-equation'), null);
+  await touch(next);
+  await page.waitForSelector('.mm-action .feedback-retry');
+  assert.deepEqual([await count('a'), await count('b'), await count('c')], [2, 0, 1]);
+  await drag(1, 'b');
+  await drag(6, 'c');
+  assert.deepEqual([await count('a'), await count('b'), await count('c')], [1, 1, 2]);
+  assert.equal(await page.$('.mm-basket-panel.is-complete'), null);
+  await touch(next);
+  await page.waitForSelector('.mm-basket-panel.is-complete .mm-equation');
+  assert.deepEqual(await page.$$eval('.mm-equation', (el) => el.map((n) => n.textContent)), ['2 × 1 = 2', '1 × 2 = 2']);
+  await touch(next);
+  await page.waitForSelector('.mm-choice[data-factor="2"]');
 });

@@ -2170,3 +2170,51 @@ body:has(#view-practica:not([hidden])) .app-footer {
 }
 .world-map-tile img { display: block; width: clamp(76px, 24vw, 114px); height: auto; }
 .world-map-tile:active { transform: translateY(3px); }
+
+/* Mundo Manzana: primera pareja acción/pregunta y comparación de canastas. */
+#view-aventura.mm-clean .view-header-row,
+#view-aventura.mm-clean #heading-aventura,
+#view-aventura.mm-clean #adventure-guidance { display: none; }
+#view-aventura.mm-clean > .view-card { padding: clamp(10px, 3vw, 22px); }
+#view-aventura.mm-clean #adventure-activity { margin: 0; min-height: 0; padding: 4px; }
+.mm-clean .tabla1-practice-header { gap: 8px; margin: 0 0 5px; }
+.mm-clean .tabla1-practice-header .adventure-prompt { font-size: 1.12rem; line-height: 1.15; }
+.mm-clean .tabla1-practice-star { width: 43px; height: 43px; }
+.mm-clean .tabla1-practice-visual { margin-top: 3px; }
+.mm-clean .mm-choice .adventure-operation, .mm-clean .mm-choice .btn-option {
+  font-family: var(--font-title); font-size: clamp(1.48rem, 4.7vw, 1.8rem); font-weight: 800; line-height: 1.1;
+}
+.mm-choice .adventure-feedback:empty, .mm-action-feedback:empty { display: none; }
+.mm-clean .mm-plate { cursor: default; width: 169px; height: 97px; }
+.mm-step { min-width: 70px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 1.45rem; font-weight: 800; }
+.mm-step .tabla1-action-add-icon { width: 27px; height: 27px; }
+.mm-action-feedback p { margin: 2px 0 0; }
+.mm-action-feedback .mm-equation, .mm-equation { margin: 0; font: 800 1.23rem/1.12 var(--font-title); color: #244779; }
+.mm-basket-board { width: 100%; display: grid; grid-template-columns: 1.45fr 1fr; gap: 6px; }
+.mm-basket-panel {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 4px; min-width: 0;
+  padding: 5px; border: 2px solid #e0d7c7; border-radius: 14px; background: #fffaf0;
+}
+.mm-basket-panel:nth-child(2) { grid-template-columns: minmax(0, 1fr); }
+.mm-basket-panel.is-complete { border-color: #549756; background: #f2faec; }
+.mm-basket-heading, .mm-basket-panel .mm-equation { grid-column: 1 / -1; margin: 0; text-align: center; }
+.mm-basket-heading { font: 800 .84rem/1.15 var(--font-title); color: #443526; }
+.mm-apple-pool, .mm-basket-target { position: relative; display: grid; place-items: center; min-width: 0; border-radius: 9px; }
+.mm-apple-pool { grid-column: 1 / -1; min-height: 72px; padding: 0 5px; background: #fff; border: 1px dashed #bcae96; }
+.mm-basket-target { min-height: 114px; isolation: isolate; }
+.mm-basket-control, .mm-pool-control { border: 0; background: transparent; padding: 0; cursor: pointer; }
+.mm-basket-control { position: absolute; inset: 0; z-index: 0; width: 100%; }
+.mm-basket-control svg { position: absolute; width: 100%; max-height: 80px; left: 0; bottom: 0; }
+.mm-pool-control { position: absolute; inset: 0; text-align: right; padding: 0 4px; color: #665545; font-size: .75rem; }
+.mm-apple-tokens { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; pointer-events: none; }
+.mm-basket-target .mm-apple-tokens { align-self: end; padding-bottom: 4px; }
+.mm-apple-token {
+  display: grid; place-items: center; inline-size: 30px; block-size: 31px; border: 1px solid transparent;
+  padding: 0; border-radius: 8px; background: transparent; cursor: grab; touch-action: none; pointer-events: auto;
+}
+.mm-apple-token img { width: 24px; height: 24px; pointer-events: none; }
+.mm-apple-token[aria-pressed="true"] { background: #dcecff; border-color: #265bb0; }
+.mm-basket-control:focus-visible, .mm-pool-control:focus-visible, .mm-apple-token:focus-visible { outline: 3px solid #2457a8; outline-offset: -2px; }
+.mm-drag-ghost { position: fixed; z-index: 999; width: 33px; height: 33px; pointer-events: none; transform: translate(-50%, -50%); }
+.mm-clean #btn-adventure-next, .mm-clean #btn-adventure-exit,
+.mm-clean .mm-basket-control, .mm-clean .mm-pool-control { touch-action: manipulation; }
