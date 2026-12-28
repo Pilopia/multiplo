@@ -57,8 +57,16 @@ export async function completeTabla1ObjectAction(page) {
   const scene = await page.$('.tabla1-action-scene');
   if (!scene) return false;
   const factor = await page.$eval('.tabla1-action-scene', (el) => Number(el.dataset.factor || 1));
-  if (factor === 2 && await page.$('.mm-basket-board') && !(await page.$('.mm-basket-panel.is-complete'))) {
-    for (const [id, zone] of [[0, 'a'], [1, 'b'], [5, 'c'], [6, 'c']]) {
+  if (await page.$('.mm-basket-board') && !(await page.$('.mm-basket-panel.is-complete'))) {
+    const layout = await page.$eval('.mm-action', (el) => el.dataset.basketLayout);
+    const moves = {
+      compareTwo: [[0, 'a'], [1, 'b'], [5, 'c'], [6, 'c']],
+      threeOfOne: [[0, 'a'], [1, 'b'], [2, 'c']],
+      oneOfThree: [[0, 'a'], [1, 'a'], [2, 'a']]
+    }[layout];
+    for (const [id, zone] of moves) {
+      const inZone = await page.$(`[data-mm-zone="${zone}"] [data-mm-apple="${id}"]`);
+      if (inZone) continue;
       await page.click(`[data-mm-apple="${id}"]`);
       await page.click(`[data-mm-zone="${zone}"] .mm-basket-control`);
     }
@@ -70,8 +78,9 @@ export async function completeTabla1ObjectAction(page) {
     }
   }
   await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+  const alreadyChecked = Boolean(await page.$('.mm-action .is-complete'));
   await page.click('#btn-adventure-next');
-  if (factor <= 2 && await page.$('.mm-action .is-complete')) await page.click('#btn-adventure-next');
+  if (!alreadyChecked && await page.$('.mm-action .is-complete')) await page.click('#btn-adventure-next');
   return true;
 }
 

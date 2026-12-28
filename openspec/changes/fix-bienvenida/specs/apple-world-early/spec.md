@@ -30,3 +30,12 @@ La pantalla de pregunta SHALL mostrar una sola consigna con la estrella, el plat
 - **THEN** el niño ve la operación sin resultado y las tres opciones
 - **AND** las opciones no dependen de una posición fija del resultado
 - **AND** un error no cambia el orden ni revela la respuesta
+
+#### Scenario: Practicar las operaciones inversas sin duplicar la interfaz
+
+- **GIVEN** se completó la comparación de 1 × 2 con la actividad existente
+- **WHEN** el niño responde 1 × 2 y continúa
+- **THEN** la misma pantalla de preguntas muestra 2 × 1 con dos canastas de una manzana y opciones nuevas
+- **AND** 2 × 1 registra su propia respuesta sin acreditar otro factor de la tabla del 1
+- **AND** el tablero reutilizado pide en dos turnos separados tres canastas de una y una canasta de tres, evaluando solo con Continuar
+- **AND** el turno final conduce a la pregunta existente 1 × 3 con un plato y tres manzanas

@@ -79,7 +79,7 @@ import { evaluateProductAnswer, isSupportedProductActivity } from './adventure-p
 import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresentationActivity } from './multiplication-representation-activity.js';
 import { createTabla1SceneState, renderTabla1Scene, serializeTabla1SceneState } from './tabla-1-scene.js';
 import { createTabla1CommuteState, renderTabla1CommuteScene, serializeTabla1CommuteState } from './tabla-1-commute-scene.js';
-import { PLATE_LIMIT, renderEarlyAppleAction, solvedBasketComparison, shuffleAppleChoices, validAppleChoiceOrder } from './mundo-manzana-early.js';
+import { BASKET, PLATE_LIMIT, renderEarlyAppleAction, solvedBasketComparison, shuffleAppleChoices, validAppleChoiceOrder } from './mundo-manzana-early.js';
 import {
   readTabla1Coverage,
   recordTabla1CommuteCompleted,
@@ -492,12 +492,14 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   function earlyAppleFactor(activity) {
     if (!isTabla1ObjectActionActivity(activity)) return 0;
     const factor = Number(activity.payload?.factor);
-    return factor === 1 || factor === 2 ? factor : 0;
+    return factor === 1 || factor === 2
+      || (factor === 3 && ['threeOfOne', 'oneOfThree'].includes(activity.payload.basketLayout)) ? factor : 0;
   }
 
   function isEarlyAppleQuestion(activity) {
     return activity?.family === 'multiplicacion' && activity.payload?.world === 'mundo-manzana'
-      && activity.payload?.tabla1Stage === 'learning' && [1, 2].includes(activity.payload?.b);
+      && activity.payload?.tabla1Stage === 'learning' && (activity.payload.a === 1 && [1, 2, 3].includes(activity.payload.b)
+        || activity.payload.a === 2 && activity.payload.b === 1);
   }
 
   function earlyAppleText(key, params = {}) {
@@ -505,14 +507,16 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   }
 
   function checkEarlyAppleAction(activity, state, factor) {
-    const correct = factor === 1 ? state.placed === 1 : solvedBasketComparison(state.mmBaskets);
+    const correct = factor === 1 ? state.placed === 1 : solvedBasketComparison(state.mmBaskets, activity.payload.basketLayout);
     if (!correct) state.hadError = true;
     state.status = correct ? 'correct' : 'error';
     state.mmChecked = correct;
     state.accepted = correct;
     persistAdventureInteraction(activity, state, 'tabla1-action-check');
     persistAdventureEvidence(activity, state, { correct, firstAttemptCorrect: correct && !state.hadError });
-    if (correct) recordTabla1FactorActionCompleted(contextStorage, authContext.get().profileId || 'guest', factor);
+    if (correct && activity.payload.basketLayout !== 'threeOfOne') {
+      recordTabla1FactorActionCompleted(contextStorage, authContext.get().profileId || 'guest', factor);
+    }
     guide.playEffect(correct ? 'acierto' : 'intento');
     renderAdventureView();
     document.getElementById('btn-adventure-next')?.focus({ preventScroll: true });
@@ -988,25 +992,36 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           header.append(mascot, prompt);
           const visual = document.createElement('div');
           visual.className = 'tabla1-practice-visual';
-          const plate = document.createElement('div');
-          plate.className = 'tabla1-practice-plate';
-          plate.setAttribute('aria-hidden', 'true');
-          const plateBg = document.createElement('img');
-          plateBg.className = 'tabla1-practice-plate-svg';
-          plateBg.src = 'assets/objects/plato.svg';
-          plateBg.alt = '';
-          const apples = document.createElement('div');
-          apples.className = 'tabla1-practice-apples';
-          apples.dataset.count = String(current.payload.b);
-          for (let i = 0; i < current.payload.b; i += 1) {
-            const apple = document.createElement('img');
-            apple.className = 'tabla1-practice-apple';
-            apple.src = 'assets/objects/manzana.svg';
-            apple.alt = '';
-            apples.append(apple);
+          const groups = document.createElement('div');
+          groups.className = 'mm-choice-groups';
+          for (let group = 0; group < current.payload.a; group += 1) {
+            const plate = document.createElement('div');
+            plate.className = 'tabla1-practice-plate';
+            plate.setAttribute('aria-hidden', 'true');
+            if (current.payload.a > 1) {
+              plate.classList.add('mm-choice-basket');
+              plate.innerHTML = BASKET;
+            } else {
+              const plateBg = document.createElement('img');
+              plateBg.className = 'tabla1-practice-plate-svg';
+              plateBg.src = 'assets/objects/plato.svg';
+              plateBg.alt = '';
+              plate.append(plateBg);
+            }
+            const apples = document.createElement('div');
+            apples.className = 'tabla1-practice-apples';
+            apples.dataset.count = String(current.payload.b);
+            for (let i = 0; i < current.payload.b; i += 1) {
+              const apple = document.createElement('img');
+              apple.className = 'tabla1-practice-apple';
+              apple.src = 'assets/objects/manzana.svg';
+              apple.alt = '';
+              apples.append(apple);
+            }
+            plate.append(apples);
+            groups.append(plate);
           }
-          plate.append(plateBg, apples);
-          visual.append(plate, operation);
+          visual.append(groups, operation);
           scene.append(header, visual, options, feedback);
           activity.append(scene);
         } else {
@@ -1302,7 +1317,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           answerState.accepted = false;
         }
         activity.append(renderEarlyAppleAction({
-          factor: earlyFactor, state: answerState, t: earlyAppleText,
+          factor: earlyFactor, layout: current.payload.basketLayout, state: answerState, t: earlyAppleText,
           change: (patch, focusSelector, save = true) => {
             Object.assign(answerState, patch);
             if (save) {
@@ -3170,7 +3185,18 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const advanceButton = document.getElementById('btn-adventure-next');
     if (advanceButton) {
       let pendingTap = null;
-      let skipTouchClickUntil = 0;
+      let handledTap = null;
+      document.addEventListener('pointerdown', () => { handledTap = null; }, true);
+      document.addEventListener('click', (event) => {
+        // Advancing on pointerup redraws the view. Its synthetic click can land on
+        // another button at the same coordinates, including Volver después.
+        if (!handledTap || event.detail === 0 || event.pointerType === 'mouse'
+          || performance.now() > handledTap.until
+          || Math.hypot(event.clientX - handledTap.x, event.clientY - handledTap.y) > 12) return;
+        handledTap = null;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
       const advance = () => { guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure(); };
       advanceButton.addEventListener('pointerdown', (event) => {
         if (event.pointerType === 'touch' && event.isPrimary && advanceButton.closest('.mm-clean')) {
@@ -3183,15 +3209,11 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         const tap = pendingTap; pendingTap = null;
         if (advanceButton.disabled || Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 12
           || !advanceButton.contains(document.elementFromPoint(event.clientX, event.clientY))) return;
-        skipTouchClickUntil = performance.now() + 400;
+        handledTap = { x: event.clientX, y: event.clientY, until: performance.now() + 400 };
         advance();
       });
-      advanceButton.addEventListener('click', (event) => {
-        // Some mobile engines omit the synthetic click immediately after a drag.
-        // Do not evaluate twice when it is also emitted for the handled tap.
-        if (event.detail > 0 && event.pointerType !== 'mouse' && performance.now() < skipTouchClickUntil) return;
-        advance();
-      });
+      // Keyboard, mouse and assistive activation still use the native click.
+      advanceButton.addEventListener('click', advance);
     }
     document.getElementById('btn-adventure-skip')?.addEventListener('click', () => {
       guide.notifyUserGesture(); advanceAdventure({ skip: true });

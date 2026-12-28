@@ -51,14 +51,14 @@ test('Orquestador #283: secuencia ordenada 1..10 (acción -> pregunta), #272 en 
     includeTabla1Practice: true,
     tabla1Coverage: { stage: 'learning', learningFactor: 1, learningStep: 'action', learnedFactors: [] }
   });
-  assert.equal(plan1.activities.length, 8);
+  assert.equal(plan1.activities.length, 10);
   assert.deepEqual(
-    plan1.activities.map((a) => `${a.family}:${a.payload.factor ?? a.payload.b}`),
+    plan1.activities.map((a) => a.payload.basketLayout || a.payload.expression || `acción:${a.payload.factor}`),
     [
-      'tabla-1-object-action:1', 'multiplicacion:1',
-      'tabla-1-object-action:2', 'multiplicacion:2',
-      'tabla-1-object-action:3', 'multiplicacion:3',
-      'tabla-1-object-action:4', 'multiplicacion:4'
+      'acción:1', '1 × 1',
+      'acción:2', '1 × 2', '2 × 1',
+      'threeOfOne', 'oneOfThree', '1 × 3',
+      'acción:4', '1 × 4'
     ]
   );
 

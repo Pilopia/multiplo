@@ -2192,10 +2192,14 @@ body:has(#view-practica:not([hidden])) .app-footer {
 .mm-action-feedback .mm-equation, .mm-equation { margin: 0; font: 800 1.23rem/1.12 var(--font-title); color: #244779; }
 .mm-basket-board { width: 100%; display: grid; grid-template-columns: 1.45fr 1fr; gap: 6px; }
 .mm-basket-panel {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 4px; min-width: 0;
+  display: grid; grid-template-columns: repeat(var(--mm-baskets, 2), minmax(0, 1fr)); align-content: start; gap: 4px; min-width: 0;
   padding: 5px; border: 2px solid #e0d7c7; border-radius: 14px; background: #fffaf0;
 }
-.mm-basket-panel:nth-child(2) { grid-template-columns: minmax(0, 1fr); }
+.mm-single-board { grid-template-columns: minmax(0, 1fr); }
+.mm-choice-groups { display: flex; justify-content: center; gap: 9px; width: 100%; }
+.mm-choice-basket { width: 92px; }
+.mm-choice-basket > svg { width: 100%; height: 100%; }
+.mm-choice-basket .tabla1-practice-apples { top: 61%; }
 .mm-basket-panel.is-complete { border-color: #549756; background: #f2faec; }
 .mm-basket-heading, .mm-basket-panel .mm-equation { grid-column: 1 / -1; margin: 0; text-align: center; }
 .mm-basket-heading { font: 800 .84rem/1.15 var(--font-title); color: #443526; }
@@ -2216,5 +2220,12 @@ body:has(#view-practica:not([hidden])) .app-footer {
 .mm-apple-token[aria-pressed="true"] { background: #dcecff; border-color: #265bb0; }
 .mm-basket-control:focus-visible, .mm-pool-control:focus-visible, .mm-apple-token:focus-visible { outline: 3px solid #2457a8; outline-offset: -2px; }
 .mm-drag-ghost { position: fixed; z-index: 999; width: 33px; height: 33px; pointer-events: none; transform: translate(-50%, -50%); }
-.mm-clean #btn-adventure-next, .mm-clean #btn-adventure-exit,
+.mm-clean #btn-adventure-next, .mm-clean #btn-adventure-exit, .mm-clean .mm-choice .btn-option,
 .mm-clean .mm-basket-control, .mm-clean .mm-pool-control { touch-action: manipulation; }
+.mm-single-board .mm-pool-control {
+  inset: auto 4px 4px auto;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.1rem;
+  text-align: center;
+}

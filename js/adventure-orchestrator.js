@@ -200,7 +200,7 @@ function createTabla1CommuteActivity({ seed, objective, index = 1, phase = 'prac
   });
 }
 
-function createTabla1ObjectActionActivity({ seed, objective, factor, index, phase, kind }) {
+function createTabla1ObjectActionActivity({ seed, objective, factor, index, phase, kind, basketLayout }) {
   const slotSeed = `${seed}:tabla1-action:${phase}:${index}:b${factor}`;
   return Object.freeze({
     catalogVersion: ACTIVITY_CATALOG_VERSION,
@@ -217,7 +217,8 @@ function createTabla1ObjectActionActivity({ seed, objective, factor, index, phas
       factor,
       targetApples: factor,
       world: 'mundo-manzana',
-      actionType: 'place'
+      actionType: 'place',
+      ...(basketLayout ? { basketLayout } : {})
     }),
     text: factor === 1 ? 'Pon 1 manzana en el plato' : `Pon ${factor} manzanas en el plato`,
     audio_id: 'adv_groups_build_instruction',
@@ -236,13 +237,13 @@ function createTabla1ObjectActionActivity({ seed, objective, factor, index, phas
   });
 }
 
-function createTabla1PracticeActivity({ seed, objective, factor, index, phase, kind, tabla1Stage = 'review' }) {
+function createTabla1PracticeActivity({ seed, objective, factor, index, phase, kind, tabla1Stage = 'review', transposed = false }) {
   const slotSeed = `${seed}:tabla1:${phase}:${index}:b${factor}`;
-  const choice = generateMultiplicationChoiceActivity({ table: 1, b: factor, seed: slotSeed });
-  const paddedFactor = String(factor).padStart(2, '0');
+  const choice = generateMultiplicationChoiceActivity({ table: transposed ? factor : 1, b: transposed ? 1 : factor, seed: slotSeed });
+  const audioId = `pregunta_${String(choice.a).padStart(2, '0')}x${String(choice.b).padStart(2, '0')}`;
   return Object.freeze({
     catalogVersion: ACTIVITY_CATALOG_VERSION,
-    id: `tabla-1-practica:${seed}:${phase}:${index}:1x${factor}`,
+    id: `tabla-1-practica:${seed}:${phase}:${index}:${choice.a}x${choice.b}`,
     family: 'multiplicacion',
     templateId: 'multiplicacion-template-1',
     grade: 'exploración visual',
@@ -256,7 +257,7 @@ function createTabla1PracticeActivity({ seed, objective, factor, index, phase, k
       hideResultUntilAnswered: true
     }),
     text: 'Elige la respuesta',
-    audio_id: `pregunta_01x${paddedFactor}`,
+    audio_id: audioId,
     solution: choice.product,
     index,
     objective,
@@ -299,39 +300,35 @@ function buildTabla1PracticeActivities(normalized) {
   if (coverage.stage === 'learning') {
     const startFactor = coverage.learningFactor;
     const startStep = coverage.learningStep;
-    const maxItems = 8;
-    for (let factor = startFactor; factor <= 10 && activities.length < maxItems; factor += 1) {
+    let baseSlots = 0;
+    const addAction = (factor, basketLayout) => activities.push(createTabla1ObjectActionActivity({
+      seed: normalized.seed, objective: normalized.objective, factor, index: activities.length,
+      phase: 'practice', kind: 'practice', basketLayout
+    }));
+    const addQuestion = (factor, transposed = false) => activities.push(createTabla1PracticeActivity({
+      seed: normalized.seed, objective: normalized.objective, factor, index: activities.length,
+      phase: 'practice', kind: 'practice', tabla1Stage: 'learning', transposed
+    }));
+    for (let factor = startFactor; factor <= 10 && baseSlots < 8; factor += 1) {
       const includeAction = !(factor === startFactor && startStep === 'question');
-      if (includeAction && activities.length < maxItems) {
+      if (includeAction) {
         if (factor === 6 && !coverage.commuteCompleted) {
           activities.push(createTabla1CommuteActivity({
-            seed: normalized.seed,
-            objective: normalized.objective,
-            index: activities.length,
-            phase: 'practice',
-            kind: 'practice'
+            seed: normalized.seed, objective: normalized.objective, index: activities.length,
+            phase: 'practice', kind: 'practice'
           }));
+        } else if (factor === 3) {
+          addAction(factor, 'threeOfOne');
+          addAction(factor, 'oneOfThree');
         } else {
-          activities.push(createTabla1ObjectActionActivity({
-            seed: normalized.seed,
-            objective: normalized.objective,
-            factor,
-            index: activities.length,
-            phase: 'practice',
-            kind: 'practice'
-          }));
+          addAction(factor);
         }
+        baseSlots += 1;
       }
-      if (activities.length < maxItems) {
-        activities.push(createTabla1PracticeActivity({
-          seed: normalized.seed,
-          objective: normalized.objective,
-          factor,
-          index: activities.length,
-          phase: 'practice',
-          kind: 'practice',
-          tabla1Stage: 'learning'
-        }));
+      if (baseSlots < 8) {
+        addQuestion(factor);
+        if (factor === 2) addQuestion(factor, true);
+        baseSlots += 1;
       }
     }
     if (activities.length < 5) {
@@ -349,8 +346,8 @@ function buildTabla1PracticeActivities(normalized) {
       });
     }
     activities.forEach((act, idx) => {
-      const phase = idx === 0 ? 'warming' : idx === activities.length - 1 ? 'closing' : 'practice';
-      const kind = idx === 0 ? 'discovery' : idx === activities.length - 1 ? 'consolidation' : 'practice';
+      const phase = idx < Math.max(1, activities.length - 8) ? 'warming' : idx === activities.length - 1 ? 'closing' : 'practice';
+      const kind = phase === 'warming' ? 'discovery' : phase === 'closing' ? 'consolidation' : 'practice';
       activities[idx] = Object.freeze({ ...act, index: idx, phase, kind });
     });
   } else {

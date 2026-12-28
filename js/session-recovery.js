@@ -129,7 +129,11 @@ function recoveredStateSolved(activity, value) {
   if (activity.family === 'tabla-1-commute') return value.step === 'emparejar4' && value.matchSolved === true;
   if (activity.family === 'tabla-1-object-action') {
     const target = Number(activity.payload?.targetApples ?? activity.payload?.factor ?? 1);
-    if (target === 2 && value.mmBaskets !== undefined) return value.mmChecked === true && solvedBasketComparison(value.mmBaskets);
+    const layout = activity.payload.basketLayout;
+    if (layout && !['threeOfOne', 'oneOfThree'].includes(layout)) return false;
+    if (layout || target === 2 && value.mmBaskets !== undefined) {
+      return value.mmChecked === true && solvedBasketComparison(value.mmBaskets, layout);
+    }
     return Number(value.placed) === target;
   }
   return false;
@@ -193,7 +197,9 @@ function validRecoveredActivityState(activity, value) {
   }
   if (activity.family === 'tabla-1-object-action') {
     const target = Number(activity.payload?.targetApples ?? activity.payload?.factor ?? 1);
-    if (target === 2 && value.mmBaskets !== undefined) return validBasketPositions(value.mmBaskets);
+    const layout = activity.payload.basketLayout;
+    if (layout && !['threeOfOne', 'oneOfThree'].includes(layout)) return false;
+    if ((layout || target === 2) && value.mmBaskets !== undefined) return validBasketPositions(value.mmBaskets, layout);
     const validPlaced = Number.isInteger(value.placed) && value.placed >= 0 && value.placed <= (target === 1 ? PLATE_LIMIT : target);
     return validPlaced && (value.status !== 'correct' || recoveredStateSolved(activity, value));
   }

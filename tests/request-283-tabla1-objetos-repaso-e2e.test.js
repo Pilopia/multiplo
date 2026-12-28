@@ -34,17 +34,21 @@ function startServer() {
 }
 
 async function tapVisible(page, selector, label) {
-  const rect = await page.$eval(selector, (el) => {
+  await page.waitForSelector(selector, { visible: true });
+  const rect = await page.$eval(selector, async (el) => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const r = el.getBoundingClientRect();
     return {
       left: r.left, top: r.top, right: r.right, bottom: r.bottom,
       width: r.width, height: r.height, disabled: Boolean(el.disabled),
-      vw: window.innerWidth, vh: window.innerHeight, scrollY: window.scrollY
+      vw: window.innerWidth, vh: window.innerHeight, scrollY: window.scrollY,
+      hit: el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
     };
   });
   assert.equal(rect.scrollY, 0, `${label}: scrollY debe ser 0 antes de tocar ${selector}`);
   assert.equal(rect.disabled, false, `${label}: ${selector} debe estar habilitado`);
   assert.ok(rect.left >= 0 && rect.top >= 0 && rect.right <= rect.vw + 1 && rect.bottom <= rect.vh + 1, `${label}: ${selector} fuera de 360x740`);
+  assert.ok(rect.hit, `${label}: el centro de ${selector} está tapado`);
   await page.touchscreen.tap(rect.left + rect.width / 2, rect.top + rect.height / 2);
   assert.equal(await page.evaluate(() => window.scrollY), 0, `${label}: scrollY debe seguir en 0 tras tocar ${selector}`);
 }
@@ -124,21 +128,64 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
   await completeActionAndQuestion(page, 1);
   await completeActionAndQuestion(page, 2, { wrongFirst: true });
 
-  // Salir después de colocar las 3 manzanas del factor 3 (antes de responder 1×3) y verificar reanudación exacta en pregunta 1×3
-  await page.waitForSelector('.tabla1-action-scene[data-factor="3"]');
-  for (let i = 0; i < 3; i += 1) {
-    await tapVisible(page, '[data-action-add="1"]', 'accion factor 3 antes de salir');
-  }
+  const next = '#btn-adventure-next';
+  await page.waitForSelector('.mm-choice[data-factor="1"]');
+  assert.equal(await page.$eval('.mm-choice .adventure-operation', (el) => el.textContent), '2 × 1');
+  assert.deepEqual(await page.$$eval('.mm-choice-basket', (items) => items.map((item) => item.querySelectorAll('.tabla1-practice-apple').length)), [1, 1]);
+  const inverseOrder = await page.$$eval('.mm-choice [data-answer]', (items) => items.map((item) => item.dataset.answer));
+  await tapVisible(page, '.mm-choice [data-answer="3"]', 'error independiente 2 × 1');
+  await page.waitForSelector('.mm-choice .feedback-retry');
+  assert.deepEqual(await page.$$eval('.mm-choice [data-answer]', (items) => items.map((item) => item.dataset.answer)), inverseOrder);
+  assert.equal(await page.$eval(next, (button) => button.disabled), true);
+  await tapVisible(page, '.mm-choice [data-answer="2"]', 'acierto 2 × 1');
+  await page.waitForSelector('.mm-choice .feedback-success');
+  await tapVisible(page, next, 'continuar 2 × 1');
+
+  const move = async (id, zone) => {
+    await tapVisible(page, `[data-mm-apple="${id}"]`, 'elegir manzana');
+    await tapVisible(page, `[data-mm-zone="${zone}"] :is(.mm-basket-control,.mm-pool-control)`, 'mover manzana');
+  };
+  const distribution = () => page.$$eval('.mm-basket-target', (baskets) => baskets.map((b) => b.querySelectorAll('[data-mm-apple]').length));
+  await page.waitForSelector('[data-basket-layout="threeOfOne"]');
+  assert.doesNotMatch(await page.$eval('#view-aventura', (el) => el.innerText), /Aventura|Calentamiento|Seguimos juntos|3 × 1 = 3/);
+  await move(0, 'a');
+  await move(1, 'a');
+  await tapVisible(page, next, 'error al llenar tres canastas');
+  await page.waitForSelector('.mm-action .feedback-retry');
+  assert.deepEqual(await distribution(), [2, 0, 0]);
+  await move(1, 'b');
+  await move(2, 'c');
+  assert.equal(await page.$('.mm-equation'), null);
+  await tapVisible(page, next, 'comprobar tres canastas');
+  await page.waitForSelector('.mm-equation');
+  assert.equal(await page.$eval('.mm-equation', (el) => el.textContent), '3 × 1 = 3');
+  await tapVisible(page, next, 'continuar tres canastas');
+
+  await page.waitForSelector('[data-basket-layout="oneOfThree"]');
+  assert.deepEqual(await distribution(), [0]);
+  await move(0, 'a');
+  await move(1, 'a');
   await page.click('#btn-adventure-exit');
   await page.waitForSelector('#view-mapa.view-active');
   await page.reload({ waitUntil: 'networkidle0' });
   await startNuevaAventura(page);
-  await page.waitForSelector('.tabla1-action-scene[data-factor="3"][data-placed="3"]');
-  await tapVisible(page, '#btn-adventure-next', 'continuar accion 3 recuperada');
-  await page.waitForSelector('.tabla1-practice-scene[data-factor="3"]');
-  const info3 = await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[window.__multiploApp.getSessionRecovery().state.activityIndex].payload);
-  await tapVisible(page, `.tabla1-practice-scene [data-answer="${info3.product}"]`, 'reanudar 1x3');
-  await tapVisible(page, '#btn-adventure-next', 'continuar 1x3');
+  await page.waitForSelector('[data-basket-layout="oneOfThree"]');
+  assert.deepEqual(await distribution(), [2]);
+  await move(2, 'a');
+  await move(3, 'a');
+  assert.equal(await page.$('.mm-equation'), null);
+  await tapVisible(page, next, 'error al llenar una canasta');
+  assert.deepEqual(await distribution(), [4]);
+  await move(3, 'pool0');
+  await tapVisible(page, next, 'comprobar una canasta');
+  assert.equal(await page.$eval('.mm-equation', (el) => el.textContent), '1 × 3 = 3');
+  await tapVisible(page, next, 'continuar una canasta');
+  await page.waitForSelector('.mm-choice[data-factor="3"]');
+  assert.equal(await page.$eval('.mm-choice .adventure-operation', (el) => el.textContent), '1 × 3');
+  assert.equal(await page.$$eval('.mm-choice .tabla1-practice-apple', (items) => items.length), 3);
+  await tapVisible(page, '.mm-choice [data-answer="3"]', 'acierto 1 × 3');
+  await page.waitForSelector('.mm-choice .feedback-success');
+  await tapVisible(page, next, 'continuar 1 × 3');
 
   // Completar factor 4 y terminar Ronda 1 -> Fin
   await completeActionAndQuestion(page, 4);
