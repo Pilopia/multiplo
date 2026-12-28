@@ -184,7 +184,7 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   content.dataset.wheelOrientation=info.orientation;
   const instruction=el('p','wheel-instruction',counting?labels[5]:copy[info.orientation]);content.append(instruction);
   const steps=wheelsCountingSteps(info.layout,p.factor);
-  const art=drawWheelsScene(state.factor===1?(info.layout.groups===1?'bicycle':'monocycle'):p.scene,{round:p.factor,placed:counting?state.count:state.counts.reduce((a,b)=>a+b,0),variant:info.orientation,label:copy.title});
+  const art=drawWheelsScene(state.factor===1?(info.layout.groups===1?'bicycle':'monocycle'):p.scene,{round:p.factor,placed:counting?info.layout.groups*info.layout.perGroup:state.counts.reduce((a,b)=>a+b,0),counts:counting?Array(info.layout.groups).fill(info.layout.perGroup):state.counts,variant:info.orientation,label:copy.title});
   if(art)content.append(art);
   groupBoard(content,info,counting);
   if(!counting){
