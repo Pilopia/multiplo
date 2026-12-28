@@ -35,7 +35,7 @@ export async function completeTabla1Commute(page) {
   if (!scene) return false;
   await page.waitForSelector('.tabla1-commute-scene[data-step="repartir6"]');
   for (let i = 0; i < 6; i += 1) {
-    await page.click('[data-commute-token="0"]');
+    await page.click('[data-commute-token]:not([disabled])');
   }
   await page.waitForSelector('.tabla1-commute-scene[data-step="ver6x1"]');
   await page.click('#commute-join');
@@ -53,9 +53,24 @@ export async function completeTabla1Commute(page) {
   return true;
 }
 
-export async function completeTabla1ObjectAction(page) {
+export async function completeTabla1ObjectAction(page, { press = selector => page.click(selector), extraWrong = false } = {}) {
   const scene = await page.$('.tabla1-action-scene');
   if (!scene) return false;
+  if (await page.$('[data-mm-quest]')) {
+    const factor = await page.$eval('[data-mm-quest]', el => Number(el.dataset.mmQuest));
+    const keys = { 6: [0,1,2,3,4,5], 7: [0,0,2,2,3,3,4,4,5,5,7,7,8,8], 8: ['gate', ...Array(8).fill('send')], 9: [6], 10: [1,4] }[factor];
+    if (extraWrong && factor === 9) {
+      await press('[data-mm-quest-control="0"]');
+      await press('#btn-adventure-next');
+      await page.waitForSelector('.mm-quest .feedback-retry');
+      await press('[data-mm-quest-control="0"]');
+    }
+    for (const key of keys) await press(`[data-mm-quest-control="${key}"]`);
+    await press('#btn-adventure-next');
+    await page.waitForSelector(`.mm-explain[data-expression="1x${factor}"]`);
+    await press('#btn-adventure-next');
+    return true;
+  }
   if (await page.$('.mm-basket-board') && !(await page.$('.mm-basket-panel.is-complete'))) {
     const layout = await page.$eval('.mm-action', (el) => el.dataset.basketLayout);
     const moves = {
@@ -63,7 +78,9 @@ export async function completeTabla1ObjectAction(page) {
       threeOfOne: [[0, 'a'], [1, 'b'], [2, 'c']],
       oneOfThree: [[0, 'a'], [1, 'a'], [2, 'a']],
       feedPig: [[0, 'a'], [1, 'a'], [2, 'a'], [3, 'a']],
-      feedHorses: [[0, 'a'], [1, 'b'], [2, 'c'], [3, 'd']]
+      feedHorses: [[0, 'a'], [1, 'b'], [2, 'c'], [3, 'd']],
+      crossFive: [[0, 'a'], [1, 'a'], [2, 'a'], [3, 'a'], [4, 'a']],
+      crossEach: [[0, 'a'], [1, 'b'], [2, 'c'], [3, 'd'], [4, 'e']]
     }[layout];
     for (const [id, zone] of moves) {
       const inZone = await page.$(`[data-mm-zone="${zone}"] [data-mm-apple="${id}"]`);

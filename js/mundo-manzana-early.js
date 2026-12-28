@@ -7,11 +7,15 @@ const BASKET_LAYOUTS = {
   threeOfOne: [[1, 1, 1]],
   oneOfThree: [[3]],
   feedPig: [[4]],
-  feedHorses: [[1, 1, 1, 1]]
+  feedHorses: [[1, 1, 1, 1]],
+  crossFive: [[5]],
+  crossEach: [[1, 1, 1, 1, 1]]
 };
-const basketNames = ['a', 'b', 'c', 'd'];
+const basketNames = ['a', 'b', 'c', 'd', 'e'];
 export const appleAnimal = (layout) => ({ feedPig: 'pig', feedHorses: 'horse' })[layout] ?? null;
 export const isSingleAppleLayout = (layout) => BASKET_LAYOUTS[layout]?.length === 1;
+export const isRiverLayout = (layout) => ['crossFive', 'crossEach'].includes(layout);
+const appleStock = (layout) => isRiverLayout(layout) ? STOCK + 2 : STOCK;
 const animalImage = (animal) => 'assets/objects/' + animal + '.svg';
 function basketPanels(layout) {
   let basket = 0;
@@ -19,19 +23,19 @@ function basketPanels(layout) {
     counts, zones: [`pool${side}`, ...counts.map(() => basketNames[basket++])]
   }));
 }
-const zonesFor = (id, panels) => panels[Math.floor(id / STOCK)]?.zones;
+const zonesFor = (id, panels, layout) => panels[Math.floor(id / appleStock(layout))]?.zones;
 export function initialBasketPositions(layout = 'compareTwo') {
   const panels = basketPanels(layout);
-  return Array.from({ length: STOCK * panels.length }, (_, id) => zonesFor(id, panels)[0]);
+  return Array.from({ length: appleStock(layout) * panels.length }, (_, id) => zonesFor(id, panels, layout)[0]);
 }
 export function validBasketPositions(positions, layout = 'compareTwo') {
   const panels = basketPanels(layout);
-  return Array.isArray(positions) && positions.length === STOCK * panels.length
-    && Array.from(positions).every((zone, id) => zonesFor(id, panels).includes(zone));
+  return Array.isArray(positions) && positions.length === appleStock(layout) * panels.length
+    && Array.from(positions).every((zone, id) => zonesFor(id, panels, layout).includes(zone));
 }
 export function placeBasketApple(positions, id, zone, layout = 'compareTwo') {
   if (!validBasketPositions(positions, layout) || !Number.isInteger(id) || id < 0 || id >= positions.length
-      || !zonesFor(id, basketPanels(layout)).includes(zone) || positions[id] === zone) return null;
+      || !zonesFor(id, basketPanels(layout), layout).includes(zone) || positions[id] === zone) return null;
   return positions.map((previous, index) => index === id ? zone : previous);
 }
 export function solvedBasketComparison(positions, layout = 'compareTwo') {
@@ -65,6 +69,7 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
   const done = state.status === 'correct';
   const isPlate = factor === 1;
   const animal = appleAnimal(layout);
+  const river = isRiverLayout(layout);
   const scene = node('div', 'tabla1-action-scene mm-action');
   scene.dataset.factor = String(factor);
   if (isPlate) scene.dataset.placed = String(state.placed);
@@ -102,16 +107,26 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
     const board = node('div', 'mm-basket-board' + (panels.length === 1 ? ' mm-single-board' : ''));
     scene.dataset.basketLayout = layout;
     if (animal) board.dataset.animal = animal;
+    if (river) board.dataset.river = layout;
     const positions = validBasketPositions(state.mmBaskets, layout) ? state.mmBaskets : initialBasketPositions(layout);
     let selected = Number.isInteger(state.mmSelected) ? state.mmSelected : null;
     const move = (id, zone) => {
       if (done) return;
       const next = placeBasketApple(positions, id, zone, layout);
-      if (next) change({ mmBaskets: next, mmSelected: null }, `[data-mm-apple="${id}"]`);
+      if (!next) return;
+      const source = river && positions[id].startsWith('pool') && !zone.startsWith('pool')
+        ? board.querySelector(`[data-mm-apple="${id}"]`)?.getBoundingClientRect() : null;
+      change({ mmBaskets: next, mmSelected: null }, `[data-mm-apple="${id}"]`);
+      if (source) launchRiverApple(source, id);
     };
     for (const [side, { counts, zones }] of panels.entries()) {
       const panel = node('section', 'mm-basket-panel' + (done ? ' is-complete' : ''));
       panel.style.setProperty('--mm-baskets', counts.length);
+      if (river) {
+        const water = node('span', 'mm-river-water');
+        water.setAttribute('aria-hidden', 'true');
+        panel.append(water);
+      }
       if (panels.length > 1) {
         panel.setAttribute('aria-label', t(side === 0 ? 'left' : 'right'));
         panel.append(node('h3', 'mm-basket-heading', t(side === 0 ? 'left' : 'right')));
@@ -122,10 +137,19 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
         target.dataset.mmZone = zone;
         const drop = node('button', pool ? 'mm-pool-control' : 'mm-basket-control');
         drop.type = 'button';
-        drop.setAttribute('aria-label', pool ? t('tray') : t(animal || 'basket', { count: basketNames.indexOf(zone) + 1 }));
+        drop.setAttribute('aria-label', pool ? t('tray') : t(animal || (river ? 'landing' : 'basket'), { count: basketNames.indexOf(zone) + 1 }));
         drop.disabled = done;
-        if (pool) drop.textContent = '↶';
+        if (pool) {
+          drop.textContent = '↶';
+          if (river) {
+            const launcher = node('span', 'mm-river-launcher');
+            launcher.innerHTML = '<svg viewBox="0 0 72 44" role="presentation"><path d="M7 39h54" stroke="#90532c" stroke-width="5" stroke-linecap="round"/><path d="M21 38 30 22l14 16" fill="#e8a354" stroke="#90532c" stroke-width="3" stroke-linejoin="round"/><path d="M18 30 54 11" stroke="#90532c" stroke-width="6" stroke-linecap="round"/><path d="M48 7q4 11 13 7" fill="#f5ad51" stroke="#90532c" stroke-width="3" stroke-linecap="round"/><circle cx="56" cy="5" r="4" fill="#df543b"/></svg>';
+            launcher.setAttribute('aria-hidden', 'true');
+            target.append(launcher);
+          }
+        }
         else if (animal) drop.append(photo(animalImage(animal), 'mm-animal-icon'));
+        else if (river) drop.append(photo('assets/objects/plato.svg', 'mm-river-landing'));
         else drop.innerHTML = BASKET;
         drop.addEventListener('click', () => { if (selected !== null) move(selected, zone); });
         target.append(drop);
@@ -135,7 +159,7 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
           const token = node('button', 'mm-apple-token');
           token.type = 'button';
           token.dataset.mmApple = String(id);
-          token.setAttribute('aria-label', t('apple', { count: id % STOCK + 1 }));
+          token.setAttribute('aria-label', t('apple', { count: id % appleStock(layout) + 1 }));
           token.setAttribute('aria-pressed', String(id === selected));
           token.disabled = done;
           token.append(photo(APPLE));
@@ -219,7 +243,9 @@ export function appleExplanation(layout, index = 0) {
     threeOfOne: [[3, 1, 'explainthreeone']],
     oneOfThree: [[1, 3, 'explainonethree']],
     feedPig: [[1, 4, 'explainpig', 'pig']],
-    feedHorses: [[4, 1, 'explainhorses', 'horse']]
+    feedHorses: [[4, 1, 'explainhorses', 'horse']],
+    crossFive: [[1, 5, 'explaincrossfive', 'river']],
+    crossEach: [[5, 1, 'explaincrosseach', 'river']]
   })[layout]?.[index] ?? null;
 }
 
@@ -236,25 +262,30 @@ function lessonHeader(text, celebrating = false) {
 export function renderAppleExplanation([a, b, key, animal], t) {
   const scene = node('div', 'mm-lesson mm-explain');
   scene.dataset.expression = `${a}x${b}`;
-  const groups = drawAppleGroups(a, b, { baskets: true, animal });
+  const groups = drawAppleGroups(a, b, { baskets: animal !== 'river', animal: animal === 'river' ? null : animal });
+  if (animal === 'river') groups.dataset.trays = 'river';
   groups.setAttribute('aria-hidden', 'true');
   scene.append(lessonHeader(t(key)), groups, node('p', 'adventure-operation', `${a} × ${b} = ${a * b}`));
   return scene;
 }
 
-export function appleSeries(factor) {
-  if (!Number.isInteger(factor) || factor < 2 || factor > 9) return null;
-  const step = factor - 1;
+export function appleSeries(factor, direction) {
+  if (!Number.isInteger(factor) || factor < 2 || factor > 10) return null;
+  const extended = factor >= 5 && ['up', 'down'].includes(direction);
+  const step = extended ? factor : factor - 1;
   const hole = factor === 2 ? 1 : factor === 3 ? 2 : 1 + factor % 2;
-  const values = Array.from({ length: 4 }, (_, index) => (index + 1) * step);
+  const first = !extended ? step : direction === 'down' ? 100 : 4 * step;
+  const increment = extended && direction === 'down' ? -step : step;
+  const values = Array.from({ length: extended ? 5 : 4 }, (_, index) => first + index * increment);
   return { hole, values, answer: values[hole], celebration: (factor - 2) % 5 };
 }
 
-export function renderAppleSeries({ factor, state, t, change }) {
-  const { hole, values, celebration } = appleSeries(factor);
+export function renderAppleSeries({ factor, direction, state, t, change }) {
+  const { hole, values, celebration } = appleSeries(factor, direction);
   const won = state.status === 'correct';
   const scene = node('div', 'mm-lesson mm-series');
   scene.dataset.afterFactor = String(factor);
+  if (direction) scene.dataset.direction = direction;
   scene.append(lessonHeader(t(won ? 'advanced' : 'seriesprompt'), won));
   const series = node('div', 'mm-series-line');
   series.setAttribute('role', 'group');
@@ -306,4 +337,39 @@ export function freshAppleChoices(product, previous = [], random = Math.random) 
     [ordered[oldIndex], ordered[other]] = [ordered[other], ordered[oldIndex]];
   }
   return ordered;
+}
+
+function launchRiverApple(source, id) {
+  if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const token = document.querySelector(`.mm-basket-board[data-river] [data-mm-apple="${id}"]`);
+  const to = token?.getBoundingClientRect();
+  if (!to || !token.animate) return;
+  const flying = photo(APPLE, 'mm-river-flight');
+  const x = source.x + source.width / 2, y = source.y + source.height / 2;
+  flying.style.left = x + 'px';
+  flying.style.top = y + 'px';
+  document.body.append(flying);
+  const dx = to.x + to.width / 2 - x, dy = to.y + to.height / 2 - y;
+  const flight = flying.animate([
+    { transform: 'translate(-50%, -50%) rotate(0deg)' },
+    { transform: `translate(calc(-50% + ${dx / 2}px), calc(-50% + ${dy / 2 - 65}px)) rotate(125deg)`, offset: .48 },
+    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(285deg)` }
+  ], { duration: 480, easing: 'ease-in-out' });
+  token.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 470 });
+  flight.finished.catch(() => {}).finally(() => flying.remove());
+}
+
+export function appleReviewFacts(factor) {
+  if (factor === 10) return Array.from({ length: 10 }, (_, index) => `1x${index + 1}`);
+  if (!Number.isInteger(factor) || factor < 2 || factor > 5) return [];
+  return ['1x1', ...Array.from({ length: factor - 1 }, (_, i) => [
+    `1x${i + 2}`, `${i + 2}x1`
+  ]).flat()];
+}
+
+export function appleReviewQuestion(review) {
+  const fact = review?.order?.[review.index];
+  if (!fact) return null;
+  const [a, b] = fact.split('x').map(Number);
+  return { a, b, product: a * b, expression: `${a} × ${b}` };
 }

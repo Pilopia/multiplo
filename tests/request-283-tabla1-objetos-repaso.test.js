@@ -51,13 +51,13 @@ test('Orquestador #283: secuencia ordenada 1..10 (acción -> pregunta), #272 en 
     includeTabla1Practice: true,
     tabla1Coverage: { stage: 'learning', learningFactor: 1, learningStep: 'action', learnedFactors: [] }
   });
-  assert.equal(plan1.activities.length, 8);
+  assert.equal(plan1.activities.length, 9);
   assert.deepEqual(
     plan1.activities.map((a) => a.payload.basketLayout || a.payload.expression || `acción:${a.payload.factor}`),
     [
       'acción:1', '1 × 1',
       'acción:2', '1 × 2', '2 × 1',
-      'threeOfOne', 'oneOfThree', '1 × 3'
+      'threeOfOne', 'oneOfThree', '1 × 3', '3 × 1'
     ]
   );
 
@@ -84,9 +84,11 @@ test('Orquestador #283: secuencia ordenada 1..10 (acción -> pregunta), #272 en 
   });
   assert.equal(plan2.activities[0].family, 'multiplicacion');
   assert.equal(plan2.activities[0].payload.b, 5);
-  assert.equal(plan2.activities[1].family, 'tabla-1-commute');
-  assert.equal(plan2.activities[2].family, 'multiplicacion');
-  assert.equal(plan2.activities[2].payload.b, 6);
+  assert.equal(plan2.activities[1].payload.expression, '5 × 1');
+  assert.equal(plan2.activities[2].payload.quest, 6);
+  assert.equal(plan2.activities[3].family, 'tabla-1-commute');
+  assert.equal(plan2.activities[4].family, 'multiplicacion');
+  assert.equal(plan2.activities[4].payload.b, 6);
 
   // Fase review solo tras completar 1..10
   const reviewPlan = generateAdventurePlan({
@@ -135,9 +137,15 @@ test('Audio #283: 1×7..1×10 usan pregunta_01x07..pregunta_01x10 en los 3 local
 });
 
 test('Mundo Manzana: ocho series diferentes, cinco celebraciones y opciones que varían al reabrir', async () => {
-  const { appleSeries, freshAppleChoices } = await import('../js/mundo-manzana-early.js');
+  const { appleReviewFacts, appleSeries, freshAppleChoices } = await import('../js/mundo-manzana-early.js');
+  assert.deepEqual(appleReviewFacts(2), ['1x1', '1x2', '2x1']);
+  assert.deepEqual(appleReviewFacts(3), ['1x1', '1x2', '2x1', '1x3', '3x1']);
+  assert.equal(appleReviewFacts(5).length, 9);
   assert.deepEqual(appleSeries(2), { hole: 1, values: [1, 2, 3, 4], answer: 2, celebration: 0 });
   assert.deepEqual(appleSeries(3), { hole: 2, values: [2, 4, 6, 8], answer: 6, celebration: 1 });
+  assert.deepEqual(appleSeries(5, 'down').values, [100, 95, 90, 85, 80]);
+  assert.deepEqual(appleSeries(6, 'down').values, [100, 94, 88, 82, 76]);
+  assert.deepEqual(appleSeries(6, 'up').values, [24, 30, 36, 42, 48]);
   const scenarios = Array.from({ length: 8 }, (_, i) => appleSeries(i + 2));
   assert.equal(new Set(scenarios.map((s) => s.values.join(','))).size, 8);
   assert.equal(new Set(scenarios.map((s) => s.celebration)).size, 5);
@@ -150,5 +158,33 @@ test('Mundo Manzana: ocho series diferentes, cinco celebraciones y opciones que 
       assert.notEqual(next.indexOf(product), first.indexOf(product));
       assert.deepEqual(next.filter(v => first.includes(v)), [product]);
     }
+  }
+});
+
+test('Huerto: distintas acciones editables, validación del reparto y repaso final completo', async () => {
+  const { initialAppleQuest, changeAppleQuest, validAppleQuest, solvedAppleQuest, questCount } = await import('../js/mundo-manzana-huerto.js');
+  const { appleReviewFacts, appleSeries } = await import('../js/mundo-manzana-early.js');
+  const perform = (f, actions) => actions.reduce((state, action) => changeAppleQuest(f, state, ...action), initialAppleQuest());
+  const picks = (...ids) => ids.map(id => ['pick', id]);
+  let tree = perform(6, picks(0,1,2,3,4,5,6));
+  assert.equal(questCount(6, tree), 7);
+  assert.equal(solvedAppleQuest(6, tree), false);
+  tree = changeAppleQuest(6, tree, 'pick', 6);
+  assert.equal(solvedAppleQuest(6, tree), true);
+  const crow = perform(7, picks(0,0,1,1,2,2,3,3,4,4,5,5,7,7,8,8));
+  assert.equal(solvedAppleQuest(7, crow), true);
+  assert.equal(crow.picks.includes(1), false);
+  const mill = perform(8, [['send'],['gate'], ...Array(8).fill(['send'])]);
+  assert.equal(solvedAppleQuest(8, mill), true);
+  assert.equal(solvedAppleQuest(8, changeAppleQuest(8, mill, 'undo')), false);
+  assert.equal(solvedAppleQuest(9, perform(9, picks(0))), false);
+  assert.equal(solvedAppleQuest(9, perform(9, picks(6))), true);
+  for (const pair of [[2,3],[1,4]]) assert.equal(solvedAppleQuest(10, perform(10, picks(...pair))), true);
+  assert.equal(validAppleQuest(7, { ...crow, picks:[1] }), false);
+  assert.deepEqual(appleReviewFacts(10), Array.from({length:10}, (_, i) => '1x' + (i + 1)));
+  for (let n = 5; n <= 10; n++) for (const direction of ['up','down']) {
+    const { values } = appleSeries(n, direction);
+    assert.ok(values.every(v => v >= 0 && v <= 100));
+    assert.ok(values.slice(1).every((v,i) => v - values[i] === (direction === 'up' ? n : -n)));
   }
 });

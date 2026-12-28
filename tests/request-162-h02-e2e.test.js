@@ -269,7 +269,9 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
     const value = await page.$eval('.mm-series-line', (el) => {
       const cells = [...el.children];
       const hole = cells.findIndex(cell => cell.classList.contains('mm-series-gap'));
-      return String((hole + 1) * Number(cells[0].textContent));
+      const i = hole === 1 ? 2 : 1;
+      const first = Number(cells[0].textContent);
+      return String(first + hole * (Number(cells[i].textContent) - first) / i);
     });
     for (const digit of value) await page.click('[data-mm-digit="' + digit + '"]');
     await page.click('#btn-adventure-next');
@@ -602,7 +604,7 @@ test('Request #162 H02 E2E (positiva): tres fases desde Inicio/Jugar, ayuda, ret
   let reloadedPartial = false;
   let skippedOptionalCount = 0;
 
-  for (let step = 0; step < 16; step += 1) {
+  for (let step = 0; step < 32; step += 1) {
     const finActive = await page.$eval('#view-fin', (el) => el.classList.contains('view-active'));
     if (finActive) break;
 

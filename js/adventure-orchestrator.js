@@ -219,7 +219,8 @@ function createTabla1ObjectActionActivity({ seed, objective, factor, index, phas
       world: 'mundo-manzana',
       actionType: 'place',
       ...(factor === 2 || basketLayout ? { teachBaskets: true } : {}),
-      ...(basketLayout ? { basketLayout } : {})
+      ...(basketLayout ? { basketLayout } : {}),
+      ...(factor >= 6 ? { quest: factor } : {})
     }),
     text: factor === 1 ? 'Pon 1 manzana en el plato' : `Pon ${factor} manzanas en el plato`,
     audio_id: 'adv_groups_build_instruction',
@@ -256,9 +257,9 @@ function createTabla1PracticeActivity({ seed, objective, factor, index, phase, k
       world: 'mundo-manzana',
       tabla1Stage,
       hideResultUntilAnswered: true,
-      ...(tabla1Stage === 'learning' && factor === 4 ? { visualLayout: transposed ? 'feedHorses' : 'feedPig' } : {}),
-      ...(tabla1Stage === 'learning' && factor >= 2 && factor < 10
-        && (![2, 4].includes(factor) || transposed) ? { seriesAfter: factor } : {})
+      ...(tabla1Stage === 'learning' && [4, 5].includes(factor) ? { visualLayout: factor === 4 ? (transposed ? 'feedHorses' : 'feedPig') : (transposed ? 'crossEach' : 'crossFive') } : {}),
+      ...(tabla1Stage === 'learning' && factor >= 2 && factor <= 10
+        && (factor > 5 || transposed) ? { seriesAfter: factor, ...(factor >= 5 ? { seriesDirection: factor === 5 || hash(slotSeed) % 2 === 1 ? 'down' : 'up' } : {}) } : {})
     }),
     text: 'Elige la respuesta',
     audio_id: audioId,
@@ -315,11 +316,13 @@ function buildTabla1PracticeActivities(normalized) {
     }));
     for (let factor = startFactor; factor <= 10 && baseSlots < 8; factor += 1) {
       const includeAction = !(factor === startFactor && startStep === 'question');
-      const realSlots = (includeAction ? ([3, 4].includes(factor) ? 2 : 1) : 0)
-        + (baseSlots + Number(includeAction) < 8 ? ([2, 4].includes(factor) ? 2 : 1) : 0);
+      if (factor <= 5 && includeAction && baseSlots === 7) break;
+      const realSlots = (includeAction ? ([3, 4, 5].includes(factor) || (factor === 6 && !coverage.commuteCompleted) ? 2 : 1) : 0)
+        + (baseSlots + Number(includeAction) < 8 ? ([2, 3, 4, 5].includes(factor) ? 2 : 1) : 0);
       if (activities.length + realSlots > 11) break; // Cabe el factor completo en una sola ronda.
       if (includeAction) {
         if (factor === 6 && !coverage.commuteCompleted) {
+          addAction(factor);
           activities.push(createTabla1CommuteActivity({
             seed: normalized.seed, objective: normalized.objective, index: activities.length,
             phase: 'practice', kind: 'practice'
@@ -330,6 +333,9 @@ function buildTabla1PracticeActivities(normalized) {
         } else if (factor === 4) {
           addAction(factor, 'feedPig');
           addAction(factor, 'feedHorses');
+        } else if (factor === 5) {
+          addAction(factor, 'crossFive');
+          addAction(factor, 'crossEach');
         } else {
           addAction(factor);
         }
@@ -337,7 +343,7 @@ function buildTabla1PracticeActivities(normalized) {
       }
       if (baseSlots < 8) {
         addQuestion(factor);
-        if ([2, 4].includes(factor)) addQuestion(factor, true);
+        if ([2, 3, 4, 5].includes(factor)) addQuestion(factor, true);
         baseSlots += 1;
       }
     }

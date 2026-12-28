@@ -59,3 +59,22 @@ El factor 4 SHALL reutilizar el tablero interactivo con dos turnos: cuatro manza
 ### Requirement: Celebrar sobre el juego
 
 Cada serie acertada SHALL activar uno de cinco efectos visuales alternados sobre toda la ventana: fuegos artificiales, globos, confeti, estrellas o flores. La superposición SHALL dejar pasar toques, desaparecer sola, no repetirse al recargar y respetar movimiento reducido. El mensaje de logro SHALL permanecer legible si no hay animación.
+
+### Requirement: Repaso acumulado y cruce del río
+
+Tras las dos preguntas de cada factor del 2 al 5, el juego SHALL ofrecer un repaso mezclado con 1×1 y ambas orientaciones de cada factor ya enseñado, sin duplicados. El repaso se conserva al salir y no altera la evidencia de los ejercicios de enseñanza. Después se valida la serie como antes.
+
+El cinco reutiliza el tablero de agrupación con una catapulta lúdica: soltar en una bandeja o elegirla con toque o teclado anima un vuelo lateral sobre el río. Primero hay una bandeja para cinco manzanas; luego cinco bandejas para una cada una. El reparto se puede editar y solo se confirma con Continuar. Luego se explican y se preguntan 1×5 y 5×1. Al terminar una ronda intermedia, Continuar permite seguir desde el factor pendiente sin volver al mapa.
+
+Desde el factor 5, las series SHALL practicar tanto sumar como restar el factor, con valores hasta 100. La dirección se conserva durante intentos y recuperación. Ejemplo: 100, 95, □, 85, 80.
+
+### Requirement: Mundo Manzana completo hasta 1 × 10
+El mundo SHALL conservar el arranque en 1 × 1 y las actividades ya aprobadas. La secuencia ofrece el río en 5, el árbol en 6, la búsqueda del cuervo en 7, el molino en 8, el carro en 9 y la fiesta del huerto en 10. El ejercicio de seis platos de #272 se conserva. La estrella explica la agrupación antes de la pregunta, sin audios que pidan unir representaciones inexistentes.
+
+#### Scenario: Recorrido completo y repaso
+- **WHEN** el jugador supera los escenarios en orden
+- **THEN** puede pasar a la siguiente ronda sin volver al mapa y, antes del cierre, responde una vez cada operación de 1 × 1 a 1 × 10, mezcladas y con apoyo visual solo después de un error.
+
+#### Scenario: Patrones a partir del cinco
+- **WHEN** llega a una serie del cinco al diez
+- **THEN** practica saltos constantes ascendentes o descendentes del tamaño del factor, sin salir de 0–100, y la celebración aparece después de acertar.

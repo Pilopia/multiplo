@@ -80,16 +80,19 @@ import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresen
 import { createTabla1SceneState, renderTabla1Scene, serializeTabla1SceneState } from './tabla-1-scene.js';
 import { createTabla1CommuteState, renderTabla1CommuteScene, serializeTabla1CommuteState } from './tabla-1-commute-scene.js';
 import {
-  PLATE_LIMIT, appleAnimal, appleExplanation, appleSeries, drawAppleGroups, freshAppleChoices, isSingleAppleLayout,
+  PLATE_LIMIT, appleAnimal, appleExplanation, appleReviewFacts, appleReviewQuestion, appleSeries,
+  drawAppleGroups, freshAppleChoices, isRiverLayout, isSingleAppleLayout, shuffleAppleChoices,
   renderAppleExplanation, renderAppleSeries, renderEarlyAppleAction, solvedBasketComparison
 } from './mundo-manzana-early.js';
+import { initialAppleQuest, isAppleQuest, renderAppleQuest, solvedAppleQuest } from './mundo-manzana-huerto.js';
 import { celebrateAppleSeries } from './mundo-manzana-celebraciones.js';
 import {
   readTabla1Coverage,
   recordTabla1CommuteCompleted,
   recordTabla1FactorActionCompleted,
   recordTabla1IntroCompleted,
-  recordTabla1MultiplicationCoverage
+  recordTabla1MultiplicationCoverage,
+  recordTabla1ReviewFactorCovered
 } from './tabla-1-coverage.js';
 import { getFolaText } from './fola-adventure-text.js';
 import {
@@ -499,7 +502,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   function earlyAppleFactor(activity) {
     if (!isTabla1ObjectActionActivity(activity)) return 0;
     const factor = Number(activity.payload?.factor);
-    return factor === 1 || factor === 2 || isSingleAppleLayout(activity.payload.basketLayout) ? factor : 0;
+    return factor === 1 || factor === 2 || isAppleQuest(activity.payload) || isSingleAppleLayout(activity.payload.basketLayout) ? factor : 0;
   }
 
   function isEarlyAppleQuestion(activity) {
@@ -512,7 +515,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   }
 
   function basketLesson(activity, state) {
-    if (!activity?.payload?.teachBaskets || state?.status !== 'correct') return null;
+    if (state?.status !== 'correct') return null;
+    if (isAppleQuest(activity?.payload)) return (state.mmExplanation ?? 0) === 0 ? [1, activity.payload.factor, 'explainquest' + activity.payload.factor] : null;
+    if (!activity?.payload?.teachBaskets) return null;
     const layout = activity.payload.basketLayout ?? 'compareTwo';
     return appleExplanation(layout, state.mmExplanation ?? 0);
   }
@@ -536,14 +541,17 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   }
 
   function checkEarlyAppleAction(activity, state, factor) {
-    const correct = factor === 1 ? state.placed === 1 : solvedBasketComparison(state.mmBaskets, activity.payload.basketLayout);
+    const correct = isAppleQuest(activity.payload) ? solvedAppleQuest(factor, state.mmQuest)
+      : factor === 1 ? state.placed === 1 : solvedBasketComparison(state.mmBaskets, activity.payload.basketLayout);
     if (!correct) state.hadError = true;
     state.status = correct ? 'correct' : 'error';
     state.mmChecked = correct;
     state.accepted = correct;
     persistAdventureInteraction(activity, state, 'tabla1-action-check');
     persistAdventureEvidence(activity, state, { correct, firstAttemptCorrect: correct && !state.hadError });
-    if (correct && !['threeOfOne', 'feedPig'].includes(activity.payload.basketLayout)) {
+    if (correct && !(isAppleQuest(activity.payload) && factor === 6
+      && !readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest').commuteCompleted)
+      && !['threeOfOne', 'feedPig', 'crossFive'].includes(activity.payload.basketLayout)) {
       recordTabla1FactorActionCompleted(contextStorage, authContext.get().profileId || 'guest', factor);
     }
     guide.playEffect(correct ? 'acierto' : 'intento');
@@ -581,7 +589,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       ? { ...createGroupingState({ a: activity.payload.a, b: activity.payload.b, variant: activity.payload.variant, initialGroups: activity.payload.initialGroups, totalFixed: activity.payload.variant === 'redistribuir' ? activity.payload.product : null }), status: 'pending', selected: null }
       : isSeriesActivity(activity) ? createSeriesAnswerState(activity)
       : isMemoryActivity(activity) ? createMemoryAssociationState(activity.payload)
-      : isTabla1ObjectActionActivity(activity) ? { status: 'pending', placed: 0 }
+      : isTabla1ObjectActionActivity(activity) ? { status: 'pending', placed: 0, ...(isAppleQuest(activity.payload) ? { mmQuest: initialAppleQuest() } : {}) }
       : { status: 'pending', selected: null };
     const persistedActivity = sessionRecovery.current?.state?.activityStates?.[activity.id];
     if (persistedActivity?.recoveryInvalid === true) {
@@ -956,6 +964,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const earlyQuestion = isEarlyAppleQuestion(current);
     const seriesFactor = current?.payload?.seriesAfter;
     const showAppleSeries = earlyQuestion && appleSeries(seriesFactor) && answerState?.mmSeries;
+    const reviewing = earlyQuestion ? appleReviewQuestion(answerState?.mmReview) : null;
     const lesson = basketLesson(current, answerState);
     if (!earlyQuestion || showAppleSeries) openAppleQuestion = null;
     const cleanApple = Boolean(earlyFactor || earlyQuestion);
@@ -976,73 +985,92 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         activity.append(message, safeStart);
       } else if (showAppleSeries) {
         activity.append(renderAppleSeries({
-          factor: seriesFactor, state: answerState.mmSeries, t: earlyAppleText,
+          factor: seriesFactor, direction: current.payload.seriesDirection, state: answerState.mmSeries, t: earlyAppleText,
           change: (digit) => changeAppleSeries(current, answerState, digit)
         }));
       } else if (lesson) {
         activity.append(renderAppleExplanation(lesson, earlyAppleText));
       } else if (isProductActivity(current, session?.plan?.version)) {
         const isMundoManzana = current.table === 1 && current.payload?.world === 'mundo-manzana';
+        const question = reviewing || current.payload;
+        const shown = reviewing ? answerState.mmReview : answerState;
         const prompt = document.createElement('p');
         prompt.className = 'adventure-prompt';
         if (earlyQuestion) { prompt.id = 'mm-instruction'; prompt.tabIndex = -1; }
         prompt.textContent = isMundoManzana
-          ? adventureText('adventure.tabla1.practice.prompt', {}, 'Elige la respuesta')
-          : adventureText('adventure.multiplication.prompt', { a: current.payload.a, b: current.payload.b }, `Resuelve ${current.payload.expression}.`);
+          ? (reviewing ? earlyAppleText('reviewprompt') : adventureText('adventure.tabla1.practice.prompt', {}, 'Elige la respuesta'))
+          : adventureText('adventure.multiplication.prompt', { a: question.a, b: question.b }, `Resuelve ${question.expression}.`);
         const operation = document.createElement('p');
         operation.className = 'adventure-operation';
-        operation.textContent = current.payload.expression;
+        operation.textContent = question.expression;
         const options = document.createElement('div');
         options.className = 'options-grid adventure-options';
         options.setAttribute('role', 'group');
         options.setAttribute('aria-label', adventureText('adventure.multiplication.options', {}, 'Opciones de respuesta'));
-        if (earlyQuestion && openAppleQuestion !== current.id) {
-          const { expression, product } = current.payload;
-          answerState.mmOrder = freshAppleChoices(product, answerState.mmOrder ?? lastAppleChoices.get(expression));
-          openAppleQuestion = current.id;
-          lastAppleChoices.set(expression, answerState.mmOrder);
+        const questionKey = reviewing ? current.id + ':review:' + shown.index : current.id;
+        if (earlyQuestion && openAppleQuestion !== questionKey) {
+          const { expression, product } = question;
+          shown.mmOrder = freshAppleChoices(product, shown.mmOrder ?? lastAppleChoices.get(expression));
+          openAppleQuestion = questionKey;
+          lastAppleChoices.set(expression, shown.mmOrder);
           const saved = session.state.activityStates ?? {};
+          const display = reviewing ? { mmReview: shown } : { mmOrder: shown.mmOrder };
           sessionRecovery.transition(session.state.phase, {
-            activityStates: { ...saved, [current.id]: { ...saved[current.id], mmOrder: answerState.mmOrder } }
+            activityStates: { ...saved, [current.id]: { ...saved[current.id], ...display } }
           });
         }
-        for (const value of (earlyQuestion ? answerState.mmOrder : current.payload.options)) {
+        for (const value of (earlyQuestion ? shown.mmOrder : current.payload.options)) {
           const button = document.createElement('button');
           button.type = 'button'; button.className = 'btn-option'; button.dataset.answer = String(value);
           button.textContent = String(value); button.setAttribute('aria-label', String(value));
-          button.disabled = answerState.status === 'correct';
-          button.addEventListener('click', () => answerAdventure(value));
+          button.disabled = shown.status === 'correct';
+          button.addEventListener('click', () => {
+            if (!reviewing) return answerAdventure(value);
+            if (shown.status === 'correct' || !shown.mmOrder.includes(value)) return;
+            shown.selected = value;
+            shown.status = value === question.product ? 'correct' : 'error';
+            shown.attempts = (shown.attempts || 0) + 1;
+            persistAdventureInteraction(current, answerState, 'tabla1-review-answer');
+            renderAdventureView();
+            guide.playEffect(shown.status === 'correct' ? 'acierto' : 'intento');
+          });
           options.append(button);
         }
         const feedback = document.createElement('div');
         feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
-        if (answerState.status === 'error') {
+        if (shown.status === 'error') {
           feedback.classList.add('feedback-retry');
           feedback.textContent = adventureText('adventure.multiplication.retry', {}, 'Inténtalo de nuevo.');
-        } else if (answerState.status === 'correct') {
+        } else if (shown.status === 'correct') {
           feedback.classList.add('feedback-success');
-          feedback.textContent = adventureText('adventure.multiplication.correct', { answer: current.payload.product }, '¡Correcto! Puedes continuar.');
+          feedback.textContent = adventureText('adventure.multiplication.correct', { answer: question.product }, '¡Correcto! Puedes continuar.');
         } else if (!earlyQuestion) feedback.textContent = adventureText('adventure.multiplication.pending', {}, 'Elige una respuesta para continuar.');
         if (isMundoManzana) {
           const scene = document.createElement('div');
           scene.className = 'tabla1-practice-scene' + (earlyQuestion ? ' mm-choice' : '');
-          scene.dataset.factor = String(current.payload.b);
+          scene.dataset.factor = String(question.b);
+          if (reviewing) scene.dataset.reviewAfter = String(seriesFactor);
           const header = document.createElement('div');
           header.className = 'tabla1-practice-header';
           const mascot = document.createElement('img');
           mascot.className = 'tabla1-fola tabla1-practice-star';
-          mascot.src = answerState.status === 'correct'
+          mascot.src = shown.status === 'correct'
             ? 'assets/mascot/celebrando.svg'
-            : answerState.status === 'error'
+            : shown.status === 'error'
               ? 'assets/mascot/pensando.svg'
               : 'assets/mascot/normal.svg';
           mascot.alt = '';
           header.append(mascot, prompt);
           const visual = document.createElement('div');
           visual.className = 'tabla1-practice-visual';
-          const groups = drawAppleGroups(current.payload.a, current.payload.b, { baskets: current.payload.a > 1, animal: appleAnimal(current.payload.visualLayout) });
-          groups.setAttribute('aria-hidden', 'true');
-          visual.append(groups, operation);
+          if (!reviewing || (seriesFactor === 10 && shown.status === 'error')) {
+            const river = isRiverLayout(question.visualLayout);
+            const groups = drawAppleGroups(question.a, question.b, { baskets: question.a > 1 && !river, animal: appleAnimal(question.visualLayout) });
+            if (river) groups.dataset.trays = 'river';
+            groups.setAttribute('aria-hidden', 'true');
+            visual.append(groups);
+          }
+          visual.append(operation);
           scene.append(header, visual, options, feedback);
           activity.append(scene);
         } else {
@@ -1337,7 +1365,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           answerState.status = 'pending';
           answerState.accepted = false;
         }
-        activity.append(renderEarlyAppleAction({
+        const renderAction = isAppleQuest(current.payload) ? renderAppleQuest : renderEarlyAppleAction;
+        activity.append(renderAction({
           factor: earlyFactor, layout: current.payload.basketLayout, state: answerState, t: earlyAppleText,
           change: (patch, focusSelector, save = true) => {
             Object.assign(answerState, patch);
@@ -1350,6 +1379,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
             (focus?.disabled ? activity.querySelector('[data-action-add]:not([disabled]), [data-action-remove]:not([disabled])') : focus)?.focus({ preventScroll: true });
           }
         }));
+        if (isAppleQuest(current.payload) && answerState.status === 'error') {
+          const feedback = document.createElement('p');
+          feedback.className = 'adventure-feedback feedback-retry';
+          feedback.setAttribute('role', 'status');
+          feedback.textContent = earlyAppleText('questretry');
+          activity.firstElementChild?.append(feedback);
+        }
       } else if (isTabla1ObjectActionActivity(current)) {
         const target = Number(current.payload?.targetApples ?? current.payload?.factor ?? 1);
         const placed = Number.isInteger(answerState.placed) ? Math.max(0, Math.min(target, answerState.placed)) : 0;
@@ -1456,13 +1492,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         activity.dataset.safeExit = 'true';
         activity.textContent = adventureText('adventure.unavailable', {}, 'Esta actividad no está disponible ahora. Conservamos tu progreso; puedes volver después.');
       }
-      if (answerState && !earlyFactor && !showAppleSeries && (!earlyQuestion || answerState.status === 'error')) renderC02Support(activity, current, answerState);
+      if (answerState && !earlyFactor && !showAppleSeries && !reviewing && (!earlyQuestion || answerState.status === 'error')) renderC02Support(activity, current, answerState);
     }
     if (skip) skip.hidden = !isOptionalAdventureActivity(current);
     const next = document.getElementById('btn-adventure-next');
     const connected = isConnectedAdventureActivity(current, session?.plan?.version) && !answerState?.recoveryInvalid;
     const decision = adventureTransitionDecision({ activity: current, supported: connected, status: answerState?.status, skip: false });
-    if (next) next.disabled = showAppleSeries ? !connected || !answerState.mmSeries.input : earlyFactor && connected ? false : !decision.allowed;
+    if (next) next.disabled = reviewing ? !connected || answerState.mmReview.status !== 'correct' : showAppleSeries ? !connected || !answerState.mmSeries.input : earlyFactor && connected ? false : !decision.allowed;
     if (next) next.removeAttribute('aria-describedby');
     const optionalChallenge = isOptionalAdventureActivity(current);
     if (activity && (optionalChallenge || connected)) delete activity.dataset.safeExit;
@@ -1494,6 +1530,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const lesson = basketLesson(activity, state);
     if (lesson) return speakBasketLesson(activity, lesson);
     if (state?.mmSeries) return null;
+    const review = appleReviewQuestion(state?.mmReview);
+    if (review) {
+      const audioId = `pregunta_${String(review.a).padStart(2, '0')}x${String(review.b).padStart(2, '0')}`;
+      return guide.speakInstruction(earlyAppleText('reviewprompt'), {
+        audioId, event: 'apple:review:' + review.expression, activity, editorialOnly: true, returnState: GUIDE_STATES.NORMAL
+      });
+    }
     const audioId = earlyAppleFactor(activity) ? null : resolveActivityInstructionAudioId(activity);
     const text = document.querySelector('#adventure-activity .adventure-prompt')?.textContent
       || document.querySelector('#adventure-activity .tabla1-title')?.textContent
@@ -1621,7 +1664,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       return false; // Acierto y explicación permanecen visibles hasta el siguiente toque.
     }
     if (!skip && connected) {
-      const nextLesson = basketLesson(current, answerState)
+      const nextLesson = !isAppleQuest(current.payload) && basketLesson(current, answerState)
         && appleExplanation(current.payload.basketLayout ?? 'compareTwo', (answerState.mmExplanation ?? 0) + 1);
       if (nextLesson) {
         answerState.mmExplanation = (answerState.mmExplanation ?? 0) + 1;
@@ -1631,8 +1674,33 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         document.getElementById('mm-instruction')?.focus({ preventScroll: true });
         return false;
       }
-      const series = appleSeries(current?.payload?.seriesAfter);
+      const after = current?.payload?.seriesAfter;
+      const series = appleSeries(after, current?.payload?.seriesDirection);
       if (series && answerState.status === 'correct') {
+        const reviewFacts = appleReviewFacts(after);
+        if (!answerState.mmSeries && reviewFacts.length) {
+          let review = answerState.mmReview;
+          if (!review) {
+            review = { order: shuffleAppleChoices(reviewFacts), index: 0, status: 'pending', selected: null, evidence: [] };
+            answerState.mmReview = review;
+          } else if (review.index < review.order.length) {
+            if (review.status !== 'correct') return false;
+            review.evidence.push({ fact: review.order[review.index], attempts: review.attempts });
+            if (after === 10) recordTabla1ReviewFactorCovered(contextStorage, authContext.get().profileId || 'guest', Number(review.order[review.index].split('x')[1]));
+            review.index += 1;
+            review.status = 'pending';
+            review.selected = null;
+            delete review.attempts;
+            delete review.mmOrder;
+          }
+          if (review.index < review.order.length) {
+            persistAdventureInteraction(current, answerState, 'tabla1-review-step');
+            renderAdventureView();
+            speakAdventureActivityInstruction(current);
+            document.getElementById('mm-instruction')?.focus({ preventScroll: true });
+            return false;
+          }
+        }
         if (!answerState.mmSeries) {
           answerState.mmSeries = { input: '', status: 'pending' };
           persistAdventureInteraction(current, answerState, 'tabla1-series-start');
@@ -2892,6 +2960,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const nextLevel = currentLevel + 1;
 
     renderTransitionOffer(currentLevel);
+    const appleFinish = summary?.mode === 'adventure' && enteredFromWorldMap;
+    document.getElementById('view-fin')?.classList.toggle('mm-fin', appleFinish);
+    document.getElementById('btn-fin-repeat').hidden = appleFinish;
 
     const starsContainer = document.getElementById('fin-stars-container');
     const starsCount = document.getElementById('fin-stars-count');
@@ -2903,6 +2974,15 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const message = document.getElementById('fin-summary-message');
 
     if (summary?.mode === 'adventure') {
+      const btnNext = document.getElementById('btn-fin-next');
+      const nextApple = enteredFromWorldMap && readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest');
+      if (btnNext) {
+        btnNext.hidden = nextApple?.stage !== 'learning';
+        if (!btnNext.hidden) {
+          btnNext.textContent = earlyAppleText('continuewith', { factor: nextApple.learningFactor });
+          btnNext.setAttribute('aria-label', btnNext.textContent);
+        }
+      }
       if (starsContainer) { starsContainer.replaceChildren(); starsContainer.hidden = true; }
       if (domainText) domainText.hidden = true;
       if (pendingText) pendingText.hidden = true;
@@ -2926,6 +3006,11 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
             scoreText.hidden = true;
           }
         }
+      }
+      if (appleFinish) {
+        const finalRound = nextApple.reviewCoveredFactors.length === 10;
+        if (heading) heading.textContent = earlyAppleText(finalRound ? 'questworlddone' : 'questsectiondone');
+        if (message) message.textContent = earlyAppleText(finalRound ? 'questallreviewed' : 'questnextsection');
       }
       return { stars: summary.completedRequired || 0, spokenText: message?.textContent || '' };
     }
@@ -3417,6 +3502,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       btnFinNext.addEventListener('click', () => {
         guide.notifyUserGesture();
         guide.playEffect('clic');
+        const nextApple = enteredFromWorldMap && lastFinSummary?.mode === 'adventure'
+          && readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest');
+        if (nextApple?.stage === 'learning') {
+          sessionRecovery.explicitExit();
+          startAdventure(1, { includeB10: true, includeTabla1Scene: true, optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
+          return;
+        }
         const currentLevel = currentRound ? currentRound.level : 1;
         const nextLevel = currentLevel + 1;
         if (nextLevel <= MAX_LEVEL && isLevelUnlocked(nextLevel, progressionState.highestUnlockedLevel)) {

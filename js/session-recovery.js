@@ -3,7 +3,8 @@ import { createCheckpointStore, MAX_JSON_BYTES, PROGRESS_PRODUCT_ID } from './pr
 import { isCanonicalProfileId } from './auth-context.js';
 import { ADVENTURE_PLAN_VERSION, ADVENTURE_PHASES, validateAdventurePlan } from './adventure-orchestrator.js';
 
-import { appleSeries, isSingleAppleLayout, PLATE_LIMIT, validBasketPositions, solvedBasketComparison } from './mundo-manzana-early.js';
+import { isAppleQuest, solvedAppleQuest, validAppleQuest } from './mundo-manzana-huerto.js';
+import { appleReviewFacts, appleReviewQuestion, appleSeries, isSingleAppleLayout, PLATE_LIMIT, validBasketPositions, solvedBasketComparison } from './mundo-manzana-early.js';
 
 export const SESSION_CHECKPOINT_VERSION = 2;
 export const SESSION_PHASES = Object.freeze(['warming', 'practice', 'reinforcement', 'closing']);
@@ -128,6 +129,7 @@ function recoveredStateSolved(activity, value) {
   if (activity.family === 'tabla-1-scene') return value.phase === 'celebrar' && value.conectar?.completed === true;
   if (activity.family === 'tabla-1-commute') return value.step === 'emparejar4' && value.matchSolved === true;
   if (activity.family === 'tabla-1-object-action') {
+    if (isAppleQuest(activity.payload)) return value.mmChecked === true && solvedAppleQuest(activity.payload.factor, value.mmQuest);
     const target = Number(activity.payload?.targetApples ?? activity.payload?.factor ?? 1);
     const layout = activity.payload.basketLayout;
     if (layout && !isSingleAppleLayout(layout)) return false;
@@ -169,8 +171,19 @@ function validRecoveredActivityState(activity, value) {
     return value.selected === null || value.selected === undefined || Number.isInteger(value.selected);
   }
   if (activity.family === 'patrones' || activity.family === 'multiplicacion') {
+    if (value.mmReview !== undefined) {
+      const review = value.mmReview;
+      const facts = appleReviewFacts(activity.payload?.seriesAfter);
+      if (!record(review) || value.status !== 'correct' || !facts.length || !Array.isArray(review.order)
+        || review.order.length !== facts.length || new Set(review.order).size !== facts.length
+        || !review.order.every((fact) => facts.includes(fact)) || !Number.isInteger(review.index)
+        || review.index < 0 || review.index > facts.length || !Array.isArray(review.evidence)
+        || review.evidence.length !== review.index || !['pending', 'error', 'correct'].includes(review.status)
+        || (review.status === 'correct' && review.selected !== appleReviewQuestion(review)?.product)
+        || (value.mmSeries && review.index !== facts.length)) return false;
+    }
     if (value.mmSeries !== undefined) {
-      const expected = appleSeries(activity.payload?.seriesAfter);
+      const expected = appleSeries(activity.payload?.seriesAfter, activity.payload?.seriesDirection);
       const series = value.mmSeries;
       if (!expected || value.status !== 'correct' || !record(series) || typeof series.input !== 'string'
         || !/^\d{0,2}$/.test(series.input) || !['pending', 'error', 'correct'].includes(series.status)
@@ -203,6 +216,7 @@ function validRecoveredActivityState(activity, value) {
     return validStep && validPlates && (value.status !== 'correct' || recoveredStateSolved(activity, value));
   }
   if (activity.family === 'tabla-1-object-action') {
+    if (isAppleQuest(activity.payload)) return validAppleQuest(activity.payload.factor, value.mmQuest);
     const target = Number(activity.payload?.targetApples ?? activity.payload?.factor ?? 1);
     const layout = activity.payload.basketLayout;
     if (layout && !isSingleAppleLayout(layout)) return false;
