@@ -1,3 +1,4 @@
+import { enterAppleWorld, openAdultsFromMap } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -157,7 +158,7 @@ test('Request #160 F02 E2E: Inicio, área adulta y vestuario sin Fola en es-419,
     assert.doesNotMatch(homeCheck.ariaAndAlt, /\bFola\b/i, `Fola en ARIA/alt de Inicio (${locale})`);
 
     // Área adulta
-    await page.click('#btn-save-progress');
+    await openAdultsFromMap(page);
     await page.waitForSelector('#identity-surface:not([hidden])');
     await page.click('#btn-child-recovery');
     await page.type('#recovery-token', 'tok-demo');
@@ -188,13 +189,10 @@ test('Request #160 F02 E2E: Inicio, área adulta y vestuario sin Fola en es-419,
     await page.screenshot({ path: path.join(screenshotDir, `adult-${locale}.png`), fullPage: true });
     await page.click('#btn-adult-back');
     await page.waitForSelector('#identity-surface[hidden]');
-    assert.equal(await page.evaluate(() => document.activeElement?.id), 'btn-save-progress');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'btn-map-adults');
 
     // Niveles y vestuario
-    await page.waitForSelector('#btn-start-game:not([disabled])');
-    await page.click('#btn-start-game');
-    await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-    await page.click('#btn-welcome-continue');
+    await enterAppleWorld(page);
     const levelsCheck = await page.evaluate(() => ({
       heading: document.getElementById('heading-levels')?.textContent?.trim(),
       wardrobeBtn: document.getElementById('btn-open-wardrobe')?.textContent?.trim(),

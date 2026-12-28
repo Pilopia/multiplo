@@ -1,3 +1,4 @@
+import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -94,10 +95,7 @@ test('Request #158 E03 E2E: Aventura reproduce MP3 editoriales por fase y 3 loca
   await page.reload({ waitUntil: 'domcontentloaded' });
 
   // Entrada normal por UI
-  await page.waitForSelector('#btn-start-game:not([disabled])');
-  await page.click('#btn-start-game');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-  await page.click('#btn-welcome-continue');
+  await enterAppleWorld(page);
   inAdventure = true;
   await page.waitForSelector('#view-aventura.view-active');
 

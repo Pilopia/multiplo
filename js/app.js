@@ -254,8 +254,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   applyI18nToDocument();
 
   // Identificadores de las cuatro vistas aprobadas en el MVP
-  const VALID_VIEWS = ['inicio', 'aventura', 'aprende', 'juego', 'fin'];
-  let currentView = 'inicio';
+  const VALID_VIEWS = ['portada', 'mapa', 'inicio', 'aventura', 'aprende', 'juego', 'fin'];
+  let currentView = 'portada';
+  let enteredFromWorldMap = false;
   let lastFinSummary = null;
   let lastFinProgressionResult = null;
 
@@ -1704,6 +1705,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       status.setAttribute('data-i18n', status.dataset.i18nKey);
       status.textContent = i18n.fallback(status.dataset.i18nKey, ready ? 'El juego está listo para empezar.' : 'Estamos preparando el juego…');
     }
+    const coverPlay = document.getElementById('btn-cover-play');
+    if (coverPlay) coverPlay.disabled = !ready;
     for (const id of ['btn-start-game', 'btn-adventure-start']) {
       const button = document.getElementById(id);
       if (!button) continue;
@@ -1886,7 +1889,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     // Cancelar voz anterior de forma inmediata antes de cambiar de actividad
     guide.cancelSpeech();
 
-    if (viewId === 'inicio' && currentView !== 'inicio' && !options.preserveSession) {
+    if ((viewId === 'inicio' && currentView !== 'inicio'
+        || viewId === 'mapa' && currentView === 'fin') && !options.preserveSession) {
       sessionRecovery.explicitExit();
       const metricsEventId = learningHistory.getActiveRoundMetricsEventId();
       if (learningHistory.endSession('completed')) captureMetrics(metricsEventId);
@@ -3083,6 +3087,17 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     }
 
     document.getElementById('btn-adventure-start')?.addEventListener('click', beginChildEntry);
+    document.getElementById('btn-cover-play')?.addEventListener('click', () => {
+      if (!entryReady || currentView !== 'portada') return;
+      guide.notifyUserGesture();
+      navigateTo('mapa');
+    });
+    document.getElementById('btn-world-apple')?.addEventListener('click', () => {
+      if (currentView !== 'mapa') return;
+      guide.notifyUserGesture();
+      enteredFromWorldMap = true;
+      startAdventure(1, { includeB10: true, includeTabla1Scene: true, optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
+    });
     document.getElementById('btn-adventure-next')?.addEventListener('click', () => {
       guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure();
     });
@@ -3090,7 +3105,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       guide.notifyUserGesture(); advanceAdventure({ skip: true });
     });
     document.getElementById('btn-adventure-exit')?.addEventListener('click', () => {
-      guide.notifyUserGesture(); sessionRecovery.handleVisibility(false); navigateTo('inicio', { preserveSession: true });
+      guide.notifyUserGesture(); sessionRecovery.handleVisibility(false);
+      navigateTo(enteredFromWorldMap ? 'mapa' : 'inicio', { preserveSession: true });
     });
 
     const groupingEntry = document.getElementById('btn-grouping-practice');
@@ -3251,7 +3267,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         guide.notifyUserGesture();
         guide.playEffect('clic');
         updateLevelsView();
-        navigateTo('inicio');
+        navigateTo(enteredFromWorldMap ? 'mapa' : 'inicio');
       });
     }
 
@@ -3272,7 +3288,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         guide.notifyUserGesture();
         guide.playEffect('clic');
         updateLevelsView();
-        navigateTo('inicio');
+        navigateTo('portada', { preserveSession: true });
       });
     }
 
@@ -3291,7 +3307,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const startButton = document.getElementById('btn-start-game');
     if (startButton) startButton.hidden = false;
     setEntryReadiness(true);
-    navigateTo('inicio');
+    navigateTo('portada');
     renderAllAccessoryLayers();
   }
 
@@ -3386,6 +3402,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const adultBack = document.getElementById('btn-adult-back');
     if (!surface || !save) return;
     let previousLevelsVisibility = false;
+    let adultOpenedFromMap = false;
     const openAdultSurface = () => {
       previousLevelsVisibility = levelsVisible;
       setLevelsVisibility(false);
@@ -3398,10 +3415,23 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       setLevelsVisibility(previousLevelsVisibility);
       save.hidden = false;
       save.setAttribute('aria-expanded', 'false');
+      if (adultOpenedFromMap) {
+        adultOpenedFromMap = false;
+        document.getElementById('child-home-surface').hidden = false;
+        navigateTo('mapa');
+        document.getElementById('btn-map-adults')?.focus();
+        return;
+      }
       if (document.contains(save) && !save.hidden && !save.disabled) save.focus();
       else document.getElementById('heading-inicio')?.focus();
     };
     save.addEventListener('click', openAdultSurface);
+    document.getElementById('btn-map-adults')?.addEventListener('click', () => {
+      adultOpenedFromMap = true;
+      navigateTo('inicio', { preserveSession: true });
+      document.getElementById('child-home-surface').hidden = true;
+      openAdultSurface();
+    });
     adultBack?.addEventListener('click', closeAdultSurface);
     document.getElementById('btn-google-login')?.addEventListener('click', async () => {
     try { const result = await authSession.startGoogle(); if (result.ok) navigateToAuthorization(window, result.authorizationUrl); else setIdentityStatus(identityErrorMessage({ status: 0 }, { locale: i18n.effectiveLocale() })); } catch (error) { setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })); }
@@ -3468,7 +3498,11 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     document.getElementById('btn-child-recovery')?.addEventListener('click', () => { document.getElementById('child-recovery-form').hidden = false; document.getElementById('child-login-form').hidden = true; });
     document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus('Acceso infantil listo.', 'adult.child.login.ready'); } catch (error) { if ([401, 403].includes(Number(error?.status))) authSession.clearMemory(); setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })); } });
     document.getElementById('child-recovery-form')?.addEventListener('submit', async (event) => { event.preventDefault(); const token = document.getElementById('recovery-token').value; const password = document.getElementById('recovery-password').value; if (!recoveryPasswordIsValid(password)) { setIdentityStatus('Corrige la contraseña: debe tener entre 8 y 64 caracteres.', 'adult.recovery.invalidpassword'); return; } try { await authApi.recoverChild(token, password); event.target.reset(); setIdentityStatus('Recuperación lista. Ahora puedes iniciar sesión infantil.', 'adult.recovery.ready'); } catch (error) { setIdentityStatus(recoveryErrorMessage(error, { locale: i18n.effectiveLocale() })); } });
-    void authSession.callbackFromLocation().then((result) => { if (result?.ok) { showRestoredIdentity(); void loadAdultProfiles(); } }).catch((error) => setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })));
+    void authSession.callbackFromLocation().then((result) => { if (result?.ok) {
+      navigateTo('mapa', { preserveSession: true });
+      document.getElementById('btn-map-adults')?.click();
+      showRestoredIdentity(); void loadAdultProfiles();
+    } }).catch((error) => setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })));
     void authSession.restore().then((result) => {
       if (result?.restored) {
         showRestoredIdentity();

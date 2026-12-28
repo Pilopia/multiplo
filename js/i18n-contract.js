@@ -28,6 +28,9 @@ const SIMPLE_MARKER_RE = /\{([a-z][a-z0-9]*)\}/g;
 const SOURCE_DEFAULT = 'catalogo-local';
 
 const REQUEST_159_ADVENTURE_ENTRIES = [
+  { key: 'cover.play', context: 'inicio', parameters: {}, es: 'Jugar', pt: 'Jogar', en: 'Play' },
+  { key: 'worldmap.title', context: 'inicio', parameters: {}, es: 'Mapa de mundos', pt: 'Mapa dos mundos', en: 'World map' },
+  { key: 'worldmap.apple', context: 'inicio', parameters: {}, es: 'Mundo Manzana', pt: 'Mundo Maçã', en: 'Apple World' },
   // Bienvenida y regreso infantil
   { key: 'adventure.welcome.subtitle', context: 'inicio', parameters: {}, es: '¡Qué alegría jugar contigo!', pt: 'Que alegria jogar com você!', en: 'So happy to play with you!' },
   { key: 'adventure.welcome.returning.title', context: 'inicio', parameters: {}, es: '¡Qué bueno verte de nuevo!', pt: 'Que bom ver você de novo!', en: 'Good to see you again!' },

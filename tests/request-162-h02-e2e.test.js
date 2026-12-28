@@ -203,14 +203,22 @@ async function tabToSelector(page, selector, { maxTabs = 45, phaseLabel = 'inici
 async function enterAdventureFromHome(page, { viaKeyboard = false } = {}) {
   const alreadyInAdventure = await page.$eval('#view-aventura', (el) => !el.hidden).catch(() => false);
   if (!alreadyInAdventure) {
-    await page.waitForSelector('#btn-start-game:not([hidden]):not([disabled])');
+    if (await page.$('#view-portada.view-active')) {
+      await page.waitForSelector('#btn-cover-play:not([disabled])', { visible: true });
+      if (viaKeyboard) {
+        await tabToSelector(page, '#btn-cover-play', { phaseLabel: 'portada' });
+        await page.keyboard.press('Enter');
+      } else {
+        await page.click('#btn-cover-play');
+      }
+    }
+    await page.waitForSelector('#view-mapa.view-active #btn-world-apple', { visible: true });
     if (viaKeyboard) {
-      await tabToSelector(page, '#btn-start-game', { phaseLabel: 'inicio' });
+      await tabToSelector(page, '#btn-world-apple', { phaseLabel: 'mapa' });
       await page.keyboard.press('Enter');
     } else {
-      await page.click('#btn-start-game');
+      await page.click('#btn-world-apple');
     }
-    await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue');
   }
   await page.waitForSelector('#view-aventura.view-active');
 }

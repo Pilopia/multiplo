@@ -1,3 +1,4 @@
+import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -34,10 +35,7 @@ async function openAdventure(t) {
     else { external.push(request.url()); request.abort(); }
   });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#btn-adventure-start:not([disabled]):not([hidden])');
-  await page.click('#btn-adventure-start');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-  await page.click('#btn-welcome-continue');
+  await enterAppleWorld(page);
   await page.waitForSelector('#view-aventura.view-active');
   fs.mkdirSync(artifactDir, { recursive: true });
   await page.screenshot({ path: path.join(artifactDir, `a04-adventure-entry-${process.pid}.png`), fullPage: true });
@@ -97,7 +95,7 @@ test('A04 E2E local: un checkpoint obligatorio desconocido ofrece salida segura 
   assert.equal(state.state.activityIndex, 0);
   assert.equal(state.state.evidence.length, 0);
   await page.click('#btn-adventure-exit');
-  assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'inicio');
+  assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'mapa');
   const afterExit = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(afterExit.state.activityIndex, 0);
   assert.equal(afterExit.state.evidence.length, 0);

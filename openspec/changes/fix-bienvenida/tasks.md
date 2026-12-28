@@ -1,0 +1,5 @@
+## 1. Portada y navegación
+
+- [x] 1.1 Añadir la portada animada con una acción accesible y sin narración automática.
+- [x] 1.2 Añadir el mapa y conectar Mundo Manzana a la aventura existente.
+- [x] 1.3 Actualizar las pruebas de la entrada y mantener validación privada sin Pages.

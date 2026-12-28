@@ -61,8 +61,30 @@
     <!-- Contenedor principal de vistas -->
     <main id="app-main" class="main-container" role="main" tabIndex="-1">
       
+      <!-- Portada infantil y mapa de mundos -->
+      <section id="view-portada" class="view view-active" aria-labelledby="heading-portada">
+        <h1 id="heading-portada" class="sr-only">Múltiplo</h1>
+        <div class="cover-pair">
+          <img class="cover-star" src="assets/mascot/portada.svg" alt="" width="200" height="200">
+          <button id="btn-cover-play" class="cover-play" type="button" aria-label="Jugar" data-i18n-aria="cover.play" disabled>
+            <svg aria-hidden="true" viewBox="0 0 64 64"><path d="M23 13Q21 12 21 15V49Q21 52 24 50L49 34Q52 32 49 30Z" fill="currentColor"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <section id="view-mapa" class="view world-map" aria-labelledby="heading-mapa" hidden>
+        <h1 id="heading-mapa" class="view-title" data-i18n="worldmap.title">Mapa de mundos</h1>
+        <div class="world-map-landscape">
+          <button id="btn-world-apple" class="world-map-tile" type="button">
+            <img src="assets/objects/manzana.svg" alt="" width="114" height="114">
+            <span data-i18n="worldmap.apple">Mundo Manzana</span>
+          </button>
+        </div>
+        <button id="btn-map-adults" class="btn btn-link world-map-adults" type="button" data-i18n="home.adults.entry">Opciones para adultos</button>
+      </section>
+
       <!-- VISTA 1: Inicio y niveles -->
-      <section id="view-inicio" class="view view-active" aria-labelledby="heading-inicio">
+      <section id="view-inicio" class="view" aria-labelledby="heading-inicio" hidden>
         <div class="view-card">
           <p id="audio-status" class="audio-status" role="status" aria-live="polite" hidden></p>
           <div id="child-home-surface" class="child-home-surface">

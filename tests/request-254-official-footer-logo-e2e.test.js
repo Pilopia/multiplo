@@ -1,3 +1,4 @@
+import { openWorldMap } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -119,6 +120,7 @@ test('Request #254 E2E: el footer sirve el SVG oficial desde el propio juego a 3
       localStorage.setItem('multiplo_language_preference_v1_guest', 'es-419');
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await openWorldMap(page);
     await page.waitForSelector('.app-footer .footer-brand img');
     await page.waitForFunction(() => {
       const image = document.querySelector('.app-footer .footer-brand img');

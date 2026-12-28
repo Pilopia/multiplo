@@ -1,3 +1,4 @@
+import { openAdultsFromMap } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -75,12 +76,13 @@ test('Request #154 Chromium: área adulta importa una sola vez desde la UI', asy
     else { external.push(request.url()); request.abort(); }
   });
   await page.goto(`${target}/`, { waitUntil: 'domcontentloaded' });
-  await page.click('#btn-save-progress');
+  await openAdultsFromMap(page);
   await page.evaluate((id) => {
     sessionStorage.setItem('multiplo_auth_state', 'sesion-activa');
     localStorage.setItem(`multiplo_progress_outbox_v1_profile:${id}`, JSON.stringify({ version: 1, pending: [{ idempotencyKey: 'event-0001', eventType: 'attempt', evidenceVersion: 'learning-history-v1', payload: { activity: 'table-2', competency: 'factor-3', first_attempt: true }, source: 'learning-history', occurredAtUtc: '2026-12-16T12:00:00.000Z', enqueuedAtUtc: '2026-12-16T12:00:00.000Z', attempts: 0, status: 'pending' }], rejected: [] }));
   }, profileId);
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await openAdultsFromMap(page);
   await page.waitForSelector('#adult-profiles:not([hidden])');
   await page.click(`[data-profile-id="${profileId}"]`);
   await page.click('#btn-enable-progress-sync');

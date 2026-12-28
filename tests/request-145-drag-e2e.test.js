@@ -1,3 +1,4 @@
+import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import os from 'node:os';
 import assert from 'node:assert/strict';
@@ -41,17 +42,12 @@ async function openVisibleAdventure(page, base, level = 3, seed = null) {
   await page.evaluate(() => localStorage.clear());
   await page.evaluate(() => localStorage.setItem('multiplo_progression_v1', JSON.stringify({ version: 1.2, highestUnlockedLevel: 3, openTables: [1, 2, 3], tables: {}, soundEnabled: false })));
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#btn-start-game:not([hidden]):not([disabled])');
-  await page.click('#btn-start-game');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-  await page.click('#btn-welcome-continue');
+  await enterAppleWorld(page);
   await page.evaluate((selectedLevel) => { window.__multiploApp.startNewRound(selectedLevel); window.__multiploApp.navigateTo('aprende', { speak: false }); }, level);
   await page.waitForSelector('#view-aprende.view-active');
   await page.click('#btn-aprende-back');
-  await page.waitForSelector('#btn-start-game:not([hidden]):not([disabled])');
-  await page.click('#btn-start-game');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-  await page.click('#btn-welcome-continue');
+  await page.click('#header-logo');
+  await enterAppleWorld(page);
   await page.waitForSelector('#view-aventura.view-active');
   await page.evaluate(() => import('/js/adventure-orchestrator.js').then(async ({ generateAdventurePlan }) => {
     const { generateCatalogActivity } = await import('/js/activity-catalog.js');

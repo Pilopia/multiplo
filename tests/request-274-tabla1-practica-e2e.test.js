@@ -1,3 +1,4 @@
+import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -115,10 +116,7 @@ async function assertFitsViewportAndNoFola(page, label) {
 }
 
 async function startNuevaAventura(page) {
-  await page.waitForSelector('#btn-start-game:not([disabled])');
-  await page.click('#btn-start-game');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-  await page.click('#btn-welcome-continue');
+  await enterAppleWorld(page);
   await page.waitForSelector('#view-aventura.view-active');
 }
 
@@ -208,7 +206,7 @@ test('Tabla del 1 #274 E2E móvil 360x740: salida entre #262 y #272, cobertura 1
   await page.click('[data-commute-token="0"]');
   await page.waitForSelector('[data-commute-plate="0"].is-filled');
   await page.click('#commute-close');
-  await page.waitForSelector('#view-inicio.view-active');
+  await page.waitForSelector('#view-mapa.view-active');
   await startNuevaAventura(page);
   await page.waitForSelector('.tabla1-commute-scene');
   assert.equal(await page.$('.tabla1-scene:not(.tabla1-commute-scene)'), null);
@@ -252,7 +250,7 @@ test('Tabla del 1 #274 E2E móvil 360x740: salida entre #262 y #272, cobertura 1
 
   // 4. Salir y recargar con tabla parcialmente practicada -> retoma pendientes sin repetir #262 ni #272
   await page.click('#btn-adventure-exit');
-  await page.waitForSelector('#view-inicio.view-active');
+  await page.waitForSelector('#view-mapa.view-active');
   await page.reload({ waitUntil: 'networkidle0' });
   await startNuevaAventura(page);
   assert.equal(await page.$('.tabla1-scene'), null, 'No debe repetir #262 ni #272 al volver');
@@ -269,7 +267,7 @@ test('Tabla del 1 #274 E2E móvil 360x740: salida entre #262 y #272, cobertura 1
     }
     await page.waitForSelector('#view-fin.view-active');
     await page.click('#btn-fin-home');
-    await page.waitForSelector('#view-inicio.view-active');
+    await page.waitForSelector('#view-mapa.view-active');
     const covAfterRound = await page.evaluate(() => window.__multiploApp.getTabla1Coverage());
     if (covAfterRound.coveredFactors.length === 10) break;
     await startNuevaAventura(page);
@@ -287,7 +285,7 @@ test('Tabla del 1 #274 E2E móvil 360x740: salida entre #262 y #272, cobertura 1
     await page.waitForSelector('.tabla1-practice-scene');
     await assertFitsViewportAndNoFola(page, `locale ${locale}`);
     await page.click('#btn-adventure-exit');
-    await page.waitForSelector('#view-inicio.view-active');
+    await page.waitForSelector('#view-mapa.view-active');
   }
 
   assert.deepEqual(external, []);

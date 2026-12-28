@@ -1,3 +1,4 @@
+import { openWorldMap, enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -29,7 +30,8 @@ function server() {
 }
 
 async function newPage(browser, base, locale, audioMode = 'rejected') {
-  const page = await browser.newPage();
+  const context = await browser.createBrowserContext();
+  const page = await context.newPage();
   const external = [];
   await page.evaluateOnNewDocument((selectedLocale, selectedAudioMode) => {
     window.__MULTIPLO_INIT_DELAY_MS__ = 2400;
@@ -71,7 +73,7 @@ async function assertFirstActivity(page, expected) {
   assert.equal(result.viewCount, 1);
 }
 
-test('Request #248: Chromium local prueba readiness, una continuación y fallback de audio por Jugar gratis', async (t) => {
+test('Request #248: Chromium local prueba portada, mapa y una sola entrada a Mundo Manzana', async (t) => {
   const local = server();
   await new Promise((resolve) => local.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${local.address().port}`;
@@ -83,30 +85,42 @@ test('Request #248: Chromium local prueba readiness, una continuación y fallbac
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
     const during = await page.evaluate(() => ({
       lang: document.documentElement.lang,
-      startDisabled: document.getElementById('btn-start-game').disabled,
-      adventureDisabled: document.getElementById('btn-adventure-start').disabled,
-      status: document.getElementById('entry-readiness-status').textContent
+      disabled: document.getElementById('btn-cover-play').disabled,
+      visible: document.querySelector('.view-active').id,
+      controls: [...document.querySelectorAll('#view-portada button')].map(el => el.id),
+      text: document.getElementById('view-portada').innerText,
     }));
     assert.equal(during.lang, expected.lang);
-    assert.equal(during.startDisabled, true);
-    assert.equal(during.adventureDisabled, true);
-    assert.match(during.status, new RegExp(expected.preparing));
-    await page.waitForFunction(() => document.getElementById('btn-start-game')?.disabled === false, { timeout: 4000 });
-    assert.match(await page.$eval('#entry-readiness-status', (node) => node.textContent), new RegExp(expected.ready));
-
-    await page.click('#btn-start-game');
-    await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-    assert.equal(await page.$eval('#btn-welcome-continue', (node) => node.textContent.trim()), expected.continue);
-    await page.click('#btn-welcome-continue');
-    await page.click('#btn-welcome-continue').catch(() => {});
+    assert.equal(during.disabled, true);
+    assert.equal(during.visible, 'view-portada');
+    assert.deepEqual(during.controls, ['btn-cover-play']);
+    assert.doesNotMatch(during.text, /¡Hola!|opciones para adultos|jugar gratis|preparando|juego está listo/i);
+    const size = await page.evaluate(() => {
+      const star = document.querySelector('.cover-star');
+      const play = document.querySelector('#btn-cover-play');
+      return { star: star.offsetWidth, play: play.offsetWidth, scroll: document.documentElement.scrollHeight > innerHeight };
+    });
+    assert.equal(size.star, size.play);
+    assert.equal(size.scroll, false);
+    await openWorldMap(page);
+    const map = await page.evaluate(() => ({
+      title: document.getElementById('heading-mapa').textContent,
+      firstWorld: document.getElementById('btn-world-apple').textContent.trim(),
+      active: [...document.querySelectorAll('.view-active')].map(el => el.id),
+      hasStarted: Boolean(window.__multiploApp.getSessionRecovery()),
+    }));
+    assert.deepEqual(map.active, ['view-mapa']);
+    assert.equal(map.hasStarted, false);
+    assert.equal(map.firstWorld, { 'es-419': 'Mundo Manzana', 'pt-BR': 'Mundo Maçã', 'en-US': 'Apple World' }[locale]);
+    await enterAppleWorld(page);
     await assertFirstActivity(page, expected);
     assert.deepEqual(page.__external, []);
     await page.screenshot({ path: path.join(evidenceDir, `${locale}-jugar-gratis.png`), fullPage: true });
-    await page.close();
+    await page.browserContext().close();
   }
 });
 
-test('Request #248: Nueva aventura conserva actividad con audio disponible, demorado, rechazado y fallido', async (t) => {
+test('Request #248: Mundo Manzana conserva actividad con audio disponible, demorado, rechazado y fallido', async (t) => {
   const local = server();
   await new Promise((resolve) => local.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${local.address().port}`;
@@ -115,13 +129,10 @@ test('Request #248: Nueva aventura conserva actividad con audio disponible, demo
   for (const audioMode of ['available', 'delayed', 'rejected', 'failed']) {
     const page = await newPage(browser, base, 'es-419', audioMode);
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => document.getElementById('btn-adventure-start')?.disabled === false, { timeout: 4000 });
-    await page.click('#btn-adventure-start');
-    await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-    await page.click('#btn-welcome-continue');
+    await enterAppleWorld(page);
     await assertFirstActivity(page, locales['es-419']);
     assert.deepEqual(page.__external, []);
     await page.screenshot({ path: path.join(evidenceDir, `es-419-nueva-aventura-audio-${audioMode}.png`), fullPage: true });
-    await page.close();
+    await page.browserContext().close();
   }
 });

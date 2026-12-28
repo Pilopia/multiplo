@@ -1,3 +1,4 @@
+import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -49,10 +50,7 @@ async function tapVisible(page, selector, label) {
 }
 
 async function startNuevaAventura(page) {
-  await page.waitForSelector('#btn-start-game:not([disabled])');
-  await page.click('#btn-start-game');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-  await page.click('#btn-welcome-continue');
+  await enterAppleWorld(page);
   await page.waitForSelector('#view-aventura.view-active');
 }
 
@@ -129,7 +127,7 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
     await tapVisible(page, '[data-action-add="1"]', 'accion factor 3 antes de salir');
   }
   await page.click('#btn-adventure-exit');
-  await page.waitForSelector('#view-inicio.view-active');
+  await page.waitForSelector('#view-mapa.view-active');
   await page.reload({ waitUntil: 'networkidle0' });
   await startNuevaAventura(page);
   await page.waitForSelector('.tabla1-action-scene[data-factor="3"][data-placed="3"]');
@@ -143,7 +141,7 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
   await completeActionAndQuestion(page, 4);
   await page.waitForSelector('#view-fin.view-active');
   await page.click('#btn-fin-home');
-  await page.waitForSelector('#view-inicio.view-active');
+  await page.waitForSelector('#view-mapa.view-active');
 
   // Ronda 2: factores 5, 6 (#272 integrado), 7
   await startNuevaAventura(page);
@@ -156,7 +154,7 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
   }
   await page.waitForSelector('#view-fin.view-active');
   await page.click('#btn-fin-home');
-  await page.waitForSelector('#view-inicio.view-active');
+  await page.waitForSelector('#view-mapa.view-active');
 
   // Ronda 3: factores 9, 10 -> pasa a stage === 'review'
   await startNuevaAventura(page);
