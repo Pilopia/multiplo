@@ -88,6 +88,7 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   const labels=t(); const p=plan(); const current=state.phase==='final'?p.final[state.index]:p.review[state.index];
   if((state.phase==='review'||state.phase==='final')&&!state.solved&&current) speak(labels[8]+' '+current.expression+'?',{audioId:audioQuestion(current)});
   if(state.phase==='series'&&!state.solved)speak(labels[9],{audioId:'adv_series_gap_instruction'});
+  if(state.phase==='finalIntro')speak(labels[10]+'. '+labels[11],{audioId:'wr_final_intro'});
   if(state.phase==='done')speak(labels[12],{audioId:'adv_cooldown_04'});
  }
  function enterPhase(phase, extra={}){

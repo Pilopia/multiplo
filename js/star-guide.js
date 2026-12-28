@@ -13,9 +13,10 @@
  * - Sin backend, sin dependencias externas, sin recopilación de datos de menores
  */
 
+import { WORLD_AUDIO_PACKS, worldAudioRoot } from './world-audio-packs.js';
 import { resolveAdventureVoice } from './editorial-contract.js';
 import {
-  EDITORIAL_MANIFEST_PATH, APPLE_WORLD_AUDIO_ROOT,
+  EDITORIAL_MANIFEST_PATH,
   resolveAdventureAudioTrigger,
   resolveEditorialManifestEntry
 } from './adventure-audio.js';
@@ -24,10 +25,15 @@ async function defaultEditorialManifestLoader() {
   const response = await fetch(EDITORIAL_MANIFEST_PATH, { cache:'no-store' });
   if (!response.ok) return null;
   const base = await response.json();
-  const extra = await fetch(APPLE_WORLD_AUDIO_ROOT + '/manifest.json', { cache:'no-store' })
-    .then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!Array.isArray(base?.entries) || !Array.isArray(extra?.entries)) return base;
-  return { ...base, entries:[...base.entries, ...extra.entries.filter(entry => entry?.audio_id?.startsWith('mm_'))] };
+  if (!Array.isArray(base?.entries)) return base;
+  const supplements = await Promise.all(WORLD_AUDIO_PACKS.map(async pack => {
+    try {
+      const result = await fetch(worldAudioRoot(pack) + '/manifest.json', { cache:'no-store' });
+      const data = result.ok ? await result.json() : null;
+      return Array.isArray(data?.entries) ? data.entries.filter(entry => entry?.audio_id?.startsWith(pack.prefix)) : [];
+    } catch { return []; }
+  }));
+  return { ...base, entries:[...base.entries, ...supplements.flat()] };
 }
 
 export const MASCOT_ASSETS = {

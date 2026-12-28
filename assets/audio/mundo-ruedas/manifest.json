@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "audio_id": "wr_final_intro",
+      "locale": "es-419",
+      "filename": "es-419/wr_final_intro.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "kd5kUGaa17tlaf9G7ZXj",
+      "model_id": "eleven_v4",
+      "sha256": "d67ffc4649a8db0e165551c4f2c30e65922ff893284368a3dc9d544f534dca35",
+      "bytes": 128346,
+      "texto_es_original": "¡Final del nivel! Último reto: arma el dinosaurio. Cada acierto coloca un par de huesos."
+    },
+    {
+      "audio_id": "wr_final_intro",
+      "locale": "en-US",
+      "filename": "en-US/wr_final_intro.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+      "model_id": "eleven_v4",
+      "sha256": "60ada3859094b1a9924d6ad363e318220e8d7eb46173042a8e66c67cf400f369",
+      "bytes": 127092,
+      "en_US": "End of the level! Last challenge: build the dinosaur. Each correct answer adds a pair of bones."
+    },
+    {
+      "audio_id": "wr_final_intro",
+      "locale": "pt-BR",
+      "filename": "pt-BR/wr_final_intro.mp3",
+      "status": "validated",
+      "format": "mp3",
+      "voice_id": "33B4UnXyTNbgLmdEDh5P",
+      "model_id": "eleven_v4",
+      "sha256": "d5011f9f3667c31653fdb898cb49d6d5d5097a6466f420315e544cfe92b8f958",
+      "bytes": 130853,
+      "pt_BR": "Fim do nível! Último desafio: monte o dinossauro. Cada acerto encaixa um par de ossos."
+    }
+  ]
+}

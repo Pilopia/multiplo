@@ -121,6 +121,7 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
       await tap('[data-wheel-next="series"]');
     } else if(phase==='finalIntro'){
       assert.ok(await page.$('.wheel-screen svg'));
+      await page.waitForFunction(()=>window.wheelPlayed.some(s=>s.endsWith('/wr_final_intro.mp3')),{timeout:7000});
       await tap('[data-wheel-next="final-intro"]');
     } else if(phase==='done'){
       await tap('[data-wheel-next="map"]');
