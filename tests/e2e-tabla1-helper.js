@@ -56,13 +56,14 @@ export async function completeTabla1Commute(page) {
 export async function completeTabla1ObjectAction(page) {
   const scene = await page.$('.tabla1-action-scene');
   if (!scene) return false;
-  const factor = await page.$eval('.tabla1-action-scene', (el) => Number(el.dataset.factor || 1));
   if (await page.$('.mm-basket-board') && !(await page.$('.mm-basket-panel.is-complete'))) {
     const layout = await page.$eval('.mm-action', (el) => el.dataset.basketLayout);
     const moves = {
       compareTwo: [[0, 'a'], [1, 'b'], [5, 'c'], [6, 'c']],
       threeOfOne: [[0, 'a'], [1, 'b'], [2, 'c']],
-      oneOfThree: [[0, 'a'], [1, 'a'], [2, 'a']]
+      oneOfThree: [[0, 'a'], [1, 'a'], [2, 'a']],
+      feedPig: [[0, 'a'], [1, 'a'], [2, 'a'], [3, 'a']],
+      feedHorses: [[0, 'a'], [1, 'b'], [2, 'c'], [3, 'd']]
     }[layout];
     for (const [id, zone] of moves) {
       const inZone = await page.$(`[data-mm-zone="${zone}"] [data-mm-apple="${id}"]`);
@@ -71,6 +72,7 @@ export async function completeTabla1ObjectAction(page) {
       await page.click(`[data-mm-zone="${zone}"] .mm-basket-control`);
     }
   } else {
+    const factor = await page.$eval('.tabla1-action-scene', (el) => Number(el.dataset.factor || 1));
     for (let i = 0; i < factor; i += 1) {
       const addBtn = await page.$('.tabla1-action-scene [data-action-add="1"]:not([disabled])');
       if (!addBtn) break;

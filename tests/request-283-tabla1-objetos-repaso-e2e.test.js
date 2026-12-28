@@ -76,9 +76,17 @@ async function finishSeries(page, factor, { wrong = false } = {}) {
   const hole = factor === 2 ? 1 : factor === 3 ? 2 : 1 + factor % 2;
   const answer = (hole + 1) * (factor - 1);
   for (const digit of String(answer)) await tap('[data-mm-digit="' + digit + '"]', 'completar serie');
-  assert.equal(await page.$('.mm-series-reward'), null);
+  assert.equal(await page.$('.mm-series[data-celebration]'), null);
   await tap('#btn-adventure-next', 'validar serie');
-  await page.waitForSelector('.mm-series-reward[data-celebration="' + ((factor - 2) % 5) + '"]');
+  await page.waitForSelector('.mm-series[data-celebration="' + ((factor - 2) % 5) + '"]');
+  const effects = await page.$eval('.mm-celebration', el => {
+    const r = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    return [el.dataset.show, style.pointerEvents, style.position, r.width === innerWidth, r.height === innerHeight, el.children.length];
+  });
+  const expected = ['fireworks', 'balloons', 'confetti', 'stars', 'flowers'][(factor - 2) % 5];
+  assert.deepEqual(effects.slice(0,5), [expected, 'none', 'fixed', true, true]);
+  assert.ok(effects[5] >= 10);
   await tap('#btn-adventure-next', 'pasar a la siguiente multiplicación');
 }
 
@@ -214,14 +222,37 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
   await tapVisible(page, next, 'continuar 1 × 3');
   await finishSeries(page, 3);
 
-  // Completar factor 4 y terminar Ronda 1 -> Fin
-  await completeActionAndQuestion(page, 4);
   await page.waitForSelector('#view-fin.view-active');
   await page.click('#btn-fin-home');
   await page.waitForSelector('#view-mapa.view-active');
 
-  // Ronda 2: factores 5, 6 (#272 integrado), 7
+  // Ronda siguiente: del cerdo y los caballos a ambas preguntas.
   await startNuevaAventura(page);
+  await page.waitForSelector('.mm-action[data-basket-layout="feedPig"]');
+  assert.equal(await page.$eval('.mm-basket-board', b => b.dataset.animal), 'pig');
+  for (let id = 0; id < 5; id += 1) await move(id, 'a');
+  await tapVisible(page, next, 'cerdo no acepta cinco');
+  await page.waitForSelector('.mm-action .feedback-retry');
+  assert.deepEqual(await distribution(), [5]);
+  await move(4, 'pool0');
+  await tapVisible(page, next, 'comprobar cuatro para el cerdo');
+  await page.waitForSelector('.mm-explain[data-expression="1x4"] [data-animal="pig"]');
+  await tapVisible(page, next, 'continuar cerdo');
+  await page.waitForSelector('.mm-action[data-basket-layout="feedHorses"]');
+  assert.deepEqual(await distribution(), [0, 0, 0, 0]);
+  for (const [id, zone] of ['a','b','c','d'].entries()) await move(id, zone);
+  await tapVisible(page, next, 'comprobar cuatro caballos');
+  await page.waitForSelector('.mm-explain[data-expression="4x1"] [data-animal="horse"]');
+  await tapVisible(page, next, 'continuar caballos');
+  for (const [operation, animal, count] of [['1 × 4', 'pig', 1], ['4 × 1', 'horse', 4]]) {
+    await page.waitForFunction((op) => document.querySelector('.mm-choice .adventure-operation')?.textContent === op, {}, operation);
+    assert.equal(await page.$$eval('.mm-choice [data-animal="' + animal + '"] .mm-animal-group', nodes=>nodes.length), count);
+    await tapVisible(page, '.mm-choice [data-answer="4"]', 'resolver ' + operation);
+    await page.waitForSelector('.mm-choice .feedback-success');
+    await tapVisible(page, next, 'continuar ' + operation);
+  }
+  await finishSeries(page, 4);
+
   await completeActionAndQuestion(page, 5);
   await completeActionAndQuestion(page, 6);
   await completeActionAndQuestion(page, 7);

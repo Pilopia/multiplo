@@ -51,3 +51,11 @@ Después del último ejercicio de cada factor del 2 al 9, Mundo Manzana SHALL mo
 ### Requirement: Variar posiciones y distractores
 
 Al abrir una pregunta de producto en Mundo Manzana, el juego SHALL elegir dos distractores diferentes y mezclar las tres posiciones. Al reabrir la misma operación, SHALL cambiar la posición correcta y los distractores respecto a la última visita guardada o disponible. Un error, una ayuda o un redibujado dentro de la misma visita no SHALL reorganizar las opciones.
+
+### Requirement: Cambiar de escena para enseñar el cuatro
+
+El factor 4 SHALL reutilizar el tablero interactivo con dos turnos: cuatro manzanas para un cerdo, luego una manzana para cada uno de cuatro caballos. Cada turno admite cantidades incorrectas editables y solo se valida con Continuar. Tras acertar se explica la agrupación; al final se preguntan 1 × 4 y 4 × 1 por separado y se presenta la serie del cuatro.
+
+### Requirement: Celebrar sobre el juego
+
+Cada serie acertada SHALL activar uno de cinco efectos visuales alternados sobre toda la ventana: fuegos artificiales, globos, confeti, estrellas o flores. La superposición SHALL dejar pasar toques, desaparecer sola, no repetirse al recargar y respetar movimiento reducido. El mensaje de logro SHALL permanecer legible si no hay animación.

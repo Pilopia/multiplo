@@ -80,9 +80,10 @@ import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresen
 import { createTabla1SceneState, renderTabla1Scene, serializeTabla1SceneState } from './tabla-1-scene.js';
 import { createTabla1CommuteState, renderTabla1CommuteScene, serializeTabla1CommuteState } from './tabla-1-commute-scene.js';
 import {
-  PLATE_LIMIT, appleExplanation, appleSeries, drawAppleGroups, freshAppleChoices,
+  PLATE_LIMIT, appleAnimal, appleExplanation, appleSeries, drawAppleGroups, freshAppleChoices, isSingleAppleLayout,
   renderAppleExplanation, renderAppleSeries, renderEarlyAppleAction, solvedBasketComparison
 } from './mundo-manzana-early.js';
+import { celebrateAppleSeries } from './mundo-manzana-celebraciones.js';
 import {
   readTabla1Coverage,
   recordTabla1CommuteCompleted,
@@ -498,8 +499,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   function earlyAppleFactor(activity) {
     if (!isTabla1ObjectActionActivity(activity)) return 0;
     const factor = Number(activity.payload?.factor);
-    return factor === 1 || factor === 2
-      || (factor === 3 && ['threeOfOne', 'oneOfThree'].includes(activity.payload.basketLayout)) ? factor : 0;
+    return factor === 1 || factor === 2 || isSingleAppleLayout(activity.payload.basketLayout) ? factor : 0;
   }
 
   function isEarlyAppleQuestion(activity) {
@@ -543,7 +543,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     state.accepted = correct;
     persistAdventureInteraction(activity, state, 'tabla1-action-check');
     persistAdventureEvidence(activity, state, { correct, firstAttemptCorrect: correct && !state.hadError });
-    if (correct && activity.payload.basketLayout !== 'threeOfOne') {
+    if (correct && !['threeOfOne', 'feedPig'].includes(activity.payload.basketLayout)) {
       recordTabla1FactorActionCompleted(contextStorage, authContext.get().profileId || 'guest', factor);
     }
     guide.playEffect(correct ? 'acierto' : 'intento');
@@ -1040,7 +1040,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           header.append(mascot, prompt);
           const visual = document.createElement('div');
           visual.className = 'tabla1-practice-visual';
-          const groups = drawAppleGroups(current.payload.a, current.payload.b, { baskets: current.payload.a > 1 });
+          const groups = drawAppleGroups(current.payload.a, current.payload.b, { baskets: current.payload.a > 1, animal: appleAnimal(current.payload.visualLayout) });
           groups.setAttribute('aria-hidden', 'true');
           visual.append(groups, operation);
           scene.append(header, visual, options, feedback);
@@ -1648,6 +1648,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           persistAdventureInteraction(current, answerState, 'tabla1-series-check');
           guide.playEffect(correct ? 'acierto' : 'intento');
           renderAdventureView();
+          if (correct) celebrateAppleSeries(series.celebration);
           (correct ? document.getElementById('mm-instruction') : document.querySelector('[data-mm-digit="⌫"]'))?.focus({ preventScroll: true });
           return false;
         }

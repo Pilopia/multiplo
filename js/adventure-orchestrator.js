@@ -256,7 +256,9 @@ function createTabla1PracticeActivity({ seed, objective, factor, index, phase, k
       world: 'mundo-manzana',
       tabla1Stage,
       hideResultUntilAnswered: true,
-      ...(tabla1Stage === 'learning' && ((factor === 2 && transposed) || (factor > 2 && factor < 10)) ? { seriesAfter: factor } : {})
+      ...(tabla1Stage === 'learning' && factor === 4 ? { visualLayout: transposed ? 'feedHorses' : 'feedPig' } : {}),
+      ...(tabla1Stage === 'learning' && factor >= 2 && factor < 10
+        && (![2, 4].includes(factor) || transposed) ? { seriesAfter: factor } : {})
     }),
     text: 'Elige la respuesta',
     audio_id: audioId,
@@ -313,6 +315,9 @@ function buildTabla1PracticeActivities(normalized) {
     }));
     for (let factor = startFactor; factor <= 10 && baseSlots < 8; factor += 1) {
       const includeAction = !(factor === startFactor && startStep === 'question');
+      const realSlots = (includeAction ? ([3, 4].includes(factor) ? 2 : 1) : 0)
+        + (baseSlots + Number(includeAction) < 8 ? ([2, 4].includes(factor) ? 2 : 1) : 0);
+      if (activities.length + realSlots > 11) break; // Cabe el factor completo en una sola ronda.
       if (includeAction) {
         if (factor === 6 && !coverage.commuteCompleted) {
           activities.push(createTabla1CommuteActivity({
@@ -322,6 +327,9 @@ function buildTabla1PracticeActivities(normalized) {
         } else if (factor === 3) {
           addAction(factor, 'threeOfOne');
           addAction(factor, 'oneOfThree');
+        } else if (factor === 4) {
+          addAction(factor, 'feedPig');
+          addAction(factor, 'feedHorses');
         } else {
           addAction(factor);
         }
@@ -329,7 +337,7 @@ function buildTabla1PracticeActivities(normalized) {
       }
       if (baseSlots < 8) {
         addQuestion(factor);
-        if (factor === 2) addQuestion(factor, true);
+        if ([2, 4].includes(factor)) addQuestion(factor, true);
         baseSlots += 1;
       }
     }

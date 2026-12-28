@@ -5,9 +5,14 @@ export const BASKET = '<svg viewBox="0 0 88 60" aria-hidden="true"><path d="M18 
 const BASKET_LAYOUTS = {
   compareTwo: [[1, 1], [2]],
   threeOfOne: [[1, 1, 1]],
-  oneOfThree: [[3]]
+  oneOfThree: [[3]],
+  feedPig: [[4]],
+  feedHorses: [[1, 1, 1, 1]]
 };
-const basketNames = ['a', 'b', 'c'];
+const basketNames = ['a', 'b', 'c', 'd'];
+export const appleAnimal = (layout) => ({ feedPig: 'pig', feedHorses: 'horse' })[layout] ?? null;
+export const isSingleAppleLayout = (layout) => BASKET_LAYOUTS[layout]?.length === 1;
+const animalImage = (animal) => 'assets/objects/' + animal + '.svg';
 function basketPanels(layout) {
   let basket = 0;
   return BASKET_LAYOUTS[layout].map((counts, side) => ({
@@ -59,6 +64,7 @@ function photo(src, cls = '') {
 export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t, change }) {
   const done = state.status === 'correct';
   const isPlate = factor === 1;
+  const animal = appleAnimal(layout);
   const scene = node('div', 'tabla1-action-scene mm-action');
   scene.dataset.factor = String(factor);
   if (isPlate) scene.dataset.placed = String(state.placed);
@@ -95,6 +101,7 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
     const panels = basketPanels(layout);
     const board = node('div', 'mm-basket-board' + (panels.length === 1 ? ' mm-single-board' : ''));
     scene.dataset.basketLayout = layout;
+    if (animal) board.dataset.animal = animal;
     const positions = validBasketPositions(state.mmBaskets, layout) ? state.mmBaskets : initialBasketPositions(layout);
     let selected = Number.isInteger(state.mmSelected) ? state.mmSelected : null;
     const move = (id, zone) => {
@@ -115,9 +122,10 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
         target.dataset.mmZone = zone;
         const drop = node('button', pool ? 'mm-pool-control' : 'mm-basket-control');
         drop.type = 'button';
-        drop.setAttribute('aria-label', pool ? t('tray') : t('basket', { count: basketNames.indexOf(zone) + 1 }));
+        drop.setAttribute('aria-label', pool ? t('tray') : t(animal || 'basket', { count: basketNames.indexOf(zone) + 1 }));
         drop.disabled = done;
         if (pool) drop.textContent = '↶';
+        else if (animal) drop.append(photo(animalImage(animal), 'mm-animal-icon'));
         else drop.innerHTML = BASKET;
         drop.addEventListener('click', () => { if (selected !== null) move(selected, zone); });
         target.append(drop);
@@ -186,11 +194,15 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
   return scene;
 }
 
-export function drawAppleGroups(groupCount, applesPerGroup, { baskets = false } = {}) {
+export function drawAppleGroups(groupCount, applesPerGroup, { baskets = false, animal = null } = {}) {
   const groups = node('div', 'mm-choice-groups');
+  if (animal) groups.dataset.animal = animal;
   for (let i = 0; i < groupCount; i += 1) {
     const group = node('div', 'tabla1-practice-plate' + (baskets ? ' mm-choice-basket' : ''));
-    if (baskets) group.innerHTML = BASKET;
+    if (animal) {
+      group.classList.add('mm-animal-group');
+      group.append(photo(animalImage(animal), 'mm-animal-icon'));
+    } else if (baskets) group.innerHTML = BASKET;
     else group.append(photo('assets/objects/plato.svg', 'tabla1-practice-plate-svg'));
     const apples = node('div', 'tabla1-practice-apples');
     apples.dataset.count = String(applesPerGroup);
@@ -205,7 +217,9 @@ export function appleExplanation(layout, index = 0) {
   return ({
     compareTwo: [[2, 1, 'explaintwoone'], [1, 2, 'explainonetwo']],
     threeOfOne: [[3, 1, 'explainthreeone']],
-    oneOfThree: [[1, 3, 'explainonethree']]
+    oneOfThree: [[1, 3, 'explainonethree']],
+    feedPig: [[1, 4, 'explainpig', 'pig']],
+    feedHorses: [[4, 1, 'explainhorses', 'horse']]
   })[layout]?.[index] ?? null;
 }
 
@@ -219,10 +233,10 @@ function lessonHeader(text, celebrating = false) {
   return line;
 }
 
-export function renderAppleExplanation([a, b, key], t) {
+export function renderAppleExplanation([a, b, key, animal], t) {
   const scene = node('div', 'mm-lesson mm-explain');
   scene.dataset.expression = `${a}x${b}`;
-  const groups = drawAppleGroups(a, b, { baskets: true });
+  const groups = drawAppleGroups(a, b, { baskets: true, animal });
   groups.setAttribute('aria-hidden', 'true');
   scene.append(lessonHeader(t(key)), groups, node('p', 'adventure-operation', `${a} × ${b} = ${a * b}`));
   return scene;
@@ -251,13 +265,8 @@ export function renderAppleSeries({ factor, state, t, change }) {
     series.append(cell);
   }
   scene.append(series);
-  if (won) {
-    const symbols = ['⭐', '🎈', '✧', '🎉', '✿'];
-    const reward = node('div', 'mm-series-reward', symbols[celebration]);
-    reward.dataset.celebration = String(celebration);
-    reward.setAttribute('aria-hidden', 'true');
-    scene.append(reward);
-  } else {
+  if (won) scene.dataset.celebration = String(celebration);
+  else {
     const pad = node('div', 'mm-series-pad');
     pad.setAttribute('role', 'group');
     pad.setAttribute('aria-label', t('keypad'));

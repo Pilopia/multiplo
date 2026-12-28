@@ -273,7 +273,7 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
     });
     for (const digit of value) await page.click('[data-mm-digit="' + digit + '"]');
     await page.click('#btn-adventure-next');
-    await page.waitForSelector('.mm-series-reward');
+    await page.waitForSelector('.mm-series[data-celebration]');
     return { kind, skippedOptional: false };
   }
 

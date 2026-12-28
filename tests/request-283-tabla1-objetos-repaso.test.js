@@ -51,16 +51,23 @@ test('Orquestador #283: secuencia ordenada 1..10 (acción -> pregunta), #272 en 
     includeTabla1Practice: true,
     tabla1Coverage: { stage: 'learning', learningFactor: 1, learningStep: 'action', learnedFactors: [] }
   });
-  assert.equal(plan1.activities.length, 10);
+  assert.equal(plan1.activities.length, 8);
   assert.deepEqual(
     plan1.activities.map((a) => a.payload.basketLayout || a.payload.expression || `acción:${a.payload.factor}`),
     [
       'acción:1', '1 × 1',
       'acción:2', '1 × 2', '2 × 1',
-      'threeOfOne', 'oneOfThree', '1 × 3',
-      'acción:4', '1 × 4'
+      'threeOfOne', 'oneOfThree', '1 × 3'
     ]
   );
+
+  const four = generateAdventurePlan({
+    seed: 'mundo-manzana-cuatro', table: 1, includeTabla1Practice: true,
+    tabla1Coverage: { stage: 'learning', learningFactor: 4, learningStep: 'action', learnedFactors: [1, 2, 3] }
+  });
+  assert.deepEqual(four.activities.slice(0, 4).map(a => a.payload.basketLayout || a.payload.expression), ['feedPig', 'feedHorses', '1 × 4', '4 × 1']);
+  assert.equal(four.activities[2].payload.seriesAfter, undefined);
+  assert.equal(four.activities[3].payload.seriesAfter, 4);
 
   // Reanudación en factor 5 paso 'question', seguido de #272 en factor 6 -> pregunta 1×6 -> factor 7
   const plan2 = generateAdventurePlan({
