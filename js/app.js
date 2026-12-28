@@ -1560,7 +1560,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   }
 
   const audioPlaybackLog = [];
-  const APPLE_AUDIO_CATALOG_VERSION = 'editorial-mundo-manzana-v2';
+  const APPLE_AUDIO_CATALOG_VERSION = 'editorial-mundo-manzana-v3';
   const isSpanishApple = (activity) => activity?.payload?.world === 'mundo-manzana' && i18n.effectiveLocale() === 'es-419';
   const appleQuestionClip = ({a, b}) => `pregunta_${String(a).padStart(2, '0')}x${String(b).padStart(2, '0')}`;
 
@@ -1646,7 +1646,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   }
 
   // Keep the original celebration as the reference take; vetted variants go here.
-  const APPLE_SPANISH_SUCCESS_CLIPS = ['evento_acierto_01'];
+  const APPLE_SPANISH_SUCCESS_CLIPS = ['evento_acierto_01', 'mm_acierto02', 'mm_acierto03'];
   let appleSuccessClip = 0;
   function speakAdventureFeedback(correct, activity) {
     if (correct && isOptionalAdventureActivity(activity)) {
@@ -1783,7 +1783,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           if (correct) {
             celebrateAppleSeries(series.celebration);
             guide.speakInstruction(series.celebration, {
-              event: 'apple:series:complete', ...(isSpanishApple(current) ? { audioId:'mm_advanced' } : {}),
+              event: 'apple:series:complete', audioId: isSpanishApple(current) ? 'mm_advanced' : 'evento_acierto_05',
               editorialOnly:true, activity:current, returnState:GUIDE_STATES.CELEBRANDO
             });
           }
@@ -2334,7 +2334,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       if (options.speak) {
         guide.playEffect(options.fromAdventure && enteredFromWorldMap ? 'avance' : 'celebracion');
         if (options.fromAdventure) {
-          guide.speakInstruction(finSpoken, { event: 'closing:end', ...(enteredFromWorldMap ? { audioId:'mm_questworlddone' } : {}), editorialOnly: true, returnState: GUIDE_STATES.CELEBRANDO });
+          guide.speakInstruction(finSpoken, { event: 'closing:end', ...(enteredFromWorldMap && i18n.effectiveLocale() === 'es-419' ? { audioId:'mm_questworlddone' } : {}), editorialOnly: true, returnState: GUIDE_STATES.CELEBRANDO });
         } else {
           guide.speakInstruction(finSpoken, { event: 'finRonda', returnState: GUIDE_STATES.CELEBRANDO });
         }

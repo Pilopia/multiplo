@@ -51,7 +51,7 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
     window.frameNodes=[document.querySelector('.app-header'),document.querySelector('#app-view-card'),document.querySelector('.app-footer')];
   });
   await enterAppleWorld(page);
-  const seen=new Set(),reviews=new Map();let retry=false, resumed=false;
+  const seen=new Set(),reviews=new Map();let retry=false, resumed=false, firstCelebrationChecked=false, seriesVoiceChecked=false;
   for(let i=0;i<140;i++){
     const ui=await page.evaluate(()=>{
       const q=(s)=>document.querySelector(s);
@@ -134,6 +134,10 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
       }
       await tap('.mm-choice [data-answer="'+a*b+'"]:not([disabled])');
       if(retryNow) await page.waitForFunction((min) => window.played.filter(src=>/(?:mm_|evento_)acierto/.test(src)).length>min, {timeout:7000}, successClips);
+      if(locale==='es-419' && !firstCelebrationChecked) {
+        await page.waitForFunction(() => window.played.some(src=>src.endsWith('/es-419/evento_acierto_01.mp3')), {timeout:7000});
+        firstCelebrationChecked=true;
+      }
       await page.waitForSelector('.mm-choice .feedback-success');await tap(next);continue;
     }
     if(ui.kind==='series'){
@@ -143,7 +147,13 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
         const answer=String(ui.series[a]+(k-a)*(ui.series[b]-ui.series[a])/(b-a));
         assert.equal(await page.$$eval('.mm-series-digit-slot',el=>el.length),answer.length);
         for(const d of answer)await tap('[data-mm-digit="'+d+'"]');
+        const seriesClip = locale==='es-419' ? 'mm_advanced' : 'evento_acierto_05';
+        const before = seriesVoiceChecked ? 0 : await page.evaluate(clip=>window.played.filter(src=>src.endsWith('/'+clip+'.mp3')).length,seriesClip);
         await tap(next);
+        if(!seriesVoiceChecked){
+          await page.waitForFunction(({clip,before})=>window.played.filter(src=>src.endsWith('/'+clip+'.mp3')).length>before,{timeout:7000},{clip:seriesClip,before});
+          seriesVoiceChecked=true;
+        }
       }
       await tap(next);continue;
     }
@@ -156,6 +166,7 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
     for(const i of ['5','6','7','8','9'])assert.equal(new Set(reviews.get(i)).size,5);
   }
   assert.equal(new Set(reviews.get('10')).size,10);
+  await page.waitForFunction(clip=>window.played.some(src=>src.endsWith('/'+clip+'.mp3')),{timeout:7000},locale==='es-419'?'mm_questworlddone':'adv_cooldown_04');
   await tap('#btn-fin-home');
   await page.waitForSelector('#world-apple-medal:not([hidden])',{visible:true});
   await page.waitForSelector('#world-wheels-reveal:not([hidden])',{visible:true});
