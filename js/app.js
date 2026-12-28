@@ -1420,7 +1420,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         activity.dataset.safeExit = 'true';
         activity.textContent = adventureText('adventure.unavailable', {}, 'Esta actividad no está disponible ahora. Conservamos tu progreso; puedes volver después.');
       }
-      if (answerState && !cleanApple) renderC02Support(activity, current, answerState);
+      if (answerState && !earlyFactor && (!earlyQuestion || answerState.status === 'error')) renderC02Support(activity, current, answerState);
     }
     if (skip) skip.hidden = !isOptionalAdventureActivity(current);
     const next = document.getElementById('btn-adventure-next');
