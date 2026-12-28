@@ -58,7 +58,7 @@ export async function completeTabla1ObjectAction(page, { press = selector => pag
   if (!scene) return false;
   if (await page.$('[data-mm-quest]')) {
     const factor = await page.$eval('[data-mm-quest]', el => Number(el.dataset.mmQuest));
-    const keys = { 6: [0,1,2,3,4,5], 7: [0,0,2,2,3,3,4,4,5,5,7,7,8,8], 8: ['gate', ...Array(8).fill('send')], 9: [6], 10: [1,4] }[factor];
+    const keys = { 6: Array(6).fill('shake'), 7: [0,0,2,2,3,3,4,4,5,5,7,7,8,8], 8: ['gate', ...Array(8).fill('send')], 9: [6], 10: [1,4] }[factor];
     if (extraWrong && factor === 9) {
       await press('[data-mm-quest-control="0"]');
       await press('#btn-adventure-next');

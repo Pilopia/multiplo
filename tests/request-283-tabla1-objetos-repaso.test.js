@@ -166,10 +166,10 @@ test('Huerto: distintas acciones editables, validación del reparto y repaso fin
   const { appleReviewFacts, appleSeries } = await import('../js/mundo-manzana-early.js');
   const perform = (f, actions) => actions.reduce((state, action) => changeAppleQuest(f, state, ...action), initialAppleQuest());
   const picks = (...ids) => ids.map(id => ['pick', id]);
-  let tree = perform(6, picks(0,1,2,3,4,5,6));
+  let tree = perform(6, Array(7).fill(['shake']));
   assert.equal(questCount(6, tree), 7);
   assert.equal(solvedAppleQuest(6, tree), false);
-  tree = changeAppleQuest(6, tree, 'pick', 6);
+  tree = changeAppleQuest(6, tree, 'undo');
   assert.equal(solvedAppleQuest(6, tree), true);
   const crow = perform(7, picks(0,0,1,1,2,2,3,3,4,4,5,5,7,7,8,8));
   assert.equal(solvedAppleQuest(7, crow), true);

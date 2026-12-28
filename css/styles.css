@@ -2393,3 +2393,21 @@ body:has(#view-practica:not([hidden])) .app-footer {
 .mm-launch-caption { display:block; white-space:nowrap; color:#633e19; font:700 .60rem/12px system-ui,sans-serif; pointer-events:none; }
 
 .mm-series-progress { margin:3px 0 0; font-weight:700; text-wrap:balance; }
+
+.mm-tree-field {
+  position:relative; display:grid; justify-items:center; width:min(100%,350px); margin-inline:auto;
+  padding:3px 4px 7px; background:linear-gradient(#d4f2ff 0 43%,#ddf4b7 70%); border:2px solid #a0be79; border-radius:18px;
+}
+.mm-tree-shake { position:relative; width:min(100%,240px); padding:0; border:0; background:none; cursor:pointer; touch-action:manipulation; }
+.mm-tree-shake:focus-visible { outline:3px solid #6440a0; border-radius:12px; }
+.mm-tree-shake > svg { display:block; width:100%; height:auto; pointer-events:none; }
+.mm-tree-fruit { position:absolute; width:19px; height:19px; transform:translate(-50%,-50%); pointer-events:none; }
+.mm-tree-basket { position:relative; width:124px; max-width:75%; margin-top:-10px; }
+.mm-tree-basket > svg { display:block; width:100%; height:auto; }
+.mm-tree-basket-fruit { position:absolute; inset:43% 19% 14%; display:flex; gap:0; align-items:center; justify-content:center; flex-wrap:wrap; align-content:center; }
+.mm-tree-collected { width:15px; height:15px; }
+.mm-tree-undo { position:absolute; right:7px; bottom:7px; min-width:42px; }
+.mm-tree-flight { width:20px; height:20px; }
+.mm-explain[data-expression="1x6"] .mm-choice-basket { width:116px; }
+.mm-explain[data-expression="1x6"] .tabla1-practice-apples { top:67%; width:62%; gap:0; }
+.mm-explain[data-expression="1x6"] .tabla1-practice-apple { width:15px; height:15px; }

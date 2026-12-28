@@ -1,8 +1,13 @@
 const PACKS = [2, 4, 5, 5, 6, 3];
-const ICONS = { 6: '🌳', 7: '🐦‍⬛', 8: '🛞', 9: '🛒', 10: '🎁' };
+const ICONS = { 7: '🐦‍⬛', 8: '🛞', 9: '🛒', 10: '🎁' };
 const LIMIT = { 6: 10, 7: 11, 8: 12, 9: 10, 10: PACKS.length };
 const BRUISED = 6;
 const RED_HERRINGS = [1, 6];
+const APPLE_ICON = 'assets/objects/manzana.svg';
+const TREE_FRUIT = [[.27,.25],[.47,.17],[.65,.26],[.34,.39],[.54,.36],[.72,.43],[.22,.43],[.41,.54],[.58,.54],[.77,.32]];
+const TREE = '<svg viewBox="0 0 240 140" aria-hidden="true"><ellipse cx="120" cy="128" rx="59" ry="8" fill="#89ba5c"/><path d="M110 123q5-30 1-67h24q-6 37-1 67l9 5h-43Z" fill="#a36939" stroke="#744321" stroke-width="3"/><path d="m120 80-25-16m30 16 20-20" fill="none" stroke="#744321" stroke-width="7" stroke-linecap="round"/><path d="M53 80Q27 69 37 48q4-15 23-17 8-21 31-20 13-16 39-10 16-4 34 9 21-1 29 17 23 2 27 23 7 24-21 34-18 18-42 12-21 13-47 3-25 8-46-13Z" fill="#73bb4f" stroke="#3e8636" stroke-width="4"/><path d="M53 51q12-12 38-13m27-20q19-5 41 8m17 30q12-6 25-1" fill="none" stroke="#a4d76d" stroke-width="6" stroke-linecap="round"/></svg>';
+const TREE_BASKET = '<svg viewBox="0 0 150 70" aria-hidden="true"><path d="M25 36Q25 5 75 5t50 31" fill="none" stroke="#925620" stroke-width="6"/><path d="M11 29h128l-14 33a7 7 0 0 1-6 5H31a7 7 0 0 1-6-5Z" fill="#f4cd8b" stroke="#925620" stroke-width="3"/><path d="M17 39h116m-111 10h106m-101 10h96m-96-29 9 34m17-34 4 36m18-36v36m22-36-4 36m27-36-9 34" fill="none" stroke="#d49a59" stroke-width="2"/></svg>';
+
 export function isAppleQuest(payload) {
   return Object.hasOwn(LIMIT, payload?.factor) && payload.quest === payload.factor;
 }
@@ -29,6 +34,12 @@ export function solvedAppleQuest(f, s) {
 }
 export function changeAppleQuest(f, s, action, id) {
   if (!validAppleQuest(f, s)) return s;
+  if (f === 6) {
+    if (action === 'undo' && s.picks.length) return { ...s, picks: s.picks.slice(0,-1) };
+    if (action !== 'shake') return s;
+    const fruit = TREE_FRUIT.findIndex((_, i) => !s.picks.includes(i));
+    return fruit === -1 ? s : { ...s, picks: [...s.picks, fruit] };
+  }
   if (f === 8) {
     if (action === 'gate') return { ...s, gate: !s.gate };
     if (action === 'send' && s.routes.length < LIMIT[f]) return { ...s, routes: [...s.routes, s.gate] };
@@ -50,14 +61,74 @@ function el(tag, cls, label) {
   return n;
 }
 
+function treeScene(s, t, change) {
+  const field = el('div', 'mm-tree-field');
+  const shake = el('button', 'mm-tree-shake');
+  shake.dataset.mmQuestControl = 'shake';
+  shake.type = 'button';
+  shake.setAttribute('aria-label', t('questshaketree'));
+  shake.disabled = s.picks.length === TREE_FRUIT.length;
+  shake.innerHTML = TREE;
+  for (const [id, [x,y]] of TREE_FRUIT.entries()) {
+    if (s.picks.includes(id)) continue;
+    const fruit = el('img','mm-tree-fruit');
+    fruit.src = APPLE_ICON; fruit.alt = ''; fruit.draggable = false;
+    fruit.dataset.mmTreeFruit = String(id);
+    fruit.style.left = x * 100 + '%'; fruit.style.top = y * 100 + '%';
+    shake.append(fruit);
+  }
+  const basket = el('div','mm-tree-basket mm-quest-holder');
+  basket.setAttribute('role', 'status');
+  basket.setAttribute('aria-label', t('questcount', { count:s.picks.length }));
+  basket.innerHTML = TREE_BASKET;
+  const collected = el('div','mm-tree-basket-fruit');
+  collected.dataset.mmQuestCount = s.picks.length;
+  collected.setAttribute('aria-hidden','true');
+  for (const id of s.picks) {
+    const apple = el('img','mm-tree-collected');
+    apple.src = APPLE_ICON; apple.alt = ''; apple.draggable = false;
+    apple.dataset.mmTreeCollected = id;
+    collected.append(apple);
+  }
+  basket.append(collected);
+  const undo = el('button','mm-quest-choice mm-tree-undo','↶');
+  undo.type = 'button'; undo.dataset.mmQuestControl = 'undo';
+  undo.setAttribute('aria-label', t('questundo'));
+  undo.disabled = s.picks.length === 0;
+  shake.addEventListener('click', () => {
+    const next = changeAppleQuest(6,s,'shake');
+    if (next === s) return;
+    const id = next.picks.at(-1);
+    const from = shake.querySelector('[data-mm-tree-fruit="' + id + '"]')?.getBoundingClientRect();
+    change({ mmQuest:next }, '[data-mm-quest-control="' + (shake.disabled ? 'undo' : 'shake') + '"]');
+    const target = document.querySelector('[data-mm-tree-collected="' + id + '"]');
+    if (!from || !target || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelector('.mm-tree-shake > svg')?.animate(
+      [{ transform:'rotate(-4deg)' },{ transform:'rotate(4deg)' },{ transform:'none' }], {duration:210}
+    );
+    const to = target.getBoundingClientRect();
+    const flying = el('img','mm-quest-flight mm-tree-flight');
+    flying.src = APPLE_ICON; flying.alt = '';
+    flying.style.left = from.left + 'px'; flying.style.top = from.top + 'px';
+    document.body.append(flying);
+    target.animate([{opacity:0},{opacity:0}],{duration:360});
+    flying.animate([
+      { transform:'translate(0,0)' },
+      { transform:`translate(${to.left-from.left}px,${to.top-from.top}px) rotate(37deg)` },
+    ],{duration:370,easing:'cubic-bezier(.3,.02,.84,.58)'}).finished.then(() => flying.remove(), () => flying.remove());
+  });
+  undo.addEventListener('click', () => {
+    const next = changeAppleQuest(6,s,'undo');
+    if (next !== s) change({ mmQuest:next }, '[data-mm-quest-control="shake"]');
+  });
+  field.append(shake,basket,undo);
+  return field;
+}
+
 function animateCollection(from, factor, action, before, after) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || action === 'undo') return;
   const updated = document.querySelector(`[data-mm-quest="${factor}"]`);
   if (!updated) return;
-  if (factor === 6) updated.querySelector('.mm-quest-landmark')?.animate(
-    [{ transform: 'rotate(-9deg)' }, { transform: 'rotate(9deg)' }, { transform: 'none' }],
-    { duration: 290 }
-  );
   const pass = factor === 8 && action === 'send' && after === before;
   if (after <= before && !pass) return;
   const to = updated.querySelector('.mm-quest-holder').getBoundingClientRect();
@@ -86,6 +157,7 @@ export function renderAppleQuest({ factor, state, t, change }) {
   const prompt = el('p', 'adventure-prompt', t('quest' + factor));
   prompt.id = 'mm-instruction'; prompt.tabIndex = -1;
   header.append(star, prompt);
+  if (factor === 6) { scene.append(header, treeScene(s,t,change)); return scene; }
   const field = el('div', 'mm-quest-field');
   const landmark = el('div', 'mm-quest-landmark', ICONS[factor]);
   landmark.setAttribute('aria-hidden', 'true');

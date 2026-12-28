@@ -215,7 +215,29 @@ async function completeActionAndQuestion(page, expectedFactor, { wrongFirst = fa
       assert.equal(await count(), 0, 'La compuerta recta deja pasar la manzana sin entrar al saco');
       await tap(control('undo'));
     }
-    if (expectedFactor === 10) {
+    if (expectedFactor === 6) {
+      assert.equal(await page.$$eval('[data-mm-tree-fruit]', items => items.length), 10);
+      for (let i = 0; i < 7; i++) await tap(control('shake'));
+      assert.equal(await count(), 7);
+      assert.equal(await page.$('.mm-explain'), null, 'Sacudir no valida por sí solo');
+      await tap(next);
+      await page.waitForSelector('.mm-quest .feedback-retry');
+      await tap(control('undo'));
+      assert.equal(await count(), 6);
+      assert.equal(await page.$$eval('[data-mm-tree-fruit]', items => items.length), 4);
+      assert.ok(await page.$eval('.mm-tree-basket', host => {
+        const basket = host.getBoundingClientRect();
+        const apples = [...host.querySelectorAll('[data-mm-tree-collected]')];
+        return apples.length === 6 && apples.every(apple => {
+          const r = apple.getBoundingClientRect();
+          return r.left >= basket.left && r.right <= basket.right && r.top > basket.top + basket.height * .37 && r.bottom <= basket.bottom;
+        });
+      }), 'Las seis manzanas quedan dentro de la canasta');
+      await tap(next);
+      await page.waitForSelector('.mm-explain[data-expression="1x6"]');
+      assert.match(await page.$eval('.mm-explain #mm-instruction',el=>el.textContent), /canasta con seis/);
+      await tap(next);
+    } else if (expectedFactor === 10) {
       await tap(control(2));
       await tap(control(3)); // Segunda solución válida: cinco más cinco.
       assert.equal(await count(), 10);

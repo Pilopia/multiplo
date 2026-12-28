@@ -91,3 +91,9 @@ El mundo SHALL conservar el arranque en 1 × 1 y las actividades ya aprobadas. L
 - **THEN** avanza dentro del mismo mundo aunque termine el tramo interno de actividades; el cierre final solo aparece tras el repaso del diez.
 - **WHEN** el navegador reasigna un clic de compatibilidad al enlace Volver después tras redibujar
 - **THEN** dicho clic no abre el mapa sin una pulsación que empezara en ese enlace; el teclado sigue pudiendo activar la salida.
+
+#### Scenario: Tocar el árbol para recoger seis manzanas
+- **WHEN** el jugador toca el árbol, no una fruta individual
+- **THEN** cae una manzana dentro de la canasta; puede sacar una si recoge de más.
+- **WHEN** toca Continuar con seis manzanas
+- **THEN** la estrella explica una canasta con seis manzanas y muestra 1 × 6 = 6; el puente de los seis platos sigue disponible.

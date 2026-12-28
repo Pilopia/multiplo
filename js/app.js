@@ -3359,13 +3359,35 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       startAppleWorld();
     });
     const advanceButton = document.getElementById('btn-adventure-next');
-    // Change views on click, not on pointerup: the browser must finish
-    // dispatching the tap against the control the child actually pressed.
-    advanceButton?.addEventListener('click', () => {
-      guide.notifyUserGesture();
-      guide.playEffect('clic');
-      advanceAdventure();
-    });
+    if (advanceButton) {
+      let pending = null;
+      let consumedTouch = false;
+      // A new physical pointer sequence (not the mouse click synthesized from
+      // a touch) unlocks the button for the next deliberate activation.
+      document.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'touch' || !event.sourceCapabilities?.firesTouchEvents) consumedTouch = false;
+      }, true);
+      const advance = () => { guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure(); };
+      advanceButton.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'touch' && event.isPrimary && advanceButton.closest('.mm-clean')) {
+          pending = { id:event.pointerId, x:event.clientX, y:event.clientY };
+        }
+      });
+      advanceButton.addEventListener('pointercancel', () => { pending = null; });
+      advanceButton.addEventListener('pointerup', event => {
+        if (!pending || pending.id !== event.pointerId) return;
+        const tap = pending; pending = null;
+        if (advanceButton.disabled || Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 12
+          || !advanceButton.contains(document.elementFromPoint(event.clientX, event.clientY))) return;
+        consumedTouch = true;
+        event.preventDefault();
+        advance();
+      });
+      advanceButton.addEventListener('click', event => {
+        if (event.detail > 0 && consumedTouch) return;
+        advance();
+      });
+    }
     document.getElementById('btn-adventure-skip')?.addEventListener('click', () => {
       guide.notifyUserGesture(); advanceAdventure({ skip: true });
     });
@@ -3373,7 +3395,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     let exitPressed = false;
     document.addEventListener('pointerdown', () => { exitPressed = false; }, true);
     exitAdventure?.addEventListener('pointerdown', event => {
-      exitPressed = event.isPrimary && event.button === 0;
+      exitPressed = event.isPrimary && event.button === 0 &&
+        (event.pointerType === 'touch' || !event.sourceCapabilities?.firesTouchEvents);
     });
     exitAdventure?.addEventListener('pointercancel', () => { exitPressed = false; });
     exitAdventure?.addEventListener('click', event => {
