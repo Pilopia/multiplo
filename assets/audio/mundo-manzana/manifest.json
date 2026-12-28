@@ -10,12 +10,12 @@
       "texto_es_original": "Hay dos canastas con una manzana en cada una. Contemos: uno, dos. Dos por uno es dos.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        4313,
-        5193
+        4503,
+        5383
       ],
-      "sha256": "099f7497e4919556a12853a65a2ccce32a8f06bcca9baa43d6ab5a419847011f",
+      "sha256": "2c0c13e066b26df155311aa82951d95cd28ecb809c9e2f10fbbcd5a41f60763d",
       "model_id": "eleven_v4",
-      "bytes": 121670
+      "bytes": 124595
     },
     {
       "locale": "es-419",
@@ -26,12 +26,12 @@
       "texto_es_original": "Hay una canasta con dos manzanas. Contemos: uno, dos. Uno por dos es dos.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        3513,
-        4313
+        3683,
+        4483
       ],
-      "sha256": "5fa374a8b196710cc5e1725c9bfcb21017f5e216ae03a047b626d28d2079fbc7",
+      "sha256": "654d4a1ad4141cf16d4baa948fa6efd3338f2fed6bc5ee66d2aad064b1d795d4",
       "model_id": "eleven_v4",
-      "bytes": 113310
+      "bytes": 115818
     },
     {
       "locale": "es-419",
@@ -42,13 +42,13 @@
       "texto_es_original": "Hay tres canastas con una manzana en cada una. Contemos: uno, dos, tres. Tres por uno es tres.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        4446,
-        5366,
-        6086
+        4726,
+        5646,
+        6366
       ],
-      "sha256": "efa15e35146d03277b4612b8e28e07fc7e53043995bf6d2ddcb94e3935f09e2d",
+      "sha256": "08f6871e85d4dfd5a4103f0e98d3a1280ddd088cf82795583021e40b857618ad",
       "model_id": "eleven_v4",
-      "bytes": 138388
+      "bytes": 142986
     },
     {
       "locale": "es-419",
@@ -59,13 +59,13 @@
       "texto_es_original": "Hay una canasta con tres manzanas. Contemos: uno, dos, tres. Uno por tres es tres.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        3553,
-        4273,
-        5193
+        3763,
+        4483,
+        5403
       ],
-      "sha256": "816a0cbdd794e02bb04a303ec1013d70c129e21f4782998d6e2614c00017e111",
+      "sha256": "b289aae71b4b20d982d06aca9bff2ff96f6517583b8d26c76ce2383f03f5eee1",
       "model_id": "eleven_v4",
-      "bytes": 124595
+      "bytes": 127939
     },
     {
       "locale": "es-419",
@@ -94,14 +94,14 @@
       "texto_es_original": "Hay cuatro caballos con una manzana para cada uno. Contemos: uno, dos, tres, cuatro. Cuatro por uno es cuatro.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        4513,
-        5473,
-        6273,
-        6873
+        4743,
+        5703,
+        6503,
+        7103
       ],
-      "sha256": "60f99e2d115ed6f5622483b8a47f0e0a1217843d921a9eed481cf59617ae6298",
+      "sha256": "8bb0c00b595684e1d0ff48949e1e17e2f24214d7f7f14b23ac231c317e5f882a",
       "model_id": "eleven_v4",
-      "bytes": 158032
+      "bytes": 160540
     },
     {
       "locale": "es-419",
@@ -112,15 +112,15 @@
       "texto_es_original": "Una persona recibió cinco manzanas en la canasta. Contemos: uno, dos, tres, cuatro, cinco. Uno por cinco es cinco.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        4633,
-        5593,
-        6393,
-        6993,
-        7833
+        4753,
+        5713,
+        6513,
+        7113,
+        7953
       ],
-      "sha256": "9462677fc0eea0d0d30ca35a32666658c3337faaf7e3f2f489dc38c575f20e56",
+      "sha256": "33e5ce0ae5b59926b691e390dab93be80b2e1955a5df08722ef6a3d9f61f231c",
       "model_id": "eleven_v4",
-      "bytes": 174333
+      "bytes": 174750
     },
     {
       "locale": "es-419",
@@ -131,15 +131,15 @@
       "texto_es_original": "Cinco personas recibieron una manzana cada una. Contemos: uno, dos, tres, cuatro, cinco. Cinco por uno es cinco.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        4633,
-        5593,
-        6393,
-        6993,
-        7753
+        4773,
+        5733,
+        6533,
+        7133,
+        7893
       ],
-      "sha256": "9e76253d6ec4e0073e68bddc064ca608187e64e157df247035611d97019e6b04",
+      "sha256": "8410dc80a7ff49ee9ad2c94bd5f9efa6e599d71d4297c6580a047db277032376",
       "model_id": "eleven_v4",
-      "bytes": 173079
+      "bytes": 173915
     },
     {
       "locale": "es-419",
@@ -150,16 +150,16 @@
       "texto_es_original": "Un mesero tiene seis manzanas en su plato. Contemos: uno, dos, tres, cuatro, cinco, seis. Uno por seis es seis.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        4096,
-        4816,
-        5776,
-        6376,
-        7216,
-        8016
+        4266,
+        4986,
+        5946,
+        6546,
+        7386,
+        8186
       ],
-      "sha256": "a42e8be1f892b514bc7e4438d2fdf68fab61e1c5204c0b0b507a657f07856bce",
+      "sha256": "953b5010e1cb62f8f47cf9757518c629d6bee05271f197a65fdab21a66fe817e",
       "model_id": "eleven_v4",
-      "bytes": 176004
+      "bytes": 177258
     },
     {
       "locale": "es-419",
@@ -170,16 +170,16 @@
       "texto_es_original": "Hay seis meseros con una manzana en cada plato. Contemos: uno, dos, tres, cuatro, cinco, seis. Seis por uno es seis.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        4605,
-        5565,
-        6365,
-        6965,
-        7805,
-        8525
+        4725,
+        5685,
+        6485,
+        7085,
+        7925,
+        8645
       ],
-      "sha256": "fbb37944f8b21155e00aa2438f1feb7adceab33443ecbdee3afa8b8180efbf85",
+      "sha256": "f52cf80d2aa71b590d47e34fba3b2ae580fa0cc7fca63ef1c7bba247e3dcf267",
       "model_id": "eleven_v4",
-      "bytes": 186453
+      "bytes": 184781
     },
     {
       "locale": "es-419",
@@ -190,15 +190,15 @@
       "texto_es_original": "Hay siete manzanas en una sola canasta. Contemos: uno, dos, tres, cuatro, cinco, seis, siete. Uno por siete es siete.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        3993,
-        4953,
-        5753,
-        6553,
-        7353,
-        8233,
-        9033
+        4210,
+        5170,
+        5970,
+        6770,
+        7570,
+        8450,
+        9250
       ],
-      "sha256": "8c57b019aac02da0161d9af7dc8cdd03eb275edd508daa22c30ef3a853ec19da",
+      "sha256": "c76650d6fd993647a5b9594778a51c6c4c904d8b9ca64ba3f027aad7a27e81ab",
       "model_id": "eleven_v4",
       "bytes": 194395
     },
@@ -211,17 +211,17 @@
       "texto_es_original": "Hay siete canastas con una manzana en cada una. Contemos: uno, dos, tres, cuatro, cinco, seis, siete. Siete por uno es siete.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        4513,
-        5313,
-        6273,
-        6873,
-        7713,
-        8633,
-        9353
+        4733,
+        5533,
+        6493,
+        7093,
+        7933,
+        8853,
+        9573
       ],
-      "sha256": "f33735378e50dbc171d60177793bafbf90e5c298b595e453b45785f3d3fd3faf",
+      "sha256": "b0238bb7f82085b112e8ad6d6ef57e74d2d83eaa1f6cfebf354b48ee36f8a454",
       "model_id": "eleven_v4",
-      "bytes": 196484
+      "bytes": 198992
     },
     {
       "locale": "es-419",
@@ -232,18 +232,18 @@
       "texto_es_original": "Hay ocho manzanas en el saco. Contemos: uno, dos, tres, cuatro, cinco, seis, siete, ocho. Uno por ocho es ocho.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        3233,
-        3953,
-        4753,
-        5553,
-        6353,
-        7233,
-        8033,
-        8833
+        3490,
+        4210,
+        5010,
+        5810,
+        6610,
+        7490,
+        8290,
+        9090
       ],
-      "sha256": "191fe332688daa8f3b5b9bebee711aa6778621e62a495e02c8de612f8abc8a65",
+      "sha256": "fe64f0f6e75f1237614b65034b567342a1f62017f7ccbd5ae637a1bd095eb64c",
       "model_id": "eleven_v4",
-      "bytes": 185199
+      "bytes": 188961
     },
     {
       "locale": "es-419",
@@ -254,18 +254,18 @@
       "texto_es_original": "Hay ocho sacos con una manzana en cada uno. Contemos: uno, dos, tres, cuatro, cinco, seis, siete, ocho. Ocho por uno es ocho.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        4353,
-        5073,
-        6113,
-        6713,
-        7553,
-        8353,
-        9193,
-        9953
+        4630,
+        5350,
+        6390,
+        6990,
+        7830,
+        8630,
+        9470,
+        10230
       ],
-      "sha256": "ef9c06e52ba9d658df69c1c04ccd9e1a5205df3ffc6464deab8ea90841fbff44",
+      "sha256": "b7033051c288b0bf43d515a96001f5cd59bbd80aecf365da2f1401e5b65f6119",
       "model_id": "eleven_v4",
-      "bytes": 204426
+      "bytes": 206933
     },
     {
       "locale": "es-419",
@@ -276,19 +276,19 @@
       "texto_es_original": "Hay nueve manzanas en el carro. Contemos: uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve. Uno por nueve es nueve.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        3353,
-        4073,
-        4873,
-        5673,
-        6473,
-        7353,
-        8153,
-        8953,
-        9593
+        3473,
+        4193,
+        4993,
+        5793,
+        6593,
+        7473,
+        8273,
+        9073,
+        9713
       ],
-      "sha256": "b28ea6331d9ac569b62d47552c369a29251f7e6b9567e1c4caf84421a7f453a9",
+      "sha256": "9bb72aae544800e0060a9afa9190484d4985d3adf65b352152abf6ff3f2d4166",
       "model_id": "eleven_v4",
-      "bytes": 199410
+      "bytes": 200664
     },
     {
       "locale": "es-419",
@@ -309,9 +309,9 @@
         10313,
         11073
       ],
-      "sha256": "4a3b0ce6b4114dc7d139038872219d06a68c9af169d38cc75028cbd55c568dcd",
+      "sha256": "825ff936e0fd2094b81cc2c2e4afdeaf8398da87d7f92ef1a5ff18a120b52623",
       "model_id": "eleven_v4",
-      "bytes": 225324
+      "bytes": 221562
     },
     {
       "locale": "es-419",
@@ -322,20 +322,20 @@
       "texto_es_original": "La caja de regalo tiene diez manzanas. Contemos: uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez. Uno por diez es diez.",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
       "count_cues_ms": [
-        3913,
-        4873,
-        5673,
-        6273,
-        7153,
-        8033,
-        8793,
-        9673,
-        10433,
-        11233
+        4033,
+        4993,
+        5793,
+        6393,
+        7273,
+        8153,
+        8913,
+        9793,
+        10553,
+        11353
       ],
-      "sha256": "ec6ffc5449445666fbc3fabfe30f52e6f3d4e004e05c79397510ed834e46dd7e",
+      "sha256": "5edc5056b3f2a0ee65a213938773afcb83bc628174ffc2778d7cbed5ec2944e3",
       "model_id": "eleven_v4",
-      "bytes": 223234
+      "bytes": 225324
     },
     {
       "locale": "es-419",
@@ -742,11 +742,11 @@
       "status": "validated",
       "format": "mp3",
       "voice_id": "33B4UnXyTNbgLmdEDh5P",
-      "sha256": "b1104ec1c7b546402f1ab7d25f1813ce4f67af656b3ff3c20b9d672cb922638a",
+      "sha256": "303c5160e7372e63027478bec9eef898497b5f386271dd5c28c8b6d5a006348e",
       "pt_BR": "Duas cestas com uma maçã em cada uma. Vamos contar: um, dois. dois vezes um é igual a dois.",
       "count_cues_ms": [
-        4160,
-        5040
+        3760,
+        4400
       ],
       "model_id": "eleven_v4"
     },
@@ -1139,10 +1139,10 @@
       "status": "validated",
       "format": "mp3",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
-      "sha256": "1ffa5c6ca1ac66e43809f87ee3b859dfbac19c7ff91658088d965df0b3403ef7",
+      "sha256": "c5d8a06961570b1850bb90c780e7ae149e42c49d109da98825cfff970dd8e8f8",
       "texto_es_original": "Uno por seis es lo mismo que seis por uno. Son seis manzanas.",
       "model_id": "eleven_v4",
-      "bytes": 74858
+      "bytes": 76530
     },
     {
       "locale": "es-419",
@@ -1151,10 +1151,10 @@
       "status": "validated",
       "format": "mp3",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
-      "sha256": "589c9eb2b10b5212c271898059e0e2bc8ecaf503eb720ac19e98c8d614cea774",
+      "sha256": "7adc0ba08c78f632eee62c7a85f91e1742eab36ca217c7d26dc691789d8758f8",
       "texto_es_original": "Uno por siete es lo mismo que siete por uno. Son siete manzanas.",
       "model_id": "eleven_v4",
-      "bytes": 76112
+      "bytes": 77784
     },
     {
       "locale": "es-419",
@@ -1211,10 +1211,10 @@
       "status": "validated",
       "format": "mp3",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
-      "sha256": "0a4a58a17aa576cbdc89fb4c8095bb2ef724d5d3fd305fc0253a9f78f3fcecd0",
+      "sha256": "f41cae895baf747580c7be4d03d18e40c58871091b9823c268f5ff15aa7be3fb",
       "texto_es_original": "¡Fantástico!",
       "model_id": "eleven_v4",
-      "bytes": 20524
+      "bytes": 30137
     },
     {
       "locale": "es-419",
@@ -1223,10 +1223,10 @@
       "status": "validated",
       "format": "mp3",
       "voice_id": "kd5kUGaa17tlaf9G7ZXj",
-      "sha256": "cf31775365bf238a0565bb2f6ff2c309d76fe3dd5d41a613271c335fbcfdd6ae",
+      "sha256": "eed8e6e764b800e41de88eea177c084ffe3ced950c8d9c28a11e1aac38cbaece",
       "texto_es_original": "Busquemos otra opción. Puedes intentarlo de nuevo.",
       "model_id": "eleven_v4",
-      "bytes": 52288
+      "bytes": 56050
     },
     {
       "locale": "es-419",

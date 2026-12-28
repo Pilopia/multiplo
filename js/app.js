@@ -1792,7 +1792,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           renderAdventureView();
           if (correct) {
             celebrateAppleSeries(series.celebration);
-            guide.speakInstruction(series.celebration, {
+            guide.speakInstruction(earlyAppleText('advanced'), {
               event: 'apple:series:complete', audioId: isSpanishApple(current) ? 'mm_advanced' : 'evento_acierto_05',
               editorialOnly:true, activity:current, returnState:GUIDE_STATES.CELEBRANDO
             });
