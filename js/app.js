@@ -517,7 +517,11 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
 
   function basketLesson(activity, state) {
     if (state?.status !== 'correct') return null;
-    if (isAppleQuest(activity?.payload)) return (state.mmExplanation ?? 0) === 0 ? [1, activity.payload.factor, 'explainquest' + activity.payload.factor] : null;
+    if (isAppleQuest(activity?.payload)) {
+      const factor = activity.payload.factor;
+      const holder = { 8: 'sack', 9: 'orchard-cart', 10: 'apple-gift' }[factor];
+      return (state.mmExplanation ?? 0) === 0 ? [1, factor, 'explainquest' + factor, holder] : null;
+    }
     if (!activity?.payload?.teachBaskets) return null;
     const layout = activity.payload.basketLayout ?? 'compareTwo';
     return appleExplanation(layout, state.mmExplanation ?? 0);

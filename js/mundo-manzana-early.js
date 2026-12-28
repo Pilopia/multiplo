@@ -326,6 +326,11 @@ export function renderAppleExplanation([a, b, key, animal, comparison], t) {
   scene.dataset.expression = `${a}x${b}`;
   const groups = drawAppleGroups(a, b, { baskets: animal !== 'river', animal: animal === 'river' ? null : animal, river: animal === 'river' });
   groups.setAttribute('aria-hidden', 'true');
+  scene.dataset.lessonAudio = 'mm_' + key;
+  if (key.startsWith('explainquest')) {
+    groups.dataset.questLesson = String(b);
+    if (b === 10) groups.querySelector('.mm-animal-icon')?.replaceWith(node('span', 'mm-gift-box-open'));
+  }
   if (comparison) {
     const pair = node('div', 'mm-equality-pair');
     for (const [count, size, icon] of [[b,a,comparison === 'basket' ? null : comparison],[a,b,animal]]) {

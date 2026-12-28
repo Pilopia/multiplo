@@ -72,15 +72,18 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
     assert.equal(ui.map,false,'No hay mapa antes de terminar');
     assert.equal(ui.wide,false,'No hay desborde horizontal');
     if(ui.fin)break;
+    const heard = (suffix) => page.waitForFunction(
+      suffix=>window.played.some(src=>src.endsWith(suffix)),{timeout:10500},suffix);
     if(ui.kind==='lesson'){
+      const lessonAudio = await page.$eval('.mm-explain', el=>el.dataset.lessonAudio);
+      assert.ok(lessonAudio);
+      await heard('/'+locale+'/'+lessonAudio+'.mp3');
       if(await page.$('.mm-explain[data-expression="2x1"]')) {
         await page.waitForFunction(() => window.played.some(src=>src.includes('/mundo-manzana/')&&src.endsWith('/mm_explaintwoone.mp3')), {timeout:7000});
         await page.waitForFunction(() => document.querySelector('.mm-explain [data-mm-count-target].mm-count-active'), {timeout:8500});
       }
       await tap(next);continue;
     }
-    const heard = (suffix) => page.waitForFunction(
-      suffix=>window.played.some(src=>src.endsWith(suffix)),{timeout:10500},suffix);
     if(ui.kind==='action'){
       const key = ui.layout === 'compareTwo' ? 'two' : ui.layout?.toLowerCase() || 'one';
       await heard('/'+locale+'/mm_prompt_'+key+'.mp3');
