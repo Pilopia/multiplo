@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {createReadStream, existsSync, statSync} from 'node:fs';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+import {chromeExecutablePath} from './chrome-executable.js';
+
+const assets={'.js':'text/javascript','.json':'application/json','.html':'text/html; charset=utf-8','.css':'text/css','.mp3':'audio/mpeg','.wav':'audio/wav','.svg':'image/svg+xml'};
+const documentRoot=process.cwd();
+function serve(req,res){
+ const target=path.resolve(documentRoot,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));
+ if(!target.startsWith(documentRoot+'/')||!existsSync(target)||!statSync(target).isFile()){res.writeHead(404).end();return;}
+ res.setHeader('Content-Type',assets[path.extname(target)]??'application/octet-stream');
+ createReadStream(target).pipe(res);
+}
+for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
+ test('Mundo Ruedas: diez rondas y un dinosaurio · '+locale,{timeout:180000},async t=>{
+  const srv=http.createServer(serve);
+  await new Promise(resolve=>srv.listen(0,'127.0.0.1',resolve));
+  t.after(()=>new Promise(resolve=>srv.close(resolve)));
+  const browser=await puppeteer.launch({executablePath:chromeExecutablePath(),args:['--no-sandbox','--mute-audio']});
+  t.after(()=>browser.close());
+  const page=await browser.newPage();
+  await page.setViewport({width,height:780,isMobile:true,hasTouch:true});
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.evaluateOnNewDocument(()=>{
+    const raw=localStorage.getItem('multiplo_tabla1_coverage_v1_guest');
+    if(!raw){
+      const factors=Array.from({length:10},(_,i)=>i+1);
+      localStorage.setItem('multiplo_tabla1_coverage_v1_guest',JSON.stringify({
+        version:1,stage:'review',learnedFactors:factors,reviewCoveredFactors:factors,introCompleted:true,commuteCompleted:true
+      }));
+    }
+    const play=HTMLMediaElement.prototype.play;window.wheelPlayed=[];
+    HTMLMediaElement.prototype.play=function(){
+      this.playbackRate=6;
+      this.addEventListener('playing',()=>window.wheelPlayed.push(this.currentSrc||this.src),{once:true});
+      return play.call(this);
+    };
+  });
+  const tap=async selector=>{
+    await page.waitForSelector(selector,{visible:true,timeout:7000});
+    await page.waitForFunction(sel=>{const e=document.querySelector(sel);return e&&!e.disabled;},{timeout:7000},selector);
+    await page.$eval(selector,e=>e.scrollIntoView({block:'center',inline:'nearest'}));
+    await page.tap(selector);
+  };
+  await page.goto('http://127.0.0.1:'+srv.address().port,{waitUntil:'domcontentloaded'});
+  await tap('.language-flag[data-locale="'+locale+'"]');
+  await tap('#btn-cover-play:not([disabled])');
+  await page.evaluate(()=>{window.wheelFrame=[document.querySelector('.app-header'),document.querySelector('#app-view-card'),document.querySelector('.app-footer')];});
+  await tap('#world-wheels-reveal:not([hidden])');
+  let first=true, wrongFinal=false, proofDone=false;
+  const visited=new Set(), review=new Set(), final=new Set(), series=new Set(), compared=new Set();
+  for(let i=0;i<320;i++){
+    const ui=await page.evaluate(()=>{
+      const d=document.querySelector('.wheel-screen');const q=s=>d.querySelector(s);
+      const values=q('.wheel-series');
+      return {phase:d.dataset.wheelPhase,factor:Number(d.dataset.wheelFactor),groups:d.querySelectorAll('.wheel-group').length,
+        expression:q('.wheel-equation')?.textContent,multi:[...d.querySelectorAll('.wheel-compare-panel .wheel-equation')].map(n=>n.textContent),
+        progress:q('.wheel-progress')?.textContent,series:values&&[...values.children].map(s=>s.classList.contains('wheel-series-hole')?null:Number(s.textContent)),
+        actualWidth:document.documentElement.scrollWidth,viewport:innerWidth,frame:window.wheelFrame.every(x=>x?.isConnected&&x.getClientRects().length)};
+    });
+    assert.deepEqual(errors,[]);
+    assert.ok(ui.frame,'Se reutiliza el mismo marco');
+    assert.ok(ui.actualWidth<=ui.viewport,'No hay contenido desbordado');
+    const {phase,factor}=ui;
+    visited.add(factor);
+    if(phase==='build'){
+      if(first){
+        await tap('[data-wheel-next="group"]');
+        assert.ok(await page.$('.wheel-feedback'));
+        await tap('[data-wheel-control="0:1"]');
+        await tap('[data-wheel-exit]');
+        await page.waitForSelector('#view-mapa.view-active');
+        await tap('#world-wheels-reveal:not([hidden])');
+        assert.equal(await page.$$eval('.wheel-piece',els=>els.length),1);
+        await tap('[data-wheel-control="0:-1"]');
+        first=false;
+      }
+      const perGroup=2*factor/ui.groups;
+      for(let group=0;group<ui.groups;group++){
+        for(let p=0;p<perGroup;p++)await tap('[data-wheel-control="'+group+':1"]');
+      }
+      await tap('[data-wheel-next="group"]');
+    } else if(phase==='count'){
+      if(!ui.expression){
+        await tap('[data-wheel-next="count"]');
+        await page.waitForSelector('.wheel-equation',{visible:true,timeout:12000});
+      }
+      const actual=await page.$eval('.wheel-equation',n=>n.textContent);
+      assert.equal(Number(actual.split('=').at(-1)),factor*2);
+      await tap('[data-wheel-next="count"]');
+    } else if(phase==='compare'){
+      assert.notEqual(factor,2);
+      assert.equal(ui.multi.length,2);
+      for(const line of ui.multi)assert.equal(Number(line.split('=').at(-1)),factor*2);
+      compared.add(factor);
+      await tap('[data-wheel-next="compare"]');
+    } else if(phase==='review'||phase==='final'){
+      if(ui.expression.includes('=')){await tap('[data-wheel-next="'+phase+'"]');continue;}
+      const [a,b]=ui.expression.match(/\d+/g).map(Number);
+      if(phase==='final'){
+        assert.equal(a,2);final.add(b);
+        if(!wrongFinal){
+          await tap('[data-wheel-answer]:not([data-wheel-answer="'+(a*b)+'"])');
+          assert.equal(await page.$eval('.wheel-progress',n=>n.textContent),ui.progress);
+          wrongFinal=true;
+        }
+      }else{review.add(factor);}
+      await tap('[data-wheel-answer="'+(a*b)+'"]');
+    } else if(phase==='series'){
+      const keypad=await page.$('[data-wheel-key]');
+      if(!keypad){await tap('[data-wheel-next="series"]');continue;}
+      const values=ui.series;
+      const hole=values.indexOf(null), [a,b]=values.map((v,i)=>v===null?-1:i).filter(i=>i!==-1);
+      const answer=values[a]+(hole-a)*(values[b]-values[a])/(b-a);
+      await page.waitForFunction(()=>window.wheelPlayed.some(s=>s.endsWith('/adv_series_gap_instruction.mp3')),{timeout:7000});
+      for(const d of String(answer))await tap('[data-wheel-key="'+d+'"]');
+      series.add(factor);
+      await tap('[data-wheel-next="series"]');
+    } else if(phase==='finalIntro'){
+      assert.ok(await page.$('.wheel-screen svg'));
+      await tap('[data-wheel-next="final-intro"]');
+    } else if(phase==='done'){
+      await tap('[data-wheel-next="map"]');
+      await page.waitForSelector('#world-wheels-medal:not([hidden])',{visible:true});
+      proofDone=true;break;
+    } else assert.fail('Fase desconocida: '+JSON.stringify(ui));
+  }
+  assert.equal(proofDone,true);assert.equal(visited.size,10);assert.equal(review.size,10);assert.equal(compared.size,9);
+  assert.deepEqual([...series],[3,4,5,6,7,8,9]);assert.equal(final.size,10);assert.equal(wrongFinal,true);
+  assert.ok((await page.evaluate(()=>window.wheelPlayed)).some(s=>s.endsWith('/numero_020.mp3')));
+ });
+}
