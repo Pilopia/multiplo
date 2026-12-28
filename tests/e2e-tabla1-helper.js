@@ -36,7 +36,7 @@ export async function completeTabla1Commute(page) {
   const scene = await page.$('.tabla1-commute-scene');
   if (!scene) return false;
   await page.waitForSelector('.tabla1-commute-scene[data-step="repartir6"]');
-  const remaining = () => page.$eval('[data-commute-token]:not([disabled])', tokens => tokens.length);
+  const remaining = () => page.$$eval('[data-commute-token]:not([disabled])', tokens => tokens.length);
   assert.equal(await remaining(), 6, 'El puente debe abrir sin manzanas ya colocadas');
   for (let i = 0; i < 6; i += 1) {
     await page.click('[data-commute-token]:not([disabled])');
