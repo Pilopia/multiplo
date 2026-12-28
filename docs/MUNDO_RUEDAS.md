@@ -27,3 +27,10 @@ La estrella dice «Final del nivel. Último reto: arma el dinosaurio». Pregunta
 - Probar errores sin perder avances, reanudación local y restauración del idioma; cambiar de actividad no debe recrear el encabezado, el pie ni la tarjeta común.
 - Verificar reproducción real de explicaciones y conteos en es-419, en-US y pt-BR. No sustituir locuciones aprobadas que ya funcionen ni traer Fola como respaldo.
 - No cambiar la rama ni el ambiente de Mundo Manzana durante el desarrollo de Mundo Ruedas. No publicar en producción.
+
+## Mapa abierto y audio de las escenas
+
+- Un invitado nuevo ve Manzana y Ruedas al abrir el mapa, y puede jugar cualquiera. La medalla es progreso, no una llave. Se conserva tras volver a jugar y se muestra dorada sobre la ficha en gris del tablero de premios. Los tamaños y el movimiento respetan la preferencia de movimiento reducido.
+- Las instrucciones y las comparaciones se reproducen con locuciones de Valentina, Bella o Keren para el idioma activo. Preguntas, números, consignas de series y retroalimentación reutilizan los recursos aprobados. Las instrucciones visibles permiten jugar con el dispositivo en silencio.
+- Campana al completar cada bicicleta de la ronda 2; pito al partir los vagones en la 6; aplauso al encender el teatro en la 8; pito de la tractomula al salir en la 9. La ronda 10 no tiene efecto especial. El rugido se dispara solo tras el décimo acierto del reto final y no se repite al recargar ni al volver al mapa.
+- Verificación: `node --test tests/mundo-ruedas-plan.test.js tests/world-map.test.js` y `node --test tests/mundo-ruedas-e2e.test.js` (Chromium). La segunda inicia sin progreso de Manzana, prueba reanudar y verifica reproducción efectiva de cada consigna, comparación y efecto.

@@ -35,7 +35,7 @@ test('counting follows synchronized disjoint pairs except for the first round', 
     for (const round of WHEELS_ROUNDS) {
         for (const layout of [round.direct, round.inverse].filter(Boolean)) {
             const steps = wheelsCountingSteps(layout, round);
-            const size = round.factor === 1 ? 1 : 2;
+            const size = round.factor === 1 && layout.perGroup === 1 ? 1 : 2;
             const cells = steps.flatMap(({cells}, i) => {
                 assert.equal(steps[i].total, size * (i + 1));
                 assert.equal(cells.length, size);

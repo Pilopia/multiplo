@@ -16,22 +16,15 @@ function serve(req,res){
 }
 for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
  test('Mundo Ruedas: diez rondas y un dinosaurio · '+locale,{timeout:180000},async t=>{
-  const srv=http.createServer(serve);
-  await new Promise(resolve=>srv.listen(0,'127.0.0.1',resolve));
-  t.after(()=>new Promise(resolve=>srv.close(resolve)));
+  const srv=process.env.MULTIPLO_STAGING_URL?null:http.createServer(serve);
+  if(srv)await new Promise(resolve=>srv.listen(0,'127.0.0.1',resolve));
+  const base=process.env.MULTIPLO_STAGING_URL || 'http://127.0.0.1:'+srv.address().port;
   const browser=await puppeteer.launch({executablePath:chromeExecutablePath(),args:['--no-sandbox','--mute-audio']});
-  t.after(()=>browser.close());
+  t.after(async()=>{await browser.close();if(srv)await new Promise(resolve=>srv.close(resolve));});
   const page=await browser.newPage();
   await page.setViewport({width,height:780,isMobile:true,hasTouch:true});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.evaluateOnNewDocument(()=>{
-    const raw=localStorage.getItem('multiplo_tabla1_coverage_v1_guest');
-    if(!raw){
-      const factors=Array.from({length:10},(_,i)=>i+1);
-      localStorage.setItem('multiplo_tabla1_coverage_v1_guest',JSON.stringify({
-        version:1,stage:'review',learnedFactors:factors,reviewCoveredFactors:factors,introCompleted:true,commuteCompleted:true
-      }));
-    }
     const play=HTMLMediaElement.prototype.play;window.wheelPlayed=[];
     HTMLMediaElement.prototype.play=function(){
       this.playbackRate=6;
@@ -45,18 +38,20 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
     await page.$eval(selector,e=>e.scrollIntoView({block:'center',inline:'nearest'}));
     await page.tap(selector);
   };
-  await page.goto('http://127.0.0.1:'+srv.address().port,{waitUntil:'domcontentloaded'});
+  await page.goto(base,{waitUntil:'domcontentloaded'});
   await tap('.language-flag[data-locale="'+locale+'"]');
   await tap('#btn-cover-play:not([disabled])');
   await page.evaluate(()=>{window.wheelFrame=[document.querySelector('.app-header'),document.querySelector('#app-view-card'),document.querySelector('.app-footer')];});
   await tap('#world-wheels-reveal:not([hidden])');
+  const heard=(suffix)=>page.waitForFunction(suffix=>window.wheelPlayed.some(s=>s.endsWith(suffix)),{timeout:8500},suffix);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('multiplo_tabla1_coverage_v1_guest')||'{}').reviewCoveredFactors?.length===10),false,'Ruedas no depende de terminar Manzana');
   let first=true, wrongFinal=false, proofDone=false;
   const visited=new Set(), review=new Set(), final=new Set(), series=new Set(), compared=new Set();
   for(let i=0;i<320;i++){
     const ui=await page.evaluate(()=>{
       const d=document.querySelector('.wheel-screen');const q=s=>d.querySelector(s);
       const values=q('.wheel-series');
-      return {phase:d.dataset.wheelPhase,factor:Number(d.dataset.wheelFactor),groups:d.querySelectorAll('.wheel-group').length,
+      return {phase:d.dataset.wheelPhase,orientation:d.dataset.wheelOrientation,factor:Number(d.dataset.wheelFactor),groups:d.querySelectorAll('.wheel-group').length,
         expression:q('.wheel-equation')?.textContent,multi:[...d.querySelectorAll('.wheel-compare-panel .wheel-equation')].map(n=>n.textContent),
         progress:q('.wheel-progress')?.textContent,series:values&&[...values.children].map(s=>s.classList.contains('wheel-series-hole')?null:Number(s.textContent)),
         actualWidth:document.documentElement.scrollWidth,viewport:innerWidth,frame:window.wheelFrame.every(x=>x?.isConnected&&x.getClientRects().length)};
@@ -67,6 +62,7 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
     const {phase,factor}=ui;
     visited.add(factor);
     if(phase==='build'){
+      await heard('/'+locale+'/wr_prompt_'+factor+'_'+Number(ui.orientation==='inverse')+'.mp3');
       if(first){
         await tap('[data-wheel-next="group"]');
         assert.ok(await page.$('.wheel-feedback'));
@@ -82,7 +78,11 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
       for(let group=0;group<ui.groups;group++){
         for(let p=0;p<perGroup;p++)await tap('[data-wheel-control="'+group+':1"]');
       }
+      if(factor===2)await heard('/ruedas_bici.wav');
       await tap('[data-wheel-next="group"]');
+      if(ui.orientation==='direct'&&factor===6)await heard('/ruedas_tren.wav');
+      if(ui.orientation==='direct'&&factor===8)await heard('/ruedas_aplauso.wav');
+      if(ui.orientation==='direct'&&factor===9)await heard('/ruedas_camion.wav');
     } else if(phase==='count'){
       if(!ui.expression){
         await tap('[data-wheel-next="count"]');
@@ -93,6 +93,7 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
       await tap('[data-wheel-next="count"]');
     } else if(phase==='compare'){
       assert.notEqual(factor,2);
+      await heard('/'+locale+'/wr_compare_'+factor+'.mp3');
       assert.equal(ui.multi.length,2);
       for(const line of ui.multi)assert.equal(Number(line.split('=').at(-1)),factor*2);
       compared.add(factor);
@@ -124,6 +125,9 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
       await page.waitForFunction(()=>window.wheelPlayed.some(s=>s.endsWith('/wr_final_intro.mp3')),{timeout:7000});
       await tap('[data-wheel-next="final-intro"]');
     } else if(phase==='done'){
+      await heard('/ruedas_rugido.wav');
+      assert.equal(await page.evaluate(()=>window.wheelPlayed.filter(s=>s.endsWith('/ruedas_rugido.wav')).length),1);
+      assert.equal(await page.evaluate(()=>window.wheelPlayed.filter(s=>s.endsWith('/ruedas_bici.wav')).length),2);
       await tap('[data-wheel-next="map"]');
       await page.waitForSelector('#world-wheels-medal:not([hidden])',{visible:true});
       proofDone=true;break;
