@@ -1645,6 +1645,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     return speakAdventureActivityInstruction(current);
   }
 
+  // Keep the original celebration as the reference take; vetted variants go here.
+  const APPLE_SPANISH_SUCCESS_CLIPS = ['evento_acierto_01'];
   let appleSuccessClip = 0;
   function speakAdventureFeedback(correct, activity) {
     if (correct && isOptionalAdventureActivity(activity)) {
@@ -1662,7 +1664,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       return guide.speakInstruction(text, {
         event: 'feedback:success',
         ...(activity?.payload?.world === 'mundo-manzana'
-          ? { audioId: isSpanishApple(activity) ? 'mm_acierto0' + ((appleSuccessClip++ % 4) + 1) : 'evento_acierto_0' + ((appleSuccessClip++ % 6) + 1) }
+          ? { audioId: isSpanishApple(activity) ? APPLE_SPANISH_SUCCESS_CLIPS[appleSuccessClip++ % APPLE_SPANISH_SUCCESS_CLIPS.length] : 'evento_acierto_0' + ((appleSuccessClip++ % 6) + 1) }
           : {}),
         editorialOnly: true,
         activity,
