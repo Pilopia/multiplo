@@ -97,3 +97,9 @@ El mundo SHALL conservar el arranque en 1 × 1 y las actividades ya aprobadas. L
 - **THEN** cae una manzana dentro de la canasta; puede sacar una si recoge de más.
 - **WHEN** toca Continuar con seis manzanas
 - **THEN** la estrella explica una canasta con seis manzanas y muestra 1 × 6 = 6; el puente de los seis platos sigue disponible.
+
+#### Scenario: Ver el molino, el camino del canal y el saco
+- **WHEN** el jugador cambia la compuerta entre «De largo» y «Al saco» y suelta una manzana
+- **THEN** puede ver qué camino toma la fruta y las que se desvían se dibujan dentro del saco.
+- **WHEN** manda más o menos de ocho al saco
+- **THEN** puede deshacer el último envío y solo Continuar comprueba la cantidad.

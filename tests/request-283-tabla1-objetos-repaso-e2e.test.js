@@ -237,6 +237,26 @@ async function completeActionAndQuestion(page, expectedFactor, { wrongFirst = fa
       await page.waitForSelector('.mm-explain[data-expression="1x6"]');
       assert.match(await page.$eval('.mm-explain #mm-instruction',el=>el.textContent), /canasta con seis/);
       await tap(next);
+    } else if (expectedFactor === 8) {
+      await tap(control('gate'));
+      assert.match(await page.$eval(control('gate'),el=>el.textContent), /Al saco/);
+      for (let i=0; i<9; i++) await tap(control('send'));
+      assert.equal(await count(),9,'La compuerta no rechaza la novena antes de Continuar');
+      await tap(next);
+      await page.waitForSelector('.mm-quest .feedback-retry');
+      await tap(control('undo'));
+      assert.equal(await count(),8);
+      assert.ok(await page.$eval('.mm-mill-sack',host => {
+        const bag=host.getBoundingClientRect();
+        const apples=[...host.querySelectorAll('.mm-mill-collected')];
+        return apples.length===8 && apples.every(apple => {
+          const r=apple.getBoundingClientRect();
+          return r.left>=bag.left && r.right<=bag.right && r.top>bag.top+bag.height*.26 && r.bottom<=bag.bottom;
+        });
+      }), 'Las ocho manzanas se dibujan dentro del saco');
+      await tap(next);
+      await page.waitForSelector('.mm-explain[data-expression="1x8"]');
+      await tap(next);
     } else if (expectedFactor === 10) {
       await tap(control(2));
       await tap(control(3)); // Segunda solución válida: cinco más cinco.
@@ -252,6 +272,7 @@ async function completeActionAndQuestion(page, expectedFactor, { wrongFirst = fa
     } else if (expectedFactor === 7) {
       // El primer escondite ya se conoce después de reanudar la partida.
       for (const key of [0,2,2,3,3,4,4,5,5,7,7,8,8]) await tap(control(key));
+      assert.equal(await count(), 7, 'Cada toque en el escondite se registra exactamente una vez');
       await tap(next);
       await page.waitForSelector('.mm-explain[data-expression="1x7"]');
       await tap(next);

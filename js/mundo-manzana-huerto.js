@@ -1,5 +1,5 @@
 const PACKS = [2, 4, 5, 5, 6, 3];
-const ICONS = { 7: '🐦‍⬛', 8: '🛞', 9: '🛒', 10: '🎁' };
+const ICONS = { 7: '🐦‍⬛', 9: '🛒', 10: '🎁' };
 const LIMIT = { 6: 10, 7: 11, 8: 12, 9: 10, 10: PACKS.length };
 const BRUISED = 6;
 const RED_HERRINGS = [1, 6];
@@ -61,6 +61,29 @@ function el(tag, cls, label) {
   return n;
 }
 
+function bindQuestButton(button, activate) {
+  let press = null;
+  button.addEventListener('pointerdown', event => {
+    if (event.isPrimary && event.button === 0) {
+      press = { id:event.pointerId, x:event.clientX, y:event.clientY };
+    }
+  });
+  button.addEventListener('pointercancel', () => { press = null; });
+  button.addEventListener('pointerup', event => {
+    if (event.pointerType !== 'touch' || !press || press.id !== event.pointerId) return;
+    const start = press; press = null;
+    if (Math.hypot(event.clientX-start.x,event.clientY-start.y) > 12 || button.disabled
+      || !button.contains(document.elementFromPoint(event.clientX,event.clientY))) return;
+    event.preventDefault();
+    activate();
+  });
+  button.addEventListener('click', event => {
+    if (button.disabled || (event.detail > 0 && !press)) return;
+    press = null;
+    activate();
+  });
+}
+
 function treeScene(s, t, change) {
   const field = el('div', 'mm-tree-field');
   const shake = el('button', 'mm-tree-shake');
@@ -95,7 +118,7 @@ function treeScene(s, t, change) {
   undo.type = 'button'; undo.dataset.mmQuestControl = 'undo';
   undo.setAttribute('aria-label', t('questundo'));
   undo.disabled = s.picks.length === 0;
-  shake.addEventListener('click', () => {
+  bindQuestButton(shake, () => {
     const next = changeAppleQuest(6,s,'shake');
     if (next === s) return;
     const id = next.picks.at(-1);
@@ -117,7 +140,7 @@ function treeScene(s, t, change) {
       { transform:`translate(${to.left-from.left}px,${to.top-from.top}px) rotate(37deg)` },
     ],{duration:370,easing:'cubic-bezier(.3,.02,.84,.58)'}).finished.then(() => flying.remove(), () => flying.remove());
   });
-  undo.addEventListener('click', () => {
+  bindQuestButton(undo, () => {
     const next = changeAppleQuest(6,s,'undo');
     if (next !== s) change({ mmQuest:next }, '[data-mm-quest-control="shake"]');
   });
@@ -125,20 +148,79 @@ function treeScene(s, t, change) {
   return field;
 }
 
+function millScene(s, t, change) {
+  const field = el('div','mm-mill-field');
+  const map = el('div','mm-mill-map');
+  map.dataset.divert = String(s.gate);
+  map.innerHTML = '<svg viewBox="0 0 300 145" aria-hidden="true"><path d="M0 60h300v85H0Z" fill="#d6eda6"/><path d="M10 84h283M133 84q25 0 44 25l22 28" fill="none" stroke="#b1e3ea" stroke-width="25" stroke-linecap="round"/><path d="M10 84h283M133 84q25 0 44 25l22 28" fill="none" stroke="#348dc3" stroke-width="15" stroke-linecap="round"/><path d="M13 84h278m-149 0q19 6 53 50" stroke="#dcfaff" stroke-width="2" stroke-dasharray="9 8" fill="none"/><path d="M23 27h75v44H23Z" fill="#ffe1a9" stroke="#96532e" stroke-width="3"/><path d="M12 31 60 4l50 27Z" fill="#b85c3c" stroke="#893c29" stroke-width="3"/><path d="M35 46h20v25H35zm29-1h18v14H64Z" fill="#b57842" stroke="#96532e" stroke-width="2"/><g stroke="#895128"><circle cx="96" cy="64" r="21" fill="#e3ab61" stroke-width="5"/><path d="M96 43v42m-21-21h42M81 49l30 30m0-30L81 79" stroke-width="3"/><circle cx="96" cy="64" r="5" fill="#f7cf91" stroke-width="2"/></g><path class="mm-mill-gate" d="M147 74v23" stroke="#734a27" stroke-width="6" stroke-linecap="round"/><circle cx="147" cy="84" r="4" fill="#ffce5b"/><path d="m263 75 13 9-13 9" fill="none" stroke="#edfcfd" stroke-width="3" stroke-linecap="round"/><path d="m182 123 14 6-3-15" fill="none" stroke="#edfcfd" stroke-width="3" stroke-linecap="round"/></svg>';
+  const sack = el('div','mm-mill-sack');
+  sack.setAttribute('role','status'); sack.setAttribute('aria-label',t('questcount',{count:questCount(8,s)}));
+  sack.innerHTML = '<svg viewBox="0 0 116 62" aria-hidden="true"><path d="M6 10q52-14 104 0l-8 42q-44 17-88 0Z" fill="#efc28b" stroke="#975f34" stroke-width="3"/><path d="M6 11q53-10 104 0l-2 10q-48-8-100 0Z" fill="#ffdfaa" stroke="#975f34" stroke-width="3"/><path d="M21 53q39 9 73 0" stroke="#c68d5b" stroke-width="2" stroke-dasharray="4 3" fill="none"/></svg>';
+  const contents = el('div','mm-mill-fruit');
+  contents.dataset.mmQuestCount = questCount(8,s);
+  contents.setAttribute('aria-hidden','true');
+  for (let i=0;i<questCount(8,s);i++) {
+    const fruit=el('img','mm-mill-collected');
+    fruit.src=APPLE_ICON; fruit.alt=''; fruit.draggable=false;
+    contents.append(fruit);
+  }
+  sack.append(contents);
+  map.append(sack);
+  const controls = el('div','mm-mill-controls');
+  const add = (key, label, disabled) => {
+    const b = el('button','mm-quest-choice',label);
+    b.type='button'; b.dataset.mmQuestControl=key; b.disabled=Boolean(disabled);
+    bindQuestButton(b,() => {
+      const next = changeAppleQuest(8,s,key);
+      if(next===s)return;
+      const from = map.getBoundingClientRect();
+      change({mmQuest:next}, '[data-mm-quest-control="' + key + '"]');
+      if(key!=='send' || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      playMillRoute(from,s.gate);
+    });
+    controls.append(b);
+    return b;
+  };
+  add('gate',t(s.gate ? 'milltosack' : 'millstraight')).setAttribute('aria-pressed',String(s.gate));
+  add('send',t('millsend'),s.routes.length >= LIMIT[8]);
+  const undo=add('undo','↶',!s.routes.length);
+  undo.setAttribute('aria-label',t('questundo'));
+  field.append(map,controls);
+  return field;
+}
+
+function playMillRoute(from, divert) {
+  const apple = el('img','mm-quest-flight mm-mill-flight');
+  apple.src=APPLE_ICON; apple.alt='';
+  const startX=from.left + from.width * .04;
+  const startY=from.top + from.height * .52;
+  apple.style.left=startX+'px'; apple.style.top=startY+'px';
+  const target = document.querySelector('.mm-mill-collected:last-child');
+  const destination=divert && target ? target.getBoundingClientRect() : null;
+  document.body.append(apple);
+  if (destination) target.animate([{opacity:0},{opacity:0}],{duration:460});
+  const dx=destination ? destination.left-startX : from.width*.88;
+  const dy=destination ? destination.top-startY : 0;
+  apple.animate([
+    {transform:'translate(0,0)'},
+    {transform:`translate(${from.width*.43}px,0)`,offset:.54},
+    {transform:`translate(${dx}px,${dy}px)`},
+  ],{duration:470,easing:'linear'}).finished.then(() => apple.remove(),() => apple.remove());
+}
+
 function animateCollection(from, factor, action, before, after) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || action === 'undo') return;
   const updated = document.querySelector(`[data-mm-quest="${factor}"]`);
   if (!updated) return;
-  const pass = factor === 8 && action === 'send' && after === before;
-  if (after <= before && !pass) return;
+  if (after <= before) return;
   const to = updated.querySelector('.mm-quest-holder').getBoundingClientRect();
   const flight = el('span', 'mm-quest-flight', '🍎');
   flight.setAttribute('aria-hidden', 'true');
   flight.style.left = from.left + from.width / 2 - 12 + 'px';
   flight.style.top = from.top + from.height / 2 - 12 + 'px';
   document.body.append(flight);
-  const x = pass ? Math.max(12, updated.getBoundingClientRect().right - from.right - 14) : to.left + to.width / 2 - from.left - from.width / 2;
-  const y = pass ? -8 : to.top + to.height / 2 - from.top - from.height / 2;
+  const x = to.left + to.width / 2 - from.left - from.width / 2;
+  const y = to.top + to.height / 2 - from.top - from.height / 2;
   flight.animate([
     { transform: 'translate(0, 0)' },
     { transform: `translate(${x * .55}px,${y * .30 - 16}px) rotate(-15deg)` },
@@ -158,6 +240,7 @@ export function renderAppleQuest({ factor, state, t, change }) {
   prompt.id = 'mm-instruction'; prompt.tabIndex = -1;
   header.append(star, prompt);
   if (factor === 6) { scene.append(header, treeScene(s,t,change)); return scene; }
+  if (factor === 8) { scene.append(header, millScene(s,t,change)); return scene; }
   const field = el('div', 'mm-quest-field');
   const landmark = el('div', 'mm-quest-landmark', ICONS[factor]);
   landmark.setAttribute('aria-hidden', 'true');
@@ -167,7 +250,7 @@ export function renderAppleQuest({ factor, state, t, change }) {
     b.type = 'button'; b.disabled = disabled;
     b.dataset.mmQuestControl = key;
     b.setAttribute('aria-label', label);
-    b.addEventListener('click', () => {
+    bindQuestButton(b, () => {
       const next = changeAppleQuest(factor, s, action, i);
       if (next === s) return;
       const from = b.getBoundingClientRect();
@@ -177,12 +260,7 @@ export function renderAppleQuest({ factor, state, t, change }) {
     controls.append(b);
     return b;
   };
-  if (factor === 8) {
-    const gate = button('gate', s.gate ? '↪' : '→', t(s.gate ? 'questdivert' : 'questpass'), 'gate');
-    gate.setAttribute('aria-pressed', String(s.gate));
-    button('send', '🍎 →', t('questsend'), 'send', null, s.routes.length >= LIMIT[factor]);
-    button('undo', '↶', t('questundo'), 'undo', null, !s.routes.length);
-  } else for (let i = 0; i < LIMIT[factor]; i++) {
+  for (let i = 0; i < LIMIT[factor]; i++) {
     const picked = s.picks.includes(i);
     const hidden = factor === 7 && !s.seen.includes(i);
     const empty = factor === 7 && RED_HERRINGS.includes(i) && !hidden;
