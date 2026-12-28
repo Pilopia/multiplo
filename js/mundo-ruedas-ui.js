@@ -8,7 +8,7 @@ const COPY={
  en:['Wheel World','Come back later','Continue','Add','Remove','Count','Try again.','Well done!','What is','Look at the pattern. What number is missing?','End of the level: last challenge','Build the dinosaur. Each correct answer adds a pair of bones.','You finished Wheel World!','Back to the map','Group','Round','Bones','Delete','Check how many are in each group.','Let’s look at another way to group them.','Quick review','Missing number'],
  pt:['Mundo das Rodas','Voltar depois','Continuar','Adicionar','Retirar','Conte','Tente de novo.','Muito bem!','Quanto é','Veja o padrão. Qual número está faltando?','Fim do nível: último desafio','Monte o dinossauro. Cada acerto encaixa um par de ossos.','Você terminou o Mundo das Rodas!','Voltar ao mapa','Grupo','Rodada','Ossos','Apagar','Confira quantos itens há em cada grupo.','Vamos ver outra forma de agrupar.','Revisão rápida','Número que falta']
 };
-const phases=new Set(['build','count','review','series','finalIntro','final','done']);
+const phases=new Set(['build','count','compare','review','series','finalIntro','final','done']);
 const lang=(locale)=>locale.toLowerCase().split('-')[0];
 const audioQuestion=({a,b})=>'pregunta_'+String(a).padStart(2,'0')+'x'+String(b).padStart(2,'0');
 const audioCount=n=>'numero_'+String(n).padStart(3,'0');
@@ -35,6 +35,22 @@ function restore(raw){
   return {...s,feedback:['retry','shape'].includes(s.feedback)?s.feedback:''};
  }catch{return initial();}
 }
+const CONTAINERS = {
+  monocycle:['Monociclo','Unicycle','Monociclo'], bicycle:['Bicicleta','Bicycle','Bicicleta'],
+  'bar-end':['Lado de la barra','End of the bar','Lado da barra'], 'disk-pair':['Par de discos','Plate pair','Par de anilhas'],
+  tray:['Bandeja','Tray','Bandeja'], 'bread-box':['Caja','Box','Caixa'], planter:['Jardinera','Planter','Jardineira'], pot:['Maceta','Pot','Vaso'],
+  'train-car':['Vagón','Train car','Vagão'], 'shop-cart':['Carrito','Cart','Carrinho'], 'pencil-case':['Estuche','Pencil case','Estojo'],
+  'pencil-holder':['Portalápices','Pencil cup','Porta-lápis'], 'light-panel':['Panel','Panel','Painel'], mirror:['Espejo','Mirror','Espelho'],
+  'truck-side':['Lado','Side','Lado'], 'wheel-pair':['Par de ruedas','Wheel pair','Par de rodas'],
+  'bone-row':['Fila de huesos','Bone row','Fileira de ossos'], 'bone-pair':['Par de huesos','Bone pair','Par de ossos']
+};
+const VERBS = {
+ wheel:['Montar rueda','Fit a wheel','Montar uma roda'], disk:['Colocar disco','Add a plate','Colocar uma anilha'],
+ bread:['Poner pan','Put in a roll','Colocar um pão'], seed:['Sembrar','Plant a seed','Plantar uma semente'],
+ pencil:['Guardar lápiz','Put in a pencil','Guardar um lápis'], light:['Encender foco','Switch on a light','Acender uma luz'],
+ bone:['Colocar hueso','Place a bone','Colocar um osso']
+};
+const labelFor=(dict,id,locale,fallback)=>dict[id]?.[({en:1,pt:2}[lang(locale)]??0)]??fallback;
 function pColor(container, group, item){
  return container==='bar-end' ? item%4 : container==='disk-pair' ? group%4 : (group+item)%4;
 }
@@ -107,14 +123,16 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
  function groupBoard(scene, info, counting){
   const labels=t(),grid=el('div','wheel-group-grid');const cells=new Map();
   const countFor=group=>counting ? info.layout.perGroup : state.counts[group]||0;
+  const noun=labelFor(CONTAINERS,info.layout.container,getLocale(),labels[14]);
+  const action=labelFor(VERBS,info.layout.item,getLocale(),labels[3]);
   for(let group=0;group<info.layout.groups;group++){
-   const wrap=el('div','wheel-group');wrap.setAttribute('aria-label',labels[14]+' '+(group+1));
+   const wrap=el('div','wheel-group');wrap.setAttribute('aria-label',noun+' '+(group+1));
    const row=el('div','wheel-items');row.dataset.wheelContainer=info.layout.container;
    for(let j=0;j<countFor(group);j++){
     const piece=el('span','wheel-piece');piece.append(drawWheelsItem(info.layout.item,{color:(pColor(info.layout.container,group,j))}));
     cells.set(group+'-'+j,piece);row.append(piece);
    }
-   wrap.append(el('span','wheel-group-name',labels[14]+' '+(group+1)),row);
+   wrap.append(el('span','wheel-group-name',noun+' '+(group+1)),row);
    if(!counting){
     const controls=el('div','wheel-controls');
     const adjust=delta=>{
@@ -124,8 +142,8 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
      counts[group]=Math.max(0,counts[group]+delta);
      patch({counts,feedback:''});mount.querySelector('[data-wheel-control="'+group+':'+delta+'"]')?.focus({preventScroll:true});
     };
-    controls.append(button('−',()=>adjust(-1),{disabled:!countFor(group),label:labels[4]+' · '+labels[14]+' '+(group+1),data:{wheelControl:group+':-1'}}),
-      button('+',()=>adjust(1),{disabled:state.counts.reduce((a,b)=>a+b,0)>=info.layout.groups*info.layout.perGroup+2,label:labels[3]+' · '+labels[14]+' '+(group+1),data:{wheelControl:group+':1'}}));
+    controls.append(button('−',()=>adjust(-1),{disabled:!countFor(group),label:labels[4]+' · '+noun+' '+(group+1),data:{wheelControl:group+':-1'}}),
+      button('+ '+action,()=>adjust(1),{disabled:state.counts.reduce((a,b)=>a+b,0)>=info.layout.groups*info.layout.perGroup+2,label:action+' · '+noun+' '+(group+1),data:{wheelControl:group+':1'}}));
     wrap.append(controls);
    }
    grid.append(wrap);
@@ -158,32 +176,60 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   }
   if(state.count<steps.length){
    content.append(button(labels[5],()=>{
-    const step=steps[state.count];if(!step||countingPending)return;
+    if(countingPending)return;
     const active=generation;countingPending=true;render();
-    let committed=false;
-    const showCount=()=>{
-     if(committed||!visible||generation!==active)return;
-     committed=true;patch({count:state.count+1});
-    };
-    const finish=()=>{
+    const begin=()=>{
      if(!visible||generation!==active)return;
-     showCount();countingPending=false;render();
-     mount.querySelector('[data-wheel-next="count"]')?.focus({preventScroll:true});
+     const step=steps[state.count];
+     if(!step){countingPending=false;render();mount.querySelector('[data-wheel-next="count"]')?.focus({preventScroll:true});return;}
+     let committed=false, completed=false;
+     const showCount=()=>{
+      if(committed||!visible||generation!==active)return;
+      committed=true;patch({count:state.count+1});
+     };
+     const finish=()=>{
+      if(completed||!visible||generation!==active)return;
+      completed=true;
+      const withoutAudio=!committed;showCount();
+      if(withoutAudio)setTimeout(begin,320);else queueMicrotask(begin);
+     };
+     const result=speak(String(step.total),{
+      audioId:audioCount(step.total),
+      onMedia:media=>media?.addEventListener('playing',showCount,{once:true}),
+      onComplete:finish
+     });
+     if(result?.catch)result.catch(finish);
+     else if(!result)finish();
     };
-    const result=speak(String(step.total),{
-     audioId:audioCount(step.total),
-     onMedia:media=>media?.addEventListener('playing',showCount,{once:true}),
-     onComplete:finish
-    });
-    if(result?.catch)result.catch(finish);
-    else if(!result)finish();
+    begin();
    },{className:'btn btn-primary',disabled:countingPending,data:{wheelNext:'count'}}));
   }else{
    content.append(el('p','wheel-equation',info.layout.expression+' = '+p.factor*2));
    content.append(button(labels[2],()=>{
-    if(info.last)enterPhase('review');else enterPhase('build',{part:1,counts:[],count:0});
+    if(info.last)enterPhase(p.inverse?'compare':'review');else enterPhase('build',{part:1,counts:[],count:0});
    },{className:'btn btn-primary',data:{wheelNext:'count'}}));
   }
+ }
+ function compare(content,p){
+  const sc=document.createElement('div');sc.className='wheel-comparison';
+  const labels=t();
+  const put=[p.direct,p.inverse];
+  for(const layout of put){
+   const panel=el('div','wheel-compare-panel');
+   panel.append(el('p','wheel-equation',layout.expression+' = '+p.factor*2));
+   const items=el('div','wheel-compare-items');
+   for(let i=0;i<layout.groups;i++){
+    const g=el('span','wheel-compare-group');g.setAttribute('aria-label',String(layout.perGroup));
+    for(let j=0;j<layout.perGroup;j++){
+     const part=el('span','wheel-piece');
+     part.append(drawWheelsItem(layout.item,{color:pColor(layout.container,i,j)}));g.append(part);
+    }
+    items.append(g);
+   }
+   panel.append(items);sc.append(panel);
+  }
+  content.append(sc,el('p','wheel-instruction',({en:'Same total, different groups.',pt:'Mesmo total, grupos diferentes.'}[lang(getLocale())]??'Distintos grupos, el mismo total.')),
+    button(labels[2],()=>enterPhase('review'),{className:'btn btn-primary',data:{wheelNext:'compare'}}));
  }
  function questioning(content,p){
   const labels=t(),final=state.phase==='final';
@@ -235,6 +281,7 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   const top=el('div','wheel-head');const sceneLabel=state.phase==='review'?labels[20]:wheelsRoundText(state.factor,getLocale()).title;
   top.append(el('h3','wheel-scene-name',sceneLabel),el('span','wheel-round',labels[15]+' '+state.factor+' / 10'));content.append(top);
   if(state.phase==='build'||state.phase==='count')grouping(content,p);
+  if(state.phase==='compare')compare(content,p);
   if(state.phase==='review'||state.phase==='final')questioning(content,p);
   if(state.phase==='finalIntro'){
    const art=drawWheelsScene('museum',{placed:0,final:true,label:labels[16]+': 0 / 20'});if(art)content.append(art);
