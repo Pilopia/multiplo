@@ -58,6 +58,30 @@ async function startNuevaAventura(page) {
   await page.waitForSelector('#view-aventura.view-active');
 }
 
+async function finishSeries(page, factor, { wrong = false } = {}) {
+  await page.waitForSelector('.mm-series[data-after-factor="' + factor + '"]');
+  const tap = (s, label) => tapVisible(page, s, label);
+  assert.equal(await page.$eval('#btn-adventure-next', b => b.disabled), true);
+  if (wrong) {
+    await tap('[data-mm-digit="9"]', 'entrada incorrecta');
+    await tap('#btn-adventure-next', 'comprobar serie incorrecta');
+    await page.waitForSelector('.mm-series .feedback-retry');
+    await page.click('#btn-adventure-exit');
+    await page.reload({ waitUntil: 'networkidle0' });
+    await startNuevaAventura(page);
+    await page.waitForSelector('.mm-series .feedback-retry');
+    assert.equal(await page.$eval('.mm-series-gap', (el) => el.textContent), '9');
+    await tap('[data-mm-digit="⌫"]', 'borrar entrada');
+  }
+  const hole = factor === 2 ? 1 : factor === 3 ? 2 : 1 + factor % 2;
+  const answer = (hole + 1) * (factor - 1);
+  for (const digit of String(answer)) await tap('[data-mm-digit="' + digit + '"]', 'completar serie');
+  assert.equal(await page.$('.mm-series-reward'), null);
+  await tap('#btn-adventure-next', 'validar serie');
+  await page.waitForSelector('.mm-series-reward[data-celebration="' + ((factor - 2) % 5) + '"]');
+  await tap('#btn-adventure-next', 'pasar a la siguiente multiplicación');
+}
+
 async function completeActionAndQuestion(page, expectedFactor, { wrongFirst = false } = {}) {
   if (expectedFactor === 6 && (await page.$('.tabla1-commute-scene'))) {
     await completeTabla1Commute(page);
@@ -82,7 +106,7 @@ async function completeActionAndQuestion(page, expectedFactor, { wrongFirst = fa
   const info = await page.evaluate(() => {
     const s = window.__multiploApp.getSessionRecovery();
     const act = s.plan.activities[s.state.activityIndex];
-    return { product: act.payload.product, options: act.payload.options, op: document.querySelector('.tabla1-practice-scene .adventure-operation')?.textContent?.trim() };
+    return { product: act.payload.product, options: [...document.querySelectorAll('.tabla1-practice-scene [data-answer]')].map((b) => Number(b.dataset.answer)), op: document.querySelector('.tabla1-practice-scene .adventure-operation')?.textContent?.trim() };
   });
   assert.equal(info.op, `1 × ${expectedFactor}`);
 
@@ -95,6 +119,7 @@ async function completeActionAndQuestion(page, expectedFactor, { wrongFirst = fa
   await tapVisible(page, `.tabla1-practice-scene [data-answer="${info.product}"]`, `acierto 1x${expectedFactor}`);
   await page.waitForSelector('.tabla1-practice-scene .adventure-feedback.feedback-success');
   await tapVisible(page, '#btn-adventure-next', `continuar 1x${expectedFactor}`);
+  if (expectedFactor >= 3 && expectedFactor <= 9) await finishSeries(page, expectedFactor);
 }
 
 test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta, #272 en 6), repaso completo y audio coherente 1×7..1×10', async (t) => {
@@ -133,13 +158,14 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
   assert.equal(await page.$eval('.mm-choice .adventure-operation', (el) => el.textContent), '2 × 1');
   assert.deepEqual(await page.$$eval('.mm-choice-basket', (items) => items.map((item) => item.querySelectorAll('.tabla1-practice-apple').length)), [1, 1]);
   const inverseOrder = await page.$$eval('.mm-choice [data-answer]', (items) => items.map((item) => item.dataset.answer));
-  await tapVisible(page, '.mm-choice [data-answer="3"]', 'error independiente 2 × 1');
+  await tapVisible(page, '.mm-choice [data-answer]:not([data-answer="2"])', 'error independiente 2 × 1');
   await page.waitForSelector('.mm-choice .feedback-retry');
   assert.deepEqual(await page.$$eval('.mm-choice [data-answer]', (items) => items.map((item) => item.dataset.answer)), inverseOrder);
   assert.equal(await page.$eval(next, (button) => button.disabled), true);
   await tapVisible(page, '.mm-choice [data-answer="2"]', 'acierto 2 × 1');
   await page.waitForSelector('.mm-choice .feedback-success');
   await tapVisible(page, next, 'continuar 2 × 1');
+  await finishSeries(page, 2, { wrong: true });
 
   const move = async (id, zone) => {
     await tapVisible(page, `[data-mm-apple="${id}"]`, 'elegir manzana');
@@ -157,8 +183,8 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
   await move(2, 'c');
   assert.equal(await page.$('.mm-equation'), null);
   await tapVisible(page, next, 'comprobar tres canastas');
-  await page.waitForSelector('.mm-equation');
-  assert.equal(await page.$eval('.mm-equation', (el) => el.textContent), '3 × 1 = 3');
+  await page.waitForSelector('.mm-explain .adventure-operation');
+  assert.equal(await page.$eval('.mm-explain .adventure-operation', (el) => el.textContent), '3 × 1 = 3');
   await tapVisible(page, next, 'continuar tres canastas');
 
   await page.waitForSelector('[data-basket-layout="oneOfThree"]');
@@ -178,7 +204,7 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
   assert.deepEqual(await distribution(), [4]);
   await move(3, 'pool0');
   await tapVisible(page, next, 'comprobar una canasta');
-  assert.equal(await page.$eval('.mm-equation', (el) => el.textContent), '1 × 3 = 3');
+  assert.equal(await page.$eval('.mm-explain .adventure-operation', (el) => el.textContent), '1 × 3 = 3');
   await tapVisible(page, next, 'continuar una canasta');
   await page.waitForSelector('.mm-choice[data-factor="3"]');
   assert.equal(await page.$eval('.mm-choice .adventure-operation', (el) => el.textContent), '1 × 3');
@@ -186,6 +212,7 @@ test('Tabla del 1 #283 E2E móvil 360x740: aprendizaje 1..10 (acción->pregunta,
   await tapVisible(page, '.mm-choice [data-answer="3"]', 'acierto 1 × 3');
   await page.waitForSelector('.mm-choice .feedback-success');
   await tapVisible(page, next, 'continuar 1 × 3');
+  await finishSeries(page, 3);
 
   // Completar factor 4 y terminar Ronda 1 -> Fin
   await completeActionAndQuestion(page, 4);
@@ -287,12 +314,14 @@ test('Mundo Manzana 1 × 1 y 1 × 2: solo Continuar evalúa y se puede corregir 
   const readOrder = () => page.$$eval('.mm-choice [data-answer]', (buttons) => buttons.map((b) => b.dataset.answer));
   const order = await readOrder();
   assert.doesNotMatch(await page.$eval('#view-aventura', (el) => el.innerText), /Elige una respuesta para continuar|Seguimos juntos/);
-  await touch('[data-answer="2"]');
+  await touch('[data-answer]:not([data-answer="1"])');
   assert.deepEqual(await readOrder(), order);
   await touch('#btn-adventure-exit');
   await page.reload({ waitUntil: 'networkidle0' });
   await enterAppleWorld(page);
-  assert.deepEqual(await readOrder(), order);
+  assert.notDeepEqual(await readOrder(), order);
+  assert.notEqual((await readOrder()).indexOf('1'), order.indexOf('1'));
+  assert.ok((await readOrder()).filter(n => n !== '1').every(n => !order.includes(n)));
   await touch('[data-answer="1"]');
   await touch(next);
   await page.waitForSelector('.mm-action[data-factor="2"]');
@@ -326,8 +355,11 @@ test('Mundo Manzana 1 × 1 y 1 × 2: solo Continuar evalúa y se puede corregir 
   assert.deepEqual([await count('a'), await count('b'), await count('c')], [1, 1, 2]);
   assert.equal(await page.$('.mm-basket-panel.is-complete'), null);
   await touch(next);
-  await page.waitForSelector('.mm-basket-panel.is-complete .mm-equation');
-  assert.deepEqual(await page.$$eval('.mm-equation', (el) => el.map((n) => n.textContent)), ['2 × 1 = 2', '1 × 2 = 2']);
+  await page.waitForSelector('.mm-explain[data-expression="2x1"]');
+  assert.deepEqual(await page.$$eval('.mm-explain .mm-choice-basket', (items) => items.map(b => b.querySelectorAll('.tabla1-practice-apple').length)), [1, 1]);
+  await touch(next);
+  await page.waitForSelector('.mm-explain[data-expression="1x2"]');
+  assert.deepEqual(await page.$$eval('.mm-explain .mm-choice-basket', (items) => items.map(b => b.querySelectorAll('.tabla1-practice-apple').length)), [2]);
   await touch(next);
   await page.waitForSelector('.mm-choice[data-factor="2"]');
 });

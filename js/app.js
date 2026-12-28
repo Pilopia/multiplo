@@ -79,7 +79,10 @@ import { evaluateProductAnswer, isSupportedProductActivity } from './adventure-p
 import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresentationActivity } from './multiplication-representation-activity.js';
 import { createTabla1SceneState, renderTabla1Scene, serializeTabla1SceneState } from './tabla-1-scene.js';
 import { createTabla1CommuteState, renderTabla1CommuteScene, serializeTabla1CommuteState } from './tabla-1-commute-scene.js';
-import { BASKET, PLATE_LIMIT, renderEarlyAppleAction, solvedBasketComparison, shuffleAppleChoices, validAppleChoiceOrder } from './mundo-manzana-early.js';
+import {
+  PLATE_LIMIT, appleExplanation, appleSeries, drawAppleGroups, freshAppleChoices,
+  renderAppleExplanation, renderAppleSeries, renderEarlyAppleAction, solvedBasketComparison
+} from './mundo-manzana-early.js';
 import {
   readTabla1Coverage,
   recordTabla1CommuteCompleted,
@@ -324,6 +327,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   function reloadContextStorage() {
     const context = authContext.get();
     adventureAnswerStates.clear();
+    openAppleQuestion = null;
     lastAdventureAdvance = null;
     adventureChallengeHelp.clear();
     progressionLoadResult = loadProgressionState(contextStorage);
@@ -385,6 +389,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   let transitionChallenge = null;
   let transitionCoordinator = null;
   const adventureAnswerStates = new Map();
+  const lastAppleChoices = new Map();
+  let openAppleQuestion = null;
   const adventureChallengeHelp = new Set();
   let adventureGroupingEnabled = false;
   adventureGroupingEnabled = sessionRecovery.current?.plan?.activities?.some((activity) => activity?.family === 'agrupaciones') === true;
@@ -497,13 +503,36 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   }
 
   function isEarlyAppleQuestion(activity) {
-    return activity?.family === 'multiplicacion' && activity.payload?.world === 'mundo-manzana'
-      && activity.payload?.tabla1Stage === 'learning' && (activity.payload.a === 1 && [1, 2, 3].includes(activity.payload.b)
-        || activity.payload.a === 2 && activity.payload.b === 1);
+    return isProductActivity(activity) && activity.payload?.world === 'mundo-manzana'
+      && !isOptionalAdventureActivity(activity);
   }
 
   function earlyAppleText(key, params = {}) {
     return adventureText(`adventure.tabla1.early.${key}`, params, '');
+  }
+
+  function basketLesson(activity, state) {
+    if (!activity?.payload?.teachBaskets || state?.status !== 'correct') return null;
+    const layout = activity.payload.basketLayout ?? 'compareTwo';
+    return appleExplanation(layout, state.mmExplanation ?? 0);
+  }
+
+  function speakBasketLesson(activity, lesson) {
+    const [a, b, key] = lesson;
+    const audioId = `explicacion_${String(a).padStart(2, '0')}x${String(b).padStart(2, '0')}`;
+    return guide.speakInstruction(earlyAppleText(key), {
+      event: `apple:explain:${a}x${b}`, audioId, editorialOnly: true,
+      activity, returnState: GUIDE_STATES.NORMAL
+    });
+  }
+
+  function changeAppleSeries(activity, state, digit) {
+    const previous = state.mmSeries.input;
+    const input = digit === '⌫' ? previous.slice(0, -1) : (previous + digit).slice(0, 2);
+    state.mmSeries = { input, status: 'pending' };
+    persistAdventureInteraction(activity, state, 'tabla1-series-input');
+    renderAdventureView();
+    document.querySelector(`[data-mm-digit="${digit}"]`)?.focus({ preventScroll: true });
   }
 
   function checkEarlyAppleAction(activity, state, factor) {
@@ -519,6 +548,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     }
     guide.playEffect(correct ? 'acierto' : 'intento');
     renderAdventureView();
+    const lesson = basketLesson(activity, state);
+    if (lesson) speakBasketLesson(activity, lesson);
     document.getElementById('btn-adventure-next')?.focus({ preventScroll: true });
     return correct;
   }
@@ -923,6 +954,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const answerState = getAdventureAnswerState(current);
     const earlyFactor = earlyAppleFactor(current);
     const earlyQuestion = isEarlyAppleQuestion(current);
+    const seriesFactor = current?.payload?.seriesAfter;
+    const showAppleSeries = earlyQuestion && appleSeries(seriesFactor) && answerState?.mmSeries;
+    const lesson = basketLesson(current, answerState);
+    if (!earlyQuestion || showAppleSeries) openAppleQuestion = null;
     const cleanApple = Boolean(earlyFactor || earlyQuestion);
     const view = document.getElementById('view-aventura');
     view?.classList.toggle('mm-clean', cleanApple);
@@ -939,6 +974,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         safeStart.textContent = adventureText('adventure.recovery.safe', {}, 'Iniciar actividad segura');
         safeStart.addEventListener('click', startSafeAdventureActivity);
         activity.append(message, safeStart);
+      } else if (showAppleSeries) {
+        activity.append(renderAppleSeries({
+          factor: seriesFactor, state: answerState.mmSeries, t: earlyAppleText,
+          change: (digit) => changeAppleSeries(current, answerState, digit)
+        }));
+      } else if (lesson) {
+        activity.append(renderAppleExplanation(lesson, earlyAppleText));
       } else if (isProductActivity(current, session?.plan?.version)) {
         const isMundoManzana = current.table === 1 && current.payload?.world === 'mundo-manzana';
         const prompt = document.createElement('p');
@@ -954,9 +996,15 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         options.className = 'options-grid adventure-options';
         options.setAttribute('role', 'group');
         options.setAttribute('aria-label', adventureText('adventure.multiplication.options', {}, 'Opciones de respuesta'));
-        if (earlyQuestion && !validAppleChoiceOrder(answerState.mmOrder, current.payload.options)) {
-          answerState.mmOrder = shuffleAppleChoices(current.payload.options);
-          persistAdventureInteraction(current, answerState, 'tabla1-choice-order');
+        if (earlyQuestion && openAppleQuestion !== current.id) {
+          const { expression, product } = current.payload;
+          answerState.mmOrder = freshAppleChoices(product, answerState.mmOrder ?? lastAppleChoices.get(expression));
+          openAppleQuestion = current.id;
+          lastAppleChoices.set(expression, answerState.mmOrder);
+          const saved = session.state.activityStates ?? {};
+          sessionRecovery.transition(session.state.phase, {
+            activityStates: { ...saved, [current.id]: { ...saved[current.id], mmOrder: answerState.mmOrder } }
+          });
         }
         for (const value of (earlyQuestion ? answerState.mmOrder : current.payload.options)) {
           const button = document.createElement('button');
@@ -992,35 +1040,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           header.append(mascot, prompt);
           const visual = document.createElement('div');
           visual.className = 'tabla1-practice-visual';
-          const groups = document.createElement('div');
-          groups.className = 'mm-choice-groups';
-          for (let group = 0; group < current.payload.a; group += 1) {
-            const plate = document.createElement('div');
-            plate.className = 'tabla1-practice-plate';
-            plate.setAttribute('aria-hidden', 'true');
-            if (current.payload.a > 1) {
-              plate.classList.add('mm-choice-basket');
-              plate.innerHTML = BASKET;
-            } else {
-              const plateBg = document.createElement('img');
-              plateBg.className = 'tabla1-practice-plate-svg';
-              plateBg.src = 'assets/objects/plato.svg';
-              plateBg.alt = '';
-              plate.append(plateBg);
-            }
-            const apples = document.createElement('div');
-            apples.className = 'tabla1-practice-apples';
-            apples.dataset.count = String(current.payload.b);
-            for (let i = 0; i < current.payload.b; i += 1) {
-              const apple = document.createElement('img');
-              apple.className = 'tabla1-practice-apple';
-              apple.src = 'assets/objects/manzana.svg';
-              apple.alt = '';
-              apples.append(apple);
-            }
-            plate.append(apples);
-            groups.append(plate);
-          }
+          const groups = drawAppleGroups(current.payload.a, current.payload.b, { baskets: current.payload.a > 1 });
+          groups.setAttribute('aria-hidden', 'true');
           visual.append(groups, operation);
           scene.append(header, visual, options, feedback);
           activity.append(scene);
@@ -1435,13 +1456,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         activity.dataset.safeExit = 'true';
         activity.textContent = adventureText('adventure.unavailable', {}, 'Esta actividad no está disponible ahora. Conservamos tu progreso; puedes volver después.');
       }
-      if (answerState && !earlyFactor && (!earlyQuestion || answerState.status === 'error')) renderC02Support(activity, current, answerState);
+      if (answerState && !earlyFactor && !showAppleSeries && (!earlyQuestion || answerState.status === 'error')) renderC02Support(activity, current, answerState);
     }
     if (skip) skip.hidden = !isOptionalAdventureActivity(current);
     const next = document.getElementById('btn-adventure-next');
     const connected = isConnectedAdventureActivity(current, session?.plan?.version) && !answerState?.recoveryInvalid;
     const decision = adventureTransitionDecision({ activity: current, supported: connected, status: answerState?.status, skip: false });
-    if (next) next.disabled = earlyFactor && connected ? false : !decision.allowed;
+    if (next) next.disabled = showAppleSeries ? !connected || !answerState.mmSeries.input : earlyFactor && connected ? false : !decision.allowed;
     if (next) next.removeAttribute('aria-describedby');
     const optionalChallenge = isOptionalAdventureActivity(current);
     if (activity && (optionalChallenge || connected)) delete activity.dataset.safeExit;
@@ -1469,6 +1490,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         returnState: GUIDE_STATES.NORMAL
       });
     }
+    const state = getAdventureAnswerState(activity);
+    const lesson = basketLesson(activity, state);
+    if (lesson) return speakBasketLesson(activity, lesson);
+    if (state?.mmSeries) return null;
     const audioId = earlyAppleFactor(activity) ? null : resolveActivityInstructionAudioId(activity);
     const text = document.querySelector('#adventure-activity .adventure-prompt')?.textContent
       || document.querySelector('#adventure-activity .tabla1-title')?.textContent
@@ -1595,6 +1620,39 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       checkEarlyAppleAction(current, answerState, earlyFactor);
       return false; // Acierto y explicación permanecen visibles hasta el siguiente toque.
     }
+    if (!skip && connected) {
+      const nextLesson = basketLesson(current, answerState)
+        && appleExplanation(current.payload.basketLayout ?? 'compareTwo', (answerState.mmExplanation ?? 0) + 1);
+      if (nextLesson) {
+        answerState.mmExplanation = (answerState.mmExplanation ?? 0) + 1;
+        persistAdventureInteraction(current, answerState, 'tabla1-explanation-next');
+        renderAdventureView();
+        speakBasketLesson(current, nextLesson);
+        document.getElementById('mm-instruction')?.focus({ preventScroll: true });
+        return false;
+      }
+      const series = appleSeries(current?.payload?.seriesAfter);
+      if (series && answerState.status === 'correct') {
+        if (!answerState.mmSeries) {
+          answerState.mmSeries = { input: '', status: 'pending' };
+          persistAdventureInteraction(current, answerState, 'tabla1-series-start');
+          guide.cancelSpeech?.();
+          renderAdventureView();
+          document.getElementById('mm-instruction')?.focus({ preventScroll: true });
+          return false;
+        }
+        if (answerState.mmSeries.status !== 'correct') {
+          if (!answerState.mmSeries.input) return false;
+          const correct = Number(answerState.mmSeries.input) === series.answer;
+          answerState.mmSeries.status = correct ? 'correct' : 'error';
+          persistAdventureInteraction(current, answerState, 'tabla1-series-check');
+          guide.playEffect(correct ? 'acierto' : 'intento');
+          renderAdventureView();
+          (correct ? document.getElementById('mm-instruction') : document.querySelector('[data-mm-digit="⌫"]'))?.focus({ preventScroll: true });
+          return false;
+        }
+      }
+    }
     const decision = adventureTransitionDecision({ activity: current, supported: connected, status: answerState?.status, skip: skip && skippable });
     if (!decision.allowed) {
       renderAdventureView();
@@ -1634,6 +1692,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   function startAdventureWithPlan(plan) {
     adventureGroupingEnabled = plan?.activities?.some((activity) => activity?.family === 'agrupaciones') === true;
     adventureAnswerStates.clear();
+    openAppleQuestion = null;
     lastAdventureAdvance = null;
     adventureChallengeHelp.clear();
     adventureInteractionSequence = 0;
@@ -1648,6 +1707,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
    */
   function startNewRound(level = 1, options = {}) {
     adventureAnswerStates.clear();
+    openAppleQuestion = null;
     lastAdventureAdvance = null;
     adventureInteractionSequence = 0;
     const requestedLevel = Number(level) || MIN_LEVEL;
@@ -2002,6 +2062,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       }
     });
 
+    if (viewId !== 'aventura') openAppleQuestion = null;
     currentView = viewId;
     if (viewId === 'inicio') {
       startingFromHome = false;

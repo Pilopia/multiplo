@@ -81,11 +81,13 @@ export async function completeTabla1ObjectAction(page) {
   const alreadyChecked = Boolean(await page.$('.mm-action .is-complete'));
   await page.click('#btn-adventure-next');
   if (!alreadyChecked && await page.$('.mm-action .is-complete')) await page.click('#btn-adventure-next');
+  for (let i = 0; i < 2 && await page.$('.mm-explain'); i += 1) await page.click('#btn-adventure-next');
   return true;
 }
 
 export async function advanceUntilProductActivity(page, maxSteps = 12) {
   for (let step = 0; step < maxSteps; step += 1) {
+    if (await page.$('.mm-explain')) { await page.click('#btn-adventure-next'); continue; }
     const isProduct = await page.evaluate(() => {
       const s = window.__multiploApp?.getSessionRecovery?.();
       const act = s?.plan?.activities?.[s?.state?.activityIndex];

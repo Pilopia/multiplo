@@ -251,6 +251,7 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
   }
 
   const kind = await page.evaluate(() => {
+    if (document.querySelector('.mm-series')) return 'mundo-manzana-series';
     if (document.querySelector('.tabla1-action-scene')) return 'tabla-1-object-action';
     if (document.querySelector('.tabla1-commute-scene')) return 'tabla-1-commute';
     if (document.querySelector('.tabla1-scene')) return 'tabla-1-scene';
@@ -263,6 +264,18 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
     if (document.querySelector('.adventure-options [data-answer]')) return 'product';
     return 'unknown';
   });
+
+  if (kind === 'mundo-manzana-series') {
+    const value = await page.$eval('.mm-series-line', (el) => {
+      const cells = [...el.children];
+      const hole = cells.findIndex(cell => cell.classList.contains('mm-series-gap'));
+      return String((hole + 1) * Number(cells[0].textContent));
+    });
+    for (const digit of value) await page.click('[data-mm-digit="' + digit + '"]');
+    await page.click('#btn-adventure-next');
+    await page.waitForSelector('.mm-series-reward');
+    return { kind, skippedOptional: false };
+  }
 
   if (kind === 'tabla-1-object-action') {
     await completeTabla1ObjectAction(page);

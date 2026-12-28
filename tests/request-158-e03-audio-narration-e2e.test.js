@@ -119,7 +119,7 @@ test('Request #158 E03 E2E: Aventura reproduce MP3 editoriales por fase y 3 loca
   // Retroalimentación de reintento y acierto en es-419 (opciones numéricas no narran número)
   const firstSession = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   const firstActivity = firstSession.plan.activities[firstSession.state.activityIndex];
-  const wrongOption = firstActivity.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== firstActivity.payload.product));
+  const wrongOption = await page.$eval('.mm-choice [data-answer]:not([data-answer="' + firstActivity.payload.product + '"])', (el) => Number(el.dataset.answer)).catch(() => firstActivity.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== firstActivity.payload.product)));
   const rightOption = firstActivity.payload.options.find((o) => (typeof o === 'object' ? o.valid : o === firstActivity.payload.product));
   const wrongId = typeof wrongOption === 'object' ? wrongOption.id : wrongOption;
   const rightId = typeof rightOption === 'object' ? rightOption.id : rightOption;

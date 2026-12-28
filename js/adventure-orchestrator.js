@@ -218,6 +218,7 @@ function createTabla1ObjectActionActivity({ seed, objective, factor, index, phas
       targetApples: factor,
       world: 'mundo-manzana',
       actionType: 'place',
+      ...(factor === 2 || basketLayout ? { teachBaskets: true } : {}),
       ...(basketLayout ? { basketLayout } : {})
     }),
     text: factor === 1 ? 'Pon 1 manzana en el plato' : `Pon ${factor} manzanas en el plato`,
@@ -254,7 +255,8 @@ function createTabla1PracticeActivity({ seed, objective, factor, index, phase, k
       ...choice,
       world: 'mundo-manzana',
       tabla1Stage,
-      hideResultUntilAnswered: true
+      hideResultUntilAnswered: true,
+      ...(tabla1Stage === 'learning' && ((factor === 2 && transposed) || (factor > 2 && factor < 10)) ? { seriesAfter: factor } : {})
     }),
     text: 'Elige la respuesta',
     audio_id: audioId,
@@ -346,7 +348,7 @@ function buildTabla1PracticeActivities(normalized) {
       });
     }
     activities.forEach((act, idx) => {
-      const phase = idx < Math.max(1, activities.length - 8) ? 'warming' : idx === activities.length - 1 ? 'closing' : 'practice';
+      const phase = idx === 0 ? 'warming' : idx >= Math.min(activities.length - 1, 8) ? 'closing' : 'practice';
       const kind = phase === 'warming' ? 'discovery' : phase === 'closing' ? 'consolidation' : 'practice';
       activities[idx] = Object.freeze({ ...act, index: idx, phase, kind });
     });

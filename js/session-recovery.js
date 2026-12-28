@@ -3,7 +3,7 @@ import { createCheckpointStore, MAX_JSON_BYTES, PROGRESS_PRODUCT_ID } from './pr
 import { isCanonicalProfileId } from './auth-context.js';
 import { ADVENTURE_PLAN_VERSION, ADVENTURE_PHASES, validateAdventurePlan } from './adventure-orchestrator.js';
 
-import { PLATE_LIMIT, validBasketPositions, solvedBasketComparison } from './mundo-manzana-early.js';
+import { appleSeries, PLATE_LIMIT, validBasketPositions, solvedBasketComparison } from './mundo-manzana-early.js';
 
 export const SESSION_CHECKPOINT_VERSION = 2;
 export const SESSION_PHASES = Object.freeze(['warming', 'practice', 'reinforcement', 'closing']);
@@ -169,6 +169,13 @@ function validRecoveredActivityState(activity, value) {
     return value.selected === null || value.selected === undefined || Number.isInteger(value.selected);
   }
   if (activity.family === 'patrones' || activity.family === 'multiplicacion') {
+    if (value.mmSeries !== undefined) {
+      const expected = appleSeries(activity.payload?.seriesAfter);
+      const series = value.mmSeries;
+      if (!expected || value.status !== 'correct' || !record(series) || typeof series.input !== 'string'
+        || !/^\d{0,2}$/.test(series.input) || !['pending', 'error', 'correct'].includes(series.status)
+        || (series.status === 'correct' && Number(series.input) !== expected.answer)) return false;
+    }
     return value.selected === null || value.selected === undefined || typeof value.selected === 'string' || Number.isInteger(value.selected);
   }
   if (activity.family === 'memoria-asociacion') {

@@ -43,7 +43,7 @@ test('Request #147 A03 E2E local: respuesta real, reintento, continuar idempoten
   const first = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   const firstActivity = first.plan.activities[first.state.activityIndex];
   const beforeCount = first.state.evidence.length;
-  const wrongOpt = firstActivity.payload.options.find((opt) => (typeof opt === 'object' ? !opt.valid : opt !== firstActivity.payload.product));
+  const wrongOpt = await page.$eval('.mm-choice [data-answer]:not([data-answer="' + firstActivity.payload.product + '"])', (el) => Number(el.dataset.answer)).catch(() => firstActivity.payload.options.find((opt) => (typeof opt === 'object' ? !opt.valid : opt !== firstActivity.payload.product)));
   const rightOpt = firstActivity.payload.options.find((opt) => (typeof opt === 'object' ? opt.valid : opt === firstActivity.payload.product));
   const wrong = typeof wrongOpt === 'object' ? wrongOpt.id : wrongOpt;
   const right = typeof rightOpt === 'object' ? rightOpt.id : rightOpt;

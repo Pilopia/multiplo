@@ -112,7 +112,8 @@ test('Request #159 F01 E2E: recorrido infantil de Aventura con ayuda y reintento
     const wrong = await page.evaluate(() => {
       const s = window.__multiploApp.getSessionRecovery();
       const act = s.plan.activities[s.state.activityIndex];
-      const opt = act.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== act.payload.product));
+      const shown = document.querySelector('.mm-choice [data-answer]:not([data-answer="' + act.payload.product + '"])');
+    const opt = shown?.dataset.answer ?? act.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== act.payload.product));
       return typeof opt === 'object' ? opt.id : String(opt);
     });
     assert.ok(wrong);
@@ -169,7 +170,8 @@ test('Request #159 F01 E2E: cambio de idioma en caliente dentro de Aventura cons
   const wrong = await page.evaluate(() => {
     const s = window.__multiploApp.getSessionRecovery();
     const act = s.plan.activities[s.state.activityIndex];
-    const opt = act.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== act.payload.product));
+    const shown = document.querySelector('.mm-choice [data-answer]:not([data-answer="' + act.payload.product + '"])');
+    const opt = shown?.dataset.answer ?? act.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== act.payload.product));
     return typeof opt === 'object' ? opt.id : String(opt);
   });
   await page.click(`[data-answer="${wrong}"]`);

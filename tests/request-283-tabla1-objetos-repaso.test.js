@@ -126,3 +126,22 @@ test('Audio #283: 1×7..1×10 usan pregunta_01x07..pregunta_01x10 en los 3 local
   };
   assert.equal(resolveActivityInstructionAudioId(missingClipAct), null);
 });
+
+test('Mundo Manzana: ocho series diferentes, cinco celebraciones y opciones que varían al reabrir', async () => {
+  const { appleSeries, freshAppleChoices } = await import('../js/mundo-manzana-early.js');
+  assert.deepEqual(appleSeries(2), { hole: 1, values: [1, 2, 3, 4], answer: 2, celebration: 0 });
+  assert.deepEqual(appleSeries(3), { hole: 2, values: [2, 4, 6, 8], answer: 6, celebration: 1 });
+  const scenarios = Array.from({ length: 8 }, (_, i) => appleSeries(i + 2));
+  assert.equal(new Set(scenarios.map((s) => s.values.join(','))).size, 8);
+  assert.equal(new Set(scenarios.map((s) => s.celebration)).size, 5);
+  for (const product of [1, 2, 3, 10]) {
+    for (const rng of [() => 0, () => 0.5, () => 0.99999]) {
+      const first = freshAppleChoices(product, [], rng);
+      const next = freshAppleChoices(product, first, rng);
+      assert.equal(new Set(next).size, 3);
+      assert.equal(next.filter((v) => v === product).length, 1);
+      assert.notEqual(next.indexOf(product), first.indexOf(product));
+      assert.deepEqual(next.filter(v => first.includes(v)), [product]);
+    }
+  }
+});

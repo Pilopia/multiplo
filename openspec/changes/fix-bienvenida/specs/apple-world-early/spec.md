@@ -39,3 +39,15 @@ La pantalla de pregunta SHALL mostrar una sola consigna con la estrella, el plat
 - **AND** 2 × 1 registra su propia respuesta sin acreditar otro factor de la tabla del 1
 - **AND** el tablero reutilizado pide en dos turnos separados tres canastas de una y una canasta de tres, evaluando solo con Continuar
 - **AND** el turno final conduce a la pregunta existente 1 × 3 con un plato y tres manzanas
+
+### Requirement: Enseñar la agrupación antes de preguntar
+
+Al acertar la comparación del 2, el juego SHALL explicar 2 × 1 y 1 × 2 en dos pantallas consecutivas, con su canasta, voz editorial correspondiente y operación visible. Solo después SHALL preguntar primero 1 × 2 y luego 2 × 1. Los dos turnos del 3 SHALL explicar 3 × 1 y 1 × 3 al acertar y antes de la práctica, conservando la representación correcta.
+
+### Requirement: Retos breves entre factores
+
+Después del último ejercicio de cada factor del 2 al 9, Mundo Manzana SHALL mostrar una serie distinta, con una sola consigna, un hueco y un teclado numérico en pantalla. Las primeras series SHALL ser «1, □, 3, 4» y «2, 4, □, 8». Continuar SHALL validar, conservar la entrada incorrecta para editarla y mostrar una de cinco celebraciones breves en rotación al acertar. El reto no cuenta como otra respuesta de multiplicación.
+
+### Requirement: Variar posiciones y distractores
+
+Al abrir una pregunta de producto en Mundo Manzana, el juego SHALL elegir dos distractores diferentes y mezclar las tres posiciones. Al reabrir la misma operación, SHALL cambiar la posición correcta y los distractores respecto a la última visita guardada o disponible. Un error, una ayuda o un redibujado dentro de la misma visita no SHALL reorganizar las opciones.

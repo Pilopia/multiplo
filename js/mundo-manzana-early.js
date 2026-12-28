@@ -185,3 +185,116 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
   scene.append(feedback);
   return scene;
 }
+
+export function drawAppleGroups(groupCount, applesPerGroup, { baskets = false } = {}) {
+  const groups = node('div', 'mm-choice-groups');
+  for (let i = 0; i < groupCount; i += 1) {
+    const group = node('div', 'tabla1-practice-plate' + (baskets ? ' mm-choice-basket' : ''));
+    if (baskets) group.innerHTML = BASKET;
+    else group.append(photo('assets/objects/plato.svg', 'tabla1-practice-plate-svg'));
+    const apples = node('div', 'tabla1-practice-apples');
+    apples.dataset.count = String(applesPerGroup);
+    for (let j = 0; j < applesPerGroup; j += 1) apples.append(photo(APPLE, 'tabla1-practice-apple'));
+    group.append(apples);
+    groups.append(group);
+  }
+  return groups;
+}
+
+export function appleExplanation(layout, index = 0) {
+  return ({
+    compareTwo: [[2, 1, 'explaintwoone'], [1, 2, 'explainonetwo']],
+    threeOfOne: [[3, 1, 'explainthreeone']],
+    oneOfThree: [[1, 3, 'explainonethree']]
+  })[layout]?.[index] ?? null;
+}
+
+function lessonHeader(text, celebrating = false) {
+  const line = node('div', 'tabla1-practice-header');
+  line.append(photo(celebrating ? 'assets/mascot/celebrando.svg' : 'assets/mascot/normal.svg', 'tabla1-practice-star'));
+  const prompt = node('p', 'adventure-prompt', text);
+  prompt.id = 'mm-instruction';
+  prompt.tabIndex = -1;
+  line.append(prompt);
+  return line;
+}
+
+export function renderAppleExplanation([a, b, key], t) {
+  const scene = node('div', 'mm-lesson mm-explain');
+  scene.dataset.expression = `${a}x${b}`;
+  const groups = drawAppleGroups(a, b, { baskets: true });
+  groups.setAttribute('aria-hidden', 'true');
+  scene.append(lessonHeader(t(key)), groups, node('p', 'adventure-operation', `${a} × ${b} = ${a * b}`));
+  return scene;
+}
+
+export function appleSeries(factor) {
+  if (!Number.isInteger(factor) || factor < 2 || factor > 9) return null;
+  const step = factor - 1;
+  const hole = factor === 2 ? 1 : factor === 3 ? 2 : 1 + factor % 2;
+  const values = Array.from({ length: 4 }, (_, index) => (index + 1) * step);
+  return { hole, values, answer: values[hole], celebration: (factor - 2) % 5 };
+}
+
+export function renderAppleSeries({ factor, state, t, change }) {
+  const { hole, values, celebration } = appleSeries(factor);
+  const won = state.status === 'correct';
+  const scene = node('div', 'mm-lesson mm-series');
+  scene.dataset.afterFactor = String(factor);
+  scene.append(lessonHeader(t(won ? 'advanced' : 'seriesprompt'), won));
+  const series = node('div', 'mm-series-line');
+  series.setAttribute('role', 'group');
+  series.setAttribute('aria-label', values.map((value, i) => i === hole ? (state.input || t('missing')) : value).join(', '));
+  for (const [i, value] of values.entries()) {
+    const cell = node('span', i === hole ? 'mm-series-gap' : '', i === hole ? (state.input || '□') : String(value));
+    cell.setAttribute('aria-hidden', 'true');
+    series.append(cell);
+  }
+  scene.append(series);
+  if (won) {
+    const symbols = ['⭐', '🎈', '✧', '🎉', '✿'];
+    const reward = node('div', 'mm-series-reward', symbols[celebration]);
+    reward.dataset.celebration = String(celebration);
+    reward.setAttribute('aria-hidden', 'true');
+    scene.append(reward);
+  } else {
+    const pad = node('div', 'mm-series-pad');
+    pad.setAttribute('role', 'group');
+    pad.setAttribute('aria-label', t('keypad'));
+    for (const digit of [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, '⌫']) {
+      const button = node('button', 'btn-option', String(digit));
+      button.type = 'button';
+      button.dataset.mmDigit = String(digit);
+      if (digit === '⌫') button.setAttribute('aria-label', t('backspace'));
+      button.addEventListener('click', () => change(digit));
+      pad.append(button);
+    }
+    scene.append(pad);
+    if (state.status === 'error') {
+      const retry = node('p', 'feedback-retry', t('seriesretry'));
+      retry.setAttribute('role', 'status');
+      scene.append(retry);
+    }
+  }
+  return scene;
+}
+
+export function freshAppleChoices(product, previous = [], random = Math.random) {
+  const prior = Array.isArray(previous) ? previous : [];
+  const range = Math.max(12, Math.min(100, product * 2 + 8));
+  const all = Array.from({ length: range }, (_, i) => i + 1).filter((n) => n !== product);
+  const near = all.filter((n) => Math.abs(n - product) <= 4);
+  const nearFresh = near.filter((n) => !prior.includes(n));
+  const first = shuffleAppleChoices(nearFresh.length ? nearFresh : near, random)[0];
+  const secondPool = random() < 0.2 ? Array.from({ length: 100 }, (_, i) => i + 1) : all;
+  const alternatives = secondPool.filter((n) => n !== product && n !== first && !prior.includes(n));
+  const second = shuffleAppleChoices(alternatives, random)[0];
+  const ordered = shuffleAppleChoices([product, first, second], random);
+  const oldIndex = prior.indexOf(product);
+  if (oldIndex >= 0 && ordered[oldIndex] === product) {
+    const offset = 1 + Math.min(1, Math.floor(random() * 2));
+    const other = (oldIndex + offset) % 3;
+    [ordered[oldIndex], ordered[other]] = [ordered[other], ordered[oldIndex]];
+  }
+  return ordered;
+}
