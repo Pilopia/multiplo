@@ -1,3 +1,4 @@
+import { selectGameLanguage } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -37,7 +38,7 @@ test('Request #69 E2E local: cambio de locale cancela voz antes de continuar la 
   await page.click('#btn-start-game');
   await page.waitForFunction(() => window.__multiploApp?.guide);
   assert.deepEqual(pageErrors, [], `errores de página: ${JSON.stringify(pageErrors)}`);
-  await page.select('#language-selector-header select', 'es-419');
+  await selectGameLanguage(page, 'es-419');
   await page.evaluate(() => {
     const audio = { paused: false, currentTime: 0, pause() { this.paused = true; } };
     window.__multiploApp.guide.currentAudio = audio;
@@ -45,7 +46,7 @@ test('Request #69 E2E local: cambio de locale cancela voz antes de continuar la 
     window.__syntheticNarration = audio;
   });
   const before = await page.evaluate(() => ({ active: Boolean(window.__multiploApp.guide.currentAudio), view: window.__multiploApp.getCurrentView() }));
-  await page.select('#language-selector-header select', 'en-US');
+  await selectGameLanguage(page, 'en-US');
   const after = await page.evaluate(() => ({ active: Boolean(window.__multiploApp.guide.currentAudio), paused: window.__syntheticNarration.paused, lang: document.documentElement.lang, view: window.__multiploApp.getCurrentView() }));
   assert.equal(before.active, true);
   assert.equal(after.active, false);

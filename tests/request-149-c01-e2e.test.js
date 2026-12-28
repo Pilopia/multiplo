@@ -1,3 +1,4 @@
+import { enterAppleWorld, openWorldMap } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -116,9 +117,10 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
   }, 'req149-visible-seed-1');
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
-  const soundToggle = await page.$('#btn-sound-toggle'); const soundBox = await soundToggle.boundingBox();
-  await page.touchscreen.tap(soundBox.x + soundBox.width / 2, soundBox.y + soundBox.height / 2);
-  await page.waitForSelector('#btn-start-game:not([disabled])'); await page.click('#btn-start-game'); await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue'); await page.waitForSelector('#view-aventura.view-active');
+  await openWorldMap(page);
+  assert.equal(await page.$('#btn-sound-toggle'), null);
+  assert.equal(await page.evaluate(() => window.__multiploApp.isSoundEnabled()), true);
+  await enterAppleWorld(page); await page.waitForSelector('#view-aventura.view-active');
   assert.equal(await page.$('#btn-grouping-practice'), null);
   assert.equal(await page.$('#btn-optional-practice'), null);
   assert.equal(await page.$('#btn-save-progress') !== null, true);
@@ -141,12 +143,9 @@ test('Request #149 Chromium local: agrupación obligatoria, reto omitible, cierr
   assert.equal(await page.$eval('#adventure-activity', (node) => node.textContent.includes('Comprobar agrupación')), true);
   const before = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   await page.click('#btn-adventure-exit');
-  await page.waitForSelector('#view-inicio.view-active');
+  await page.waitForSelector('#view-mapa.view-active');
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#btn-start-game:not([hidden]):not([disabled])');
-  await page.click('#btn-start-game');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-  await page.click('#btn-welcome-continue');
+  await enterAppleWorld(page);
   await page.waitForSelector('.adventure-grouping-card');
   const resumed = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(resumed.plan.seed, before.plan.seed);

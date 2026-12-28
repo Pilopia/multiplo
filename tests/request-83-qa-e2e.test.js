@@ -1,3 +1,4 @@
+import { selectGameLanguage } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -45,7 +46,7 @@ test('Request 83 E2E Chromium local: tres locales, recorrido invitado, responsiv
       await page.goto(base, { waitUntil: 'domcontentloaded' });
       await page.evaluate(() => localStorage.clear());
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.select('select.language-selector', locale.value);
+      await selectGameLanguage(page, locale.value);
       await page.waitForFunction((expected) => document.documentElement.lang === expected, {}, locale.lang);
       assert.equal(await page.$eval('#btn-start-game', (node) => node.textContent.trim()), locale.guest);
       assert.equal(await page.$eval('#families-link', (node) => node.href), 'https://pilopia.com/familias/');

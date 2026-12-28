@@ -28,6 +28,11 @@ const SIMPLE_MARKER_RE = /\{([a-z][a-z0-9]*)\}/g;
 const SOURCE_DEFAULT = 'catalogo-local';
 
 const REQUEST_159_ADVENTURE_ENTRIES = [
+  { key: 'cover.play', context: 'inicio', parameters: {}, es: 'Jugar', pt: 'Jogar', en: 'Play' },
+  { key: 'worldmap.title', context: 'inicio', parameters: {}, es: 'Mapa de mundos', pt: 'Mapa dos mundos', en: 'World map' },
+  { key: 'worldmap.apple.completed', context: 'inicio', parameters: {}, es: 'Completado', pt: 'Concluído', en: 'Completed' },
+  { key: 'worldmap.wheels', context: 'inicio', parameters: {}, es: 'Mundo Ruedas', pt: 'Mundo Rodas', en: 'Wheel World' },
+  { key: 'worldmap.apple', context: 'inicio', parameters: {}, es: 'Mundo Manzana', pt: 'Mundo Maçã', en: 'Apple World' },
   // Bienvenida y regreso infantil
   { key: 'adventure.welcome.subtitle', context: 'inicio', parameters: {}, es: '¡Qué alegría jugar contigo!', pt: 'Que alegria jogar com você!', en: 'So happy to play with you!' },
   { key: 'adventure.welcome.returning.title', context: 'inicio', parameters: {}, es: '¡Qué bueno verte de nuevo!', pt: 'Que bom ver você de novo!', en: 'Good to see you again!' },
@@ -345,6 +350,110 @@ const REQUEST_262_TABLA1_ENTRIES = [
   { key: 'adventure.tabla1.commute.match.retry', context: 'aventura', parameters: {}, es: 'Mira cuántos platos hay y cuántas manzanas tiene cada plato.', pt: 'Veja quantos pratos há e quantas maçãs cada prato tem.', en: 'Look at how many plates there are and how many apples each plate has.' },
   { key: 'adventure.tabla1.commute.match.correct', context: 'aventura', parameters: {}, es: '¡Muy bien! 4 platos con 1 manzana es 4 × 1.', pt: 'Muito bem! 4 pratos com 1 maçã é 4 × 1.', en: 'Great job! 4 plates with 1 apple is 4 × 1.' },
   { key: 'adventure.tabla1.practice.prompt', context: 'aventura', parameters: {}, es: 'Elige la respuesta', pt: 'Escolha a resposta', en: 'Choose the answer' },
+  { key: 'adventure.tabla1.early.one', context: 'aventura', parameters: {}, es: "Pon una manzana en el plato", pt: "Coloque uma maçã no prato", en: "Put one apple on the plate" },
+  { key: 'adventure.tabla1.early.two', context: 'aventura', parameters: {}, es: "Arma dos grupos de uno y un grupo de dos", pt: "Monte dois grupos de um e um grupo de dois", en: "Make two groups of one and one group of two" },
+  { key: 'adventure.tabla1.early.threeofone', context: 'aventura', parameters: {}, es: 'Pon una manzana en cada canasta', pt: 'Coloque uma maçã em cada cesta', en: 'Put one apple in each basket' },
+  { key: 'adventure.tabla1.early.oneofthree', context: 'aventura', parameters: {}, es: 'Pon tres manzanas en la canasta', pt: 'Coloque três maçãs na cesta', en: 'Put three apples in the basket' },
+  { key: 'adventure.tabla1.early.explaintwoone', context: 'aventura', parameters: {}, es: "Dos canastas con una manzana en cada una: dos por uno.", pt: "Duas cestas com uma maçã em cada uma: dois vezes um.", en: "Two baskets with one apple in each: two times one." },
+  { key: 'adventure.tabla1.early.explainonetwo', context: 'aventura', parameters: {}, es: "Una canasta con dos manzanas: uno por dos.", pt: "Uma cesta com duas maçãs: um vezes dois.", en: "One basket with two apples: one times two." },
+  { key: 'adventure.tabla1.early.explainthreeone', context: 'aventura', parameters: {}, es: "Tres canastas con una manzana en cada una: tres por uno.", pt: "Três cestas com uma maçã em cada uma: três vezes um.", en: "Three baskets with one apple in each: three times one." },
+  { key: 'adventure.tabla1.early.explainonethree', context: 'aventura', parameters: {}, es: "Una canasta con tres manzanas: uno por tres.", pt: "Uma cesta com três maçãs: um vezes três.", en: "One basket with three apples: one times three." },
+  { key: 'adventure.tabla1.early.seriesprompt', context: 'aventura', parameters: {}, es: "Mira la serie. ¿Qué número falta?", pt: "Olhe a sequência. Qual número está faltando?", en: "Look at the pattern. What number is missing?" },
+  { key: 'adventure.tabla1.early.seriesretry', context: 'aventura', parameters: {}, es: "Mira la serie otra vez.", pt: "Olhe a sequência de novo.", en: "Look at the pattern again." },
+  { key: 'adventure.tabla1.early.finalgiftprogress', context: 'aventura', parameters: { score: 'number', total: 'number' }, es: 'Regalo final: {score} de {total} manzanas', pt: 'Presente final: {score} de {total} maçãs', en: 'Final gift: {score} of {total} apples' },
+  { key: 'adventure.tabla1.early.solvedmultiplication', context: 'aventura', parameters: {}, es: '¡Resolviste la multiplicación!', pt: 'Você resolveu a multiplicação!', en: 'You solved the multiplication!' },
+  { key: 'adventure.tabla1.early.seriesnext', context: 'aventura', parameters: { factor: 'number' }, es: 'Completaste la serie. Ahora vamos con el {factor}.', pt: 'Você completou a sequência. Agora vamos para o {factor}.', en: 'You finished the pattern. Next up: {factor}.' },
+  { key: 'adventure.tabla1.early.seriesfinaldone', context: 'aventura', parameters: {}, es: 'Completaste la serie y el repaso de la tabla del uno.', pt: 'Você completou a sequência e revisou a tabuada do um.', en: 'You finished the pattern and reviewed the ones table.' },
+  { key: 'adventure.tabla1.early.advanced', context: 'aventura', parameters: {}, es: "¡Avanzaste!", pt: "Você avançou!", en: "You did it!" },
+  { key: 'adventure.tabla1.early.keypad', context: 'aventura', parameters: {}, es: "Teclado de números", pt: "Teclado numérico", en: "Number pad" },
+  { key: 'adventure.tabla1.early.backspace', context: 'aventura', parameters: {}, es: "Borrar un número", pt: "Apagar um número", en: "Delete a digit" },
+  { key: 'adventure.tabla1.early.missing', context: 'aventura', parameters: {}, es: "Número que falta", pt: "Número que falta", en: "Missing number" },
+  { key: 'adventure.tabla1.early.feedpig', context: 'aventura', parameters: {}, es: "Dale cuatro manzanas al cerdo.", pt: "Dê quatro maçãs ao porquinho.", en: "Give the pig four apples." },
+  { key: 'adventure.tabla1.early.feedhorses', context: 'aventura', parameters: {}, es: "Dale una manzana a cada caballo.", pt: "Dê uma maçã a cada cavalo.", en: "Give each horse one apple." },
+  { key: 'adventure.tabla1.early.explainpig', context: 'aventura', parameters: {}, es: "Un cerdo con cuatro manzanas: uno por cuatro.", pt: "Um porquinho com quatro maçãs: um vezes quatro.", en: "One pig with four apples: one times four." },
+  { key: 'adventure.tabla1.early.explainhorses', context: 'aventura', parameters: {}, es: "Cuatro caballos con una manzana cada uno: cuatro por uno.", pt: "Quatro cavalos com uma maçã cada: quatro vezes um.", en: "Four horses with one apple each: four times one." },
+  { key: 'adventure.tabla1.early.pig', context: 'aventura', parameters: {"count": "number"}, es: "Cerdo {count}", pt: "Porquinho {count}", en: "Pig {count}" },
+  { key: 'adventure.tabla1.early.horse', context: 'aventura', parameters: {"count": "number"}, es: "Caballo {count}", pt: "Cavalo {count}", en: "Horse {count}" },
+  { key: 'adventure.tabla1.early.catcher', context: 'aventura', parameters: { count: 'number' }, es: "Persona {count} con su canasta", pt: "Pessoa {count} com sua cesta", en: "Person {count} with a basket" },
+  { key: 'adventure.tabla1.early.draghere', context: 'aventura', parameters: {}, es: 'Arrastra aquí', pt: 'Arraste aqui', en: 'Drag here' },
+  { key: 'adventure.tabla1.early.loaded', context: 'aventura', parameters: {}, es: 'Lista', pt: 'Pronta', en: 'Ready' },
+  { key: 'adventure.tabla1.early.loadlaunch', context: 'aventura', parameters: {}, es: "Cargar la catapulta", pt: "Carregar a catapulta", en: "Load the launcher" },
+  { key: 'adventure.tabla1.early.launch', context: 'aventura', parameters: {}, es: "Lanzar", pt: "Lançar", en: "Launch" },
+  { key: 'adventure.tabla1.early.returnriver', context: 'aventura', parameters: {}, es: "Devolver manzana al lado de salida", pt: "Devolver a maçã ao lado de partida", en: "Return the apple to the starting bank" },
+  { key: 'adventure.tabla1.early.retrycrossfive', context: 'aventura', parameters: {}, es: "Revisa la canasta. Una persona debe recibir cinco manzanas.", pt: "Confira a cesta. Uma pessoa deve receber cinco maçãs.", en: "Check the basket. One person should catch five apples." },
+  { key: 'adventure.tabla1.early.retrycrosseach', context: 'aventura', parameters: {}, es: "Revisa el reparto. Cada persona debe recibir una manzana.", pt: "Confira a distribuição. Cada pessoa deve receber uma maçã.", en: "Check the groups. Each person should catch one apple." },
+  { key: 'adventure.tabla1.early.crossfive', context: 'aventura', parameters: {}, es: "Lanza cinco manzanas a la persona con la canasta.", pt: "Lance cinco maçãs para a pessoa com a cesta.", en: "Launch five apples to the person holding the basket." },
+  { key: 'adventure.tabla1.early.questshaketree', context: 'aventura', parameters: {}, es: 'Sacudir el árbol', pt: 'Balançar a árvore', en: 'Shake the tree' },
+  { key: 'adventure.tabla1.early.servesix', context: 'aventura', parameters: {}, es: "Pon seis manzanas en el plato de un mesero.", pt: "Coloque seis maçãs no prato de um garçom.", en: "Put six apples on one waiter’s plate." },
+  { key: 'adventure.tabla1.early.serveeach', context: 'aventura', parameters: {}, es: "Pon una manzana en el plato de cada mesero.", pt: "Coloque uma maçã no prato de cada garçom.", en: "Put one apple on each waiter’s plate." },
+  { key: 'adventure.tabla1.early.croweach', context: 'aventura', parameters: {}, es: "Pon una manzana en cada canasta.", pt: "Coloque uma maçã em cada cesta.", en: "Put one apple in each basket." },
+  { key: 'adventure.tabla1.early.milleach', context: 'aventura', parameters: {}, es: "Pon una manzana en cada saco.", pt: "Coloque uma maçã em cada saco.", en: "Put one apple in each sack." },
+  { key: 'adventure.tabla1.early.loadcarts', context: 'aventura', parameters: {}, es: "Pon una manzana en cada carrito.", pt: "Coloque uma maçã em cada carrinho.", en: "Put one apple in each cart." },
+  { key: 'adventure.tabla1.early.gifteach', context: 'aventura', parameters: {}, es: "Pon una manzana en cada cajita.", pt: "Coloque uma maçã em cada caixa.", en: "Put one apple in each box." },
+  { key: 'adventure.tabla1.early.explainservesix', context: 'aventura', parameters: {}, es: "Un mesero con seis manzanas en su plato: uno por seis.", pt: "Um garçom com seis maçãs no prato: um vezes seis.", en: "One waiter with six apples on their plate: one times six." },
+  { key: 'adventure.tabla1.early.explainserveeach', context: 'aventura', parameters: {}, es: "Seis meseros con una manzana en cada plato: seis por uno.", pt: "Seis garçons com uma maçã em cada prato: seis vezes um.", en: "Six waiters with one apple on each plate: six times one." },
+  { key: 'adventure.tabla1.early.explaincroweach', context: 'aventura', parameters: {}, es: "Siete canastas con una manzana en cada una: siete por uno.", pt: "Sete cestas com uma maçã em cada uma: sete vezes um.", en: "Seven baskets with one apple in each: seven times one." },
+  { key: 'adventure.tabla1.early.explainmilleach', context: 'aventura', parameters: {}, es: "Ocho sacos con una manzana en cada uno: ocho por uno.", pt: "Oito sacos com uma maçã em cada um: oito vezes um.", en: "Eight sacks with one apple in each: eight times one." },
+  { key: 'adventure.tabla1.early.explainloadcarts', context: 'aventura', parameters: {}, es: "Nueve carritos con una manzana en cada uno: nueve por uno.", pt: "Nove carrinhos com uma maçã em cada um: nove vezes um.", en: "Nine carts with one apple in each: nine times one." },
+  { key: 'adventure.tabla1.early.explaingifteach', context: 'aventura', parameters: {}, es: "Diez cajitas con una manzana en cada una: diez por uno.", pt: "Dez caixas com uma maçã em cada uma: dez vezes um.", en: "Ten boxes with one apple in each: ten times one." },
+  { key: 'adventure.tabla1.early.waiter', context: 'aventura', parameters: { count: 'number' }, es: "Plato del mesero {count}", pt: "Prato do garçom {count}", en: "Waiter’s plate {count}" },
+  { key: 'adventure.tabla1.early.sack', context: 'aventura', parameters: { count: 'number' }, es: "Saco {count}", pt: "Saco {count}", en: "Sack {count}" },
+  { key: 'adventure.tabla1.early.orchardcart', context: 'aventura', parameters: { count: 'number' }, es: "Carrito {count}", pt: "Carrinho {count}", en: "Cart {count}" },
+  { key: 'adventure.tabla1.early.applegift', context: 'aventura', parameters: { count: 'number' }, es: "Cajita {count}", pt: "Caixa {count}", en: "Box {count}" },
+  { key: 'adventure.tabla1.early.explainboth6', context: 'aventura', parameters: {}, es: "Uno por seis es lo mismo que seis por uno. Son seis manzanas.", pt: "Um vezes seis é igual a seis vezes um. São seis maçãs.", en: "One times six is the same as six times one. There are six apples." },
+  { key: 'adventure.tabla1.early.explainboth7', context: 'aventura', parameters: {}, es: "Uno por siete es lo mismo que siete por uno. Son siete manzanas.", pt: "Um vezes sete é igual a sete vezes um. São sete maçãs.", en: "One times seven is the same as seven times one. There are seven apples." },
+  { key: 'adventure.tabla1.early.explainboth8', context: 'aventura', parameters: {}, es: "Uno por ocho es lo mismo que ocho por uno. Son ocho manzanas.", pt: "Um vezes oito é igual a oito vezes um. São oito maçãs.", en: "One times eight is the same as eight times one. There are eight apples." },
+  { key: 'adventure.tabla1.early.explainboth9', context: 'aventura', parameters: {}, es: "Uno por nueve es lo mismo que nueve por uno. Son nueve manzanas.", pt: "Um vezes nove é igual a nove vezes um. São nove maçãs.", en: "One times nine is the same as nine times one. There are nine apples." },
+  { key: 'adventure.tabla1.early.explainboth10', context: 'aventura', parameters: {}, es: "Uno por diez es lo mismo que diez por uno. Son diez manzanas.", pt: "Um vezes dez é igual a dez vezes um. São dez maçãs.", en: "One times ten is the same as ten times one. There are ten apples." },
+  { key: 'adventure.tabla1.early.chooseriverrecipient', context: 'aventura', parameters: {}, es: 'Elige quién recibe la manzana.', pt: 'Escolha quem recebe a maçã.', en: 'Choose who catches the apple.' },
+  { key: 'adventure.tabla1.early.millcapture', context: 'aventura', parameters: {}, es: 'Capturar manzana', pt: 'Pegar maçã', en: 'Catch an apple' },
+  { key: "adventure.tabla1.early.quest6", context: 'aventura', parameters: {}, es: "Toca el árbol y recoge seis manzanas en la canasta.", pt: "Toque na árvore e recolha seis maçãs na cesta.", en: "Tap the tree to collect six apples in the basket." },
+  { key: "adventure.tabla1.early.quest7", context: 'aventura', parameters: {}, es: "El cuervo escondió siete manzanas. Toca los escondites y luego toca cada manzana para guardarla.", pt: "O corvo escondeu sete maçãs. Toque nos esconderijos e depois em cada maçã para guardá-la.", en: "The crow hid seven apples. Tap the hiding spots, then tap each apple to collect it." },
+  { key: 'adventure.tabla1.early.milltosack', context: 'aventura', parameters: {}, es: 'Al saco ↓', pt: 'Para o saco ↓', en: 'To sack ↓' },
+  { key: 'adventure.tabla1.early.millstraight', context: 'aventura', parameters: {}, es: 'De largo →', pt: 'Em frente →', en: 'Straight →' },
+  { key: 'adventure.tabla1.early.millsend', context: 'aventura', parameters: {}, es: 'Soltar manzana', pt: 'Soltar maçã', en: 'Release apple' },
+  { key: "adventure.tabla1.early.quest8", context: 'aventura', parameters: {}, es: "Captura ocho manzanas del río y ponlas en el saco.", pt: "Pegue oito maçãs do rio e coloque-as no saco.", en: "Catch eight apples from the river and put them in the sack." },
+  { key: "adventure.tabla1.early.quest9", context: 'aventura', parameters: {}, es: "El carro va muy cargado. Quita las manzanas que sobran y deja solo nueve.", pt: "O carrinho está muito carregado. Tire as maçãs que sobram e deixe só nove.", en: "The cart is too full. Remove the extra apples and leave only nine." },
+  { key: "adventure.tabla1.early.quest10", context: 'aventura', parameters: {}, es: "Abre las cajitas y reúne diez manzanas en un solo regalo.", pt: "Abra as caixinhas e junte dez maçãs em um só presente.", en: "Open the little boxes and gather ten apples into one gift." },
+  { key: "adventure.tabla1.early.explainquest6", context: 'aventura', parameters: {}, es: "Hay seis manzanas en la canasta.", pt: "Uma cesta com seis maçãs.", en: "One basket with six apples." },
+  { key: "adventure.tabla1.early.explainquest7", context: 'aventura', parameters: {}, es: "Una canasta con siete manzanas.", pt: "Uma cesta com sete maçãs.", en: "There are seven apples in one basket." },
+  { key: "adventure.tabla1.early.explainquest8", context: 'aventura', parameters: {}, es: "Un saco con ocho manzanas: uno por ocho.", pt: "Um saco com oito maçãs: um vezes oito.", en: "One sack with eight apples: one times eight." },
+  { key: "adventure.tabla1.early.explainquest9", context: 'aventura', parameters: {}, es: "Un carro con nueve manzanas: uno por nueve.", pt: "Um carrinho com nove maçãs: um vezes nove.", en: "One cart with nine apples: one times nine." },
+  { key: "adventure.tabla1.early.explainquest10", context: 'aventura', parameters: {}, es: "Un regalo con diez manzanas: uno por diez.", pt: "Um presente com dez maçãs: um vezes dez.", en: "One gift with ten apples: one times ten." },
+  { key: "adventure.tabla1.early.questdivert", context: 'aventura', parameters: {}, es: "Compuerta hacia el saco", pt: "Comporta para o saco", en: "Gate toward the sack" },
+  { key: "adventure.tabla1.early.questpass", context: 'aventura', parameters: {}, es: "Compuerta hacia el canal", pt: "Comporta para o canal", en: "Gate toward the canal" },
+  { key: "adventure.tabla1.early.questsend", context: 'aventura', parameters: {}, es: "Soltar una manzana", pt: "Soltar uma maçã", en: "Release an apple" },
+  { key: "adventure.tabla1.early.questundo", context: 'aventura', parameters: {}, es: "Deshacer", pt: "Desfazer", en: "Undo" },
+  { key: "adventure.tabla1.early.questsearch", context: 'aventura', parameters: { count: 'number' }, es: "Buscar en el escondite {count}", pt: "Procurar no esconderijo {count}", en: "Search hiding place {count}" },
+  { key: "adventure.tabla1.early.questempty", context: 'aventura', parameters: {}, es: "Aquí no hay manzana", pt: "Aqui não há maçã", en: "No apple here" },
+  { key: "adventure.tabla1.early.questpack", context: 'aventura', parameters: { count: 'number' }, es: "Abrir una caja con {count} manzanas", pt: "Abrir uma caixa com {count} maçãs", en: "Open a box of {count} apples" },
+  { key: "adventure.tabla1.early.questbruised", context: 'aventura', parameters: {}, es: "Quitar la manzana dañada", pt: "Tirar a maçã estragada", en: "Remove the bruised apple" },
+  { key: "adventure.tabla1.early.questremove", context: 'aventura', parameters: { count: 'number' }, es: "Quitar manzana {count}", pt: "Tirar maçã {count}", en: "Remove apple {count}" },
+  { key: "adventure.tabla1.early.questtake", context: 'aventura', parameters: { count: 'number' }, es: "Recoger manzana {count}", pt: "Pegar maçã {count}", en: "Collect apple {count}" },
+  { key: "adventure.tabla1.early.questcount", context: 'aventura', parameters: { count: 'number' }, es: "Manzanas reunidas: {count}", pt: "Maçãs reunidas: {count}", en: "Apples collected: {count}" },
+  { key: "adventure.tabla1.early.questretry", context: 'aventura', parameters: {}, es: "Mira tu grupo y ajústalo antes de continuar.", pt: "Olhe seu grupo e ajuste antes de continuar.", en: "Look at your group and adjust it before continuing." },
+  { key: 'adventure.tabla1.early.questworlddone', context: 'aventura', parameters: {}, es: '¡Terminaste Mundo Manzana!', pt: 'Você terminou o Mundo Maçã!', en: 'You finished Apple World!' },
+  { key: 'adventure.tabla1.early.questsectiondone', context: 'aventura', parameters: {}, es: '¡Bien hecho!', pt: 'Muito bem!', en: 'Well done!' },
+  { key: 'adventure.tabla1.early.questallreviewed', context: 'aventura', parameters: {}, es: 'Repasaste la tabla del uno, de principio a fin.', pt: 'Você revisou a tabuada do um, do início ao fim.', en: 'You reviewed the ones table from start to finish.' },
+  { key: 'adventure.tabla1.early.questnextsection', context: 'aventura', parameters: {}, es: 'Hay más por descubrir en Mundo Manzana.', pt: 'Ainda há mais para descobrir no Mundo Maçã.', en: 'There is more to discover in Apple World.' },
+  { key: 'adventure.tabla1.early.crosseach', context: 'aventura', parameters: {}, es: "Lanza una manzana a cada persona.", pt: "Lance uma maçã para cada pessoa.", en: "Launch one apple to each person." },
+  { key: 'adventure.tabla1.early.explaincrossfive', context: 'aventura', parameters: {}, es: "Una persona recogió cinco manzanas: uno por cinco.", pt: "Uma pessoa pegou cinco maçãs: um vezes cinco.", en: "One person caught five apples: one times five." },
+  { key: 'adventure.tabla1.early.explaincrosseach', context: 'aventura', parameters: {}, es: "Cinco personas recogieron una manzana cada una: cinco por uno.", pt: "Cinco pessoas pegaram uma maçã cada: cinco vezes um.", en: "Five people caught one apple each: five times one." },
+  { key: 'adventure.tabla1.early.landing', context: 'aventura', parameters: {"count": "number"}, es: "Bandeja {count} de la otra orilla", pt: "Bandeja {count} da outra margem", en: "Tray {count} across the river" },
+  { key: 'adventure.tabla1.early.reviewprompt', context: 'aventura', parameters: {}, es: "Repasemos. Elige la respuesta.", pt: "Vamos revisar. Escolha a resposta.", en: "Let’s review. Choose the answer." },
+  { key: 'adventure.tabla1.early.continuewith', context: 'aventura', parameters: {"factor": "number"}, es: "Seguir con el {factor}", pt: "Continuar com o {factor}", en: "Continue with {factor}" },
+  { key: 'adventure.tabla1.early.plate', context: 'aventura', parameters: {"count": "number"}, es: "Plato con {count} manzanas", pt: "Prato com {count} maçãs", en: "Plate with {count} apples" },
+  { key: 'adventure.tabla1.early.add', context: 'aventura', parameters: {}, es: "Poner una manzana", pt: "Colocar uma maçã", en: "Add one apple" },
+  { key: 'adventure.tabla1.early.remove', context: 'aventura', parameters: {}, es: "Quitar una manzana", pt: "Tirar uma maçã", en: "Remove one apple" },
+  { key: 'adventure.tabla1.early.groupone', context: 'aventura', parameters: {}, es: "Esto es un grupo de uno", pt: "Isto é um grupo de um", en: "This is a group of one" },
+  { key: 'adventure.tabla1.early.left', context: 'aventura', parameters: {}, es: "Dos grupos de uno", pt: "Dois grupos de um", en: "Two groups of one" },
+  { key: 'adventure.tabla1.early.right', context: 'aventura', parameters: {}, es: "Un grupo de dos", pt: "Um grupo de dois", en: "One group of two" },
+  { key: 'adventure.tabla1.early.tray', context: 'aventura', parameters: {}, es: "Devolver manzana a la bandeja", pt: "Devolver maçã à bandeja", en: "Return apple to the tray" },
+  { key: 'adventure.tabla1.early.basket', context: 'aventura', parameters: {"count": "number"}, es: "Canasta {count}", pt: "Cesta {count}", en: "Basket {count}" },
+  { key: 'adventure.tabla1.early.apple', context: 'aventura', parameters: {"count": "number"}, es: "Manzana {count}", pt: "Maçã {count}", en: "Apple {count}" },
+  { key: 'adventure.tabla1.early.retryone', context: 'aventura', parameters: {}, es: "Mira el plato e inténtalo de nuevo.", pt: "Olhe o prato e tente de novo.", en: "Look at the plate and try again." },
+  { key: 'adventure.tabla1.early.retrytwo', context: 'aventura', parameters: {}, es: "Mira las canastas e inténtalo de nuevo.", pt: "Olhe as cestas e tente de novo.", en: "Look at the baskets and try again." },
+  { key: 'adventure.tabla1.early.retrybaskets', context: 'aventura', parameters: {}, es: 'Revisa cómo pusiste las manzanas.', pt: 'Confira como colocou as maçãs.', en: 'Check how you placed the apples.' },
   { key: 'adventure.tabla1.action.prompt.one', context: 'aventura', parameters: {}, es: 'Pon 1 manzana en el plato', pt: 'Coloque 1 maçã no prato', en: 'Put 1 apple on the plate' },
   { key: 'adventure.tabla1.action.prompt.many', context: 'aventura', parameters: { count: 'number' }, es: 'Pon {count} manzanas en el plato', pt: 'Coloque {count} maçãs no prato', en: 'Put {count} apples on the plate' },
   { key: 'adventure.tabla1.action.add', context: 'aventura', parameters: {}, es: 'Poner 1 manzana', pt: 'Colocar 1 maçã', en: 'Add 1 apple' },
@@ -842,27 +951,44 @@ export function createLanguageSelectorModel({ runtime, onSelect = () => {} } = {
   })));
 }
 
+const LANGUAGE_FLAGS = Object.freeze([
+  { locale: 'en-US', file: 'us.svg' },
+  { locale: 'es-419', file: 'es.svg' },
+  { locale: 'pt-BR', file: 'br.svg' }
+]);
+
 export function renderLanguageSelector(container, { runtime, onSelect = () => {} } = {}) {
   if (!container) return null;
-  const model = createLanguageSelectorModel({ runtime, onSelect });
-  container.replaceChildren();
-  const label = document.createElement('label');
-  label.className = 'language-selector-label';
-  label.textContent = 'Idioma';
-  const select = document.createElement('select');
-  select.className = 'language-selector';
-  select.setAttribute('aria-label', 'Seleccionar idioma');
-  for (const option of model) {
-    const node = document.createElement('option');
-    node.value = option.locale; node.textContent = option.label; node.disabled = option.disabled; node.selected = option.selected;
-    if (option.disabled) node.setAttribute('aria-label', `${option.label}, próximamente`);
-    select.append(node);
+  const model = createLanguageSelectorModel({ runtime });
+  const group = document.createElement('div');
+  group.className = 'language-flags';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', ({ 'en-US': 'Choose language', 'es-419': 'Seleccionar idioma', 'pt-BR': 'Selecionar idioma' })[runtime.effectiveLocale()]);
+  for (const { locale, file } of LANGUAGE_FLAGS) {
+    const option = model.find((item) => item.locale === locale);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'language-flag';
+    button.dataset.locale = locale;
+    button.disabled = option.disabled;
+    button.setAttribute('aria-label', option.label);
+    button.setAttribute('aria-pressed', String(option.selected));
+    button.title = option.label;
+    const flag = document.createElement('img');
+    flag.src = new URL(`../assets/flags/${file}`, import.meta.url).href;
+    flag.alt = '';
+    flag.width = 30;
+    flag.height = 20;
+    button.append(flag);
+    button.addEventListener('click', () => {
+      const hadFocus = document.activeElement === button;
+      if (runtime.setLanguage(locale)) {
+        onSelect(locale);
+        if (hadFocus) container.querySelector(`[data-locale="${locale}"]`)?.focus({ preventScroll: true });
+      }
+    });
+    group.append(button);
   }
-  select.addEventListener('change', () => {
-    const next = select.value;
-    if (!runtime.setLanguage(next)) select.value = runtime.effectiveLocale();
-    else onSelect(next);
-  });
-  label.append(select); container.append(label);
-  return select;
+  container.replaceChildren(group);
+  return group;
 }

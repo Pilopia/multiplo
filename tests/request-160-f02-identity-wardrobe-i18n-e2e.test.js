@@ -1,3 +1,5 @@
+import { selectGameLanguage } from './world-map-entry-helpers.js';
+import { enterAppleWorld, openAdultArea } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -122,8 +124,8 @@ test('Request #160 F02 E2E: Inicio, área adulta y vestuario sin Fola en es-419,
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#language-selector-header select');
-    await page.select('#language-selector-header select', locale);
+    await page.waitForSelector('#language-selector-header .language-flag[data-locale="es-419"]');
+    await selectGameLanguage(page, locale);
 
     // Desbloquea accesorio existente en el inventario sin reset ni migración
     await page.evaluate(() => {
@@ -157,7 +159,7 @@ test('Request #160 F02 E2E: Inicio, área adulta y vestuario sin Fola en es-419,
     assert.doesNotMatch(homeCheck.ariaAndAlt, /\bFola\b/i, `Fola en ARIA/alt de Inicio (${locale})`);
 
     // Área adulta
-    await page.click('#btn-save-progress');
+    await openAdultArea(page);
     await page.waitForSelector('#identity-surface:not([hidden])');
     await page.click('#btn-child-recovery');
     await page.type('#recovery-token', 'tok-demo');
@@ -188,13 +190,10 @@ test('Request #160 F02 E2E: Inicio, área adulta y vestuario sin Fola en es-419,
     await page.screenshot({ path: path.join(screenshotDir, `adult-${locale}.png`), fullPage: true });
     await page.click('#btn-adult-back');
     await page.waitForSelector('#identity-surface[hidden]');
-    assert.equal(await page.evaluate(() => document.activeElement?.id), 'btn-save-progress');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'btn-world-apple');
 
     // Niveles y vestuario
-    await page.waitForSelector('#btn-start-game:not([disabled])');
-    await page.click('#btn-start-game');
-    await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-    await page.click('#btn-welcome-continue');
+    await enterAppleWorld(page);
     const levelsCheck = await page.evaluate(() => ({
       heading: document.getElementById('heading-levels')?.textContent?.trim(),
       wardrobeBtn: document.getElementById('btn-open-wardrobe')?.textContent?.trim(),
@@ -245,7 +244,7 @@ test('Request #160 F02 E2E: Inicio, área adulta y vestuario sin Fola en es-419,
 
     // Cambio de idioma en caliente con el vestuario abierto conservando accesorio equipado
     const nextLocale = locale === 'es-419' ? 'en-US' : locale === 'pt-BR' ? 'es-419' : 'pt-BR';
-    await page.select('#language-selector-header select', nextLocale);
+    await selectGameLanguage(page, nextLocale);
     const hotSwitch = await page.evaluate(() => ({
       heading: document.querySelector('#wardrobe-surface h3')?.textContent?.trim(),
       glassesBtn: document.querySelector('#wardrobe-surface [data-accessory-id="accessory.glasses"]')?.textContent?.trim(),

@@ -46,7 +46,7 @@ test('Issue 80 Chromium local: recorrido continuo, omisión, responsive y red bl
   assert.equal(await page.$eval('#adventure-phase-label', (node) => node.textContent), 'Calentamiento');
   assert.equal(await page.$eval('#btn-adventure-skip', (node) => node.hidden), true);
   const first = await page.evaluate(() => window.__multiploApp.getSessionRecovery().plan.activities[0]);
-  const wrong = first.payload.options.find((value) => value !== first.payload.product);
+  const wrong = await page.$eval('.mm-choice [data-answer]:not([data-answer="' + first.payload.product + '"])', (el) => Number(el.dataset.answer)).catch(() => first.payload.options.find((value) => value !== first.payload.product));
   await page.click(`[data-answer="${wrong}"]`);
   await page.click(`[data-answer="${first.payload.product}"]`);
   await page.click('#btn-adventure-next');

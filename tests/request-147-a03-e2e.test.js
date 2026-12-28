@@ -1,3 +1,4 @@
+import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import os from 'node:os';
 import assert from 'node:assert/strict';
@@ -34,9 +35,7 @@ test('Request #147 A03 E2E local: respuesta real, reintento, continuar idempoten
   });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#btn-start-game:not([disabled])');
-  await page.click('#btn-start-game');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue');
+  await enterAppleWorld(page);
   await page.waitForSelector('#view-aventura.view-active');
   await completeTabla1Entry(page);
   await advanceUntilProductActivity(page);
@@ -44,7 +43,7 @@ test('Request #147 A03 E2E local: respuesta real, reintento, continuar idempoten
   const first = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   const firstActivity = first.plan.activities[first.state.activityIndex];
   const beforeCount = first.state.evidence.length;
-  const wrongOpt = firstActivity.payload.options.find((opt) => (typeof opt === 'object' ? !opt.valid : opt !== firstActivity.payload.product));
+  const wrongOpt = await page.$eval('.mm-choice [data-answer]:not([data-answer="' + firstActivity.payload.product + '"])', (el) => Number(el.dataset.answer)).catch(() => firstActivity.payload.options.find((opt) => (typeof opt === 'object' ? !opt.valid : opt !== firstActivity.payload.product)));
   const rightOpt = firstActivity.payload.options.find((opt) => (typeof opt === 'object' ? opt.valid : opt === firstActivity.payload.product));
   const wrong = typeof wrongOpt === 'object' ? wrongOpt.id : wrongOpt;
   const right = typeof rightOpt === 'object' ? rightOpt.id : rightOpt;

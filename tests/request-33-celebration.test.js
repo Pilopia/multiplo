@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { EDITORIAL_TEST_MANIFEST } from './fixtures/editorial-audio-test-manifest.js';
 import assert from 'node:assert/strict';
 import { AUDIO_ASSETS, GUIDE_STATES, StarGuideCoordinator } from '../js/star-guide.js';
 
@@ -15,7 +16,7 @@ function fakeAudioFactory(log) {
 
 test('Request #33: el acierto ordinario usa acierto.wav sin felicitación hablada repetitiva', () => {
   const log = [];
-  const guide = new StarGuideCoordinator({ storage: null, audioFactory: fakeAudioFactory(log) });
+  const guide = new StarGuideCoordinator({ editorialManifest: EDITORIAL_TEST_MANIFEST, storage: null, audioFactory: fakeAudioFactory(log) });
   guide.notifyUserGesture();
 
   const effect = guide.playEffect('acierto');
@@ -28,7 +29,7 @@ test('Request #33: el acierto ordinario usa acierto.wav sin felicitación hablad
 
 test('Request #33: contenido valioso conserva voz y los callbacks cancelados no reaniman la guía', () => {
   const audios = [];
-  const guide = new StarGuideCoordinator({
+  const guide = new StarGuideCoordinator({ editorialManifest: EDITORIAL_TEST_MANIFEST,
     storage: null,
     audioFactory: (src) => {
       const audio = { src, play() { this.onplay?.(); return Promise.resolve(); }, pause() { this.paused = true; } };
@@ -37,7 +38,7 @@ test('Request #33: contenido valioso conserva voz y los callbacks cancelados no 
     },
   });
   guide.notifyUserGesture();
-  guide.speakInstruction('Mira: tres grupos de dos.', { event: 'aprende', context: { a: 3, b: 2 } });
+  guide.speakInstruction('Mira: tres grupos de dos.', { audioId:'adv_groups_build_instruction', event: 'aprende', context: { a: 3, b: 2 } });
   const staleEnded = audios[0].onended;
   guide.playEffect('acierto');
   staleEnded?.();
@@ -47,12 +48,12 @@ test('Request #33: contenido valioso conserva voz y los callbacks cancelados no 
 });
 
 test('Request #33: silencio y fallos de reproducción conservan texto y flujo', async () => {
-  const guide = new StarGuideCoordinator({
+  const guide = new StarGuideCoordinator({ editorialManifest: EDITORIAL_TEST_MANIFEST,
     storage: new Map(),
     audioFactory: () => ({ play: () => Promise.reject(new Error('blocked')), pause() {} }),
   });
   guide.notifyUserGesture();
-  guide.speakInstruction('Cuenta otra vez', { event: 'ayudaReintentar' });
+  guide.speakInstruction('Cuenta otra vez', { audioId:'adv_retry_01', event: 'ayudaReintentar' });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(guide.getLastInstruction(), 'Cuenta otra vez');
   guide.setSoundEnabled(false);
@@ -63,7 +64,7 @@ test('Request #33: silencio y fallos de reproducción conservan texto y flujo', 
 test('Request #70: el rechazo de autoplay solo se reintenta tras un gesto nuevo', async () => {
   const audios = [];
   let attempt = 0;
-  const guide = new StarGuideCoordinator({
+  const guide = new StarGuideCoordinator({ editorialManifest: EDITORIAL_TEST_MANIFEST,
     storage: null,
     audioFactory: (src) => {
       const audio = {
@@ -81,7 +82,7 @@ test('Request #70: el rechazo de autoplay solo se reintenta tras un gesto nuevo'
     }
   });
   guide.notifyUserGesture();
-  guide.speakInstruction('Mira: tres grupos de dos.', { event: 'aprende', context: { a: 3, b: 2 } });
+  guide.speakInstruction('Mira: tres grupos de dos.', { audioId:'adv_groups_build_instruction', event: 'aprende', context: { a: 3, b: 2 } });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(guide.repeatLastInstruction(), null, 'un mismo gesto no debe reintentar automáticamente');
   assert.equal(audios.length, 1);

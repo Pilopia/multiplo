@@ -7,7 +7,7 @@ const SURFACES = Object.freeze({
   ],
   rewards: ['rewards.status', 'rewards.persistence.warning', 'celebration.title', 'celebration.continue'],
   home: [
-    ...CONTRACT_INVENTORY_KEYS.filter((key) => key.startsWith('home.') || key.startsWith('footer.'))
+    ...CONTRACT_INVENTORY_KEYS.filter((key) => key.startsWith('home.') || key.startsWith('footer.') || key.startsWith('cover.') || key.startsWith('worldmap.'))
   ],
   wardrobe: [
     'wardrobe.title', 'wardrobe.equip', 'wardrobe.remove', 'wardrobe.empty',

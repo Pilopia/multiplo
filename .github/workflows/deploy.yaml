@@ -36,7 +36,6 @@ jobs:
       - name: Build static app
         run: |
           npm ci
-          npm run prepare:fola
           npm run build:pages
       - name: Build and start LAN-only container
         env:

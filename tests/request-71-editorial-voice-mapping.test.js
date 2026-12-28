@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { EDITORIAL_TEST_MANIFEST } from './fixtures/editorial-audio-test-manifest.js';
 import assert from 'node:assert/strict';
 import {
   ADVENTURE_EVENT_INVENTORY,
@@ -58,14 +59,14 @@ test('Request #71: discrepancias de ID, locale y texto son concretas', () => {
 
 test('Request #71: texto-only y audio ausente no bloquean navegación ni reintentan', () => {
   const sounds = [];
-  const guide = new StarGuideCoordinator({ audioFactory: (url) => ({ url, play() { sounds.push(url); }, pause() {} }) });
+  const guide = new StarGuideCoordinator({ editorialManifest: EDITORIAL_TEST_MANIFEST, audioFactory: (url) => ({ url, play() { sounds.push(url); }, pause() {} }) });
   guide.notifyUserGesture();
   assert.equal(guide.speakInstruction('Puedes saltar este reto y seguir jugando.', { event: 'retoTransicion' }), null);
   assert.equal(guide.getLastInstruction(), 'Puedes saltar este reto y seguir jugando.');
   assert.deepEqual(sounds, []);
   assert.ok(guide.speakInstruction('¡Hola! Vamos a descubrirlo.', { event: 'bienvenida' }));
-  assert.equal(sounds.length, 1, 'una asociación válida reutiliza el routing Fola existente');
-  const missingAudio = new StarGuideCoordinator({ audioFactory: () => null });
+  assert.equal(sounds.length, 1, 'una asociación válida usa el catálogo editorial');
+  const missingAudio = new StarGuideCoordinator({ editorialManifest: EDITORIAL_TEST_MANIFEST, audioFactory: () => null });
   missingAudio.notifyUserGesture();
   assert.equal(missingAudio.speakInstruction('¡Hola! Vamos a descubrirlo.', { event: 'bienvenida' }), null);
   assert.equal(missingAudio.getLastInstruction(), '¡Hola! Vamos a descubrirlo.');
@@ -73,7 +74,7 @@ test('Request #71: texto-only y audio ausente no bloquean navegación ni reinten
 
 test('Request #70: fallo de reproducción y recurso ausente publican fallback accesible', async () => {
   const statuses = [];
-  const rejected = new StarGuideCoordinator({
+  const rejected = new StarGuideCoordinator({ editorialManifest: EDITORIAL_TEST_MANIFEST,
     audioFactory: () => ({ play: () => Promise.reject(new Error('autoplay blocked')), pause() {} }),
     onAudioStatusChange: (status) => statuses.push(status)
   });
@@ -83,7 +84,7 @@ test('Request #70: fallo de reproducción y recurso ausente publican fallback ac
   assert.equal(statuses.at(-1).code, 'play-rejected');
 
   const missingStatuses = [];
-  const missing = new StarGuideCoordinator({ onAudioStatusChange: (status) => missingStatuses.push(status) });
+  const missing = new StarGuideCoordinator({ editorialManifest: EDITORIAL_TEST_MANIFEST, onAudioStatusChange: (status) => missingStatuses.push(status) });
   missing.notifyUserGesture();
   missing.speakInstruction('Puedes saltar este reto y seguir jugando.', { event: 'retoTransicion' });
   assert.equal(missingStatuses.at(-1).code, 'resource-missing');

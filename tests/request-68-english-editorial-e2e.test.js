@@ -34,10 +34,10 @@ test('Request #68 E2E local: EN habilitado, invitado, familias, selector, foco y
   await page.waitForSelector('#btn-start-game');
   assert.equal(await page.$eval('#btn-start-game', (node) => node.textContent.trim()), 'Play for free');
   assert.equal(await page.$eval('html', (node) => node.lang), 'en-US');
-  assert.equal(await page.$eval('.language-selector option[value="en-US"]', (node) => node.disabled), false);
+  assert.equal(await page.$eval('.language-flag[data-locale="en-US"]', (node) => node.disabled), false);
   assert.equal(await page.$eval('#families-link', (node) => node.href), 'https://pilopia.com/familias/');
-  await page.focus('#language-selector-header select');
-  assert.equal(await page.evaluate(() => document.activeElement.className), 'language-selector');
+  await page.focus('#language-selector-header .language-flag[data-locale="es-419"]');
+  assert.equal(await page.evaluate(() => document.activeElement.className), 'language-flag');
   for (const viewport of [{ width: 360, height: 800 }, { width: 768, height: 1024 }, { width: 1280, height: 800 }]) {
     await page.setViewport(viewport);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));

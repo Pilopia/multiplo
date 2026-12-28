@@ -1,3 +1,5 @@
+import { selectGameLanguage } from './world-map-entry-helpers.js';
+import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -85,16 +87,13 @@ test('Request #159 F01 E2E: recorrido infantil de Aventura con ayuda y reintento
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#language-selector-header select');
-    await page.select('#language-selector-header select', locale);
+    await page.waitForSelector('#language-selector-header .language-flag[data-locale="es-419"]');
+    await selectGameLanguage(page, locale);
 
-    await page.waitForSelector('#btn-start-game:not([disabled])');
-    await page.click('#btn-start-game');
-    await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-    await page.click('#btn-welcome-continue');
+    await enterAppleWorld(page);
     await page.waitForSelector('#view-aventura.view-active');
     const promptText = await page.$eval('#adventure-activity .tabla1-title, #adventure-activity .adventure-prompt', (node) => node.textContent);
-    assert.match(promptText, /Pon 1 manzana en el plato|Coloque 1 maçã no prato|Put 1 apple on the plate|Pon una en cada canasta|Coloque uma em cada cesta|Put one in each basket/);
+    assert.match(promptText, /Pon (?:1|una) manzana en el plato|Coloque (?:1|uma) maçã no prato|Put (?:1|one) apple on the plate|Pon una en cada canasta|Coloque uma em cada cesta|Put one in each basket/);
     await completeTabla1Entry(page);
     await advanceUntilProductActivity(page);
 
@@ -113,7 +112,8 @@ test('Request #159 F01 E2E: recorrido infantil de Aventura con ayuda y reintento
     const wrong = await page.evaluate(() => {
       const s = window.__multiploApp.getSessionRecovery();
       const act = s.plan.activities[s.state.activityIndex];
-      const opt = act.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== act.payload.product));
+      const shown = document.querySelector('.mm-choice [data-answer]:not([data-answer="' + act.payload.product + '"])');
+    const opt = shown?.dataset.answer ?? act.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== act.payload.product));
       return typeof opt === 'object' ? opt.id : String(opt);
     });
     assert.ok(wrong);
@@ -130,13 +130,9 @@ test('Request #159 F01 E2E: recorrido infantil de Aventura con ayuda y reintento
     await page.screenshot({ path: path.join(screenshotDir, `adventure-${locale}.png`), fullPage: true });
 
     await page.click('#btn-adventure-exit');
-    await page.waitForSelector('#view-inicio.view-active');
-    assert.equal(await page.$eval('#btn-adventure-start', (node) => node.textContent.trim()), expected.startAction);
+    await page.waitForSelector('#view-mapa.view-active');
 
-    await page.waitForSelector('#btn-adventure-start:not([disabled])');
-    await page.click('#btn-adventure-start');
-    await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-    await page.click('#btn-welcome-continue');
+    await enterAppleWorld(page);
     await page.waitForSelector('#view-aventura.view-active');
     await page.evaluate(() => window.__multiploApp.navigateTo('inicio'));
     await page.waitForSelector('#view-inicio.view-active');
@@ -166,10 +162,7 @@ test('Request #159 F01 E2E: cambio de idioma en caliente dentro de Aventura cons
   await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#btn-start-game:not([disabled])');
-  await page.click('#btn-start-game');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-  await page.click('#btn-welcome-continue');
+  await enterAppleWorld(page);
   await page.waitForSelector('#view-aventura.view-active');
   await completeTabla1Entry(page);
   await advanceUntilProductActivity(page);
@@ -177,7 +170,8 @@ test('Request #159 F01 E2E: cambio de idioma en caliente dentro de Aventura cons
   const wrong = await page.evaluate(() => {
     const s = window.__multiploApp.getSessionRecovery();
     const act = s.plan.activities[s.state.activityIndex];
-    const opt = act.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== act.payload.product));
+    const shown = document.querySelector('.mm-choice [data-answer]:not([data-answer="' + act.payload.product + '"])');
+    const opt = shown?.dataset.answer ?? act.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== act.payload.product));
     return typeof opt === 'object' ? opt.id : String(opt);
   });
   await page.click(`[data-answer="${wrong}"]`);
@@ -195,7 +189,7 @@ test('Request #159 F01 E2E: cambio de idioma en caliente dentro de Aventura cons
     };
   });
 
-  await page.select('#language-selector-header select', 'pt-BR');
+  await selectGameLanguage(page, 'pt-BR');
   const afterPt = await page.evaluate(() => {
     const session = window.__multiploApp.getSessionRecovery();
     return {
@@ -222,7 +216,7 @@ test('Request #159 F01 E2E: cambio de idioma en caliente dentro de Aventura cons
   assert.equal(afterPt.hintBtnText, 'Ver dica');
   assert.match(afterPt.feedbackText, /Ainda não\./);
 
-  await page.select('#language-selector-header select', 'en-US');
+  await selectGameLanguage(page, 'en-US');
   const afterEn = await page.evaluate(() => {
     const session = window.__multiploApp.getSessionRecovery();
     return {
@@ -256,7 +250,7 @@ test('Request #159 F01 E2E: cambio de idioma en caliente dentro de Aventura cons
     return typeof opt === 'object' ? opt.id : String(opt);
   });
   await page.click(`[data-answer="${right}"]`);
-  assert.match(await page.$eval('.adventure-feedback', (node) => node.textContent), /Correct! The answer is|Great job!/);
+  assert.equal(await page.$eval('.adventure-feedback', (node) => node.textContent.trim()), 'You solved the multiplication!');
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.textContent), 'Continue');
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), false);
   await page.screenshot({ path: path.join(screenshotDir, 'adventure-live-switch.png'), fullPage: true });

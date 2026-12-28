@@ -1,3 +1,4 @@
+import { enterAppleWorld, openAdultArea } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -62,7 +63,7 @@ test('Request #155 Chromium: adulto distingue indisponibilidad y niño continúa
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' });
 
-  await page.click('#btn-save-progress');
+  await openAdultArea(page);
   await page.click('#btn-google-login');
   await page.waitForFunction(() => document.getElementById('identity-status')?.textContent.includes('indisponible'));
   const adultFailure = await page.evaluate(() => ({
@@ -77,9 +78,7 @@ test('Request #155 Chromium: adulto distingue indisponibilidad y niño continúa
   await page.screenshot({ path: path.join(artifactDir, 'adulto-indisponible.png'), fullPage: true });
 
   await page.click('#btn-adult-back');
-  await page.waitForSelector('#btn-start-game:not([disabled])');
-  await page.click('#btn-start-game');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue');
+  await enterAppleWorld(page);
   await page.waitForSelector('#view-aventura:not([hidden])');
   const guestJourney = await page.evaluate(() => ({
     adventureVisible: !document.getElementById('view-aventura').hidden,

@@ -1,3 +1,4 @@
+import { enterAppleWorld } from './world-map-entry-helpers.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import http from 'node:http';
@@ -37,11 +38,8 @@ test('smoke E2E usa MULTIPLO_STAGING_URL si existe o servidor local sin red púb
   });
   const response = await page.goto(`${target}/`, { waitUntil: 'networkidle2', timeout: 30000 });
   assert.equal(response.status(), 200);
-  await page.waitForSelector('#btn-start-game:not([disabled])');
-  assert.match(await page.$eval('#btn-start-game', (node) => node.textContent.trim()), /gratis|free/i);
-  await page.click('#btn-start-game');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-  await page.click('#btn-welcome-continue');
+  await page.waitForSelector('#view-portada.view-active #btn-cover-play:not([disabled])', { visible: true });
+  await enterAppleWorld(page);
   await page.waitForSelector('#view-aventura.view-active');
   assert.ok(await page.$eval('#adventure-phase-label', (node) => node.textContent.trim()));
   assert.deepEqual(errors, []);

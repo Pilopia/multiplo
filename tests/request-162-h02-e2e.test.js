@@ -1,3 +1,4 @@
+import { completeTabla1ObjectAction } from './e2e-tabla1-helper.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -203,14 +204,22 @@ async function tabToSelector(page, selector, { maxTabs = 45, phaseLabel = 'inici
 async function enterAdventureFromHome(page, { viaKeyboard = false } = {}) {
   const alreadyInAdventure = await page.$eval('#view-aventura', (el) => !el.hidden).catch(() => false);
   if (!alreadyInAdventure) {
-    await page.waitForSelector('#btn-start-game:not([hidden]):not([disabled])');
+    if (await page.$('#view-portada.view-active')) {
+      await page.waitForSelector('#btn-cover-play:not([disabled])', { visible: true });
+      if (viaKeyboard) {
+        await tabToSelector(page, '#btn-cover-play', { phaseLabel: 'portada' });
+        await page.keyboard.press('Enter');
+      } else {
+        await page.click('#btn-cover-play');
+      }
+    }
+    await page.waitForSelector('#view-mapa.view-active #btn-world-apple', { visible: true });
     if (viaKeyboard) {
-      await tabToSelector(page, '#btn-start-game', { phaseLabel: 'inicio' });
+      await tabToSelector(page, '#btn-world-apple', { phaseLabel: 'mapa' });
       await page.keyboard.press('Enter');
     } else {
-      await page.click('#btn-start-game');
+      await page.click('#btn-world-apple');
     }
-    await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue');
   }
   await page.waitForSelector('#view-aventura.view-active');
 }
@@ -242,6 +251,7 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
   }
 
   const kind = await page.evaluate(() => {
+    if (document.querySelector('.mm-series')) return 'mundo-manzana-series';
     if (document.querySelector('.tabla1-action-scene')) return 'tabla-1-object-action';
     if (document.querySelector('.tabla1-commute-scene')) return 'tabla-1-commute';
     if (document.querySelector('.tabla1-scene')) return 'tabla-1-scene';
@@ -255,15 +265,22 @@ async function solveVisibleActivity(page, { failFirst = false, useHint = false, 
     return 'unknown';
   });
 
-  if (kind === 'tabla-1-object-action') {
-    const factor = await page.$eval('.tabla1-action-scene', (el) => Number(el.dataset.factor || 1));
-    for (let i = 0; i < factor; i += 1) {
-      const addBtn = await page.$('.tabla1-action-scene [data-action-add="1"]:not([disabled])');
-      if (!addBtn) break;
-      await addBtn.click();
-    }
-    await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+  if (kind === 'mundo-manzana-series') {
+    const value = await page.$eval('.mm-series-line', (el) => {
+      const cells = [...el.children];
+      const hole = cells.findIndex(cell => cell.classList.contains('mm-series-gap'));
+      const i = hole === 1 ? 2 : 1;
+      const first = Number(cells[0].textContent);
+      return String(first + hole * (Number(cells[i].textContent) - first) / i);
+    });
+    for (const digit of value) await page.click('[data-mm-digit="' + digit + '"]');
     await page.click('#btn-adventure-next');
+    await page.waitForSelector('.mm-series[data-celebration]');
+    return { kind, skippedOptional: false };
+  }
+
+  if (kind === 'tabla-1-object-action') {
+    await completeTabla1ObjectAction(page);
     return { kind, skippedOptional: false, advancedBySelf: true };
   }
 
@@ -587,7 +604,7 @@ test('Request #162 H02 E2E (positiva): tres fases desde Inicio/Jugar, ayuda, ret
   let reloadedPartial = false;
   let skippedOptionalCount = 0;
 
-  for (let step = 0; step < 16; step += 1) {
+  for (let step = 0; step < 32; step += 1) {
     const finActive = await page.$eval('#view-fin', (el) => el.classList.contains('view-active'));
     if (finActive) break;
 

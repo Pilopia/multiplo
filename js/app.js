@@ -80,11 +80,20 @@ import { evaluateMultiplicationRepresentation, isSupportedMultiplicationRepresen
 import { createTabla1SceneState, renderTabla1Scene, serializeTabla1SceneState } from './tabla-1-scene.js';
 import { createTabla1CommuteState, renderTabla1CommuteScene, serializeTabla1CommuteState } from './tabla-1-commute-scene.js';
 import {
+  PLATE_LIMIT, appleAnimal, appleExplanation, appleReviewFacts, appleReviewQuestion, appleSeries,
+  drawAppleGroups, freshAppleChoices, isRiverLayout, isSingleAppleLayout, shuffleAppleChoices,
+  renderAppleExplanation, renderAppleSeries, renderEarlyAppleAction, solvedBasketComparison
+} from './mundo-manzana-early.js';
+import { initialAppleQuest, isAppleQuest, renderAppleQuest, solvedAppleQuest } from './mundo-manzana-huerto.js';
+import { bindSpokenCount } from './spoken-count.js';
+import { celebrateAppleSeries, clearAppleCelebration } from './mundo-manzana-celebraciones.js';
+import {
   readTabla1Coverage,
   recordTabla1CommuteCompleted,
   recordTabla1FactorActionCompleted,
   recordTabla1IntroCompleted,
-  recordTabla1MultiplicationCoverage
+  recordTabla1MultiplicationCoverage,
+  recordTabla1ReviewFactorCovered
 } from './tabla-1-coverage.js';
 import { getFolaText } from './fola-adventure-text.js';
 import {
@@ -254,8 +263,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   applyI18nToDocument();
 
   // Identificadores de las cuatro vistas aprobadas en el MVP
-  const VALID_VIEWS = ['inicio', 'aventura', 'aprende', 'juego', 'fin'];
-  let currentView = 'inicio';
+  const VALID_VIEWS = ['portada', 'mapa', 'inicio', 'aventura', 'aprende', 'juego', 'fin'];
+  let currentView = 'portada';
+  let enteredFromWorldMap = false;
   let lastFinSummary = null;
   let lastFinProgressionResult = null;
 
@@ -322,10 +332,12 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   function reloadContextStorage() {
     const context = authContext.get();
     adventureAnswerStates.clear();
+    openAppleQuestion = null;
     lastAdventureAdvance = null;
     adventureChallengeHelp.clear();
     progressionLoadResult = loadProgressionState(contextStorage);
     progressionState = progressionLoadResult.state;
+    progressionState.soundEnabled = true;
     sessionRecovery = makeSessionRecovery(context.profileId || 'guest');
     sessionRecovery.setContextGeneration(context.generation);
     sessionRecovery.recover();
@@ -382,6 +394,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   let transitionChallenge = null;
   let transitionCoordinator = null;
   const adventureAnswerStates = new Map();
+  const lastAppleChoices = new Map();
+  let openAppleQuestion = null;
   const adventureChallengeHelp = new Set();
   let adventureGroupingEnabled = false;
   adventureGroupingEnabled = sessionRecovery.current?.plan?.activities?.some((activity) => activity?.family === 'agrupaciones') === true;
@@ -486,6 +500,80 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     return Boolean(activity?.family === 'tabla-1-object-action' && activity?.interaction === 'tabla-1-object-action-v1');
   }
 
+  function earlyAppleFactor(activity) {
+    if (!isTabla1ObjectActionActivity(activity)) return 0;
+    const factor = Number(activity.payload?.factor);
+    return factor === 1 || factor === 2 || isAppleQuest(activity.payload) || isSingleAppleLayout(activity.payload.basketLayout) ? factor : 0;
+  }
+
+  function isEarlyAppleQuestion(activity) {
+    return isProductActivity(activity) && activity.payload?.world === 'mundo-manzana'
+      && !isOptionalAdventureActivity(activity);
+  }
+
+  function earlyAppleText(key, params = {}) {
+    return adventureText(`adventure.tabla1.early.${key}`, params, '');
+  }
+
+  function basketLesson(activity, state) {
+    if (state?.status !== 'correct') return null;
+    if (isAppleQuest(activity?.payload)) {
+      const factor = activity.payload.factor;
+      const holder = { 8: 'sack', 9: 'orchard-cart', 10: 'apple-gift' }[factor];
+      return (state.mmExplanation ?? 0) === 0 ? [1, factor, 'explainquest' + factor, holder] : null;
+    }
+    if (!activity?.payload?.teachBaskets) return null;
+    const layout = activity.payload.basketLayout ?? 'compareTwo';
+    return appleExplanation(layout, state.mmExplanation ?? 0);
+  }
+
+  function speakBasketLesson(activity, lesson) {
+    const [a, b, key] = lesson;
+    return guide.speakInstruction(earlyAppleText(key), {
+      event: `apple:explain:${a}x${b}`, audioId: `mm_${key}`, editorialOnly: true,
+      activity, returnState: GUIDE_STATES.NORMAL,
+      onMedia: (media, cues) => bindSpokenCount(document.querySelector(`.mm-explain[data-expression="${a}x${b}"]`), media, cues)
+    });
+  }
+
+  function changeAppleSeries(activity, state, digit) {
+    const previous = state.mmSeries.input;
+    const definition = appleSeries(activity.payload.seriesAfter, activity.payload.seriesDirection);
+    if (!definition) return;
+    const digits = String(definition.answer).length;
+    const input = digit === '⌫' ? previous.slice(0, -1) : (previous + digit).slice(0, digits);
+    state.mmSeries = { input, status: 'pending' };
+    persistAdventureInteraction(activity, state, 'tabla1-series-input');
+    renderAdventureView();
+    document.querySelector(`[data-mm-digit="${digit}"]`)?.focus({ preventScroll: true });
+  }
+
+  function checkEarlyAppleAction(activity, state, factor) {
+    const correct = isAppleQuest(activity.payload) ? solvedAppleQuest(factor, state.mmQuest)
+      : factor === 1 ? state.placed === 1 : solvedBasketComparison(state.mmBaskets, activity.payload.basketLayout);
+    if (!correct) state.hadError = true;
+    state.status = correct ? 'correct' : 'error';
+    state.mmChecked = correct;
+    state.accepted = correct;
+    persistAdventureInteraction(activity, state, 'tabla1-action-check');
+    persistAdventureEvidence(activity, state, { correct, firstAttemptCorrect: correct && !state.hadError });
+    if (correct && !(isAppleQuest(activity.payload) && factor >= 7)
+      && !(isAppleQuest(activity.payload) && factor === 6
+      && !readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest').commuteCompleted)
+      && !['threeOfOne', 'feedPig', 'crossFive', 'serveSix'].includes(activity.payload.basketLayout)) {
+      recordTabla1FactorActionCompleted(contextStorage, authContext.get().profileId || 'guest', factor);
+    }
+    guide.playEffect(correct ? 'acierto' : 'intento');
+    renderAdventureView();
+    const lesson = basketLesson(activity, state);
+    if (lesson) {
+      guide.setSceneAmbience(null);
+      speakBasketLesson(activity, lesson);
+    }
+    document.getElementById('btn-adventure-next')?.focus({ preventScroll: true });
+    return correct;
+  }
+
   function isConnectedAdventureActivity(activity, planVersion) {
     return isProductActivity(activity, planVersion)
       || isMultiplicationRepresentationActivity(activity, planVersion)
@@ -513,7 +601,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       ? { ...createGroupingState({ a: activity.payload.a, b: activity.payload.b, variant: activity.payload.variant, initialGroups: activity.payload.initialGroups, totalFixed: activity.payload.variant === 'redistribuir' ? activity.payload.product : null }), status: 'pending', selected: null }
       : isSeriesActivity(activity) ? createSeriesAnswerState(activity)
       : isMemoryActivity(activity) ? createMemoryAssociationState(activity.payload)
-      : isTabla1ObjectActionActivity(activity) ? { status: 'pending', placed: 0 }
+      : isTabla1ObjectActionActivity(activity) ? { status: 'pending', placed: 0, ...(isAppleQuest(activity.payload) ? { mmQuest: initialAppleQuest() } : {}) }
       : { status: 'pending', selected: null };
     const persistedActivity = sessionRecovery.current?.state?.activityStates?.[activity.id];
     if (persistedActivity?.recoveryInvalid === true) {
@@ -536,6 +624,15 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   function persistAdventureInteraction(activity, state, kind = 'partial') {
     if (!activity || !state || !sessionRecovery.current) return;
     const stableState = structuredClone(state);
+    if (/^tabla1-(action-place|series-(input|check|start)|review-(answer|step))$/.test(kind)) {
+      // Draft controls only need the last confirmed state, not a separate ID per tap.
+      const session = sessionRecovery.current;
+      const saved = session.state.activityStates ?? {};
+      sessionRecovery.transition(session.state.phase, {
+        activityStates: { ...saved, [activity.id]: { ...saved[activity.id], ...stableState, activityId: activity.id } }
+      });
+      return;
+    }
     sessionRecovery.confirmInteraction({ activityId: activity.id, kind, state: stableState });
   }
 
@@ -884,6 +981,17 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const current = session?.plan.activities[session.state.activityIndex];
     if (phaseLabel) phaseLabel.textContent = adventurePhaseLabel(session?.state.phase);
     const answerState = getAdventureAnswerState(current);
+    const earlyFactor = earlyAppleFactor(current);
+    const earlyQuestion = isEarlyAppleQuestion(current);
+    const seriesFactor = current?.payload?.seriesAfter;
+    const showAppleSeries = earlyQuestion && seriesFactor !== 10 && appleSeries(seriesFactor) && answerState?.mmSeries;
+    const reviewing = earlyQuestion ? appleReviewQuestion(answerState?.mmReview) : null;
+    const lesson = basketLesson(current, answerState);
+    if (!earlyQuestion || showAppleSeries) openAppleQuestion = null;
+    const cleanApple = Boolean(earlyFactor || earlyQuestion);
+    const view = document.getElementById('view-aventura');
+    view?.classList.toggle('mm-clean', cleanApple);
+    view?.setAttribute('aria-labelledby', cleanApple && !answerState?.recoveryInvalid ? 'mm-instruction' : 'heading-aventura');
     if (activity) {
       activity.replaceChildren();
       if (!current) activity.textContent = adventureText('adventure.empty', {}, 'Preparamos una aventura nueva.');
@@ -896,74 +1004,123 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         safeStart.textContent = adventureText('adventure.recovery.safe', {}, 'Iniciar actividad segura');
         safeStart.addEventListener('click', startSafeAdventureActivity);
         activity.append(message, safeStart);
+      } else if (showAppleSeries) {
+        activity.append(renderAppleSeries({
+          factor: seriesFactor, direction: current.payload.seriesDirection, state: answerState.mmSeries, t: earlyAppleText,
+          change: (digit) => changeAppleSeries(current, answerState, digit)
+        }));
+      } else if (lesson) {
+        activity.append(renderAppleExplanation(lesson, earlyAppleText));
       } else if (isProductActivity(current, session?.plan?.version)) {
         const isMundoManzana = current.table === 1 && current.payload?.world === 'mundo-manzana';
+        const question = reviewing || current.payload;
+        const shown = reviewing ? answerState.mmReview : answerState;
         const prompt = document.createElement('p');
         prompt.className = 'adventure-prompt';
+        if (earlyQuestion) { prompt.id = 'mm-instruction'; prompt.tabIndex = -1; }
         prompt.textContent = isMundoManzana
-          ? adventureText('adventure.tabla1.practice.prompt', {}, 'Elige la respuesta')
-          : adventureText('adventure.multiplication.prompt', { a: current.payload.a, b: current.payload.b }, `Resuelve ${current.payload.expression}.`);
+          ? (reviewing ? earlyAppleText('reviewprompt') : adventureText('adventure.tabla1.practice.prompt', {}, 'Elige la respuesta'))
+          : adventureText('adventure.multiplication.prompt', { a: question.a, b: question.b }, `Resuelve ${question.expression}.`);
         const operation = document.createElement('p');
         operation.className = 'adventure-operation';
-        operation.textContent = current.payload.expression;
+        operation.textContent = earlyQuestion && shown.status === 'correct'
+          ? `${question.expression} = ${question.product}` : question.expression;
         const options = document.createElement('div');
         options.className = 'options-grid adventure-options';
         options.setAttribute('role', 'group');
         options.setAttribute('aria-label', adventureText('adventure.multiplication.options', {}, 'Opciones de respuesta'));
-        for (const value of current.payload.options) {
+        const questionKey = reviewing ? current.id + ':review:' + shown.index : current.id;
+        if (earlyQuestion && openAppleQuestion !== questionKey) {
+          const { expression, product } = question;
+          shown.mmOrder = freshAppleChoices(product, shown.mmOrder ?? lastAppleChoices.get(expression));
+          openAppleQuestion = questionKey;
+          lastAppleChoices.set(expression, shown.mmOrder);
+          const saved = session.state.activityStates ?? {};
+          const display = reviewing ? { mmReview: shown } : { mmOrder: shown.mmOrder };
+          sessionRecovery.transition(session.state.phase, {
+            activityStates: { ...saved, [current.id]: { ...saved[current.id], ...display } }
+          });
+        }
+        for (const value of (earlyQuestion ? shown.mmOrder : current.payload.options)) {
           const button = document.createElement('button');
           button.type = 'button'; button.className = 'btn-option'; button.dataset.answer = String(value);
           button.textContent = String(value); button.setAttribute('aria-label', String(value));
-          button.disabled = answerState.status === 'correct';
-          button.addEventListener('click', () => answerAdventure(value));
+          button.disabled = shown.status === 'correct';
+          button.addEventListener('click', () => {
+            if (!reviewing) return answerAdventure(value);
+            if (shown.status === 'correct' || !shown.mmOrder.includes(value)) return;
+            shown.selected = value;
+            shown.status = value === question.product ? 'correct' : 'error';
+            shown.attempts = (shown.attempts || 0) + 1;
+            persistAdventureInteraction(current, answerState, 'tabla1-review-answer');
+            renderAdventureView();
+            speakAdventureFeedback(shown.status === 'correct', current);
+          });
           options.append(button);
         }
         const feedback = document.createElement('div');
         feedback.className = 'adventure-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
-        if (answerState.status === 'error') {
+        if (shown.status === 'error') {
           feedback.classList.add('feedback-retry');
           feedback.textContent = adventureText('adventure.multiplication.retry', {}, 'Inténtalo de nuevo.');
-        } else if (answerState.status === 'correct') {
+        } else if (shown.status === 'correct') {
           feedback.classList.add('feedback-success');
-          feedback.textContent = adventureText('adventure.multiplication.correct', { answer: current.payload.product }, '¡Correcto! Puedes continuar.');
-        } else feedback.textContent = adventureText('adventure.multiplication.pending', {}, 'Elige una respuesta para continuar.');
+          feedback.textContent = earlyQuestion
+            ? earlyAppleText('solvedmultiplication')
+            : adventureText('adventure.multiplication.correct', { answer: question.product }, '¡Correcto! Puedes continuar.');
+        } else if (!earlyQuestion) feedback.textContent = adventureText('adventure.multiplication.pending', {}, 'Elige una respuesta para continuar.');
         if (isMundoManzana) {
           const scene = document.createElement('div');
-          scene.className = 'tabla1-practice-scene';
-          scene.dataset.factor = String(current.payload.b);
+          scene.className = 'tabla1-practice-scene' + (earlyQuestion ? ' mm-choice' : '');
+          scene.dataset.factor = String(question.b);
+          if (reviewing) scene.dataset.reviewAfter = String(seriesFactor);
           const header = document.createElement('div');
           header.className = 'tabla1-practice-header';
           const mascot = document.createElement('img');
           mascot.className = 'tabla1-fola tabla1-practice-star';
-          mascot.src = answerState.status === 'correct'
+          mascot.src = shown.status === 'correct'
             ? 'assets/mascot/celebrando.svg'
-            : answerState.status === 'error'
+            : shown.status === 'error'
               ? 'assets/mascot/pensando.svg'
               : 'assets/mascot/normal.svg';
           mascot.alt = '';
           header.append(mascot, prompt);
           const visual = document.createElement('div');
           visual.className = 'tabla1-practice-visual';
-          const plate = document.createElement('div');
-          plate.className = 'tabla1-practice-plate';
-          plate.setAttribute('aria-hidden', 'true');
-          const plateBg = document.createElement('img');
-          plateBg.className = 'tabla1-practice-plate-svg';
-          plateBg.src = 'assets/objects/plato.svg';
-          plateBg.alt = '';
-          const apples = document.createElement('div');
-          apples.className = 'tabla1-practice-apples';
-          apples.dataset.count = String(current.payload.b);
-          for (let i = 0; i < current.payload.b; i += 1) {
-            const apple = document.createElement('img');
-            apple.className = 'tabla1-practice-apple';
-            apple.src = 'assets/objects/manzana.svg';
-            apple.alt = '';
-            apples.append(apple);
+          if (!reviewing || (seriesFactor === 10 && shown.status === 'error')) {
+            const river = isRiverLayout(question.visualLayout);
+            const groups = drawAppleGroups(question.a, question.b, { baskets: question.a > 1 && !river, animal: appleAnimal(question.visualLayout), river });
+            groups.setAttribute('aria-hidden', 'true');
+            visual.append(groups);
           }
-          plate.append(plateBg, apples);
-          visual.append(plate, operation);
-          scene.append(header, visual, options, feedback);
+          visual.append(operation);
+          scene.append(header);
+          if (reviewing && seriesFactor === 10) {
+            const goal = document.createElement('div');
+            const score = Math.min(shown.order.length, shown.evidence.length + Number(shown.status === 'correct'));
+            goal.className = 'mm-final-gift-progress';
+            goal.dataset.completed = String(score);
+            goal.setAttribute('role', 'status');
+            goal.setAttribute('aria-label', earlyAppleText('finalgiftprogress', { score, total: shown.order.length }));
+            const gift = document.createElement('span');
+            gift.className = 'mm-final-gift';
+            gift.textContent = '🎁';
+            gift.setAttribute('aria-hidden', 'true');
+            goal.append(gift);
+            const seals = document.createElement('div');
+            seals.className = 'mm-final-seals';
+            seals.setAttribute('aria-hidden', 'true');
+            for (let i = 0; i < shown.order.length; i += 1) {
+              const seal = document.createElement('span');
+              seal.textContent = i < score ? '🍎' : '◇';
+              seal.classList.toggle('is-complete', i < score);
+              if (i === score - 1 && shown.status === 'correct') seal.classList.add('just-completed');
+              seals.append(seal);
+            }
+            goal.append(seals);
+            scene.append(goal);
+          }
+          scene.append(visual, options, feedback);
           activity.append(scene);
         } else {
           activity.append(prompt, operation, options, feedback);
@@ -1251,6 +1408,40 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
             document.getElementById('btn-adventure-exit')?.click();
           }
         });
+      } else if (earlyFactor) {
+        if (earlyFactor === 1) answerState.placed = Math.max(0, Math.min(PLATE_LIMIT, Number.isInteger(answerState.placed) ? answerState.placed : 0));
+        if (answerState.status === 'correct' && !answerState.mmChecked) {
+          answerState.status = 'pending';
+          answerState.accepted = false;
+        }
+        const renderAction = isAppleQuest(current.payload) ? renderAppleQuest : renderEarlyAppleAction;
+        activity.append(renderAction({
+          factor: earlyFactor, layout: current.payload.basketLayout, state: answerState, t: earlyAppleText,
+          onFlightEffect: (name) => {
+            if (currentView === 'aventura' && currentAdventureActivity()?.id === current.id) guide.playSceneEffect(name);
+          },
+          change: (patch, focusSelector, save = true) => {
+            const animal = appleAnimal(current.payload.basketLayout);
+            const received = save && ['pig','horse'].includes(animal) && Array.isArray(patch.mmBaskets)
+              && patch.mmBaskets.some((zone,index) => answerState.mmBaskets?.[index]?.startsWith('pool') && !zone.startsWith('pool'));
+            Object.assign(answerState, patch);
+            if (received) guide.playSceneEffect(animal === 'pig' ? 'cerdo' : 'caballo');
+            if (save) {
+              answerState.status = 'pending';
+              persistAdventureInteraction(current, answerState, 'tabla1-action-place');
+            }
+            renderAdventureView();
+            const focus = activity.querySelector(focusSelector);
+            (focus?.disabled ? activity.querySelector('[data-action-add]:not([disabled]), [data-action-remove]:not([disabled])') : focus)?.focus({ preventScroll: true });
+          }
+        }));
+        if (isAppleQuest(current.payload) && answerState.status === 'error') {
+          const feedback = document.createElement('p');
+          feedback.className = 'adventure-feedback feedback-retry';
+          feedback.setAttribute('role', 'status');
+          feedback.textContent = earlyAppleText('questretry');
+          activity.firstElementChild?.append(feedback);
+        }
       } else if (isTabla1ObjectActionActivity(current)) {
         const target = Number(current.payload?.targetApples ?? current.payload?.factor ?? 1);
         const placed = Number.isInteger(answerState.placed) ? Math.max(0, Math.min(target, answerState.placed)) : 0;
@@ -1357,13 +1548,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         activity.dataset.safeExit = 'true';
         activity.textContent = adventureText('adventure.unavailable', {}, 'Esta actividad no está disponible ahora. Conservamos tu progreso; puedes volver después.');
       }
-      if (answerState) renderC02Support(activity, current, answerState);
+      if (answerState && !earlyFactor && !showAppleSeries && !reviewing && (!earlyQuestion || answerState.status === 'error')) renderC02Support(activity, current, answerState);
     }
     if (skip) skip.hidden = !isOptionalAdventureActivity(current);
     const next = document.getElementById('btn-adventure-next');
     const connected = isConnectedAdventureActivity(current, session?.plan?.version) && !answerState?.recoveryInvalid;
     const decision = adventureTransitionDecision({ activity: current, supported: connected, status: answerState?.status, skip: false });
-    if (next) next.disabled = !decision.allowed;
+    if (next) next.disabled = reviewing ? !connected || answerState.mmReview.status !== 'correct' : showAppleSeries ? !connected || !answerState.mmSeries.input : earlyFactor && connected ? false : !decision.allowed;
     if (next) next.removeAttribute('aria-describedby');
     const optionalChallenge = isOptionalAdventureActivity(current);
     if (activity && (optionalChallenge || connected)) delete activity.dataset.safeExit;
@@ -1379,6 +1570,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   }
 
   const audioPlaybackLog = [];
+  const APPLE_AUDIO_CATALOG_VERSION = 'editorial-mundo-manzana-v4';
+  let lastAppleEffectScene = null;
+  const isSpanishApple = (activity) => activity?.payload?.world === 'mundo-manzana' && i18n.effectiveLocale() === 'es-419';
+  const appleQuestionClip = ({a, b}) => `pregunta_${String(a).padStart(2, '0')}x${String(b).padStart(2, '0')}`;
 
   function speakAdventureActivityInstruction(activity) {
     if (!activity) return null;
@@ -1391,12 +1586,45 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         returnState: GUIDE_STATES.NORMAL
       });
     }
-    const audioId = resolveActivityInstructionAudioId(activity);
+    const state = getAdventureAnswerState(activity);
+    const lesson = basketLesson(activity, state);
+    if (lesson) {
+      guide.setSceneAmbience(null);
+      return speakBasketLesson(activity, lesson);
+    }
+    if (state?.mmSeries) {
+      if (state.mmSeries.status === 'correct') return null;
+      const series = appleSeries(activity.payload?.seriesAfter, activity.payload?.seriesDirection);
+      if (!series) return null;
+      const direction = series.values[1] < series.values[0] ? 'descending' : 'ascending';
+      return guide.speakInstruction(earlyAppleText('seriesprompt'), {
+        audioId: `adv_series_${direction}_instruction`, event: 'apple:series:instruction',
+        editorialOnly: true, activity, returnState: GUIDE_STATES.NORMAL
+      });
+    }
+    const review = appleReviewQuestion(state?.mmReview);
+    if (review) {
+      const audioId = appleQuestionClip(review);
+      return guide.speakInstruction(earlyAppleText('reviewprompt'), {
+        audioId, event: 'apple:review:' + review.expression, activity, editorialOnly: true, returnState: GUIDE_STATES.NORMAL
+      });
+    }
+    const factor = earlyAppleFactor(activity);
+    const applePrompt = factor ? (isAppleQuest(activity.payload) ? 'quest' + factor
+      : factor === 1 ? 'one' : !activity.payload.basketLayout || activity.payload.basketLayout === 'compareTwo'
+      ? 'two' : activity.payload.basketLayout.toLowerCase()) : null;
+    const audioId = applePrompt ? 'mm_prompt_' + applePrompt
+      : isEarlyAppleQuestion(activity) ? appleQuestionClip(activity.payload)
+      : resolveActivityInstructionAudioId(activity);
     const text = document.querySelector('#adventure-activity .adventure-prompt')?.textContent
       || document.querySelector('#adventure-activity .tabla1-title')?.textContent
       || document.querySelector('#adventure-activity .adventure-operation')?.textContent
       || document.getElementById('adventure-guidance')?.textContent
       || 'Seguimos juntos.';
+    const scene = applePrompt ? activity.id : null;
+    const shouldCaw = applePrompt === 'quest7' && lastAppleEffectScene !== scene;
+    lastAppleEffectScene = scene;
+    guide.setSceneAmbience(applePrompt && (isRiverLayout(activity.payload.basketLayout) || applePrompt === 'quest8') ? 'rio' : null);
     const locale = i18n.effectiveLocale();
     const staticPath = audioId ? staticEditorialAudioPath(locale, audioId) : null;
     audioPlaybackLog.push({
@@ -1417,6 +1645,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     }
     return guide.speakInstruction(text, {
       event: `activity:${activity.templateId || activity.family}`,
+      ...(shouldCaw ? { onComplete: () => {
+        if (currentView === 'aventura' && currentAdventureActivity()?.id === scene
+          && getAdventureAnswerState(activity)?.status !== 'correct') guide.playSceneEffect('cuervo');
+      } } : {}),
       audioId,
       editorialOnly: true,
       activity,
@@ -1428,6 +1660,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const session = sessionRecovery.current;
     const current = currentAdventureActivity();
     const phase = session?.state?.phase || 'warming';
+    if (earlyAppleFactor(current) || isEarlyAppleQuestion(current)) return speakAdventureActivityInstruction(current);
     if (phaseChanged) {
       const phaseText = adventurePhaseLabel(phase)
         || document.getElementById('adventure-guidance')?.textContent
@@ -1447,6 +1680,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     return speakAdventureActivityInstruction(current);
   }
 
+  // Keep the original celebration as the reference take; vetted variants go here.
+  const APPLE_SPANISH_SUCCESS_CLIPS = ['evento_acierto_01', 'mm_acierto02', 'mm_acierto03'];
+  let appleSuccessClip = 0;
   function speakAdventureFeedback(correct, activity) {
     if (correct && isOptionalAdventureActivity(activity)) {
       guide.playEffect('acierto');
@@ -1462,6 +1698,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       const text = document.querySelector('#adventure-activity .feedback-success')?.textContent || '¡Muy bien!';
       return guide.speakInstruction(text, {
         event: 'feedback:success',
+        ...(activity?.payload?.world === 'mundo-manzana'
+          ? { audioId: isSpanishApple(activity) ? APPLE_SPANISH_SUCCESS_CLIPS[appleSuccessClip++ % APPLE_SPANISH_SUCCESS_CLIPS.length] : 'evento_acierto_0' + ((appleSuccessClip++ % 6) + 1) }
+          : {}),
         editorialOnly: true,
         activity,
         returnState: GUIDE_STATES.CELEBRANDO
@@ -1471,6 +1710,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const text = document.querySelector('#adventure-activity .feedback-retry')?.textContent || 'Probemos otra vez.';
     return guide.speakInstruction(text, {
       event: 'feedback:retry',
+      ...(activity?.payload?.world === 'mundo-manzana' ? { audioId: isSpanishApple(activity) ? (getAdventureAnswerState(activity)?.mmSeries ? 'mm_seriesretry' : 'mm_retry') : 'adv_retry_01' } : {}),
       editorialOnly: true,
       activity,
       returnState: GUIDE_STATES.PENSANDO
@@ -1495,6 +1735,11 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     return true;
   }
 
+  function startAppleWorld() {
+    return startAdventure(1, { includeB10: true, includeTabla1Scene: true,
+      optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
+  }
+
   function startAdventure(level = 1, options = {}) {
     if (!sessionRecovery.current) startNewRound(level, options);
     adventureGroupingEnabled = true;
@@ -1511,15 +1756,98 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const answerState = getAdventureAnswerState(current);
     const connected = isConnectedAdventureActivity(current, session.plan.version) && !answerState?.recoveryInvalid;
     const skippable = isOptionalAdventureActivity(current);
+    const earlyFactor = earlyAppleFactor(current);
+    if (!skip && connected && earlyFactor && !answerState.mmChecked) {
+      checkEarlyAppleAction(current, answerState, earlyFactor);
+      return false; // Acierto y explicación permanecen visibles hasta el siguiente toque.
+    }
+    if (!skip && connected) {
+      const nextLesson = !isAppleQuest(current.payload) && basketLesson(current, answerState)
+        && appleExplanation(current.payload.basketLayout ?? 'compareTwo', (answerState.mmExplanation ?? 0) + 1);
+      if (nextLesson) {
+        answerState.mmExplanation = (answerState.mmExplanation ?? 0) + 1;
+        persistAdventureInteraction(current, answerState, 'tabla1-explanation-next');
+        renderAdventureView();
+        speakBasketLesson(current, nextLesson);
+        document.getElementById('mm-instruction')?.focus({ preventScroll: true });
+        return false;
+      }
+      const after = current?.payload?.seriesAfter;
+      const series = appleSeries(after, current?.payload?.seriesDirection);
+      if ((series || after === 10) && answerState.status === 'correct') {
+        const reviewFacts = appleReviewFacts(after);
+        if (!answerState.mmSeries && reviewFacts.length) {
+          let review = answerState.mmReview;
+          if (!review) {
+            review = { order: shuffleAppleChoices(reviewFacts), index: 0, status: 'pending', selected: null, evidence: [] };
+            answerState.mmReview = review;
+          } else if (review.index < review.order.length) {
+            if (review.status !== 'correct') return false;
+            review.evidence.push({ fact: review.order[review.index], attempts: review.attempts });
+            if (after === 10) recordTabla1ReviewFactorCovered(contextStorage, authContext.get().profileId || 'guest', Number(review.order[review.index].split('x')[1]));
+            review.index += 1;
+            review.status = 'pending';
+            review.selected = null;
+            delete review.attempts;
+            delete review.mmOrder;
+          }
+          if (review.index < review.order.length) {
+            persistAdventureInteraction(current, answerState, 'tabla1-review-step');
+            renderAdventureView();
+            speakAdventureActivityInstruction(current);
+            document.getElementById('mm-instruction')?.focus({ preventScroll: true });
+            return false;
+          }
+        }
+        if (after !== 10 && !answerState.mmSeries) {
+          answerState.mmSeries = { input: '', status: 'pending' };
+          persistAdventureInteraction(current, answerState, 'tabla1-series-start');
+          guide.cancelSpeech?.();
+          renderAdventureView();
+          speakAdventureActivityInstruction(current);
+          document.getElementById('mm-instruction')?.focus({ preventScroll: true });
+          return false;
+        }
+        if (after !== 10 && answerState.mmSeries?.status !== 'correct') {
+          if (!answerState.mmSeries.input) return false;
+          const correct = Number(answerState.mmSeries.input) === series.answer;
+          answerState.mmSeries.status = correct ? 'correct' : 'error';
+          if (!correct) answerState.mmSeries.input = '';
+          persistAdventureInteraction(current, answerState, 'tabla1-series-check');
+          guide.playEffect(correct ? 'avance' : 'intento');
+          renderAdventureView();
+          if (correct) {
+            celebrateAppleSeries(series.celebration);
+            guide.speakInstruction(earlyAppleText('advanced'), {
+              event: 'apple:series:complete', audioId: isSpanishApple(current) ? 'mm_advanced' : 'evento_acierto_05',
+              editorialOnly:true, activity:current, returnState:GUIDE_STATES.CELEBRANDO
+            });
+          }
+          if (!correct) speakAdventureFeedback(false, current);
+          (correct ? document.getElementById('mm-instruction') : document.querySelector('[data-mm-digit="1"]'))?.focus({ preventScroll: true });
+          return false;
+        }
+      }
+    }
     const decision = adventureTransitionDecision({ activity: current, supported: connected, status: answerState?.status, skip: skip && skippable });
     if (!decision.allowed) {
       renderAdventureView();
       return false;
     }
+    clearAppleCelebration();
     const nextIndex = session.state.activityIndex + 1;
     if (nextIndex >= session.plan.activities.length) {
       lastAdventureAdvance = current?.id || null;
       sessionRecovery.complete();
+      const coverage = enteredFromWorldMap && session.plan.table === 1 &&
+        current?.payload?.world === 'mundo-manzana' &&
+        readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest');
+      if (coverage?.stage === 'learning') {
+        // The session boundary is internal. Continue inside the selected world.
+        sessionRecovery.explicitExit();
+        startAppleWorld();
+        return;
+      }
       navigateTo('fin', { speak: true, fromAdventure: true });
       return;
     }
@@ -1550,6 +1878,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   function startAdventureWithPlan(plan) {
     adventureGroupingEnabled = plan?.activities?.some((activity) => activity?.family === 'agrupaciones') === true;
     adventureAnswerStates.clear();
+    openAppleQuestion = null;
     lastAdventureAdvance = null;
     adventureChallengeHelp.clear();
     adventureInteractionSequence = 0;
@@ -1564,6 +1893,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
    */
   function startNewRound(level = 1, options = {}) {
     adventureAnswerStates.clear();
+    openAppleQuestion = null;
     lastAdventureAdvance = null;
     adventureInteractionSequence = 0;
     const requestedLevel = Number(level) || MIN_LEVEL;
@@ -1704,6 +2034,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       status.setAttribute('data-i18n', status.dataset.i18nKey);
       status.textContent = i18n.fallback(status.dataset.i18nKey, ready ? 'El juego está listo para empezar.' : 'Estamos preparando el juego…');
     }
+    const coverPlay = document.getElementById('btn-cover-play');
+    if (coverPlay) coverPlay.disabled = !ready;
     for (const id of ['btn-start-game', 'btn-adventure-start']) {
       const button = document.getElementById(id);
       if (!button) continue;
@@ -1753,7 +2085,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     if (continueButton) continueButton.hidden = true;
     const adventureButton = document.getElementById('btn-adventure-start');
     if (adventureButton) adventureButton.hidden = true;
-    startAdventure(1, { includeB10: true, includeTabla1Scene: true, optionalChallengePolicy: 'deterministic', counts: { warming: 1, practice: 6, closing: 1 } });
+    startAppleWorld();
     welcomeTransitionInFlight = false;
     return true;
   }
@@ -1762,10 +2094,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   const audioCache = createAudioCacheAdapter({ cacheName: 'multiplo-audio-req-79', maxBytes: 5 * 1024 * 1024, maxEntryBytes: 512 * 1024, maxEntries: 32 });
   // Descarta entradas de catálogos anteriores antes de habilitar cualquier uso
   // interactivo de la guía; un fallo de almacenamiento no debe bloquear el juego.
-  void audioCache.clearIncompatible({ catalogVersion: 'req-79-v1', namespace: 'guest' }).catch(() => null);
+  void audioCache.clearIncompatible({ catalogVersion: APPLE_AUDIO_CATALOG_VERSION, namespace: 'guest' }).catch(() => null);
   guide = new StarGuideCoordinator({
     audioCache,
-    catalogVersion: 'req-79-v1',
+    catalogVersion: APPLE_AUDIO_CATALOG_VERSION,
     namespace: 'guest',
     localeProvider: () => i18n.effectiveLocale(),
     onStateChange: (state, info) => {
@@ -1886,7 +2218,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     // Cancelar voz anterior de forma inmediata antes de cambiar de actividad
     guide.cancelSpeech();
 
-    if (viewId === 'inicio' && currentView !== 'inicio' && !options.preserveSession) {
+    if ((viewId === 'inicio' && currentView !== 'inicio'
+        || viewId === 'mapa' && currentView === 'fin') && !options.preserveSession) {
       sessionRecovery.explicitExit();
       const metricsEventId = learningHistory.getActiveRoundMetricsEventId();
       if (learningHistory.endSession('completed')) captureMetrics(metricsEventId);
@@ -1915,6 +2248,22 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       }
     });
 
+    if (viewId !== 'aventura') {
+      guide.setSceneAmbience(null);
+      guide.stopCurrentEffectAudio();
+      lastAppleEffectScene = null;
+      openAppleQuestion = null;
+      clearAppleCelebration();
+    }
+    if (viewId === 'mapa') {
+      const completed = readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest').reviewCoveredFactors.length === 10;
+      for (const id of ['world-apple-medal', 'world-wheels-reveal']) {
+        const part = document.getElementById(id);
+        if (!part) continue;
+        part.hidden = !completed;
+        part.classList.toggle('just-revealed', completed && currentView === 'fin');
+      }
+    }
     currentView = viewId;
     if (viewId === 'inicio') {
       startingFromHome = false;
@@ -2022,9 +2371,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         }
       }
       if (options.speak) {
-        guide.playEffect('celebracion');
+        guide.playEffect(options.fromAdventure && enteredFromWorldMap ? 'avance' : 'celebracion');
         if (options.fromAdventure) {
-          guide.speakInstruction(finSpoken, { event: 'closing:end', editorialOnly: true, returnState: GUIDE_STATES.CELEBRANDO });
+          guide.speakInstruction(finSpoken, { event: 'closing:end', ...(enteredFromWorldMap && i18n.effectiveLocale() === 'es-419' ? { audioId:'mm_questworlddone' } : {}), editorialOnly: true, returnState: GUIDE_STATES.CELEBRANDO });
         } else {
           guide.speakInstruction(finSpoken, { event: 'finRonda', returnState: GUIDE_STATES.CELEBRANDO });
         }
@@ -2743,6 +3092,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const nextLevel = currentLevel + 1;
 
     renderTransitionOffer(currentLevel);
+    const appleFinish = summary?.mode === 'adventure' && enteredFromWorldMap;
+    document.getElementById('view-fin')?.classList.toggle('mm-fin', appleFinish);
+    document.getElementById('btn-fin-repeat').hidden = appleFinish;
 
     const starsContainer = document.getElementById('fin-stars-container');
     const starsCount = document.getElementById('fin-stars-count');
@@ -2754,6 +3106,15 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const message = document.getElementById('fin-summary-message');
 
     if (summary?.mode === 'adventure') {
+      const btnNext = document.getElementById('btn-fin-next');
+      const nextApple = enteredFromWorldMap && readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest');
+      if (btnNext) {
+        btnNext.hidden = nextApple?.stage !== 'learning';
+        if (!btnNext.hidden) {
+          btnNext.textContent = earlyAppleText('continuewith', { factor: nextApple.learningFactor });
+          btnNext.setAttribute('aria-label', btnNext.textContent);
+        }
+      }
       if (starsContainer) { starsContainer.replaceChildren(); starsContainer.hidden = true; }
       if (domainText) domainText.hidden = true;
       if (pendingText) pendingText.hidden = true;
@@ -2778,7 +3139,18 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           }
         }
       }
-      return { stars: summary.completedRequired || 0, spokenText: message?.textContent || '' };
+      if (appleFinish) {
+        const finalRound = nextApple.reviewCoveredFactors.length === 10;
+        if (heading) heading.textContent = earlyAppleText(finalRound ? 'questworlddone' : 'questsectiondone');
+        if (message) message.textContent = finalRound ? '' : earlyAppleText('questnextsection');
+        const home = document.getElementById('btn-fin-home');
+        if (home && finalRound) home.textContent = adventureText('celebration.continue', {}, 'Continuar');
+        if (finalRound) {
+          if (starsCount) starsCount.hidden = true;
+          if (scoreText) scoreText.hidden = true;
+        }
+      }
+      return { stars: summary.completedRequired || 0, spokenText: message?.textContent || heading?.textContent || '' };
     }
 
     if (starsContainer) starsContainer.hidden = false;
@@ -3066,7 +3438,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     window.addEventListener('pageshow', () => { learningHistory.resume(); sessionRecovery.handleVisibility(true); });
 
     // Sincronizar estado inicial del botón de sonido según preferencia persistida
-    guide.setSoundEnabled(progressionState.soundEnabled);
+    progressionState.soundEnabled = true;
+    guide.setSoundEnabled(true);
     syncSoundControls(guide.isSoundEnabled());
     void guide.preloadEditorialManifest();
 
@@ -3083,14 +3456,68 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     }
 
     document.getElementById('btn-adventure-start')?.addEventListener('click', beginChildEntry);
-    document.getElementById('btn-adventure-next')?.addEventListener('click', () => {
-      guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure();
+    document.getElementById('btn-cover-play')?.addEventListener('click', () => {
+      if (!entryReady || currentView !== 'portada') return;
+      guide.notifyUserGesture();
+      navigateTo('mapa');
     });
+    document.getElementById('btn-world-apple')?.addEventListener('click', () => {
+      if (currentView !== 'mapa') return;
+      guide.notifyUserGesture();
+      enteredFromWorldMap = true;
+      startAppleWorld();
+    });
+    const advanceButton = document.getElementById('btn-adventure-next');
+    if (advanceButton) {
+      let pending = null;
+      let consumedTouch = false;
+      let advancePressed = false;
+      // A new physical pointer sequence (not the mouse click synthesized from
+      // a touch) unlocks the button for the next deliberate activation.
+      document.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'touch' || !event.sourceCapabilities?.firesTouchEvents) { consumedTouch = false; advancePressed = false; }
+      }, true);
+      const advance = () => { guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure(); };
+      advanceButton.addEventListener('pointerdown', event => {
+        advancePressed = event.isPrimary && event.button === 0;
+        if (event.pointerType === 'touch' && advancePressed && advanceButton.closest('.mm-clean')) {
+          pending = { id:event.pointerId, x:event.clientX, y:event.clientY };
+        }
+      });
+      advanceButton.addEventListener('pointercancel', () => { pending = null; });
+      advanceButton.addEventListener('pointerup', event => {
+        if (!pending || pending.id !== event.pointerId) return;
+        const tap = pending; pending = null;
+        if (advanceButton.disabled || Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 12
+          || !advanceButton.contains(document.elementFromPoint(event.clientX, event.clientY))) return;
+        consumedTouch = true;
+        event.preventDefault();
+        advance();
+      });
+      advanceButton.addEventListener('click', event => {
+        if (event.detail > 0 && (consumedTouch || (enteredFromWorldMap && !advancePressed))) return;
+        advancePressed = false;
+        advance();
+      });
+    }
     document.getElementById('btn-adventure-skip')?.addEventListener('click', () => {
       guide.notifyUserGesture(); advanceAdventure({ skip: true });
     });
-    document.getElementById('btn-adventure-exit')?.addEventListener('click', () => {
-      guide.notifyUserGesture(); sessionRecovery.handleVisibility(false); navigateTo('inicio', { preserveSession: true });
+    const exitAdventure = document.getElementById('btn-adventure-exit');
+    let exitPressed = false;
+    document.addEventListener('pointerdown', () => { exitPressed = false; }, true);
+    exitAdventure?.addEventListener('pointerdown', event => {
+      exitPressed = event.isPrimary && event.button === 0 &&
+        (event.pointerType === 'touch' || !event.sourceCapabilities?.firesTouchEvents);
+    });
+    exitAdventure?.addEventListener('pointercancel', () => { exitPressed = false; });
+    exitAdventure?.addEventListener('click', event => {
+      // Keep keyboard / assistive activation, but ignore a pointer click
+      // retargeted here from a different control after a mobile redraw.
+      if (enteredFromWorldMap && event.detail > 0 && !exitPressed) return;
+      exitPressed = false;
+      guide.notifyUserGesture(); sessionRecovery.handleVisibility(false);
+      navigateTo(enteredFromWorldMap ? 'mapa' : 'inicio', { preserveSession: true });
     });
 
     const groupingEntry = document.getElementById('btn-grouping-practice');
@@ -3225,6 +3652,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       btnFinNext.addEventListener('click', () => {
         guide.notifyUserGesture();
         guide.playEffect('clic');
+        const nextApple = enteredFromWorldMap && lastFinSummary?.mode === 'adventure'
+          && readTabla1Coverage(contextStorage, authContext.get().profileId || 'guest');
+        if (nextApple?.stage === 'learning') {
+          sessionRecovery.explicitExit();
+          startAppleWorld();
+          return;
+        }
         const currentLevel = currentRound ? currentRound.level : 1;
         const nextLevel = currentLevel + 1;
         if (nextLevel <= MAX_LEVEL && isLevelUnlocked(nextLevel, progressionState.highestUnlockedLevel)) {
@@ -3247,11 +3681,17 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
 
     const btnFinHome = document.getElementById('btn-fin-home');
     if (btnFinHome) {
-      btnFinHome.addEventListener('click', () => {
+      let finHomePressed = false;
+      document.addEventListener('pointerdown', () => { finHomePressed = false; }, true);
+      btnFinHome.addEventListener('pointerdown', event => { finHomePressed = event.isPrimary && event.button === 0; });
+      btnFinHome.addEventListener('pointercancel', () => { finHomePressed = false; });
+      btnFinHome.addEventListener('click', event => {
+        if (enteredFromWorldMap && event.detail > 0 && !finHomePressed) return;
+        finHomePressed = false;
         guide.notifyUserGesture();
         guide.playEffect('clic');
         updateLevelsView();
-        navigateTo('inicio');
+        navigateTo(enteredFromWorldMap ? 'mapa' : 'inicio');
       });
     }
 
@@ -3272,16 +3712,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         guide.notifyUserGesture();
         guide.playEffect('clic');
         updateLevelsView();
-        navigateTo('inicio');
-      });
-    }
-
-    // 6. Conmutador de sonido
-    const btnSound = document.getElementById('btn-sound-toggle');
-    if (btnSound) {
-      btnSound.addEventListener('click', () => {
-        guide.notifyUserGesture();
-        toggleSound();
+        navigateTo('portada', { preserveSession: true });
       });
     }
 
@@ -3291,7 +3722,11 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const startButton = document.getElementById('btn-start-game');
     if (startButton) startButton.hidden = false;
     setEntryReadiness(true);
-    navigateTo('inicio');
+    navigateTo('portada');
+    if (window.location.hash === '#adultos') openDirectAdultArea();
+    window.addEventListener('hashchange', () => {
+      if (window.location.hash === '#adultos') openDirectAdultArea();
+    });
     renderAllAccessoryLayers();
   }
 
@@ -3380,13 +3815,21 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       if ([401, 403].includes(Number(error?.status))) authSession.clearMemory();
     }
   }
+  function openDirectAdultArea() {
+    navigateTo('inicio', { preserveSession: true });
+    document.getElementById('child-home-surface').hidden = true;
+    document.getElementById('btn-save-progress')?.click();
+  }
+
   function initIdentitySurface() {
     const surface = document.getElementById('identity-surface');
     const save = document.getElementById('btn-save-progress');
     const adultBack = document.getElementById('btn-adult-back');
     if (!surface || !save) return;
     let previousLevelsVisibility = false;
+    let openedDirectly = false;
     const openAdultSurface = () => {
+      openedDirectly = document.getElementById('child-home-surface').hidden;
       previousLevelsVisibility = levelsVisible;
       setLevelsVisibility(false);
       surface.hidden = false;
@@ -3398,6 +3841,14 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       setLevelsVisibility(previousLevelsVisibility);
       save.hidden = false;
       save.setAttribute('aria-expanded', 'false');
+      if (openedDirectly) {
+        openedDirectly = false;
+        document.getElementById('child-home-surface').hidden = false;
+        if (window.location.hash === '#adultos') window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        navigateTo('mapa');
+        document.getElementById('btn-world-apple')?.focus();
+        return;
+      }
       if (document.contains(save) && !save.hidden && !save.disabled) save.focus();
       else document.getElementById('heading-inicio')?.focus();
     };
@@ -3468,7 +3919,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     document.getElementById('btn-child-recovery')?.addEventListener('click', () => { document.getElementById('child-recovery-form').hidden = false; document.getElementById('child-login-form').hidden = true; });
     document.getElementById('child-login-form')?.addEventListener('submit', async (event) => { event.preventDefault(); try { await authSession.childLogin(document.getElementById('child-username').value, document.getElementById('child-password').value); setIdentityStatus('Acceso infantil listo.', 'adult.child.login.ready'); } catch (error) { if ([401, 403].includes(Number(error?.status))) authSession.clearMemory(); setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })); } });
     document.getElementById('child-recovery-form')?.addEventListener('submit', async (event) => { event.preventDefault(); const token = document.getElementById('recovery-token').value; const password = document.getElementById('recovery-password').value; if (!recoveryPasswordIsValid(password)) { setIdentityStatus('Corrige la contraseña: debe tener entre 8 y 64 caracteres.', 'adult.recovery.invalidpassword'); return; } try { await authApi.recoverChild(token, password); event.target.reset(); setIdentityStatus('Recuperación lista. Ahora puedes iniciar sesión infantil.', 'adult.recovery.ready'); } catch (error) { setIdentityStatus(recoveryErrorMessage(error, { locale: i18n.effectiveLocale() })); } });
-    void authSession.callbackFromLocation().then((result) => { if (result?.ok) { showRestoredIdentity(); void loadAdultProfiles(); } }).catch((error) => setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })));
+    void authSession.callbackFromLocation().then((result) => { if (result?.ok) {
+      openDirectAdultArea();
+      showRestoredIdentity(); void loadAdultProfiles();
+    } }).catch((error) => setIdentityStatus(identityErrorMessage(error, { locale: i18n.effectiveLocale() })));
     void authSession.restore().then((result) => {
       if (result?.restored) {
         showRestoredIdentity();

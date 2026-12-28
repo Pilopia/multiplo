@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 /** Helper E2E para recorrer la entrada normal de Tabla del 1 (#262) sin saltar comprobaciones. */
 export async function completeTabla1Entry(page) {
   const scene = await page.$('.tabla1-scene');
@@ -34,8 +36,11 @@ export async function completeTabla1Commute(page) {
   const scene = await page.$('.tabla1-commute-scene');
   if (!scene) return false;
   await page.waitForSelector('.tabla1-commute-scene[data-step="repartir6"]');
+  const remaining = () => page.$$eval('[data-commute-token]:not([disabled])', tokens => tokens.length);
+  assert.equal(await remaining(), 6, 'El puente debe abrir sin manzanas ya colocadas');
   for (let i = 0; i < 6; i += 1) {
-    await page.click('[data-commute-token="0"]');
+    await page.click('[data-commute-token]:not([disabled])');
+    assert.equal(await remaining(), 5 - i, 'Cada gesto coloca una sola manzana');
   }
   await page.waitForSelector('.tabla1-commute-scene[data-step="ver6x1"]');
   await page.click('#commute-join');
@@ -53,22 +58,63 @@ export async function completeTabla1Commute(page) {
   return true;
 }
 
-export async function completeTabla1ObjectAction(page) {
+export async function completeTabla1ObjectAction(page, { press = selector => page.click(selector), extraWrong = false } = {}) {
   const scene = await page.$('.tabla1-action-scene');
   if (!scene) return false;
-  const factor = await page.$eval('.tabla1-action-scene', (el) => Number(el.dataset.factor || 1));
-  for (let i = 0; i < factor; i += 1) {
-    const addBtn = await page.$('.tabla1-action-scene [data-action-add="1"]:not([disabled])');
-    if (!addBtn) break;
-    await addBtn.click();
+  if (await page.$('[data-mm-quest]')) {
+    const factor = await page.$eval('[data-mm-quest]', el => Number(el.dataset.mmQuest));
+    const keys = { 6: Array(6).fill('shake'), 7: [0,0,2,2,3,3,4,4,5,5,7,7,8,8], 8: ['gate', ...Array(8).fill('send')], 9: [6], 10: [1,4] }[factor];
+    if (extraWrong && factor === 9) {
+      await press('[data-mm-quest-control="0"]');
+      await press('#btn-adventure-next');
+      await page.waitForSelector('.mm-quest .feedback-retry');
+      await press('[data-mm-quest-control="0"]');
+    }
+    for (const key of keys) await press(`[data-mm-quest-control="${key}"]`);
+    await press('#btn-adventure-next');
+    await page.waitForSelector(`.mm-explain[data-expression="1x${factor}"]`);
+    await press('#btn-adventure-next');
+    return true;
+  }
+  if (await page.$('.mm-basket-board') && !(await page.$('.mm-basket-panel.is-complete'))) {
+    const layout = await page.$eval('.mm-action', (el) => el.dataset.basketLayout);
+    const moves = {
+      compareTwo: [[0, 'a'], [1, 'b'], [5, 'c'], [6, 'c']],
+      threeOfOne: [[0, 'a'], [1, 'b'], [2, 'c']],
+      oneOfThree: [[0, 'a'], [1, 'a'], [2, 'a']],
+      feedPig: [[0, 'a'], [1, 'a'], [2, 'a'], [3, 'a']],
+      feedHorses: [[0, 'a'], [1, 'b'], [2, 'c'], [3, 'd']],
+      crossFive: [[0, 'a'], [1, 'a'], [2, 'a'], [3, 'a'], [4, 'a']],
+      crossEach: [[0, 'a'], [1, 'b'], [2, 'c'], [3, 'd'], [4, 'e']]
+    }[layout];
+    for (const [id, zone] of moves) {
+      const inZone = await page.$(`[data-mm-zone="${zone}"] [data-mm-apple="${id}"]`);
+      if (inZone) continue;
+      await page.click(`[data-mm-apple="${id}"]`);
+      if (layout.startsWith('cross')) await page.click('[data-mm-load]');
+      await page.click(`[data-mm-zone="${zone}"] .mm-basket-control`);
+      if (layout.startsWith('cross')) await page.click('[data-mm-fire]');
+
+    }
+  } else {
+    const factor = await page.$eval('.tabla1-action-scene', (el) => Number(el.dataset.factor || 1));
+    for (let i = 0; i < factor; i += 1) {
+      const addBtn = await page.$('.tabla1-action-scene [data-action-add="1"]:not([disabled])');
+      if (!addBtn) break;
+      await addBtn.click();
+    }
   }
   await page.waitForFunction(() => !document.getElementById('btn-adventure-next')?.disabled);
+  const alreadyChecked = Boolean(await page.$('.mm-action .is-complete'));
   await page.click('#btn-adventure-next');
+  if (!alreadyChecked && await page.$('.mm-action .is-complete')) await page.click('#btn-adventure-next');
+  for (let i = 0; i < 2 && await page.$('.mm-explain'); i += 1) await page.click('#btn-adventure-next');
   return true;
 }
 
 export async function advanceUntilProductActivity(page, maxSteps = 12) {
   for (let step = 0; step < maxSteps; step += 1) {
+    if (await page.$('.mm-explain')) { await page.click('#btn-adventure-next'); continue; }
     const isProduct = await page.evaluate(() => {
       const s = window.__multiploApp?.getSessionRecovery?.();
       const act = s?.plan?.activities?.[s?.state?.activityIndex];
@@ -161,5 +207,23 @@ export async function advanceUntilProductActivity(page, maxSteps = 12) {
     const s = window.__multiploApp?.getSessionRecovery?.();
     const act = s?.plan?.activities?.[s?.state?.activityIndex];
     return act?.interaction === 'multiplication-choice-v1' && Boolean(document.querySelector('.adventure-options [data-answer]'));
+  });
+}
+
+// Los MP3 globales de fase se prueban en una lección que todavía los usa.
+// Mundo Manzana 1×1/1×2 no anuncia fases fuera del contenido visible.
+export async function startEditorialPhaseFixture(page) {
+  await page.evaluate(() => {
+    const app = window.__multiploApp;
+    const plan = app.getSessionRecovery().plan;
+    const source = plan.activities.find((a) => a.interaction === 'multiplication-choice-v1');
+    const phases = ['warming', 'practice', 'practice', 'practice', 'closing'];
+    const activities = phases.map((phase, index) => {
+      const payload = { ...source.payload };
+      delete payload.world;
+      delete payload.tabla1Stage;
+      return { ...source, id: 'editorial-fixture-' + index, phase, index, payload, audio_id: 'adv_mult_choice_instruction' };
+    });
+    app.startAdventureWithPlan({ ...plan, activities, counts: { warming: 1, practice: 3, closing: 1 } });
   });
 }

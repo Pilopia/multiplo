@@ -1,3 +1,6 @@
+import { startEditorialPhaseFixture } from './e2e-tabla1-helper.js';
+import { selectGameLanguage } from './world-map-entry-helpers.js';
+import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -215,18 +218,11 @@ async function decodeMp3InBrowser(page, url) {
 
 async function enterAdventureViaUi(page, baseUrl, locale) {
   await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#language-selector-header select.language-selector');
-  await page.select('#language-selector-header select.language-selector', locale);
-  await page.waitForSelector('#btn-start-game:not([hidden]):not([disabled])');
-  await page.click('#btn-start-game');
-  await page.waitForFunction(() => {
-    const welcomeBtn = document.querySelector('#btn-welcome-continue');
-    const adventureBtn = document.querySelector('#btn-adventure-start');
-    return (welcomeBtn && !welcomeBtn.hidden) || (adventureBtn && !adventureBtn.hidden);
-  });
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-  await page.click('#btn-welcome-continue');
+  await page.waitForSelector('#language-selector-header .language-flag[data-locale="es-419"]');
+  await selectGameLanguage(page, locale);
+  await enterAppleWorld(page);
   await page.waitForSelector('#view-aventura.view-active');
+  await startEditorialPhaseFixture(page);
 }
 
 async function waitForTelemetryRecord(page, { locale, category, timeoutMs = 10000 }) {

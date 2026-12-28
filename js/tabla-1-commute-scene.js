@@ -117,7 +117,6 @@ export function renderTabla1CommuteScene(container, options = {}) {
   const onExit = typeof options.onExit === 'function' ? options.onExit : () => {};
 
   let state = restoreTabla1CommuteState(options.initialState);
-  const muted = options.muted !== false;
 
   const root = document.createElement('section');
   root.className = 'tabla1-scene tabla1-commute-scene';
@@ -129,7 +128,6 @@ export function renderTabla1CommuteScene(container, options = {}) {
   const topbarHtml = () => `
     <div class="tabla1-topbar">
       <button type="button" class="tabla1-icon-btn" id="commute-close" aria-label="${t('adventure.exit', {}, 'Volver después')}">←</button>
-      <span class="tabla1-sound-pill" aria-label="${muted ? t('adventure.tabla1.sound.off', {}, 'Sonido apagado') : t('adventure.tabla1.sound.on', {}, 'Sonido activo')}">${muted ? '🔇' : '🔊'}</span>
     </div>
   `;
 
@@ -245,7 +243,17 @@ export function renderTabla1CommuteScene(container, options = {}) {
     });
 
     root.querySelectorAll('[data-commute-plate]').forEach((plate) => {
-      plate.addEventListener('click', () => {
+      // A delayed compatibility click can land here after Continue has opened
+      // this scene. Accept physical clicks only if the gesture began here.
+      let pressedHere = false;
+      plate.addEventListener('pointerdown', (event) => {
+        pressedHere = event.button === 0 && event.isPrimary !== false;
+      });
+      plate.addEventListener('pointercancel', () => { pressedHere = false; });
+      plate.addEventListener('click', (event) => {
+        const startedHere = pressedHere;
+        pressedHere = false;
+        if (event.detail !== 0 && !startedHere) return;
         state = placeInCommutePlate(state, Number(plate.dataset.commutePlate));
         emit('repartir6-plate');
         render();

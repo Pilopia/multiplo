@@ -313,3 +313,17 @@ test('A01 recuperación de agrupación valida payload y deriva accepted del stat
   assert.equal(recovered.accepted, false);
   assert.equal(recovered.status, 'pending');
 });
+
+test('Una ronda nueva vuelve a persistir tras alcanzar el límite de la ronda anterior', () => {
+  const backing = storage();
+  const recovery = createSessionOrchestrator({ storage: backing, namespace: 'guest' });
+  recovery.start(plan('large-round'));
+  assert.equal(recovery.confirmInteraction({ activityId:'activity-1', state:{ payload:'x'.repeat(17000) } }).memoryOnly,true);
+  recovery.explicitExit();
+  recovery.start(plan('next-round'));
+  assert.equal(recovery.isMemoryOnly(),false);
+  recovery.confirmInteraction({ activityId:'activity-1', state:{ groups:[2,0,0], continuable:true } });
+  const resumed = createSessionOrchestrator({ storage:backing, namespace:'guest' }).recover();
+  assert.equal(resumed.session.sessionId,'next-round');
+  assert.deepEqual(resumed.session.state.activityStates['activity-1'].groups,[2,0,0]);
+});

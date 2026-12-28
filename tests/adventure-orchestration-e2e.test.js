@@ -1,3 +1,4 @@
+import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -48,10 +49,7 @@ test('Aventura E2E local: bloquea, reintenta, acierta y avanza una sola vez', as
   await page.setRequestInterception(true);
   page.on('request', (request) => request.url().startsWith(base) ? request.continue() : request.abort());
   await page.goto(base, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('btn-start-game')?.disabled === false);
-  await page.click('#btn-start-game');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-  await page.click('#btn-welcome-continue');
+  await enterAppleWorld(page);
   await page.waitForSelector('#view-aventura.view-active');
   await completeTabla1Entry(page);
   await advanceUntilProductActivity(page);
@@ -65,7 +63,7 @@ test('Aventura E2E local: bloquea, reintenta, acierta y avanza una sola vez', as
   await page.click('#btn-adventure-next');
   assert.ok((await page.evaluate(() => window.__multiploApp.getSessionRecovery())).state.activityIndex >= 1);
   const first = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); return s.plan.activities[s.state.activityIndex]; });
-  const wrongOpt = first.payload.options.find((opt) => (typeof opt === 'object' ? !opt.valid : opt !== first.payload.product));
+  const wrongOpt = await page.$eval('.mm-choice [data-answer]:not([data-answer="' + first.payload.product + '"])', (el) => Number(el.dataset.answer)).catch(() => first.payload.options.find((opt) => (typeof opt === 'object' ? !opt.valid : opt !== first.payload.product)));
   const rightOpt = first.payload.options.find((opt) => (typeof opt === 'object' ? opt.valid : opt === first.payload.product));
   const wrong = typeof wrongOpt === 'object' ? wrongOpt.id : wrongOpt;
   const right = typeof rightOpt === 'object' ? rightOpt.id : rightOpt;

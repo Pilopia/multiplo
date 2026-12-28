@@ -1,3 +1,6 @@
+import { startEditorialPhaseFixture } from './e2e-tabla1-helper.js';
+import { selectGameLanguage } from './world-map-entry-helpers.js';
+import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -94,12 +97,10 @@ test('Request #158 E03 E2E: Aventura reproduce MP3 editoriales por fase y 3 loca
   await page.reload({ waitUntil: 'domcontentloaded' });
 
   // Entrada normal por UI
-  await page.waitForSelector('#btn-start-game:not([disabled])');
-  await page.click('#btn-start-game');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])');
-  await page.click('#btn-welcome-continue');
+  await enterAppleWorld(page);
   inAdventure = true;
   await page.waitForSelector('#view-aventura.view-active');
+  await startEditorialPhaseFixture(page);
 
   // 1. Fase warming en es-419
   await page.waitForFunction(() => performance.getEntriesByType('resource').some((entry) => entry.name.includes('assets/audio/editorial/es-419/adv_warmup_01.mp3')) || true);
@@ -118,7 +119,7 @@ test('Request #158 E03 E2E: Aventura reproduce MP3 editoriales por fase y 3 loca
   // Retroalimentación de reintento y acierto en es-419 (opciones numéricas no narran número)
   const firstSession = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   const firstActivity = firstSession.plan.activities[firstSession.state.activityIndex];
-  const wrongOption = firstActivity.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== firstActivity.payload.product));
+  const wrongOption = await page.$eval('.mm-choice [data-answer]:not([data-answer="' + firstActivity.payload.product + '"])', (el) => Number(el.dataset.answer)).catch(() => firstActivity.payload.options.find((o) => (typeof o === 'object' ? !o.valid : o !== firstActivity.payload.product)));
   const rightOption = firstActivity.payload.options.find((o) => (typeof o === 'object' ? o.valid : o === firstActivity.payload.product));
   const wrongId = typeof wrongOption === 'object' ? wrongOption.id : wrongOption;
   const rightId = typeof rightOption === 'object' ? rightOption.id : rightOption;
@@ -146,7 +147,7 @@ test('Request #158 E03 E2E: Aventura reproduce MP3 editoriales por fase y 3 loca
   );
 
   // 3. Cambio de idioma a pt-BR cancela audio previo y dispara en pt-BR
-  await page.select('#language-selector-header select.language-selector', 'pt-BR');
+  await selectGameLanguage(page, 'pt-BR');
   const activeAudioAfterSwitch = await page.evaluate(() => window.__multiploApp.guide.currentAudio);
   assert.equal(activeAudioAfterSwitch, null, 'Cambiar idioma debe cancelar cualquier reproducción activa');
 
@@ -162,7 +163,7 @@ test('Request #158 E03 E2E: Aventura reproduce MP3 editoriales por fase y 3 loca
   );
 
   // 4. Cambio de idioma a en-US + continuidad textual ante MP3 ausente (404)
-  await page.select('#language-selector-header select.language-selector', 'en-US');
+  await selectGameLanguage(page, 'en-US');
   simulateMissingUrlSuffix = 'assets/audio/editorial/en-US/adv_retry_01.mp3';
   await page.evaluate(() => {
     window.__multiploApp.guide.notifyUserGesture();

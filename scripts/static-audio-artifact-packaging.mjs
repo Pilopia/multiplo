@@ -120,6 +120,32 @@ function validateLocaleManifests(manifest, artifactRoot) {
   }
 }
 
+function validateWorldNarration(root) {
+  const folder = 'assets/audio/mundo-manzana';
+  const manifest = safePath(root, folder+'/manifest.json', 'manifiesto de Mundo Manzana');
+  if (!fs.existsSync(manifest)) return;
+  const data = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  const voices = { 'es-419':'kd5kUGaa17tlaf9G7ZXj', 'en-US':'hpp4J3VqNfWAUOO0d1Us', 'pt-BR':'33B4UnXyTNbgLmdEDh5P' };
+  if (data.version !== 1 || !Array.isArray(data.entries)) throw new Error('Manifiesto de Mundo Manzana inválido.');
+  const files = new Set();
+  for (const item of data.entries) {
+    const expected = `${item.locale}/${item.audio_id}.mp3`;
+    if (!Object.hasOwn(voices, item.locale) || item.voice_id !== voices[item.locale]
+        || (item.locale !== 'en-US' && item.model_id !== 'eleven_v4')
+        || !/^mm_[a-z0-9_]+$/.test(item.audio_id) || item.format !== 'mp3' || item.status !== 'validated'
+        || item.filename !== expected || files.has(expected)) throw new Error('Locución no válida: '+expected);
+    const src = safePath(root, folder+'/'+expected, 'locución de Mundo Manzana');
+    if (!fs.existsSync(src) || sha256(fs.readFileSync(src)) !== item.sha256) throw new Error('Huella de audio inválida: '+expected);
+    if (item.count_cues_ms !== undefined && (!Array.isArray(item.count_cues_ms) || !item.count_cues_ms.length
+        || !item.count_cues_ms.every((mark,i,array) => Number.isInteger(mark) && mark >= 0 && (!i || mark > array[i-1])))) {
+      throw new Error('Marcas de conteo inválidas: '+expected);
+    }
+    files.add(expected);
+  }
+  const packaged = walkFiles(path.join(root,folder)).filter(file=>file.endsWith('.mp3'));
+  if (packaged.length !== files.size || packaged.some(file=>!files.has(file))) throw new Error('Locuciones sin registrar en Mundo Manzana.');
+}
+
 export function validateStaticAudioArtifact({ artifactRoot, manifestPath = EDITORIAL_MANIFEST } = {}) {
   if (!artifactRoot) throw new TypeError('artifactRoot requerido.');
   const root = path.resolve(artifactRoot);
@@ -131,15 +157,9 @@ export function validateStaticAudioArtifact({ artifactRoot, manifestPath = EDITO
     const file = safePath(root, relative, 'efecto WAV');
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`Efecto WAV ausente: ${relative}`);
   }
-  const folaManifestPath = safePath(root, 'assets/audio/fola/manifest.json', 'manifiesto Fola');
-  if (fs.existsSync(folaManifestPath)) {
-    const fola = JSON.parse(fs.readFileSync(folaManifestPath, 'utf8'));
-    if (fola.clip_count !== 490 || !Array.isArray(fola.clips) || fola.clips.length !== 490) throw new Error('El inventario Fola del artefacto debe incluir los 490 clips declarados');
-    for (const clip of fola.clips) {
-      const file = safePath(root, `assets/audio/fola/${clip.file}`, 'clip Fola');
-      if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`Clip Fola ausente o fuera del paquete: ${clip.file}`);
-    }
-  }
+  validateWorldNarration(root);
+  const legacyAudio = safePath(root, 'assets/audio/fola', 'audio retirado');
+  if (fs.existsSync(legacyAudio)) throw new Error('El artefacto no puede contener archivos de audio de Fola.');
   return Object.freeze({ ...summary, effects: [...EFFECT_AUDIO_FILES], editorialMp3: summary.total });
 }
 
@@ -162,7 +182,8 @@ export function buildPagesArtifact({ root, output, manifestPath = EDITORIAL_MANI
   try {
     for (const relative of ['index.html', 'manifest.webmanifest', ...walkFiles(path.join(sourceRoot, 'css')).map((file) => `css/${file}`), ...walkFiles(path.join(sourceRoot, 'js')).map((file) => `js/${file}`)]) copyFile(sourceRoot, staging, relative);
     for (const relative of walkFiles(path.join(sourceRoot, 'assets'))) {
-      const allowed = ['.svg', '.wav', '.json'].includes(path.extname(relative).toLowerCase());
+      if (relative.startsWith('audio/fola/')) continue;
+      const allowed = ['.svg', '.wav', '.json'].includes(path.extname(relative).toLowerCase()) || /^audio\/mundo-manzana\/(es-419|en-US|pt-BR)\/mm_[a-z0-9_]+\.mp3$/.test(relative);
       if (allowed) copyFile(sourceRoot, staging, `assets/${relative}`);
     }
     const editorialManifest = safePath(sourceRoot, manifestPath, 'manifiesto editorial');

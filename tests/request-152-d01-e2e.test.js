@@ -1,3 +1,4 @@
+import { enterAppleWorld } from './world-map-entry-helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -52,8 +53,7 @@ test('Request 152 D01 E2E: agrupación parcial, pista, recarga y continuación s
   };
   await page.evaluate((value) => localStorage.setItem('multiplo_checkpoint_v1_guest_multiplo', JSON.stringify(value)), fixture);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#btn-adventure-start:not([disabled]):not([hidden])'); await page.click('#btn-adventure-start');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue');
+  await enterAppleWorld(page);
   await page.waitForSelector('#view-aventura.view-active');
   await page.waitForSelector('.adventure-grouping-card');
   assert.equal(await page.$eval('#adventure-grouping-add-group', (button) => button.disabled), true, 'Aventura conserva el número de grupos del ejercicio');
@@ -69,8 +69,7 @@ test('Request 152 D01 E2E: agrupación parcial, pista, recarga y continuación s
   assert.ok(before.groups.some((items) => items < grouping.payload.b));
   assert.match(before.feedback, /grupos deben ser iguales/);
   assert.ok(before.hint);
-  await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForSelector('#btn-adventure-start:not([disabled]):not([hidden])'); await page.click('#btn-adventure-start');
-  await page.waitForSelector('#btn-welcome-continue:not([hidden])'); await page.click('#btn-welcome-continue');
+  await page.reload({ waitUntil: 'domcontentloaded' }); await enterAppleWorld(page);
   await page.waitForSelector('.adventure-grouping-card');
   const after = await page.evaluate(() => ({ groups: window.__multiploApp.getAdventureAnswerState().groups, feedback: document.querySelector('.adventure-feedback')?.textContent, hint: document.querySelector('.c02-hint')?.textContent, attempts: window.__multiploApp.getSessionRecovery().state.evidence.length, operations: window.__multiploApp.getSessionRecovery().state.confirmedInteractions.length, support: window.__multiploApp.getSessionRecovery().state.activityStates }));
   assert.deepEqual(after.groups, before.groups);
@@ -97,8 +96,7 @@ test('Request 152 D01 E2E: agrupación parcial, pista, recarga y continuación s
   await safePage.setRequestInterception(true);
   safePage.on('request', (request) => { if (request.url().startsWith(base) || request.url().startsWith('data:')) request.continue(); else request.abort(); });
   await safePage.evaluateOnNewDocument((key, checkpoint) => localStorage.setItem(key, JSON.stringify(checkpoint)), invalidFixture.key, invalidFixture.checkpoint);
-  await safePage.goto(`${base}/`, { waitUntil: 'domcontentloaded' }); await safePage.waitForSelector('#btn-adventure-start:not([disabled]):not([hidden])'); await safePage.click('#btn-adventure-start');
-  await safePage.waitForSelector('#btn-welcome-continue:not([hidden])'); await safePage.click('#btn-welcome-continue');
+  await safePage.goto(`${base}/`, { waitUntil: 'domcontentloaded' }); await enterAppleWorld(safePage);
   await safePage.waitForSelector('#view-aventura.view-active');
   await safePage.waitForSelector('#btn-adventure-safe-start', { timeout: 5000 });
   const invalid = await safePage.evaluate(() => ({ index: window.__multiploApp.getSessionRecovery().state.activityIndex, evidence: window.__multiploApp.getSessionRecovery().state.evidence.length }));
