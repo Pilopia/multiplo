@@ -1578,7 +1578,16 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     const state = getAdventureAnswerState(activity);
     const lesson = basketLesson(activity, state);
     if (lesson) return speakBasketLesson(activity, lesson);
-    if (state?.mmSeries) return null;
+    if (state?.mmSeries) {
+      if (state.mmSeries.status === 'correct') return null;
+      const series = appleSeries(activity.payload?.seriesAfter, activity.payload?.seriesDirection);
+      if (!series) return null;
+      const direction = series.values[1] < series.values[0] ? 'descending' : 'ascending';
+      return guide.speakInstruction(earlyAppleText('seriesprompt'), {
+        audioId: `adv_series_${direction}_instruction`, event: 'apple:series:instruction',
+        editorialOnly: true, activity, returnState: GUIDE_STATES.NORMAL
+      });
+    }
     const review = appleReviewQuestion(state?.mmReview);
     if (review) {
       const audioId = appleQuestionClip(review);
@@ -1769,6 +1778,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
           persistAdventureInteraction(current, answerState, 'tabla1-series-start');
           guide.cancelSpeech?.();
           renderAdventureView();
+          speakAdventureActivityInstruction(current);
           document.getElementById('mm-instruction')?.focus({ preventScroll: true });
           return false;
         }

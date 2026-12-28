@@ -125,12 +125,13 @@ function validateWorldNarration(root) {
   const manifest = safePath(root, folder+'/manifest.json', 'manifiesto de Mundo Manzana');
   if (!fs.existsSync(manifest)) return;
   const data = JSON.parse(fs.readFileSync(manifest, 'utf8'));
-  const voices = { 'es-419':'kd5kUGaa17tlaf9G7ZXj', 'en-US':'hpp4J3VqNfWAUOO0d1Us', 'pt-BR':'BG0ZffZX9WDo5dUnLWCR' };
+  const voices = { 'es-419':'kd5kUGaa17tlaf9G7ZXj', 'en-US':'hpp4J3VqNfWAUOO0d1Us', 'pt-BR':'33B4UnXyTNbgLmdEDh5P' };
   if (data.version !== 1 || !Array.isArray(data.entries)) throw new Error('Manifiesto de Mundo Manzana inválido.');
   const files = new Set();
   for (const item of data.entries) {
     const expected = `${item.locale}/${item.audio_id}.mp3`;
     if (!Object.hasOwn(voices, item.locale) || item.voice_id !== voices[item.locale]
+        || (item.locale !== 'en-US' && item.model_id !== 'eleven_v4')
         || !/^mm_[a-z0-9_]+$/.test(item.audio_id) || item.format !== 'mp3' || item.status !== 'validated'
         || item.filename !== expected || files.has(expected)) throw new Error('Locución no válida: '+expected);
     const src = safePath(root, folder+'/'+expected, 'locución de Mundo Manzana');

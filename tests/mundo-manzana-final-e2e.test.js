@@ -144,6 +144,11 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
       assert.notEqual(ui.prefix,'10','El regalo final sustituye la última serie');
       if(!ui.done){
         const k=ui.series.indexOf(null), a=ui.series.findIndex(x=>x!==null), b=ui.series.findIndex((x,i)=>i>a&&x!==null);
+        const clip=ui.series[b]<ui.series[a]?'adv_series_descending_instruction':'adv_series_ascending_instruction';
+        const playedSeries = await page.evaluate(() => window.played.filter(src=>/\/adv_series_(?:ascending|descending)_instruction\.mp3$/.test(src)).length);
+        const expectedSeriesIndex = Number(ui.prefix) - 1;
+        if(playedSeries<expectedSeriesIndex) await page.waitForFunction(n=>window.played.filter(src=>/\/adv_series_(?:ascending|descending)_instruction\.mp3$/.test(src)).length>=n,{timeout:7000},expectedSeriesIndex);
+        assert.ok(await page.evaluate(c=>window.played.filter(src=>/\/adv_series_(?:ascending|descending)_instruction\.mp3$/.test(src)).at(-1)?.endsWith('/'+c+'.mp3'),clip));
         const answer=String(ui.series[a]+(k-a)*(ui.series[b]-ui.series[a])/(b-a));
         assert.equal(await page.$$eval('.mm-series-digit-slot',el=>el.length),answer.length);
         for(const d of answer)await tap('[data-mm-digit="'+d+'"]');
