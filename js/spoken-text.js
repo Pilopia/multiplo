@@ -9,8 +9,24 @@ export function makeSpokenText(root, selector, locale, replay) {
     node.tabIndex=0;
     node.setAttribute('role','button');
     node.setAttribute('aria-description',hint);
-    node.addEventListener('click',()=>{
-      if(!node.isConnected || window.getSelection()?.toString())return;
+    let contact=null, handledTouchAt=-Infinity;
+    node.style.touchAction='manipulation';
+    node.style.userSelect='none';
+    node.addEventListener('pointerdown',event=>{
+      if(event.pointerType==='touch'&&event.isPrimary)
+        contact={id:event.pointerId,x:event.clientX,y:event.clientY};
+    });
+    node.addEventListener('pointercancel',()=>{contact=null;});
+    node.addEventListener('pointerup',event=>{
+      if(!contact||contact.id!==event.pointerId)return;
+      const start=contact;contact=null;
+      if(!node.isConnected||Math.hypot(event.clientX-start.x,event.clientY-start.y)>12
+        ||!node.contains(document.elementFromPoint(event.clientX,event.clientY)))return;
+      handledTouchAt=performance.now();
+      replay(node);
+    });
+    node.addEventListener('click',event=>{
+      if(!node.isConnected||(event.detail>0&&performance.now()-handledTouchAt<650))return;
       replay(node);
     });
     node.addEventListener('keydown',event=>{

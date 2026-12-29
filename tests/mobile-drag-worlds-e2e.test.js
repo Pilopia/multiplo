@@ -34,7 +34,7 @@ test('Arrastre y voz táctil: mover, cancelar, desplazar, repetir y no recargar'
  await page.setRequestInterception(true);
  page.on('request',req=>req.url().startsWith(base)||req.url().startsWith('data:')||req.url().startsWith('blob:')?req.continue():req.abort());
  const cdp=await page.createCDPSession();
- const tap=async s=>{await page.waitForSelector(s,{visible:true,timeout:8000});await page.tap(s);};
+ const tap=async s=>{await page.waitForSelector(s,{visible:true,timeout:8000});await page.$eval(s,e=>e.scrollIntoView({block:'center',inline:'nearest'}));await page.tap(s);};
  const hear=async (file,count)=>page.waitForFunction((file,count)=>window.narrations.filter(x=>x.src.endsWith('/'+file)&&x.ended).length>=count,{timeout:9000},file,count);
  const coords=s=>page.$eval(s,e=>{const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2];});
  const drag=async(from,to,kind='touchEnd')=>{
@@ -84,6 +84,8 @@ test('Arrastre y voz táctil: mover, cancelar, desplazar, repetir y no recargar'
  assert.equal(await page.$$eval('#view-ruedas [data-placement=placed]',nodes=>nodes.length),1,'Suelta exactamente una rueda');
  await unchanged(origin);
  await tap('#view-ruedas .wheel-instruction[data-spoken-text]');await hear('wr_prompt_1_1.mp3',2);
+ const replayEvents=await page.evaluate(()=>window.narrations.filter(x=>x.src.endsWith('/wr_prompt_1_1.mp3')).length);
+ assert.equal(replayEvents,2,'Un toque táctil no debe duplicar la locución');
  assert.equal(await page.$$eval('#view-ruedas [data-placement=placed]',nodes=>nodes.length),1,'Repetir conserva la rueda');
  await page.evaluate(()=>window.scrollTo(0,0));
  await drag([10,460],[10,180]);
