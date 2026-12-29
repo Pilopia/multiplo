@@ -18,6 +18,7 @@ for(const [locale,width,title,full] of [
   ['es-419',320,'Mundo Trío',true],['en-US',460,'Trio World',false],['pt-BR',360,'Mundo dos Trios',false],
 ]){
   test('Trío opens directly, counts and restores play · '+locale,{timeout:240000},async t=>{
+    const validatePack=existsSync('assets/audio/mundo-trio/manifest.json');
     const srv=process.env.TRIO_TEST_URL?null:http.createServer(serve);
     if(srv)await new Promise(resolve=>srv.listen(0,'127.0.0.1',resolve));
     const base=process.env.TRIO_TEST_URL||'http://127.0.0.1:'+srv.address().port;
@@ -63,6 +64,7 @@ for(const [locale,width,title,full] of [
     const persisted=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('multiplo:mundo-trio:v1')));
     await entry();
     assert.equal((await current()).phase,'arrange');
+    if(validatePack)await heard('mt_prompt_1');
     assert.equal(await page.$('#world-trio-medal:not([hidden])'),null);
     await tap('[data-trio-next="arrange"]');
     assert.ok(await page.$('.trio-feedback'));
@@ -74,6 +76,7 @@ for(const [locale,width,title,full] of [
       const now=await current();
       assert.equal(now.horizontal,false);assert.deepEqual(errors,[]);
       if(now.phase==='arrange'){
+        if(validatePack)await heard('mt_prompt_'+now.n);
         seen.add(now.n);
         scenes.add(await page.$eval('.trio-activity',n=>n.dataset.trioScene));
         for(let g=0;g<3;g++)for(let j=0;j<now.n;j++)await tap('[data-trio-group="'+g+'"]');
@@ -84,11 +87,14 @@ for(const [locale,width,title,full] of [
       if(now.phase==='explain'){
         await page.waitForSelector('[data-trio-next="explain"]',{visible:true,timeout:25000});
         assert.equal(await page.$eval('.trio-equation',n=>n.textContent),'3 × '+now.n+' = '+3*now.n);
+        if(validatePack)await heard('mt_explain_'+now.n);
+        if(validatePack && now.n===1)assert.equal(await page.evaluate(()=>window.trioPlayed.findIndex(x=>x.endsWith('/mt_explain_1.mp3'))<window.trioPlayed.findIndex(x=>x.endsWith('/numero_001.mp3'))),true);
         if(now.n===1)for(const n of ['001','002','003'])await heard('numero_'+n);
         await tap('[data-trio-next="explain"]');
         continue;
       }
       if(now.phase==='compare'){
+        if(validatePack)await heard('mt_equal_'+now.n);
         assert.equal(await page.$$eval('.trio-comparison [data-trio-layout]',nodes=>nodes.length),2);
         await tap('[data-trio-next="compare"]');continue;
       }
@@ -101,7 +107,7 @@ for(const [locale,width,title,full] of [
           await page.waitForFunction(()=>[...window.trioPlaying].every(x=>x.paused||x.ended),{timeout:12000});
           await tap('[data-trio-prompt]');
           await page.waitForFunction(n=>window.trioPlayed.filter(x=>x.endsWith('/pregunta_03x01.mp3')).length>n,{timeout:8000},audible);
-          if(!full)break;
+          if(!full&&!validatePack)break;
         }
         if(now.phase==='stable'&&now.horses===1&&!reloaded){
           await entry(); reloaded=true;
@@ -120,13 +126,14 @@ for(const [locale,width,title,full] of [
         for(const digit of String(now.series[j]+(blank-j)*step))await tap('[data-trio-key="'+digit+'"]');
         await tap('[data-trio-next="series"]');continue;
       }
-      if(now.phase==='final-intro'){await tap('[data-trio-next="final-intro"]');continue;}
+      if(now.phase==='final-intro'){if(validatePack)await heard('mt_final_intro');await tap('[data-trio-next="final-intro"]');continue;}
       if(now.phase==='complete'){
+        if(validatePack)await heard('mt_final_done');
         assert.equal(now.horses,10);await tap('[data-trio-map]');break;
       }
       assert.fail('Unexpected activity: '+JSON.stringify(now));
     }
-    if(full){
+    if(full||validatePack){
       assert.equal(seen.size,10);assert.equal(scenes.size,10);assert.equal(chicks,1);assert.equal(reloaded,true);
       await page.waitForSelector('#world-trio-medal:not([hidden])',{visible:true});
       assert.equal(await page.$('#world-apple-medal:not([hidden])'),null);
