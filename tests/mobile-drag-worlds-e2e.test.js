@@ -40,7 +40,10 @@ test('Arrastre y voz táctil: mover, cancelar, desplazar, repetir y no recargar'
  const drag=async(from,to,kind='touchEnd')=>{
   const send=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p[0],y:p[1],id:1}]:[]});
   await send('touchStart',from);
-  for(let i=1;i<=8;i++)await send('touchMove',[from[0]+(to[0]-from[0])*i/8,from[1]+(to[1]-from[1])*i/8]);
+  for(let i=1;i<=8;i++){
+   await send('touchMove',[from[0]+(to[0]-from[0])*i/8,from[1]+(to[1]-from[1])*i/8]);
+   await page.evaluate(()=>new Promise(requestAnimationFrame));
+  }
   await send(kind);
  };
  const unchanged=async origin=>{
@@ -87,11 +90,19 @@ test('Arrastre y voz táctil: mover, cancelar, desplazar, repetir y no recargar'
  const replayEvents=await page.evaluate(()=>window.narrations.filter(x=>x.src.endsWith('/wr_prompt_1_1.mp3')).length);
  assert.equal(replayEvents,2,'Un toque táctil no debe duplicar la locución');
  assert.equal(await page.$$eval('#view-ruedas [data-placement=placed]',nodes=>nodes.length),1,'Repetir conserva la rueda');
- await page.evaluate(()=>window.scrollTo(0,0));
- await drag([10,460],[10,180]);
- await page.waitForFunction(()=>scrollY>0);
- await page.evaluate(()=>window.scrollTo(0,0));
- await drag([10,180],[10,430]);
+ // Use a viewport that must scroll and measure the actual scene, not a
+ // particular browser's choice of window vs. body as scroll owner.
+ await page.setViewport({width:360,height:440,isMobile:true,hasTouch:true});
+ const top=await page.evaluate(()=>{
+   window.scrollTo(0,0);document.body.scrollTop=0;
+   return {source:document.querySelector('.wheel-source').getBoundingClientRect().top,
+     available:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)-innerHeight};
+ });
+ assert.ok(top.available>=60, 'La pantalla debe tener contenido desplazable en esta prueba');
+ await drag([14,350],[14,140]);
+ await page.waitForFunction(y=>document.querySelector('.wheel-source').getBoundingClientRect().top < y-20,{timeout:5000},top.source);
+ await page.evaluate(()=>{window.scrollTo(0,0);document.body.scrollTop=0;});
+ await drag([14,120],[14,345]);
  await unchanged(origin);
  assert.equal(await page.$$eval('#view-ruedas [data-placement=placed]',nodes=>nodes.length),1,'El scroll no cambia el reparto');
 });
