@@ -22,7 +22,7 @@ const topics = new Map([
 ]);
 const next='#btn-adventure-next';
 for (const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]) {
-test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
+test('Mundo Manzana completo '+locale+' '+width, {timeout:420000}, async t => {
   const srv=process.env.MULTIPLO_STAGING_URL ? null : server();
   if(srv) await new Promise(r=>srv.listen(0,'127.0.0.1',r));
   const base=process.env.MULTIPLO_STAGING_URL || 'http://127.0.0.1:'+srv.address().port;
@@ -32,11 +32,11 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
   await page.setViewport({width,height:780,isMobile:true,hasTouch:true});
   const pageErrors=[];
   page.on('pageerror',e=>{pageErrors.push(e.stack||e.message);t.diagnostic(e.stack||e.message);});
-  await page.evaluateOnNewDocument(()=>{
+  await page.evaluateOnNewDocument((rate)=>{
     const play=HTMLMediaElement.prototype.play;
     window.played=[];
-    HTMLMediaElement.prototype.play=function(){this.addEventListener('playing',()=>window.played.push(this.currentSrc||this.src),{once:true});return play.call(this)};
-  });
+    HTMLMediaElement.prototype.play=function(){this.playbackRate=rate;this.addEventListener('playing',()=>window.played.push(this.currentSrc||this.src),{once:true});return play.call(this)};
+  }, Number(process.env.MANZANA_TEST_PLAYBACK_RATE)||1);
   const tap=async selector=>{
     await page.waitForSelector(selector,{visible:true,timeout:5000});
     await page.$eval(selector, el=>el.scrollIntoView({block:'center',inline:'nearest'}));
@@ -82,6 +82,7 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
         await page.waitForFunction(() => window.played.some(src=>src.includes('/mundo-manzana/')&&src.endsWith('/mm_explaintwoone.mp3')), {timeout:7000});
         await page.waitForFunction(() => document.querySelector('.mm-explain [data-mm-count-target].mm-count-active'), {timeout:8500});
       }
+      await page.waitForSelector(next,{visible:true,timeout:30000});
       await tap(next);continue;
     }
     if(ui.kind==='action'){

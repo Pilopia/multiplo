@@ -1,3 +1,4 @@
+import {learningMoment, resolveLearningEvent, renderLearningOptions, renderLearningFeedback, renderLearningPrompt, waitForLearningMedia, renderLearningContinue, renderLearningExit, runLearningCount} from './learning-moment.js';
 import { createAdventurePrompt } from './adventure-prompt-view.js';
 import { getWheelsRound, wheelsRoundText, wheelsRoundPlan, wheelsCountingSteps,
   isWheelsGroupingCorrect, wheelsFinalFacts, answerWheelsFinal } from './mundo-ruedas-plan.js';
@@ -128,19 +129,19 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   patch({index:next,solved:false,feedback:''});announce();
  }
  function check(answer){
-  if(state.solved||!visible)return;
-  const p=plan(),labels=t();
-  if(state.phase==='review'){
-   const q=p.review[state.index];
-   if(!q)return;
-   if(answer!==q.answer){patch({feedback:'retry'});effect('intento');speak(labels[6],{audioId:'adv_retry_01'});return;}
-   patch({solved:true,feedback:''});effect('acierto');speak(labels[7],{audioId:'evento_acierto_01'});return;
+  if(!visible || !['review','final'].includes(state.phase))return;
+  const p=plan(),labels=t(),final=state.phase==='final';
+  const fact=(final?p.final:p.review)[state.index];
+  if(!fact)return;
+  const signal=resolveLearningEvent(learningMoment('answer',state.solved?'correct':state.feedback),
+    {type:'choose-answer',value:answer}, value=>final?answerWheelsFinal(p.final,state.index,value).correct:value===fact.answer);
+  if(!signal)return;
+  if(signal.status==='retry'){
+   patch({feedback:'retry'});effect('intento');speak(labels[6],{audioId:'adv_retry_01'});return;
   }
-  if(state.phase!=='final')return;
-  const f=answerWheelsFinal(p.final,state.index,answer);
-  if(!f.correct){patch({feedback:'retry'});effect('intento');speak(labels[6],{audioId:'adv_retry_01'});return;}
-  patch({index:f.completed,solved:true,feedback:''});
-  if(f.done) stageCue('ruedas_rugido','dino');
+  const index=final?state.index+1:state.index;
+  patch({index,solved:true,feedback:''});
+  if(final&&index===p.final.length)stageCue('ruedas_rugido','dino');
   else {effect('acierto');speak(labels[7],{audioId:'evento_acierto_01'});}
  }
  function stageCue(sound, motion){
@@ -275,7 +276,7 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   if(step&&!countingDone){
    const tally=el('strong','wheel-tally',step.total);tally.setAttribute('aria-live','polite');content.append(tally);
   }
-  if(countingDone){
+  if(learningMoment('explain','pending',countingDone).canContinue){
    content.append(el('p','wheel-equation',info.layout.expression+' = '+p.factor*2));
    content.append(button(labels[2],()=>{
     if(info.last)enterPhase(p.inverse?'compare':'review');else enterPhase('build',{part:1,counts:[],count:0});
@@ -287,47 +288,22 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   const active=generation,{orientation}=sides();
   const {text,audioId}=wheelsGroupingExplanation(state.factor,orientation,getLocale());
   countingPending=true;
-  let completed=false;
-  const finish=()=>{
-   if(completed)return;
-   completed=true;clearTimeout(watch);
-   if(visible&&generation===active)runCount();
-  };
-  const watch=setTimeout(finish,6200);
-  const playback=speak(text,{audioId,onComplete:finish});
-  if(playback?.then)playback.then(media=>{if(!media)finish();},finish);
-  else if(!playback)finish();
+  waitForLearningMedia(onComplete=>speak(text,{audioId,onComplete}),{
+   isCurrent:()=>visible&&generation===active,settle:runCount,timeout:6200,
+  });
  }
  function runCount(){
   const active=generation,steps=wheelsCountingSteps(sides().layout,state.factor);
   const current=()=>visible&&generation===active;
   countingPending=true;
-  const begin=()=>{
-   if(!current())return;
-   const step=steps[state.count];
-   if(!step){countingPending=false;countingDone=true;render();return;}
-   let shown=false,finished=false;
-   const show=()=>{
-    if(shown||!current())return;
-    shown=true;patch({count:state.count+1});
-   };
-   const finish=()=>{
-    if(finished||!current())return;
-    finished=true;
-    clearTimeout(watch);
-    const silent=!shown;
-    show();setTimeout(begin,silent?550:130);
-   };
-   const watch=setTimeout(finish,3500);
-   const result=speak(String(step.total),{
+  runLearningCount({steps,getIndex:()=>state.count,isCurrent:current,
+   play:(step,show,onComplete)=>speak(String(step.total),{
     audioId:audioCount(step.total),
-    onMedia:media=>media?.addEventListener('playing',show,{once:true}),
-    onComplete:finish,
-   });
-   if(result?.then)result.then(player=>{if(!player)finish();},finish);
-   else if(!result)finish();
-  };
-  begin();
+    onMedia:media=>media?.addEventListener('playing',show,{once:true}),onComplete,
+   }),
+   highlight:()=>patch({count:state.count+1}),
+   done:()=>{countingPending=false;countingDone=true;render();},
+  });
  }
  function compare(content,p){
   const sc=document.createElement('div');sc.className='wheel-comparison';
@@ -358,20 +334,29 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   }
   const fact=(final?p.final:p.review)[Math.max(0,state.index-(final&&state.solved?1:0))];
   if(fact){
-   content.prepend(createAdventurePrompt(state.solved?labels[7]:labels[8]+'…',{celebrating:state.solved,className:'wheel-instruction'}));
-   const expression=el('p','wheel-equation',fact.expression+(state.solved?' = '+fact.answer:''));content.append(expression);
-   if(!state.solved){
-    const controls=el('div','wheel-choice-grid');
-    for(const a of candidateAnswers(fact.answer,state.seed+state.index))controls.append(button(String(a),()=>check(a),{data:{wheelAnswer:String(a)}}));
-    content.append(controls);
+   const moment=learningMoment('answer',state.solved?'correct':state.feedback);
+   content.prepend(renderLearningPrompt(moment,labels[8]+'…',{className:'wheel-instruction'}));
+   if(!final){
+    const round=getWheelsRound(Math.max(fact.a===2?fact.b:fact.a,1))??p;
+    const layout=(round.inverse&&fact.a===round.inverse.groups&&fact.b===round.inverse.perGroup)?round.inverse:round.direct;
+    const art=drawWheelsScene(round.scene,{placed:layout.groups*layout.perGroup,round:round.factor,
+      variant:layout===round.inverse?'inverse':'direct'});
+    art.setAttribute('aria-hidden','true');content.append(art);
    }
+   const expression=el('p','wheel-equation',fact.expression+(state.solved?' = '+fact.answer:''));content.append(expression);
+   if(moment.canChoose)content.append(renderLearningOptions({
+    values:candidateAnswers(fact.answer,state.seed+state.index), moment,
+    label:labels[8], dataKey:'wheelAnswer', onChoose:check,
+   }));
+   content.append(renderLearningFeedback(moment,{correct:labels[7],retry:labels[6]}));
   }
-  if(state.solved){
-   content.append(button(labels[2],()=>{
+  const moment=learningMoment('answer',state.solved?'correct':state.feedback);
+  if(moment.canContinue){
+   content.append(renderLearningContinue({label:labels[2],moment,onContinue:()=>{
     if(!final)advanceReview();
     else if(state.index>=p.final.length)enterPhase('done',{index:p.final.length});
     else{patch({solved:false});announce();}
-   },{className:'btn btn-primary btn-large',data:{wheelNext:final?'final':'review'}}));
+   },data:{wheelNext:final?'final':'review'}}));
   }
  }
  function series(content,p){
@@ -426,11 +411,9 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
    const art=drawWheelsScene('museum',{placed:10,final:true,label:labels[16]+': 20 / 20'});if(art)content.append(art);
    content.append(button(labels[13],leave,{className:'btn btn-primary btn-large',data:{wheelNext:'map'}}));
   }
-  if(state.feedback){const report=el('p','wheel-feedback',state.feedback==='shape'?labels[18]:labels[6]);report.setAttribute('role','status');content.append(report);}
+  if(state.feedback&&!['review','final'].includes(state.phase)){const report=el('p','wheel-feedback',state.feedback==='shape'?labels[18]:labels[6]);report.setAttribute('role','status');content.append(report);}
   if(state.phase!=='done'){
-   const exit=el('a','btn btn-link wheel-exit',labels[1]);exit.href='#mapa';exit.dataset.wheelExit='true';
-   exit.addEventListener('click',event=>{event.preventDefault();leave();});
-   content.append(exit);
+   content.append(renderLearningExit({label:labels[1],onExit:leave,data:{wheelExit:'true'}}));
   }
   makeSpokenText(content,'.wheel-instruction,.wheel-equation,.wheel-tally',getLocale(),(line)=>{
    if(!visible||narrationPlaying())return;

@@ -59,6 +59,11 @@ export const AUDIO_ASSETS = {
   ruedas_aplauso: 'assets/audio/ruedas_aplauso.wav',
   ruedas_camion: 'assets/audio/ruedas_camion.wav',
   ruedas_rugido: 'assets/audio/ruedas_rugido.wav',
+  trio_pollito: 'assets/audio/trio_pollito.wav',
+  trio_abejas: 'assets/audio/trio_abejas.wav',
+  trio_redoble: 'assets/audio/trio_redoble.wav',
+  trio_estampida: 'assets/audio/trio_estampida.wav',
+  trio_caballos_corral: 'assets/audio/trio_caballos_corral.wav',
   clic: 'assets/audio/clic.wav'
 };
 
@@ -305,6 +310,11 @@ export class StarGuideCoordinator {
     if (this.currentState === GUIDE_STATES.HABLANDO) {
       this.setState(GUIDE_STATES.NORMAL);
     }
+  }
+
+  hasEditorialClip(audioId, locale, expectedText) {
+    const clip = resolveEditorialManifestEntry(this.editorialManifest, { audioId, locale });
+    return Boolean(clip && (expectedText === undefined || clip.text === expectedText));
   }
 
   async preloadEditorialManifest() {
