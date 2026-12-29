@@ -3557,6 +3557,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         }, getLocale:() => i18n.effectiveLocale(),
         onExit: () => navigateTo('mapa', {preserveSession:true}),
         effect: name => guide.playEffect(name),
+        hasAudio: (id, locale, text) => guide.hasEditorialClip(id, locale, text),
+        prepareAudio: () => guide.preloadEditorialManifest(),
         cancel: () => guide.cancelSpeech?.(),
         onGesture: () => guide.notifyUserGesture(),
         narrationPlaying: () => Boolean(guide.currentAudio && !guide.currentAudio.paused),

@@ -307,6 +307,11 @@ export class StarGuideCoordinator {
     }
   }
 
+  hasEditorialClip(audioId, locale, expectedText) {
+    const clip = resolveEditorialManifestEntry(this.editorialManifest, { audioId, locale });
+    return Boolean(clip && (expectedText === undefined || clip.text === expectedText));
+  }
+
   async preloadEditorialManifest() {
     if (this.editorialManifest) return this.editorialManifest;
     if (this._editorialManifestPromise) return this._editorialManifestPromise;

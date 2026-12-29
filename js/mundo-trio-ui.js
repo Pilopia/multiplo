@@ -1,7 +1,8 @@
 import {createAdventurePrompt} from './adventure-prompt-view.js';
 import {makeSpokenText} from './spoken-text.js';
 import {bindTouchDrop} from './drag-interaction.js';
-import {trioRoundPrompt,trioFinalPrompt,trioLayouts,trioCountingSteps,trioRoundPlan} from './mundo-trio-plan.js';
+import {trioLayouts,trioCountingSteps,trioRoundPlan} from './mundo-trio-plan.js';
+import {trioNarration} from './mundo-trio-audio.js';
 import {createTrioState,readTrioState,trioCurrentQuestion,trioStable,advanceTrio} from './mundo-trio-state.js';
 import {drawTrioVessel,drawTrioPiece} from './mundo-trio-art.js';
 
@@ -24,7 +25,7 @@ const el=(tag,cls,text)=>{
 };
 const seed=()=>globalThis.crypto?.getRandomValues(new Uint32Array(1))[0]??Date.now();
 
-export function createTrioWorld({mount,storage,getLocale,speak=()=>null,cancel=()=>{},onExit=()=>{},onGesture=()=>{},narrationPlaying=()=>false,effect=()=>{}}){
+export function createTrioWorld({mount,storage,getLocale,speak=()=>null,cancel=()=>{},onExit=()=>{},onGesture=()=>{},narrationPlaying=()=>false,effect=()=>{},hasAudio=()=>false,prepareAudio=()=>null}){
   let state=createTrioState(seed()), visible=false, generation=0, currentBeat=0, countDone=false, counting=false;
   let clearDrag=null, digits='', cue=null, suppressTouchClick=false;
   const recordedTimer=new Set();
@@ -49,7 +50,14 @@ export function createTrioWorld({mount,storage,getLocale,speak=()=>null,cancel=(
   function activate({replay=false}={}){
     state=read()??createTrioState(seed());
     if(replay&&state.phase==='complete'){state=createTrioState(seed());save();}
-    visible=true;resetPhase();render();announce();
+    visible=true;resetPhase();render();
+    const turn=generation;
+    const ready=()=>{
+      if(!visible||generation!==turn)return;
+      render();announce();
+    };
+    const pending=prepareAudio();
+    if(pending?.then)pending.then(ready,ready);else ready();
   }
   function hide(){
     if(!visible)return;
@@ -71,17 +79,14 @@ export function createTrioWorld({mount,storage,getLocale,speak=()=>null,cancel=(
   function wording(){
     const l=t(), q=trioCurrentQuestion(state);
     if(q)return {text:l.ask+' '+q.fact.expression+'?',id:questionAudio(q.fact)};
-    switch(state.phase){
-      case 'arrange':return {text:trioRoundPrompt(state.factor,getLocale()),id:null};
-      case 'explain':return {text:l.count,id:'evento_instruccion_contar'};
-      case 'compare':return {text:l.equal,id:null};
-      case 'series':return {text:l.series,id:'adv_series_gap_instruction'};
-      case 'final-intro':return {text:trioFinalPrompt(getLocale()),id:null};
-      case 'complete':return {text:l.done,id:null};
-      default:return {text:l.world,id:null};
-    }
+    const locale=getLocale();
+    const cue=trioNarration(state.phase,state.factor,locale);
+    if(cue&&hasAudio(cue.id,locale,cue.text))return cue;
+    if(state.phase==='explain')return {text:cue.text,voiceText:l.count,id:'evento_instruccion_contar'};
+    if(state.phase==='series')return {text:l.series,id:'adv_series_gap_instruction'};
+    return cue ? {text:cue.text,id:null} : {text:l.world,id:null};
   }
-  function speakClip(text,id,{before,done,timeout=3600}={}){
+  function speakClip(text,id,{before,done,timeout=id?.startsWith('mt_')?9000:3600}={}){
     if(!id||!visible){done?.();return;}
     const turn=generation;
     let finished=false;
@@ -89,17 +94,24 @@ export function createTrioWorld({mount,storage,getLocale,speak=()=>null,cancel=(
       if(finished)return;finished=true;clear(timer);
       if(visible&&turn===generation)done?.();
     };
-    const timer=later(finish,timeout);
-    const player=speak(text,{audioId:id,onMedia:media=>media?.addEventListener('playing',before??(()=>{}),{once:true}),onComplete:finish});
+    let timer=later(finish,timeout);
+    const player=speak(text,{audioId:id,onMedia:media=>media?.addEventListener('playing',()=>{
+      if(finished||!visible||turn!==generation)return;
+      if(Number.isFinite(media.duration)){
+        clear(timer);
+        timer=later(finish,Math.min(12000,Math.max(500,media.duration*1000/Math.max(0.1,Number(media.playbackRate)||1)+800)));
+      }
+      before?.();
+    },{once:true}),onComplete:finish});
     if(player?.then)player.then(p=>{if(!p)finish();},finish);
     else if(!player)finish();
   }
   function announce({first=true}={}){
-    const {text,id}=wording();
+    const {text,voiceText=text,id}=wording();
     if(state.phase==='explain'&&first){
-      if(counting||countDone)return;counting=true;speakClip(text,id,{done:countNext});return;
+      if(counting||countDone)return;counting=true;speakClip(voiceText,id,{done:countNext});return;
     }
-    if(id)speakClip(text,id);
+    if(id)speakClip(voiceText,id);
   }
   function countNext(){
     if(!visible||state.phase!=='explain')return;
