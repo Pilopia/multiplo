@@ -81,6 +81,14 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
       const perGroup=2*factor/ui.groups;
       for(let group=0;group<ui.groups;group++){
         for(let p=0;p<perGroup;p++)await tap('[data-wheel-target="'+group+'"]');
+        const counts=await page.evaluate(()=>JSON.parse(localStorage.getItem('multiplo:mundo-ruedas:v1')).counts);
+        assert.deepEqual(counts.slice(0,group+1),Array(group+1).fill(perGroup),
+          'Tocar los objetos debe llenar el grupo correcto, sin que Quitar tape el destino: '+locale+' · '+factor+' · '+ui.orientation);
+      }
+      if(ui.orientation==='direct'&&factor===8){
+        await tap('[data-wheel-remove="1"]');
+        assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('multiplo:mundo-ruedas:v1')).counts),[8,7]);
+        await tap('[data-wheel-target="1"]');
       }
       if(factor===2)await heard('/ruedas_bici.wav');
       await page.evaluate(()=>{window.countAudioStart=window.wheelPlayed.length;});
