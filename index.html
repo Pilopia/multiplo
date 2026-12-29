@@ -41,6 +41,7 @@
 
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/mundo-ruedas.css">
+  <link rel="stylesheet" href="css/mundo-trio.css">
   <link rel="stylesheet" href="css/world-map.css">
 </head>
 <body>
@@ -88,6 +89,18 @@
             <span data-i18n="worldmap.wheels">Mundo Ruedas</span>
             <span id="world-wheels-medal" class="world-apple-medal wheel-map-medal" data-world-medal hidden><span aria-hidden="true">★</span><span class="sr-only" data-world-completed>Completado</span></span>
           </button>
+          <button id="btn-world-trio" class="world-map-tile" type="button">
+            <svg viewBox="0 0 100 72" width="72" height="52" aria-hidden="true">
+              <ellipse cx="50" cy="61" rx="47" ry="9" fill="#56bcd4"/>
+              <path d="M8 61q41-29 84 0" fill="#85a65d"/>
+              <path d="M20 46q17-13 29 0m2 0q17-13 30 0" fill="none" stroke="#865c3c" stroke-width="5"/>
+              <path d="M14 54V35h14v19m15-3V25h14v26m15 3V35h14v19" fill="#f1d19b" stroke="#756487" stroke-width="2"/>
+              <path d="M11 35l10-11 10 11m9-10 10-13 10 13m9 10 10-11 10 11" fill="#915b9e" stroke="#735180" stroke-width="2"/>
+              <path d="M21 41v5m29-14v6m29 3v5" stroke="#fada62" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <span data-trio-world-name>Mundo Trío</span>
+            <span id="world-trio-medal" class="world-apple-medal wheel-map-medal" data-world-medal hidden><span aria-hidden="true">★</span><span class="sr-only" data-world-completed>Completado</span></span>
+          </button>
           </div>
           <aside class="world-map-rewards" data-world-rewards aria-labelledby="world-rewards-heading" hidden>
             <h2 id="world-rewards-heading">Tablero de medallas</h2>
@@ -99,6 +112,11 @@
       <section id="view-ruedas" class="view" aria-labelledby="heading-ruedas" hidden>
         <h2 id="heading-ruedas" class="wheel-hidden-heading" tabindex="-1">Mundo Ruedas</h2>
         <div id="wheels-world-content"></div>
+      </section>
+
+      <section id="view-trio" class="view" aria-labelledby="heading-trio" hidden>
+        <h2 id="heading-trio" class="wheel-hidden-heading" tabindex="-1">Mundo Trío</h2>
+        <div id="trio-world-content"></div>
       </section>
 
       <!-- VISTA 1: Inicio y niveles -->

@@ -89,6 +89,7 @@ import { bindSpokenCount } from './spoken-count.js';
 import { makeSpokenText } from './spoken-text.js';
 import { createWorldMap } from './world-map.js';
 import { createWheelsWorld } from './mundo-ruedas-ui.js';
+import { createTrioWorld, trioWorldTitle } from './mundo-trio-ui.js';
 import { celebrateAppleSeries, clearAppleCelebration } from './mundo-manzana-celebraciones.js';
 import {
   readTabla1Coverage,
@@ -178,7 +179,10 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       } else if (currentView === 'aventura') {
         renderAdventureView();
       } else if (currentView === 'mapa') {
+        renderTrioMapLabel();
         worldMap?.render();
+      } else if (currentView === 'trio') {
+        trioWorld?.refreshLocale();
       } else if (currentView === 'ruedas') {
         wheelsWorld?.refreshLocale();
       } else if (currentView === 'fin') {
@@ -410,8 +414,13 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
   let lastAdventureAdvance = null;
   let adventureInteractionSequence = 0;
   const optionalStore = createOptionalPracticeStore({ storage: globalThis.localStorage });
-  const BASE_VIEWS = [...VALID_VIEWS, 'ruedas'];
+  const BASE_VIEWS = [...VALID_VIEWS, 'ruedas', 'trio'];
   let wheelsWorld = null;
+  let trioWorld = null;
+  function renderTrioMapLabel() {
+    const name = document.querySelector('#btn-world-trio [data-trio-world-name]');
+    if(name) name.textContent = trioWorldTitle(i18n.effectiveLocale());
+  }
   let worldMap = null;
   let worldEntry = null;
   let appleReplay = false;
@@ -2248,6 +2257,7 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     // Cancelar voz anterior de forma inmediata antes de cambiar de actividad
     guide.cancelSpeech();
     if (viewId !== 'ruedas') wheelsWorld?.hide();
+    if (viewId !== 'trio') trioWorld?.hide();
     if (viewId !== 'mapa') worldMap?.hide();
 
     if ((viewId === 'inicio' && currentView !== 'inicio'
@@ -2288,7 +2298,8 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       clearAppleCelebration();
     }
     if (viewId === 'mapa') {
-      const fromWorld = currentView === 'fin' ? 'apple' : currentView === 'ruedas' ? 'wheels' : null;
+      renderTrioMapLabel();
+      const fromWorld = currentView === 'fin' ? 'apple' : currentView === 'ruedas' ? 'wheels' : currentView === 'trio' ? 'trio' : null;
       const finished = worldEntry?.id === fromWorld && !worldEntry.completed ? fromWorld : null;
       worldMap?.render({finished});
       if (currentView !== 'mapa') worldEntry = null;
@@ -3537,12 +3548,37 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
         wheelsWorld.activate({replay:worldEntry.completed});
       });
     }
+    const trioMount = document.getElementById('trio-world-content');
+    if (trioMount) {
+      trioWorld = createTrioWorld({
+        mount:trioMount, storage:{
+          getItem:key=>contextStorage.getItem(authContext.get().profileId ? key + ':profile:' + authContext.get().profileId : key),
+          setItem:(key,value)=>contextStorage.setItem(authContext.get().profileId ? key + ':profile:' + authContext.get().profileId : key,value),
+        }, getLocale:() => i18n.effectiveLocale(),
+        onExit: () => navigateTo('mapa', {preserveSession:true}),
+        effect: name => guide.playEffect(name),
+        cancel: () => guide.cancelSpeech?.(),
+        onGesture: () => guide.notifyUserGesture(),
+        narrationPlaying: () => Boolean(guide.currentAudio && !guide.currentAudio.paused),
+        speak: (text,options) => guide.speakInstruction(text, {
+          event:'trio:instruction', editorialOnly:true, returnState:GUIDE_STATES.NORMAL, ...options
+        }),
+      });
+      document.getElementById('btn-world-trio')?.addEventListener('click', () => {
+        if (currentView !== 'mapa') return;
+        guide.notifyUserGesture();
+        worldEntry = {id:'trio', completed:trioWorld.completed()};
+        navigateTo('trio');
+        trioWorld.activate({replay:worldEntry.completed});
+      });
+    }
     const mapRoot = document.getElementById('view-mapa');
     if (mapRoot) worldMap = createWorldMap({
       root:mapRoot, getLocale:() => i18n.effectiveLocale(),
       worlds:[
         {id:'apple', selector:'#btn-world-apple', available:() => true, completed:appleCompleted},
         {id:'wheels', selector:'#world-wheels-reveal', available:() => Boolean(wheelsWorld), completed:() => wheelsWorld?.completed()},
+        {id:'trio', selector:'#btn-world-trio', available:() => Boolean(trioWorld), completed:() => trioWorld?.completed()},
       ],
     });
     const advanceButton = document.getElementById('btn-adventure-next');
