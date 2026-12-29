@@ -12,7 +12,7 @@ button.trio-target {cursor:pointer;touch-action:manipulation;}
 .trio-slot {display:grid;place-items:center;aspect-ratio:1;border:1px dashed #a4aac6;border-radius:5px;}
 .trio-slot.is-filled {border-color:transparent;}
 .trio-slot.is-lit {background:#ffdf75;border:1px solid #93571c;box-shadow:inset 0 0 0 1px #fff3be;}
-.trio-piece {width:100%;height:100%;display:block;pointer-events:none;}
+#view-trio .trio-piece {width:100%;height:100%;display:block;pointer-events:none;}
 .trio-remove {grid-row:2;justify-self:center;touch-action:manipulation;border:1px solid #b9bcd4;border-radius:9px;width:2.75rem;height:2.75rem;background:#fff;color:#354f8a;cursor:pointer;font:700 1.35rem system-ui;}
 .trio-source {width:3rem;height:3rem;padding:.3rem;border:2px solid #798fbe;border-radius:10px;background:#fff6d8;touch-action:none;cursor:grab;}
 .trio-comparison {display:grid;gap:.65rem;width:100%;}
@@ -31,10 +31,10 @@ button.trio-target {cursor:pointer;touch-action:manipulation;}
 .trio-stable {width:min(100%,30rem);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem;padding:.45rem;background:#e7d1a5;border:3px solid #9a674b;border-radius:0 0 .8rem .8rem;}
 .trio-corral {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;min-width:0;min-height:2.25rem;border:2px dashed #9b6d48;background:#fff1c9;border-radius:.35rem;}
 .trio-corral[data-horses="3"] {border-style:solid;background:#fff8e2;}
-.trio-corral .trio-piece {height:auto;}
+#view-trio .trio-corral .trio-piece {height:auto;}
 .trio-horse-progress,.trio-feedback {margin:0;text-align:center;font-weight:700;color:var(--trio-ink);}
 .trio-chick {display:flex;align-items:center;gap:.25rem;padding:.25rem .55rem;border-radius:12px;background:#fff2c3;color:#634529;}
-.trio-chick .trio-piece {width:2.2rem;height:2.2rem;}
+#view-trio .trio-chick .trio-piece {width:2.2rem;height:2.2rem;}
 .trio-exit {margin-top:.1rem;}
 @media (prefers-reduced-motion:no-preference) {
   .trio-arriving .trio-piece {animation:trio-arrive .45s ease-out both;}

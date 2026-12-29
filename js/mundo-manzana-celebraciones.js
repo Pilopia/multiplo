@@ -2,14 +2,21 @@
 const SHOWS = ['fireworks', 'balloons', 'confetti', 'stars', 'flowers'];
 const COLORS = ['#ffca28', '#ec478b', '#40c6fb', '#70d760', '#a77ef3', '#ff8250'];
 
-export function clearAppleCelebration() {
+export function clearWorldCelebration() {
   document.querySelector('.mm-celebration')?.remove();
 }
 
 export function celebrateAppleSeries(index) {
+  if (!document.querySelector('#view-aventura.view-active .mm-series')) return;
+  showWorldCelebration(index);
+}
+
+export const clearAppleCelebration = clearWorldCelebration;
+
+export function showWorldCelebration(index) {
   const show = SHOWS[index];
-  if (!show || !document.querySelector('#view-aventura.view-active .mm-series')) return;
-  clearAppleCelebration();
+  if (!show) return;
+  clearWorldCelebration();
   const overlay = document.createElement('div');
   overlay.className = 'mm-celebration';
   overlay.dataset.show = show;
