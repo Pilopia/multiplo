@@ -1884,6 +1884,9 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
     lastAdventureAdvance = current?.id || null;
     sessionRecovery.transition(nextPhase, { activityIndex: nextIndex, c02Support: resetActivitySupport(session.plan.activities[nextIndex].id) });
     renderAdventureView();
+    // The previous activity may have scrolled its controls down the page.
+    // Start the new activity above the fold, outside the sticky header.
+    globalThis.scrollTo?.({ top: 0, behavior: 'instant' });
     if (skip && skippable) {
       guide.speakInstruction('Puedes saltar este reto y seguir jugando.', {
         event: 'challenge:skip',
