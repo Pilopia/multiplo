@@ -40,6 +40,16 @@ La pantalla de pregunta SHALL mostrar una sola consigna con la estrella, el plat
 - **AND** el tablero reutilizado pide en dos turnos separados tres canastas de una y una canasta de tres, evaluando solo con Continuar
 - **AND** el turno final conduce a la pregunta existente 1 × 3 con un plato y tres manzanas
 
+### Requirement: Visibilidad de Continuar según el momento de aprendizaje
+
+En los momentos de explicación (`explain`) y pregunta (`answer`) pendientes o con error, el control `Continuar` SHALL permanecer oculto (`hidden = true`) y deshabilitado (`disabled = true`) mientras no corresponda avanzar. En `build`, `series` y una vez resuelta la actividad o completada la explicación, `Continuar` SHALL mostrarse visible para evaluar o avanzar sin añadir botones competidores.
+
+#### Scenario: Continuar oculto hasta resolver y visible para avanzar
+- **GIVEN** una pregunta o explicación en estado pendiente o incorrecto
+- **WHEN** el jugador aún no ha resuelto la actividad
+- **THEN** `Continuar` permanece oculto y deshabilitado e impide avanzar de actividad
+- **AND** al responder correctamente (o completar la explicación), `Continuar` se hace visible y habilitado para avanzar una sola vez
+
 ### Requirement: Enseñar la agrupación antes de preguntar
 
 Al acertar la comparación del 2, el juego SHALL explicar 2 × 1 y 1 × 2 en dos pantallas consecutivas, con su canasta, voz editorial correspondiente y operación visible. Solo después SHALL preguntar primero 1 × 2 y luego 2 × 1. Los dos turnos del 3 SHALL explicar 3 × 1 y 1 × 3 al acertar y antes de la práctica, conservando la representación correcta.
