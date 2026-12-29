@@ -3555,6 +3555,15 @@ import { resolveActivityInstructionAudioId, resolveActivitySupportAudioId, stati
       document.addEventListener('pointerdown', event => {
         if (event.pointerType === 'touch' || !event.sourceCapabilities?.firesTouchEvents) { consumedTouch = false; advancePressed = false; }
       }, true);
+      // Continue can redraw the activity on touch pointerup. Chromium may still
+      // emit the compatibility click on a button in the newly drawn activity.
+      // Consume it before that button handles it, not just on Continue itself.
+      document.addEventListener('click', event => {
+        if (!consumedTouch || (event.detail === 0 && event.pointerType !== 'touch'
+          && !event.sourceCapabilities?.firesTouchEvents)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
       const advance = () => { guide.notifyUserGesture(); guide.playEffect('clic'); advanceAdventure(); };
       advanceButton.addEventListener('pointerdown', event => {
         advancePressed = event.isPrimary && event.button === 0;
