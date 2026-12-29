@@ -69,3 +69,10 @@
 #view-ruedas .wheel-target-cue{outline:2px dashed #396aac;outline-offset:-2px}
 #view-ruedas .wheel-source{touch-action:none;user-select:none;-webkit-user-drag:none}
 #view-ruedas .wheel-source svg{pointer-events:none}
+
+/* Corrección local: cada recipiente se ajusta sin tocar los demás. */
+#view-ruedas .wheel-group-slot{position:relative;display:grid}
+#view-ruedas .wheel-group-slot > .wheel-scenic-target{width:100%}
+#view-ruedas .wheel-group-slot:has(.wheel-remove-piece) > .wheel-scenic-target{padding-block-end:2.25rem}
+#view-ruedas .wheel-remove-piece{position:absolute;inset-inline-end:0;inset-block-end:0;z-index:2;display:grid;place-items:center;width:2.3rem;height:2.3rem;padding:0;border:1px solid #7798c3;border-radius:50%;background:#fff;color:#20488d;font-size:1.4rem;font-weight:700;line-height:1;pointer-events:auto;touch-action:manipulation}
+#view-ruedas .wheel-remove-piece:focus-visible{outline:2px solid #164ca5;outline-offset:2px}

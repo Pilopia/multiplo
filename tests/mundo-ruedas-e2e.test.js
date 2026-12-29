@@ -83,6 +83,7 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
         for(let p=0;p<perGroup;p++)await tap('[data-wheel-target="'+group+'"]');
       }
       if(factor===2)await heard('/ruedas_bici.wav');
+      await page.evaluate(()=>{window.countAudioStart=window.wheelPlayed.length;});
       await tap('[data-wheel-next="group"]');
       if(ui.orientation==='direct'&&factor===6)await heard('/ruedas_tren.wav');
       if(ui.orientation==='direct'&&factor===8)await heard('/ruedas_aplauso.wav');
@@ -92,13 +93,21 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
         assert.equal(await page.$('[data-wheel-next="count"]'),null,'No hay botón para empezar a contar');
         await page.waitForSelector('.wheel-equation',{visible:true,timeout:18000});
       }
+      const opening='/'+locale+'/wr_explain_'+factor+'_'+Number(ui.orientation==='inverse')+'.mp3';
+      await heard(opening);
+      const clips=await page.evaluate(()=>window.wheelPlayed.slice(window.countAudioStart));
+      const intro=clips.findIndex(s=>s.endsWith(opening)), startCount=clips.findIndex(s=>/numero_00[12]\.mp3$/.test(s));
+      assert.ok(intro>=0&&startCount>intro,'La explicación audible precede los números');
+      assert.ok(await page.$('.wheel-instruction[data-spoken-text="true"]'),'La explicación visible permite repetirla');
       assert.equal(await page.$$eval('.wheel-screen .is-lit',nodes=>nodes.length),factor===1&&ui.orientation==='direct'?1:2,'Se ilumina el par en la escena real');
       const actual=await page.$eval('.wheel-equation',n=>n.textContent);
       assert.equal(Number(actual.split('=').at(-1)),factor*2);
       await tap('[data-wheel-next="count"]');
     } else if(phase==='compare'){
       assert.notEqual(factor,2);
-      await heard('/'+locale+'/wr_compare_'+factor+'.mp3');
+      await heard('/'+locale+'/wr_equal_'+factor+'.mp3');
+      const narration=await page.$eval('.wheel-instruction',n=>n.textContent);
+      assert.match(narration, /lo mismo que|the same as|o mesmo que/i);
       assert.equal(ui.multi.length,2);
       for(const line of ui.multi)assert.equal(Number(line.split('=').at(-1)),factor*2);
       compared.add(factor);

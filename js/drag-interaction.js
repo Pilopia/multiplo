@@ -120,4 +120,9 @@ export function bindTouchDrop(source, { root, targetSelector, onDrop }) {
     if(!suppressClick||event.detail===0)return;
     suppressClick=false;event.preventDefault();event.stopImmediatePropagation();
   },true);
+  return () => {
+    if(!active)return;
+    const {id,ghost}=active;active=null;ghost?.remove();
+    if(source.hasPointerCapture?.(id))source.releasePointerCapture?.(id);
+  };
 }
