@@ -154,7 +154,23 @@ test('Mundo Manzana completo '+locale+' '+width, {timeout:180000}, async t => {
         await page.waitForFunction(() => window.played.some(src=>src.endsWith('/es-419/evento_acierto_01.mp3')), {timeout:7000});
         firstCelebrationChecked=true;
       }
-      await page.waitForSelector('.mm-choice .feedback-success');await tap(next);continue;
+      await page.waitForSelector('.mm-choice .feedback-success');
+      await tap(next);
+      if (!ui.review && a===1 && b===5) {
+        // The next exercise has the same answer in a new DOM. A mobile
+        // compatibility click from Continue must not choose it for the child.
+        await page.waitForFunction(() =>
+          document.querySelector('.mm-choice .adventure-operation')?.textContent.startsWith('5 × 1'),
+          {timeout:5000});
+        assert.equal(await page.$eval('.mm-choice .adventure-operation',el=>el.textContent),'5 × 1');
+        const nextAnswer = '.mm-choice [data-answer="5"]:not([disabled])';
+        await page.$eval(nextAnswer, el => el.dispatchEvent(new MouseEvent('click', {
+          bubbles:true,cancelable:true,detail:1
+        })));
+        assert.equal(await page.$eval('.mm-choice .adventure-operation',el=>el.textContent),'5 × 1');
+        assert.ok(await page.$(nextAnswer),'La inversa espera un toque nuevo del niño');
+      }
+      continue;
     }
     if(ui.kind==='series'){
       assert.notEqual(ui.prefix,'10','El regalo final sustituye la última serie');
