@@ -37,12 +37,12 @@ test('Arrastre y voz táctil: mover, cancelar, desplazar, repetir y no recargar'
  const tap=async s=>{await page.waitForSelector(s,{visible:true,timeout:8000});await page.$eval(s,e=>e.scrollIntoView({block:'center',inline:'nearest'}));await page.tap(s);};
  const hear=async (file,count)=>page.waitForFunction((file,count)=>window.narrations.filter(x=>x.src.endsWith('/'+file)&&x.ended).length>=count,{timeout:9000},file,count);
  const coords=s=>page.$eval(s,e=>{const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2];});
- const drag=async(from,to,kind='touchEnd')=>{
+ const drag=async(from,to,kind='touchEnd',slow=false)=>{
   const send=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p[0],y:p[1],id:1}]:[]});
   await send('touchStart',from);
   for(let i=1;i<=8;i++){
    await send('touchMove',[from[0]+(to[0]-from[0])*i/8,from[1]+(to[1]-from[1])*i/8]);
-   await page.evaluate(()=>new Promise(requestAnimationFrame));
+   await page.evaluate(slow=>new Promise(resolve=>requestAnimationFrame(()=>slow?requestAnimationFrame(resolve):resolve())),slow);
   }
   await send(kind);
  };
@@ -69,10 +69,12 @@ test('Arrastre y voz táctil: mover, cancelar, desplazar, repetir y no recargar'
  const apple='[data-mm-zone="pool0"] [data-mm-apple]';
  const basket='[data-mm-zone="a"] .mm-basket-control';
  await page.waitForSelector(apple,{visible:true});
+ await page.$eval(apple,e=>e.scrollIntoView({block:'center',inline:'nearest'}));
  const a=await coords(apple), z=await coords(basket);
  await drag(a,z,'touchCancel');await unchanged(origin);
  assert.equal(await page.$('[data-mm-zone="a"] [data-mm-apple]'),null);
  await drag(a,z);
+ await page.waitForSelector('[data-mm-zone="a"] [data-mm-apple]',{visible:true,timeout:2000});
  assert.ok(await page.$('[data-mm-zone="a"] [data-mm-apple]'),'Manzana se coloca con el dedo');
  await unchanged(origin);
  await page.focus('#btn-adventure-exit');await page.keyboard.press('Enter');
@@ -93,13 +95,24 @@ test('Arrastre y voz táctil: mover, cancelar, desplazar, repetir y no recargar'
  // Use a viewport that must scroll and measure the actual scene, not a
  // particular browser's choice of window vs. body as scroll owner.
  await page.setViewport({width:360,height:440,isMobile:true,hasTouch:true});
- const top=await page.evaluate(()=>{
+ const top=await page.evaluate(async()=>{
    window.scrollTo(0,0);document.body.scrollTop=0;
-   return {source:document.querySelector('.wheel-source').getBoundingClientRect().top,
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   const y=Math.floor(innerHeight*.75);
+   const x=Array.from({length:20},(_,i)=>16+12*i).find(x=>{
+     const hit=document.elementFromPoint(x,y);
+     if(!hit||hit.closest('button,a,input,[draggable=true]'))return false;
+     for(let e=hit;e;e=e.parentElement){
+       if(!/^(auto|manipulation)$|pan-y|pan-up/.test(getComputedStyle(e).touchAction))return false;
+     }
+     return true;
+   });
+   return {x,y,source:document.querySelector('.wheel-source').getBoundingClientRect().top,
      available:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)-innerHeight};
  });
  assert.ok(top.available>=60, 'La pantalla debe tener contenido desplazable en esta prueba');
- await drag([14,350],[14,140]);
+ assert.ok(Number.isFinite(top.x),'Zona libre para desplazar sin arrastrar piezas');
+ await drag([top.x,top.y],[top.x,top.y-200],'touchEnd',true);
  await page.waitForFunction(y=>document.querySelector('.wheel-source').getBoundingClientRect().top < y-20,{timeout:5000},top.source);
  await page.evaluate(()=>{window.scrollTo(0,0);document.body.scrollTop=0;});
  await drag([14,120],[14,345]);

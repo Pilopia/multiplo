@@ -2494,6 +2494,11 @@ button.adventure-series-term[aria-pressed="true"] { outline: 4px solid var(--col
 
 /* No propagar el rebote del documento a la recarga del navegador.
    El scroll vertical normal sigue disponible fuera de las piezas. */
+/* Keep the viewport as the only vertical scroll container. Unlike hidden,
+   clip does not establish a nested scrolling box on body. */
 html, body { overscroll-behavior-y: none; }
+@supports (overflow: clip) {
+  html, body { overflow-x: clip; }
+}
 [data-spoken-text]{cursor:pointer;-webkit-tap-highlight-color:transparent}
 [data-spoken-text]:focus-visible{outline:3px solid #2457a8;outline-offset:3px;border-radius:.25rem}
