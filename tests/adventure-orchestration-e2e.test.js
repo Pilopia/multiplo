@@ -59,8 +59,9 @@ test('Aventura E2E local: bloquea, reintenta, acierta y avanza una sola vez', as
   assert.equal(await page.$eval('#view-aprende', (node) => node.hidden), true);
   assert.equal(await page.$eval('#btn-adventure-skip', (node) => node.hidden), true);
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.hidden), true);
   await page.screenshot({ path: path.join(os.tmpdir(), `req-135-adventure-initial-${process.pid}.png`), fullPage: true });
-  await page.click('#btn-adventure-next');
+  assert.equal(await page.evaluate(() => window.__multiploApp.advanceAdventure()), false);
   assert.ok((await page.evaluate(() => window.__multiploApp.getSessionRecovery())).state.activityIndex >= 1);
   const first = await page.evaluate(() => { const s = window.__multiploApp.getSessionRecovery(); return s.plan.activities[s.state.activityIndex]; });
   const wrongOpt = await page.$eval('.mm-choice [data-answer]:not([data-answer="' + first.payload.product + '"])', (el) => Number(el.dataset.answer)).catch(() => first.payload.options.find((opt) => (typeof opt === 'object' ? !opt.valid : opt !== first.payload.product)));

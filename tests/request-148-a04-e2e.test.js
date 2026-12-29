@@ -53,7 +53,8 @@ test('A04 E2E local: las tres fases bloquean Continuar y solo un acierto avanza'
   assert.equal(after.state.phase, 'practice');
   assert.ok(after.state.activityIndex >= 1);
   assert.equal(await page.$eval('#adventure-activity', (node) => node.textContent.includes('Inténtalo')), false);
-  await page.click('#btn-adventure-next');
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.hidden && node.disabled), true);
+  assert.equal(await page.evaluate(() => window.__multiploApp.advanceAdventure()), false);
   const repeated = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(repeated.state.activityIndex, after.state.activityIndex);
   const phaseFixture = await page.evaluate(() => {
@@ -68,8 +69,10 @@ test('A04 E2E local: las tres fases bloquean Continuar y solo un acierto avanza'
     const state = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
     assert.equal(state.state.phase, phase);
     assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
+    assert.equal(await page.evaluate(() => window.__multiploApp.advanceAdventure()), false);
     const product = state.plan.activities[state.state.activityIndex].payload.product;
     await page.click(`[data-answer="${product}"]`);
+    assert.equal(await page.$eval('#btn-adventure-next', (node) => !node.hidden && !node.disabled), true);
     if (index < 4) await page.click('#btn-adventure-next');
   }
   assert.equal(await page.evaluate(() => window.__multiploApp.getCurrentView()), 'aventura');
@@ -147,7 +150,8 @@ test('A04 E2E local: solo el reto opcional muestra Omitir y la omisión conserva
   assert.equal(afterSkip.state.evidence.length, beforeSkip.state.evidence.length);
   assert.equal(await page.$eval('#btn-adventure-skip', (node) => node.hidden), true);
   assert.equal(await page.$eval('#btn-adventure-next', (node) => node.disabled), true);
-  await page.click('#btn-adventure-next');
+  assert.equal(await page.$eval('#btn-adventure-next', (node) => node.hidden), true);
+  assert.equal(await page.evaluate(() => window.__multiploApp.advanceAdventure()), false);
   const afterMandatorySkip = await page.evaluate(() => window.__multiploApp.getSessionRecovery());
   assert.equal(afterMandatorySkip.state.activityIndex, 1);
   assert.equal(afterMandatorySkip.state.evidence.length, beforeSkip.state.evidence.length);
