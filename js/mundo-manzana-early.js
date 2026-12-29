@@ -1,3 +1,5 @@
+import { createAdventurePrompt } from './adventure-prompt-view.js';
+
 const STOCK = 5;
 export const PLATE_LIMIT = STOCK;
 const APPLE = 'assets/objects/manzana.svg';
@@ -77,13 +79,8 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
   const scene = node('div', 'tabla1-action-scene mm-action');
   scene.dataset.factor = String(factor);
   if (isPlate) scene.dataset.placed = String(state.placed);
-  const head = node('div', 'tabla1-practice-header');
-  head.append(photo(done ? 'assets/mascot/celebrando.svg' : 'assets/mascot/normal.svg', 'tabla1-practice-star'));
-  const prompt = node('p', 'adventure-prompt', t(isPlate ? 'one' : layout === 'compareTwo' ? 'two' : layout.toLowerCase()));
-  prompt.id = 'mm-instruction';
-  prompt.tabIndex = -1;
-  head.append(prompt);
-  scene.append(head);
+  scene.append(createAdventurePrompt(t(isPlate ? 'one' : layout === 'compareTwo' ? 'two' : layout.toLowerCase()),
+    { celebrating: done, id: 'mm-instruction' }));
   if (isPlate) {
     const plate = node('div', 'tabla1-action-plate mm-plate' + (done ? ' is-complete' : ''));
     plate.setAttribute('role', 'img');
@@ -244,7 +241,7 @@ export function renderEarlyAppleAction({ factor, layout = 'compareTwo', state, t
             if (targetZone && (!river || targetZone === 'pool0')) move(id, targetZone);
           };
           token.addEventListener('pointerdown', (event) => {
-            if (done || event.button !== 0) return;
+            if (done || !event.isPrimary || event.button !== 0 || active) return;
             active = { id: event.pointerId, x: event.clientX, y: event.clientY, ghost: null };
             token.setPointerCapture?.(event.pointerId);
           });
@@ -312,13 +309,7 @@ export function appleExplanation(layout, index = 0) {
 }
 
 function lessonHeader(text, celebrating = false) {
-  const line = node('div', 'tabla1-practice-header');
-  line.append(photo(celebrating ? 'assets/mascot/celebrando.svg' : 'assets/mascot/normal.svg', 'tabla1-practice-star'));
-  const prompt = node('p', 'adventure-prompt', text);
-  prompt.id = 'mm-instruction';
-  prompt.tabIndex = -1;
-  line.append(prompt);
-  return line;
+  return createAdventurePrompt(text, { celebrating, id: 'mm-instruction' });
 }
 
 export function renderAppleExplanation([a, b, key, animal, comparison], t) {

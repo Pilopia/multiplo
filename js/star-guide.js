@@ -13,9 +13,10 @@
  * - Sin backend, sin dependencias externas, sin recopilación de datos de menores
  */
 
+import { WORLD_AUDIO_PACKS, worldAudioRoot } from './world-audio-packs.js';
 import { resolveAdventureVoice } from './editorial-contract.js';
 import {
-  EDITORIAL_MANIFEST_PATH, APPLE_WORLD_AUDIO_ROOT,
+  EDITORIAL_MANIFEST_PATH,
   resolveAdventureAudioTrigger,
   resolveEditorialManifestEntry
 } from './adventure-audio.js';
@@ -24,10 +25,15 @@ async function defaultEditorialManifestLoader() {
   const response = await fetch(EDITORIAL_MANIFEST_PATH, { cache:'no-store' });
   if (!response.ok) return null;
   const base = await response.json();
-  const extra = await fetch(APPLE_WORLD_AUDIO_ROOT + '/manifest.json', { cache:'no-store' })
-    .then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!Array.isArray(base?.entries) || !Array.isArray(extra?.entries)) return base;
-  return { ...base, entries:[...base.entries, ...extra.entries.filter(entry => entry?.audio_id?.startsWith('mm_'))] };
+  if (!Array.isArray(base?.entries)) return base;
+  const supplements = await Promise.all(WORLD_AUDIO_PACKS.map(async pack => {
+    try {
+      const result = await fetch(worldAudioRoot(pack) + '/manifest.json', { cache:'no-store' });
+      const data = result.ok ? await result.json() : null;
+      return Array.isArray(data?.entries) ? data.entries.filter(entry => entry?.audio_id?.startsWith(pack.prefix)) : [];
+    } catch { return []; }
+  }));
+  return { ...base, entries:[...base.entries, ...supplements.flat()] };
 }
 
 export const MASCOT_ASSETS = {
@@ -48,6 +54,16 @@ export const AUDIO_ASSETS = {
   rio: 'assets/audio/rio.wav',
   manzana_vuelo: 'assets/audio/manzana_vuelo.wav',
   manzana_caida: 'assets/audio/manzana_caida.wav',
+  ruedas_bici: 'assets/audio/ruedas_bici.wav',
+  ruedas_tren: 'assets/audio/ruedas_tren.wav',
+  ruedas_aplauso: 'assets/audio/ruedas_aplauso.wav',
+  ruedas_camion: 'assets/audio/ruedas_camion.wav',
+  ruedas_rugido: 'assets/audio/ruedas_rugido.wav',
+  trio_pollito: 'assets/audio/trio_pollito.wav',
+  trio_abejas: 'assets/audio/trio_abejas.wav',
+  trio_redoble: 'assets/audio/trio_redoble.wav',
+  trio_estampida: 'assets/audio/trio_estampida.wav',
+  trio_caballos_corral: 'assets/audio/trio_caballos_corral.wav',
   clic: 'assets/audio/clic.wav'
 };
 
@@ -294,6 +310,11 @@ export class StarGuideCoordinator {
     if (this.currentState === GUIDE_STATES.HABLANDO) {
       this.setState(GUIDE_STATES.NORMAL);
     }
+  }
+
+  hasEditorialClip(audioId, locale, expectedText) {
+    const clip = resolveEditorialManifestEntry(this.editorialManifest, { audioId, locale });
+    return Boolean(clip && (expectedText === undefined || clip.text === expectedText));
   }
 
   async preloadEditorialManifest() {

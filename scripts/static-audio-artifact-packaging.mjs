@@ -1,3 +1,4 @@
+import { WORLD_AUDIO_PACKS, worldAudioPackFor, worldAudioRoot, isWorldAudioFile } from '../js/world-audio-packs.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -120,8 +121,8 @@ function validateLocaleManifests(manifest, artifactRoot) {
   }
 }
 
-function validateWorldNarration(root) {
-  const folder = 'assets/audio/mundo-manzana';
+function validateWorldNarration(root, pack) {
+  const folder = worldAudioRoot(pack);
   const manifest = safePath(root, folder+'/manifest.json', 'manifiesto de Mundo Manzana');
   if (!fs.existsSync(manifest)) return;
   const data = JSON.parse(fs.readFileSync(manifest, 'utf8'));
@@ -131,8 +132,8 @@ function validateWorldNarration(root) {
   for (const item of data.entries) {
     const expected = `${item.locale}/${item.audio_id}.mp3`;
     if (!Object.hasOwn(voices, item.locale) || item.voice_id !== voices[item.locale]
-        || (item.locale !== 'en-US' && item.model_id !== 'eleven_v4')
-        || !/^mm_[a-z0-9_]+$/.test(item.audio_id) || item.format !== 'mp3' || item.status !== 'validated'
+        || ((pack.v4All || item.locale !== 'en-US') && item.model_id !== 'eleven_v4')
+        || (!/^[a-z0-9_]+$/.test(item.audio_id) || worldAudioPackFor(item.audio_id) !== pack) || item.format !== 'mp3' || item.status !== 'validated'
         || item.filename !== expected || files.has(expected)) throw new Error('Locución no válida: '+expected);
     const src = safePath(root, folder+'/'+expected, 'locución de Mundo Manzana');
     if (!fs.existsSync(src) || sha256(fs.readFileSync(src)) !== item.sha256) throw new Error('Huella de audio inválida: '+expected);
@@ -157,7 +158,7 @@ export function validateStaticAudioArtifact({ artifactRoot, manifestPath = EDITO
     const file = safePath(root, relative, 'efecto WAV');
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error(`Efecto WAV ausente: ${relative}`);
   }
-  validateWorldNarration(root);
+  for (const pack of WORLD_AUDIO_PACKS) validateWorldNarration(root, pack);
   const legacyAudio = safePath(root, 'assets/audio/fola', 'audio retirado');
   if (fs.existsSync(legacyAudio)) throw new Error('El artefacto no puede contener archivos de audio de Fola.');
   return Object.freeze({ ...summary, effects: [...EFFECT_AUDIO_FILES], editorialMp3: summary.total });
@@ -183,7 +184,7 @@ export function buildPagesArtifact({ root, output, manifestPath = EDITORIAL_MANI
     for (const relative of ['index.html', 'manifest.webmanifest', ...walkFiles(path.join(sourceRoot, 'css')).map((file) => `css/${file}`), ...walkFiles(path.join(sourceRoot, 'js')).map((file) => `js/${file}`)]) copyFile(sourceRoot, staging, relative);
     for (const relative of walkFiles(path.join(sourceRoot, 'assets'))) {
       if (relative.startsWith('audio/fola/')) continue;
-      const allowed = ['.svg', '.wav', '.json'].includes(path.extname(relative).toLowerCase()) || /^audio\/mundo-manzana\/(es-419|en-US|pt-BR)\/mm_[a-z0-9_]+\.mp3$/.test(relative);
+      const allowed = ['.svg', '.wav', '.json'].includes(path.extname(relative).toLowerCase()) || isWorldAudioFile(relative);
       if (allowed) copyFile(sourceRoot, staging, `assets/${relative}`);
     }
     const editorialManifest = safePath(sourceRoot, manifestPath, 'manifiesto editorial');

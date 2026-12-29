@@ -22,6 +22,22 @@ function server() {
 async function drag(page, sourceSelector, targetSelector, outside = false) {
   const source = await page.$(sourceSelector);
   const target = outside ? null : await page.$(targetSelector);
+  assert.ok(source && (outside || target), 'Existen las piezas del arrastre');
+  // Reveal both pieces before pressing, as a player would. A bounding box
+  // still exists when the sticky header covers a piece after Comprobar.
+  await source.evaluate((from, to) => {
+    const hit = (node) => {
+      const r = node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    };
+    if (!hit(from) || (to && !hit(to))) from.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, target);
+  for (const node of [source, target].filter(Boolean)) {
+    assert.ok(await node.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }), 'La pieza debe quedar visible y fuera de la cabecera antes de arrastrar');
+  }
   const box = await source.boundingBox();
   const end = target ? await target.boundingBox() : { x: 4, y: 4 };
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

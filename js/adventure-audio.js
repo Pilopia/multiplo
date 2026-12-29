@@ -5,6 +5,8 @@
  * No accede a Google Drive, servicios externos ni a los WAV históricos de Fola.
  */
 
+import { worldAudioPackFor, worldAudioRoot } from './world-audio-packs.js';
+
 export const EDITORIAL_BASE_PATH = 'assets/audio/editorial';
 export const APPLE_WORLD_AUDIO_ROOT = 'assets/audio/mundo-manzana';
 export const EDITORIAL_MANIFEST_PATH = `${EDITORIAL_BASE_PATH}/manifest.json`;
@@ -257,7 +259,7 @@ export function resolveEditorialManifestEntry(manifest, { audioId, locale } = {}
   return Object.freeze({
     audio_id: entry.audio_id,
     locale: entry.locale,
-    staticPath: `${audioId.startsWith('mm_') ? APPLE_WORLD_AUDIO_ROOT : EDITORIAL_BASE_PATH}/${entry.filename}`,
+    staticPath: `${worldAudioPackFor(audioId) ? worldAudioRoot(worldAudioPackFor(audioId)) : EDITORIAL_BASE_PATH}/${entry.filename}`,
     text: localizedEntryText(entry, locale),
     entry
   });

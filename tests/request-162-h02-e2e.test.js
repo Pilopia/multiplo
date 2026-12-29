@@ -101,7 +101,10 @@ async function assertResponsiveViewport(page, viewport, phaseLabel, tag) {
     height: viewport.height
   });
   const metrics = await page.evaluate(() => {
-    const essentialSelectors = ['#btn-adventure-next', '#btn-adventure-exit', '#adventure-activity'];
+    const nextEl = document.getElementById('btn-adventure-next');
+    const essentialSelectors = nextEl && !nextEl.hidden
+      ? ['#btn-adventure-next', '#btn-adventure-exit', '#adventure-activity']
+      : ['#btn-adventure-exit', '#adventure-activity'];
     const controls = essentialSelectors
       .map((selector) => {
         const el = document.querySelector(selector);
@@ -787,9 +790,10 @@ test('Request #162 H02 E2E (negativa): impide omitir o avanzar actividad obligat
 
   assert.equal(await page.$eval('#btn-adventure-skip', (el) => el.hidden), true, 'Actividad obligatoria oculta Omitir reto');
   assert.equal(await page.$eval('#btn-adventure-next', (el) => el.disabled), true, 'Actividad obligatoria bloquea Continuar');
+  assert.equal(await page.$eval('#btn-adventure-next', (el) => el.hidden), true, 'Continuar permanece oculto mientras la pregunta está pendiente');
 
   const before = await readCheckpointCounts(page);
-  await page.click('#btn-adventure-next');
+  assert.equal(await page.evaluate(() => window.__multiploApp.advanceAdventure()), false, 'No avanza sin respuesta válida');
   const after = await readCheckpointCounts(page);
   assert.equal(after.activityIndex, before.activityIndex, 'No avanza sin respuesta válida');
   assert.equal(after.evidenceCount, before.evidenceCount, 'No registra evidencia ficticia');

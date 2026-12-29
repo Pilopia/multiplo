@@ -151,6 +151,8 @@ test('Request #147 A03 E2E reproducible: semilla req147-opt-0 activa reto opcion
     if (meta.isOptional) {
       await page.click('#btn-adventure-skip');
       await page.waitForFunction((prev) => window.__multiploApp.getSessionRecovery()?.state?.activityIndex !== prev, {}, meta.index);
+      assert.equal(await page.evaluate(() => window.scrollY), 0,
+        'La actividad siguiente empieza arriba y la cabecera fija no tapa sus controles');
       skippedOptional = true;
       continue;
     }

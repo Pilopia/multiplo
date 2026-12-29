@@ -2140,9 +2140,12 @@ button.adventure-series-term[aria-pressed="true"] { outline: 4px solid var(--col
 .mm-clean .tabla1-practice-header .adventure-prompt { font-size: 1.12rem; line-height: 1.15; }
 .mm-clean .tabla1-practice-star { width: 43px; height: 43px; }
 .mm-clean .tabla1-practice-visual { margin-top: 3px; }
-.mm-clean .mm-choice .adventure-operation, .mm-clean .mm-choice .btn-option {
+.mm-clean .mm-choice .adventure-operation, .learning-options .btn-option {
   font-family: var(--font-title); font-size: clamp(1.48rem, 4.7vw, 1.8rem); font-weight: 800; line-height: 1.1;
 }
+.learning-exit { justify-self:center; margin-block: .35rem; min-height:44px; }
+.learning-options { width: 100%; gap: 6px; }
+.learning-options .btn-option { min-height: 44px; padding: 6px 10px; }
 .mm-choice .adventure-feedback:empty, .mm-action-feedback:empty { display: none; }
 .mm-clean .mm-plate { cursor: default; width: 169px; height: 97px; }
 .mm-step { min-width: 70px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 1.45rem; font-weight: 800; }
@@ -2491,3 +2494,14 @@ button.adventure-series-term[aria-pressed="true"] { outline: 4px solid var(--col
 .mm-explain [data-quest-lesson="8"] .tabla1-practice-apples { bottom:20px; }
 .mm-explain [data-quest-lesson="9"] .tabla1-practice-apples { bottom:27px; }
 .mm-explain [data-quest-lesson="10"] .tabla1-practice-apples { bottom:24px; }
+
+/* No propagar el rebote del documento a la recarga del navegador.
+   El scroll vertical normal sigue disponible fuera de las piezas. */
+/* Keep the viewport as the only vertical scroll container. Unlike hidden,
+   clip does not establish a nested scrolling box on body. */
+html, body { overscroll-behavior-y: none; }
+@supports (overflow: clip) {
+  html, body { overflow-x: clip; }
+}
+[data-spoken-text]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+[data-spoken-text]:focus-visible{outline:3px solid #2457a8;outline-offset:3px;border-radius:.25rem}
