@@ -24,12 +24,27 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
   const page=await browser.newPage();
   await page.setViewport({width,height:780,isMobile:true,hasTouch:true});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  const explainRequests=[];
+  const pathname=url=>new URL(url).pathname;
+  page.on('response',r=>{if(r.url().includes('/wr_explain_'))explainRequests.push([pathname(r.url()),r.status()]);});
+  page.on('requestfailed',r=>{if(r.url().includes('/wr_explain_'))explainRequests.push([pathname(r.url()),r.failure()?.errorText]);});
   await page.evaluateOnNewDocument(()=>{
-    const play=HTMLMediaElement.prototype.play;window.wheelPlayed=[];
+    const play=HTMLMediaElement.prototype.play;window.wheelPlayed=[];window.wheelExplainEvents=[];
     HTMLMediaElement.prototype.play=function(){
       this.playbackRate=6;
       this.addEventListener('playing',()=>window.wheelPlayed.push(this.currentSrc||this.src),{once:true});
-      return play.call(this);
+      const source=this.currentSrc||this.src;
+      if(!source.includes('/wr_explain_'))return play.call(this);
+      const clipPath=()=>new URL(this.currentSrc||source).pathname;
+      window.wheelExplainEvents.push(['play',clipPath()]);
+      for(const type of ['playing','pause','ended','error','waiting','stalled','canplay']){
+        this.addEventListener(type,()=>{
+          window.wheelExplainEvents.push([type,clipPath(),this.currentTime,this.error?.code]);
+        },{once:true});
+      }
+      return play.call(this).catch(error=>{
+        window.wheelExplainEvents.push(['rejected',clipPath(),error.name]);throw error;
+      });
     };
   });
   const tap=async selector=>{
@@ -102,7 +117,15 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
         await page.waitForSelector('.wheel-equation',{visible:true,timeout:18000});
       }
       const opening='/'+locale+'/wr_explain_'+factor+'_'+Number(ui.orientation==='inverse')+'.mp3';
-      await heard(opening);
+      try { await heard(opening); } catch (error) {
+        const events=await page.evaluate(opening=>({
+          phase:document.querySelector('.wheel-screen')?.dataset.wheelPhase,
+          explanation:window.wheelExplainEvents.filter(event=>event[1].endsWith(opening)),
+          lastPlayed:window.wheelPlayed.slice(-12).map(url=>new URL(url).pathname),
+        }),opening);
+        const requests=explainRequests.filter(request=>request[0].endsWith(opening));
+        throw new Error('No se oyó la explicación '+locale+' · '+factor+' · '+ui.orientation+': '+JSON.stringify({opening,requests,...events}),{cause:error});
+      }
       const clips=await page.evaluate(()=>window.wheelPlayed.slice(window.countAudioStart));
       const intro=clips.findIndex(s=>s.endsWith(opening)), startCount=clips.findIndex(s=>/numero_00[12]\.mp3$/.test(s));
       assert.ok(intro>=0&&startCount>intro,'La explicación audible precede los números');
