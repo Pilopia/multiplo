@@ -28,7 +28,8 @@ export class SharedControlMountService {
     // Dynamic scene controls need a concrete hit target; static shell controls
     // remain display:contents to preserve the legacy map geometry.
     host.style.display = 'inline-block';
-    host.className = options.className ?? '';
+    // The host is only an Angular mount point. Visual classes belong to the
+    // single native control rendered by GameActionComponent.
     host.setAttribute('data-angular-shared-control', 'action');
     if (options.data) for (const [key, value] of Object.entries(options.data)) {
       host.setAttribute(`data-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`, value);
@@ -55,7 +56,6 @@ export class SharedControlMountService {
 
   private mountInstruction(text: string, options: SharedActionOptions & { elementId?: string; audioKey?: string }): HTMLElement {
     const host = document.createElement('app-game-instruction');
-    host.className = options.className ?? '';
     host.style.display = 'inline-block';
     const ref = createComponent(GameInstructionComponent, { environmentInjector: this.injector, hostElement: host });
     ref.setInput('elementId', options.elementId ?? ''); ref.setInput('className', options.className ?? ''); ref.setInput('text', text); ref.setInput('audioKey', options.audioKey ?? '');
@@ -63,7 +63,7 @@ export class SharedControlMountService {
   }
 
   private mountAnswer(value: string | number, label: string, onChoose: (value: string | number) => void, options: SharedActionOptions): HTMLElement {
-    const host = document.createElement('app-game-answer'); host.className = options.className ?? ''; host.style.display = 'inline-block';
+    const host = document.createElement('app-game-answer'); host.style.display = 'inline-block';
     if (options.data) for (const [key, item] of Object.entries(options.data)) host.setAttribute(`data-${key.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`, item);
     const ref = createComponent(GameAnswerComponent, { environmentInjector: this.injector, hostElement: host });
     ref.setInput('className', options.className ?? ''); ref.setInput('value', value); ref.setInput('label', label); ref.setInput('disabled', Boolean(options.disabled));
@@ -71,7 +71,7 @@ export class SharedControlMountService {
   }
 
   private mountFeedback(message: string, state: 'idle' | 'retry' | 'success', options: SharedActionOptions): HTMLElement {
-    const host = document.createElement('app-game-feedback'); host.className = options.className ?? '';
+    const host = document.createElement('app-game-feedback');
     const ref = createComponent(GameFeedbackComponent, { environmentInjector: this.injector, hostElement: host });
     ref.setInput('className', options.className ?? ''); ref.setInput('message', message); ref.setInput('state', state);
     this.app.attachView(ref.hostView); ref.changeDetectorRef.detectChanges(); return host;

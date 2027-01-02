@@ -35,7 +35,7 @@ test('counting follows synchronized disjoint pairs except for the first round', 
     for (const round of WHEELS_ROUNDS) {
         for (const layout of [round.direct, round.inverse].filter(Boolean)) {
             const steps = wheelsCountingSteps(layout, round);
-            const size = round.factor === 1 && layout.perGroup === 1 ? 1 : 2;
+            const size = round.factor === 1 ? 1 : 2;
             const cells = steps.flatMap(({cells}, i) => {
                 assert.equal(steps[i].total, size * (i + 1));
                 assert.equal(cells.length, size);
@@ -50,6 +50,13 @@ test('counting follows synchronized disjoint pairs except for the first round', 
     }
     assert.deepEqual(wheelsCountingSteps(getWheelsRound(3).direct)[0].cells, [{group:0,index:0},{group:1,index:0}]);
     assert.deepEqual(wheelsCountingSteps(getWheelsRound(3).inverse)[0].cells, [{group:0,index:0},{group:0,index:1}]);
+});
+
+test('the first round counts each individual wheel in both orientations', () => {
+    const round = getWheelsRound(1);
+    assert.deepEqual(wheelsCountingSteps(round.inverse, 1).map(step => step.total), [1, 2]);
+    assert.deepEqual(wheelsCountingSteps(round.direct, 1).map(step => step.total), [1, 2]);
+    assert.deepEqual(wheelsCountingSteps(round.inverse, 1).map(step => step.cells.length), [1, 1]);
 });
 
 test('short practice includes both orientations when distinct and only already seen facts', () => {
