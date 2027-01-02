@@ -172,8 +172,12 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   const steps=wheelsCountingSteps(info.layout,p.factor);
   const counts=Array.from({length:info.layout.groups},(_,i)=>counting?info.layout.perGroup:state.counts[i]||0);
   const countFor=counts.reduce((sum,n)=>sum+n,0);
-  const step=counting?steps[state.count-1]:null;
-  const lit=new Set(step?.cells.map(c=>c.group+'-'+c.index)??[]);
+  // Keep the complete count visible after the last spoken number. This makes
+  // the one-wheel demonstration show “uno, dos” and leaves both wheels lit,
+  // instead of collapsing back to a single or unhighlighted object.
+  const step=counting?(countingDone?steps.at(-1):steps[state.count-1]):null;
+  const litSteps=countingDone && p.factor===1?steps:step?[step]:[];
+  const lit=new Set(litSteps.flatMap(item=>item.cells.map(c=>c.group+'-'+c.index)));
   const scene=p.factor===1?(info.layout.groups===1?'bicycle':'monocycle'):p.scene;
   const positions=info.orientation==='direct'||p.factor===1?sceneTargets[scene]:null;
   const noun=labelFor(CONTAINERS,info.layout.container,getLocale(),labels[14]);

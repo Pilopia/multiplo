@@ -130,7 +130,7 @@ for(const [locale,width] of [['es-419',320],['en-US',360],['pt-BR',360]]){
       const intro=clips.findIndex(s=>s.endsWith(opening)), startCount=clips.findIndex(s=>/numero_00[12]\.mp3$/.test(s));
       assert.ok(intro>=0&&startCount>intro,'La explicación audible precede los números');
       assert.ok(await page.$('.wheel-instruction[data-spoken-text="true"]'),'La explicación visible permite repetirla');
-      assert.equal(await page.$$eval('.wheel-screen .is-lit',nodes=>nodes.length),factor===1&&ui.orientation==='direct'?1:2,'Se ilumina el par en la escena real');
+      assert.equal(await page.$$eval('.wheel-screen .is-lit',nodes=>nodes.length),2,'Se ilumina cada rueda en la escena real');
       const actual=await page.$eval('.wheel-equation',n=>n.textContent);
       assert.equal(Number(actual.split('=').at(-1)),factor*2);
       await tap('[data-wheel-next="count"]');
