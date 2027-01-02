@@ -16,15 +16,35 @@ export class RoundEngine {
   emit() { for (const listener of this.listeners) listener(this.snapshot); }
   signal(signal) {
     this.lastSignal = signal;
-    if (signal.type === 'edit') this.state = { ...this.state, ...signal.patch, status: 'editing' };
-    if (signal.type === 'incorrect') { this.state = { ...this.state, status: 'error' }; this.continueEnabled = false; }
-    if (signal.type === 'correct') { this.state = { ...this.state, ...signal.patch, status: 'correct' }; this.continueEnabled = true; }
+    if (signal.type === 'edit') {
+      this.state = { ...this.state, ...signal.patch, status: 'editing' };
+      this.continueEnabled = false;
+    }
+    if (signal.type === 'incorrect') {
+      this.state = { ...this.state, status: 'error' };
+      this.continueEnabled = false;
+    }
+    if (signal.type === 'correct') {
+      const expected = this.operation.expectedState?.(this.phase, this.state) ?? true;
+      if (!expected) {
+        this.state = { ...this.state, status: 'error' };
+        this.continueEnabled = false;
+      } else {
+        this.state = { ...this.state, ...signal.patch, status: 'correct' };
+        this.continueEnabled = true;
+      }
+    }
     if (signal.type === 'visual-complete') this.continueEnabled = true;
     this.emit();
   }
   async advance() {
-    if (this.phase === 'question' && !this.continueEnabled) return false;
-    if (this.phase === 'feedback' && !this.continueEnabled) return false;
+    if (!this.continueEnabled) return false;
+    if (this.phase === 'count' && this.state.count < this.state.apples) {
+      this.state = { ...this.state, count: this.state.count + 1 };
+      this.lastSignal = { type: 'count-step', count: this.state.count };
+      this.emit();
+      return true;
+    }
     this.audio?.cancel();
     if (this.phaseIndex >= ROUND_PHASES.length - 1) return false;
     this.phaseIndex += 1;

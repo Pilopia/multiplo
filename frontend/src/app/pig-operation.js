@@ -19,6 +19,7 @@ export function createPigOperation(locale = 'es') {
     initialState: () => ({ apples: 0, answer: null, status: 'idle', count: 0 }),
     textFor: (phase) => PIG_PHASE_CONTENT[phase]?.[language] || PIG_PHASE_CONTENT[phase]?.es,
     audioFor: (phase) => phase === 'count' ? PILOT_ASSETS.sceneAudio : phase === 'feedback' ? PILOT_ASSETS.correct : null,
+    expectedState: (phase, state) => phase !== 'interaction' && phase !== 'correction' || state.apples === 4,
     signalFor: (type, patch = {}) => ({ type, patch }),
     assets: PILOT_ASSETS
   };

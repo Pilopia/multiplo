@@ -26,7 +26,7 @@ test('piloto recorre cerdo, marco estable, corrección y toque residual', { time
   for (const phase of ['instruction', 'repeat', 'interaction', 'correction', 'explanation', 'count']) {
     widths.push(await page.$eval('.pilot-shell', (node) => node.getBoundingClientRect().width));
     if (phase === 'interaction') { for (let i = 1; i <= 4; i += 1) await page.click(`[data-apple="${i}"]`); assert.equal(await page.$eval('.pilot-shell', (node) => node.dataset.apples), '4'); await page.$eval('[data-action="check"]', (node) => node.click()); await page.evaluate(() => window.__pilotEngine.advance()); await page.waitForSelector('.pilot-shell[data-phase="correction"]'); }
-    if (phase === 'count') { await page.evaluate(() => window.__pilotEngine.advance()); await page.waitForSelector('.pilot-shell[data-phase="question"]'); }
+    if (phase === 'count') { for (let count = 0; count < 5; count += 1) await page.evaluate(() => window.__pilotEngine.advance()); await page.waitForSelector('.pilot-shell[data-phase="question"]'); }
     else if (phase !== 'interaction') await continuePhase(page);
   }
   await page.click('[data-answer="3"]'); await page.waitForSelector('.feedback-error');
