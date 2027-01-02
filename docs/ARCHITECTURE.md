@@ -151,6 +151,10 @@ No se necesita despliegue de producción para redactar y revisar los documentos 
 ## 10. Documento relacionado
 [PRODUCT_VISION.md](PRODUCT_VISION.md) · [MVP.md](MVP.md) · [USER_EXPERIENCE.md](USER_EXPERIENCE.md) · [DECISIONS.md](DECISIONS.md) · [QUALITY_AND_VALIDATION.md](QUALITY_AND_VALIDATION.md).
 
+## Contrato vigente de frontend Angular
+
+La migración de Múltiplo usa un único marco y motor Angular. Cada mundo aporta únicamente contenido localizado, arte, interacción específica, evaluación y señales. Botones, consignas, opciones de respuesta, controles de audio, retroalimentación, navegación, tiempos, foco y avance son componentes compartidos parametrizados por contenido/estado; no se duplican por escena ni se reconstruyen con `innerHTML` o wrappers de DOM imperativo. Los tres mundos deben consumir las mismas clases de componentes y el mismo marco. Este contrato es permanente para iteraciones futuras y se verifica con pruebas de arquitectura y recorridos reales, no por la existencia de un archivo.
+
 ## V3-03 — publicación y métricas opcionales
 
 El artefacto Pages se compone con allowlist en `dist/pages`; no se publica la raíz del repo. Los filtros de Pages contemplan solo archivos del frontend y assets. La outbox del navegador usa una IndexedDB propia, separada del historial/progreso; la transmisión autorizada está activa desde 2026-11-22 y no bloquea el juego. El Worker de #43/D1 tiene pipeline PR local aislado; deploy y migración productivos son workflows manuales separados con Environment protegido. La operación, interruptores y evidencia están en [metrics/OPERATIONS.md](../metrics/OPERATIONS.md). No hay endpoint público de lectura ni scheduler/report automático.

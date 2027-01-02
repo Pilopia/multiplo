@@ -49,8 +49,8 @@ export function wheelsCountingSteps(value, round) {
   const rows = Array.from({length:value.groups}, (_, group) =>
     Array.from({length:value.perGroup}, (_, index) => ({group,index})));
   if (factor === 1) {
-    return value.perGroup === 1 ? rows.flat().map((cell,index) => ({total:index + 1,cells:[cell]}))
-      : [{total:2,cells:rows.flat()}];
+    // First round is a one-to-one demonstration in both orientations.
+    return rows.flat().map((cell,index) => ({total:index + 1,cells:[cell]}));
   }
   const pairs = value.groups === 2 && factor !== 2
     ? Array.from({length:value.perGroup}, (_, index) => rows.map(row => row[index]))

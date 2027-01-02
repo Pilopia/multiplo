@@ -1,4 +1,5 @@
 import {createAdventurePrompt} from './adventure-prompt-view.js';
+import {sharedAction, sharedAnswer, sharedFeedback} from './angular-shared-controls.js';
 
 // The world supplies an evaluation; this module owns question/retry/correct
 // presentation and the shared phase gates. Scene objects never draw these controls.
@@ -29,23 +30,17 @@ export function renderLearningOptions({ values, moment, label, dataKey, onChoose
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', label);
   for (const value of values) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn-option';
-    button.dataset[dataKey] = String(value);
-    button.textContent = String(value);
-    button.disabled = !moment.canChoose;
-    button.addEventListener('click', () => {
+    const button = sharedAnswer(value, String(value), () => {
       if (button.isConnected && moment.canChoose) onChoose(value);
-    });
+    }, {className:'btn-option', disabled:!moment.canChoose, data:{[dataKey]:String(value)}});
     group.append(button);
   }
   return group;
 }
 
 export function renderLearningFeedback(moment, { correct, retry, question = '' }) {
-  const element = document.createElement('div');
-  element.className = 'adventure-feedback';
+  const state = moment.status === 'correct' ? 'success' : moment.status === 'retry' ? 'retry' : 'idle';
+  const element = sharedFeedback({ correct, retry, question }[moment.status], state, {className:'adventure-feedback'});
   element.setAttribute('role', 'status');
   element.setAttribute('aria-live', 'polite');
   if (moment.status !== 'question') element.classList.add(moment.status === 'correct' ? 'feedback-success' : 'feedback-retry');
@@ -92,16 +87,11 @@ export function setLearningContinue(button, moment) {
 }
 
 export function renderLearningContinue({label, moment, onContinue, data = {}}) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'btn btn-primary btn-large learning-continue';
-  button.textContent = label;
-  Object.assign(button.dataset, data);
-  button.addEventListener('click', () => {
+  const button = sharedAction(label, () => {
     if (!button.isConnected) return;
     const event = resolveLearningEvent(moment, {type:'continue'});
     if (event) onContinue(event);
-  });
+  }, {className:'btn btn-primary btn-large learning-continue', data});
   return setLearningContinue(button, moment);
 }
 

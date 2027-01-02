@@ -6,6 +6,9 @@ import { drawWheelsScene, drawWheelsItem } from './mundo-ruedas-art.js';
 import { makeSpokenText } from './spoken-text.js';
 import { bindTouchDrop } from './drag-interaction.js';
 import { wheelsEquality, wheelsGroupingExplanation } from './mundo-ruedas-explanation.js';
+import { sharedAction, sharedWorld } from './angular-shared-controls.js';
+
+sharedWorld('ruedas');
 
 const KEY='multiplo:mundo-ruedas:v1';
 const COMPLETED_KEY=KEY+':completed';
@@ -79,9 +82,14 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
  }
  function patch(value){state={...state,...value};save();render();}
  function button(text, action, opts={}){
-  const b=el('button',opts.className??'btn btn-secondary',text);b.type='button';b.disabled=Boolean(opts.disabled);
-  if(opts.label)b.setAttribute('aria-label',opts.label); if(opts.data)for(const [k,v] of Object.entries(opts.data))b.dataset[k]=v;
-  b.addEventListener('click',action);return b;
+  // Targets/removal handles are scene-specific drag surfaces; shared Angular
+  // controls own the common continue/answer/feedback actions only.
+  if (opts.className?.includes('wheel-') && !opts.data?.wheelNext) {
+    const b=el('button',opts.className??'btn btn-secondary',text);b.type='button';b.disabled=Boolean(opts.disabled);
+    if(opts.label)b.setAttribute('aria-label',opts.label); if(opts.data)for(const [k,v] of Object.entries(opts.data))b.dataset[k]=v;
+    b.addEventListener('click',action);return b;
+  }
+  return sharedAction(text, action, {className:opts.className??'btn btn-secondary', disabled:opts.disabled, ariaLabel:opts.label, data:opts.data});
  }
  function completed(){
   try{return storage.getItem(COMPLETED_KEY)==='1'||read().phase==='done';}catch{return false;}
@@ -164,8 +172,12 @@ export function createWheelsWorld({mount, storage, getLocale, speak=()=>undefine
   const steps=wheelsCountingSteps(info.layout,p.factor);
   const counts=Array.from({length:info.layout.groups},(_,i)=>counting?info.layout.perGroup:state.counts[i]||0);
   const countFor=counts.reduce((sum,n)=>sum+n,0);
-  const step=counting?steps[state.count-1]:null;
-  const lit=new Set(step?.cells.map(c=>c.group+'-'+c.index)??[]);
+  // Keep the complete count visible after the last spoken number. This makes
+  // the one-wheel demonstration show “uno, dos” and leaves both wheels lit,
+  // instead of collapsing back to a single or unhighlighted object.
+  const step=counting?(countingDone?steps.at(-1):steps[state.count-1]):null;
+  const litSteps=countingDone && p.factor===1?steps:step?[step]:[];
+  const lit=new Set(litSteps.flatMap(item=>item.cells.map(c=>c.group+'-'+c.index)));
   const scene=p.factor===1?(info.layout.groups===1?'bicycle':'monocycle'):p.scene;
   const positions=info.orientation==='direct'||p.factor===1?sceneTargets[scene]:null;
   const noun=labelFor(CONTAINERS,info.layout.container,getLocale(),labels[14]);

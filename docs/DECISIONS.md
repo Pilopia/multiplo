@@ -125,3 +125,7 @@ Los SVG y WAV son insumos aprobados para implementar. El rol de elaboración doc
 ### D-PIL-08 — continuidad local de sesiones (#17)
 
 El checkpoint de una sesión es local, único y namespaced por invitado o perfil autorizado. `profileId: null` solo es válido para `guest`; el plan completo queda fuera de `state`, y la recuperación valida antes de clasificar interrupciones. La salida explícita es terminal y el refuerzo contextual no es evaluable. Esta decisión no habilita sincronización, API pública, tratamiento real de datos infantiles ni despliegue.
+
+### D-PIL-09 — contrato único del frontend Angular (#288/#289)
+
+La escena contiene solo su arte/contenido localizado, interacción específica, evaluación y señales. Un único motor y marco Angular gobierna fases, navegación, tiempos, audio, conteo, errores/aciertos y avance. Botones, textos/consignas, opciones de respuesta, controles de audio y retroalimentación son componentes Angular compartidos parametrizados por contenido/estado, con estilo, accesibilidad y comportamiento definidos una sola vez. Cada mundo consume esos mismos componentes; no se aceptan duplicaciones por mundo ni wrappers de DOM imperativo como solución final. La equivalencia con el legado vigente se demuestra mediante pruebas de arquitectura y UI real.

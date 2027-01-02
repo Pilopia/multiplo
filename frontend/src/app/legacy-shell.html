@@ -1,0 +1,421 @@
+<app-game-frame>
+<div class="app-shell">
+    <!-- Barra superior de navegación / accesibilidad -->
+    <header class="app-header" role="banner">
+      <div class="header-content">
+        <a href="#view-inicio" class="logo" id="header-logo" aria-label="Ir al inicio de Múltiplo">
+          <span class="logo-mark" aria-hidden="true">★</span>
+          <span class="logo-text">Múltiplo</span>
+        </a>
+        <div id="language-selector-header" class="language-selector-surface"></div>
+      </div>
+    </header>
+
+    <!-- Contenedor principal de vistas -->
+    <main id="app-main" class="main-container" role="main" tabIndex="-1">
+      <div id="app-view-card" class="view-card">
+      
+      <!-- Portada infantil y mapa de mundos -->
+      <section id="view-portada" class="view view-active" aria-labelledby="heading-portada">
+        <h1 id="heading-portada" class="sr-only">Múltiplo</h1>
+        <div class="cover-pair">
+          <img class="cover-star" src="assets/mascot/portada.svg" alt="" width="200" height="200">
+          <app-game-action elementId="btn-cover-play" variant="cover" ariaLabel="Jugar" [disabled]="true">
+            <svg aria-hidden="true" viewBox="0 0 64 64"><path d="M23 13Q21 12 21 15V49Q21 52 24 50L49 34Q52 32 49 30Z" fill="currentColor"/></svg>
+          </app-game-action>
+        </div>
+      </section>
+
+      <section id="view-mapa" class="view world-map" aria-labelledby="heading-mapa" hidden>
+        <h1 id="heading-mapa" class="view-title" data-i18n="worldmap.title">Mapa de mundos</h1>
+        <div class="world-map-landscape">
+          <div class="world-map-play" data-world-play>
+          <app-game-action elementId="btn-world-apple" variant="worldTile">
+            <img src="assets/objects/manzana.svg" alt="" width="114" height="114">
+            <span data-i18n="worldmap.apple">Mundo Manzana</span>
+            <span id="world-apple-medal" class="world-apple-medal" data-world-medal hidden>
+              <img src="assets/objects/apple-medal.svg" alt="" width="52" height="52">
+              <span class="sr-only" data-world-completed data-i18n="worldmap.apple.completed">Completado</span>
+            </span>
+          </app-game-action>
+          <app-game-action elementId="world-wheels-reveal" variant="worldTile">
+            <svg viewBox="0 0 72 72" width="60" height="60" aria-hidden="true"><circle cx="36" cy="36" r="28" fill="#cbd8f6" stroke="#354f94" stroke-width="7"/><path d="M36 11v50M11 36h50M18 18l36 36m0-36L18 54" stroke="#536eb1" stroke-width="4"/><circle cx="36" cy="36" r="8" fill="#ffc455"/></svg>
+            <span data-i18n="worldmap.wheels">Mundo Ruedas</span>
+            <span id="world-wheels-medal" class="world-apple-medal wheel-map-medal" data-world-medal hidden><span aria-hidden="true">★</span><span class="sr-only" data-world-completed>Completado</span></span>
+          </app-game-action>
+          <app-game-action elementId="btn-world-trio" variant="worldTile">
+            <svg viewBox="0 0 100 72" width="72" height="52" aria-hidden="true">
+              <ellipse cx="50" cy="61" rx="47" ry="9" fill="#56bcd4"/>
+              <path d="M8 61q41-29 84 0" fill="#85a65d"/>
+              <path d="M20 46q17-13 29 0m2 0q17-13 30 0" fill="none" stroke="#865c3c" stroke-width="5"/>
+              <path d="M14 54V35h14v19m15-3V25h14v26m15 3V35h14v19" fill="#f1d19b" stroke="#756487" stroke-width="2"/>
+              <path d="M11 35l10-11 10 11m9-10 10-13 10 13m9 10 10-11 10 11" fill="#915b9e" stroke="#735180" stroke-width="2"/>
+              <path d="M21 41v5m29-14v6m29 3v5" stroke="#fada62" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <span data-trio-world-name>Mundo Trío</span>
+            <span id="world-trio-medal" class="world-apple-medal wheel-map-medal" data-world-medal hidden><span aria-hidden="true">★</span><span class="sr-only" data-world-completed>Completado</span></span>
+          </app-game-action>
+          </div>
+          <aside class="world-map-rewards" data-world-rewards aria-labelledby="world-rewards-heading" hidden>
+            <h2 id="world-rewards-heading">Tablero de medallas</h2>
+            <div class="world-map-medal-shelf" data-world-shelf></div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="view-ruedas" class="view" aria-labelledby="heading-ruedas" hidden>
+        <h2 id="heading-ruedas" class="wheel-hidden-heading" tabindex="-1">Mundo Ruedas</h2>
+        <div id="wheels-world-content"></div>
+      </section>
+
+      <section id="view-trio" class="view" aria-labelledby="heading-trio" hidden>
+        <h2 id="heading-trio" class="wheel-hidden-heading" tabindex="-1">Mundo Trío</h2>
+        <div id="trio-world-content"></div>
+      </section>
+
+      <!-- VISTA 1: Inicio y niveles -->
+      <section id="view-inicio" class="view" aria-labelledby="heading-inicio" hidden>
+          <p id="audio-status" class="audio-status" role="status" aria-live="polite" hidden></p>
+          <div id="child-home-surface" class="child-home-surface">
+            <div class="mascot-wrapper">
+            <img id="mascot-img-inicio" src="assets/mascot/normal.svg" alt="Mascota estrella Múltiplo sonriendo alegremente" class="mascot-img mascot-normal" width="160" height="160">
+            <div id="mascot-status-inicio" class="mascot-status-tag" data-state="normal" aria-live="polite" hidden>
+              <span class="status-icon" aria-hidden="true">⭐</span>
+              <span id="mascot-status-inicio-text" class="status-text">Lista</span>
+            </div>
+            </div>
+            <h1 id="heading-inicio" class="view-title">¡Hola! Soy Múltiplo</h1>
+            <p class="instruction-text" hidden>¡Vamos a aprender jugando!</p>
+            <p id="entry-readiness-status" class="instruction-text entry-readiness-status" data-i18n="home.entry.preparing" role="status" aria-live="polite">Estamos preparando el juego…</p>
+            <div id="storage-status-banner" class="storage-banner" role="status" aria-live="polite" hidden></div>
+
+            <div class="actions-group">
+              <button id="btn-start-game" class="btn btn-primary btn-large btn-start-invitation" type="button" disabled aria-disabled="true">
+                Jugar gratis
+              </button>
+              <button id="btn-adventure-start" class="btn btn-primary btn-large" type="button" disabled aria-disabled="true">
+                Nueva aventura
+              </button>
+              <button id="btn-save-progress" class="btn btn-secondary btn-large adult-entry" type="button" aria-controls="identity-surface" aria-expanded="false">Opciones para adultos</button>
+              <button id="btn-welcome-continue" class="btn btn-secondary btn-large" type="button" hidden>
+                Continuar
+              </button>
+            </div>
+          </div>
+
+          <section id="identity-surface" class="identity-surface adult-surface" aria-labelledby="identity-heading" aria-describedby="identity-status" hidden>
+            <div class="adult-surface-header">
+              <h2 id="identity-heading" class="section-subtitle">Área para adultos</h2>
+              <button id="btn-adult-back" class="btn btn-link" type="button">Volver a Inicio</button>
+            </div>
+            <p id="identity-status" class="instruction-text" role="status" aria-live="polite"></p>
+            <button id="btn-logout" class="btn btn-secondary" type="button" hidden>Cerrar sesión</button>
+            <div id="identity-options" class="actions-group">
+              <button id="btn-google-login" class="btn btn-primary" type="button">Continuar con Google (adulto)</button>
+              <button id="btn-child-login" class="btn btn-secondary" type="button">Iniciar sesión infantil</button>
+              <button id="btn-child-recovery" class="btn btn-secondary" type="button">Recuperar acceso infantil</button>
+            </div>
+            <form id="child-login-form" hidden novalidate>
+              <label for="child-username" data-i18n="adult.child.username">Usuario infantil</label><input id="child-username" autocomplete="username" required>
+              <label for="child-password" data-i18n="adult.child.password">Contraseña</label><input id="child-password" type="password" autocomplete="current-password" required>
+              <button class="btn btn-primary" type="submit" data-i18n="adult.child.submit">Entrar</button>
+            </form>
+            <form id="child-recovery-form" hidden novalidate>
+              <label for="recovery-token" data-i18n="adult.recovery.token">Token entregado por el adulto</label><input id="recovery-token" required>
+              <label for="recovery-password" data-i18n="adult.recovery.password">Nueva contraseña</label><input id="recovery-password" type="password" minlength="8" maxlength="64" required>
+              <button class="btn btn-primary" type="submit" data-i18n="adult.recovery.submit">Recuperar acceso</button>
+            </form>
+            <div id="adult-profiles" hidden>
+              <h3 class="section-subtitle" data-i18n="adult.chooseprofile">Elige un perfil</h3>
+              <p id="profiles-status" class="instruction-text" role="status" aria-live="polite"></p>
+              <div id="profiles-list" class="actions-group" role="listbox" aria-label="Perfiles autorizados"></div>
+              <button id="btn-load-profiles" class="btn btn-secondary" type="button">Cargar perfiles autorizados</button>
+              <div id="progress-sync-panel" class="sync-panel" hidden>
+                <h3 class="section-subtitle" data-i18n="adult.sync.heading">Sincronización voluntaria</h3>
+                <p id="progress-sync-status" class="instruction-text" role="status" aria-live="polite" data-i18n="adult.sync.status.off">Apagada hasta que un adulto la confirme.</p>
+                <button id="btn-enable-progress-sync" class="btn btn-secondary" type="button">Elegir sincronización</button>
+                <button id="btn-import-progress" class="btn btn-secondary" type="button" hidden>Importar historial con consentimiento</button>
+              </div>
+            </div>
+            <a id="families-link" href="https://pilopia.com/familias/">Más información para familias</a>
+            <section id="language-settings" class="language-settings" aria-labelledby="language-settings-heading">
+              <h3 id="language-settings-heading" class="section-subtitle">Idioma</h3>
+              <div id="language-selector-settings" class="language-selector-surface"></div>
+            </section>
+          </section>
+
+          <div id="levels-section" class="levels-section" aria-labelledby="heading-levels" hidden>
+            <h2 id="heading-levels" class="section-subtitle">Elige tu nivel</h2>
+            <button id="btn-open-wardrobe" class="btn btn-secondary btn-large" type="button">Vestuario de Múltiplo</button>
+            <section id="wardrobe-surface" class="wardrobe-surface" aria-live="polite" hidden></section>
+            <div class="levels-grid" role="group" aria-label="Niveles de multiplicación" data-i18n-aria="home.levels.grid.aria">
+              
+              <!-- Tablas dirigidas 1..10; la disponibilidad se sincroniza al iniciar. -->
+              <button id="btn-level-1" class="level-card level-unlocked" data-level="1" type="button" aria-label="Tabla del 1. Nivel disponible">
+                <span class="level-badge available-badge">Disponible</span>
+                <span class="level-number">1</span>
+                <span class="level-title">Tabla del 1</span>
+              </button>
+
+              <button id="btn-level-2" class="level-card level-locked" data-level="2" type="button" disabled aria-disabled="true" aria-label="Tabla del 2. Bloqueado">
+                <span class="level-badge locked-badge" aria-hidden="true">🔒 Bloqueado</span>
+                <span class="level-number">2</span>
+                <span class="level-title">Tabla del 2</span>
+              </button>
+
+              <button id="btn-level-3" class="level-card level-locked" data-level="3" type="button" disabled aria-disabled="true" aria-label="Tabla del 3. Bloqueado">
+                <span class="level-badge locked-badge" aria-hidden="true">🔒 Bloqueado</span>
+                <span class="level-number">3</span>
+                <span class="level-title">Tabla del 3</span>
+              </button>
+
+              <button id="btn-level-4" class="level-card level-locked" data-level="4" type="button" disabled aria-disabled="true" aria-label="Tabla del 4. Bloqueado">
+                <span class="level-badge locked-badge" aria-hidden="true">🔒 Bloqueado</span>
+                <span class="level-number">4</span>
+                <span class="level-title">Tabla del 4</span>
+              </button>
+
+              <button id="btn-level-5" class="level-card level-locked" data-level="5" type="button" disabled aria-disabled="true" aria-label="Tabla del 5. Bloqueado"><span class="level-badge locked-badge">🔒 Bloqueado</span><span class="level-number">5</span><span class="level-title">Tabla del 5</span></button>
+              <button id="btn-level-6" class="level-card level-locked" data-level="6" type="button" disabled aria-disabled="true" aria-label="Tabla del 6. Bloqueado"><span class="level-badge locked-badge">🔒 Bloqueado</span><span class="level-number">6</span><span class="level-title">Tabla del 6</span></button>
+              <button id="btn-level-7" class="level-card level-locked" data-level="7" type="button" disabled aria-disabled="true" aria-label="Tabla del 7. Bloqueado"><span class="level-badge locked-badge">🔒 Bloqueado</span><span class="level-number">7</span><span class="level-title">Tabla del 7</span></button>
+              <button id="btn-level-8" class="level-card level-locked" data-level="8" type="button" disabled aria-disabled="true" aria-label="Tabla del 8. Bloqueado"><span class="level-badge locked-badge">🔒 Bloqueado</span><span class="level-number">8</span><span class="level-title">Tabla del 8</span></button>
+              <button id="btn-level-9" class="level-card level-locked" data-level="9" type="button" disabled aria-disabled="true" aria-label="Tabla del 9. Bloqueado"><span class="level-badge locked-badge">🔒 Bloqueado</span><span class="level-number">9</span><span class="level-title">Tabla del 9</span></button>
+              <button id="btn-level-10" class="level-card level-locked" data-level="10" type="button" disabled aria-disabled="true" aria-label="Tabla del 10. Bloqueado"><span class="level-badge locked-badge">🔒 Bloqueado</span><span class="level-number">10</span><span class="level-title">Tabla del 10</span></button>
+
+            </div>
+          </div>
+      </section>
+
+      <!-- Superficie opcional dentro del flujo; no es una quinta vista evaluable -->
+      <section id="view-practica" class="view" aria-labelledby="heading-practica" hidden>
+          <div id="optional-practice-surface" hidden>
+            <div class="view-header-row"><span class="section-tag">Práctica opcional</span><span aria-hidden="true">⭐</span></div>
+            <h2 id="heading-optional-practice" class="view-title">Actividades opcionales de Mundo 1</h2>
+            <p class="instruction-text">Elige una actividad. Puedes probar sin afectar tus estrellas ni tu ronda.</p>
+            <div id="optional-practice-catalog" class="optional-catalog" aria-label="Minijuegos opcionales"></div>
+            <div id="optional-practice-activity" hidden>
+              <p id="optional-practice-type" class="section-tag"></p>
+              <h3 id="optional-practice-prompt" class="optional-prompt"></h3>
+              <p id="optional-practice-difficulty" class="instruction-text"></p>
+              <div id="optional-practice-terms" class="optional-terms" aria-label="Actividad matemática"></div>
+              <div id="optional-practice-options" class="options-grid" role="group" aria-label="Alternativas de respuesta"></div>
+              <div id="optional-practice-feedback" class="feedback-box" role="status" aria-live="polite" hidden></div>
+              <p id="optional-practice-explanation" class="optional-explanation" hidden></p>
+              <div class="actions-group">
+                <button id="btn-optional-retry" class="btn btn-primary" type="button" hidden>Reintentar</button>
+                <button id="btn-optional-back-catalog" class="btn btn-secondary" type="button">Elegir otro minijuego</button>
+              </div>
+            </div>
+            <button id="btn-optional-back" class="btn btn-link" type="button">Volver a niveles</button>
+          </div>
+          <div class="view-header-row">
+            <span class="section-tag">Práctica opcional</span>
+            <button id="btn-grouping-orientation" class="btn btn-secondary" type="button">Cambiar filas/columnas</button>
+          </div>
+          <h2 id="heading-practica" class="view-title">Construye tus grupos</h2>
+          <p id="grouping-guide" class="instruction-text" role="status" aria-live="polite">Puedes probar sin afectar tus estrellas.</p>
+          <div id="grouping-target-controls" class="grouping-target-controls" aria-label="Configurar objetivo de agrupaciones">
+            <span>Objetivo:</span>
+            <label for="grouping-target-a">grupos</label>
+            <select id="grouping-target-a" aria-label="Cantidad de grupos"></select>
+            <span>de</span>
+            <label for="grouping-target-b">manzanas</label>
+            <select id="grouping-target-b" aria-label="Manzanas por grupo"></select>
+          </div>
+          <div id="grouping-practice-content"></div>
+          <div id="grouping-feedback" class="feedback-box" role="status" aria-live="polite"></div>
+          <div class="actions-group">
+            <button id="btn-grouping-check" class="btn btn-primary btn-large" type="button">Comprobar</button>
+            <button id="btn-grouping-reset" class="btn btn-secondary" type="button">Reiniciar</button>
+            <button id="btn-grouping-back" class="btn btn-link" type="button">Volver a niveles</button>
+          </div>
+      </section>
+
+      <!-- Ruta infantil primaria: aventura continua; el motor clásico queda como adaptador. -->
+      <section id="view-aventura" class="view" aria-labelledby="heading-aventura" hidden>
+          <div class="view-header-row">
+            <span id="adventure-section-tag" class="section-tag">Aventura</span>
+            <span id="adventure-phase-label" class="progress-indicator" aria-live="polite">Calentamiento</span>
+          </div>
+          <h2 id="heading-aventura" class="view-title">Seguimos juntos</h2>
+          <app-game-instruction elementId="adventure-guidance" variant="prompt" text="Vamos paso a paso. Puedes continuar o volver después."></app-game-instruction>
+          <app-game-feedback elementId="adventure-activity"></app-game-feedback>
+          <div class="actions-group">
+            <button id="btn-adventure-next" class="btn btn-primary btn-large learning-continue" type="button">Continuar</button>
+            <button id="btn-adventure-skip" class="btn btn-secondary" type="button" hidden>Omitir reto</button>
+            <button id="btn-adventure-exit" class="btn btn-link learning-exit" type="button">Volver después</button>
+          </div>
+      </section>
+
+      <!-- VISTA 2: Aprende -->
+      <section id="view-aprende" class="view" aria-labelledby="heading-aprende" hidden>
+          <div class="view-header-row">
+            <span class="section-tag">Demostración inicial</span>
+            <app-game-audio elementId="btn-aprende-sound" label="Repetir explicación" aria-describedby="aprende-sound-status">
+              <span aria-hidden="true">🔊</span>
+            </app-game-audio>
+            <span id="aprende-sound-status" class="sr-only" role="status" aria-live="polite">Repetir explicación</span>
+          </div>
+
+          <div class="mascot-wrapper-small">
+            <img id="mascot-img-aprende" src="assets/mascot/normal.svg" alt="Mascota estrella Múltiplo explicando" class="mascot-img mascot-speaking" width="110" height="110">
+            <div id="mascot-status-aprende" class="mascot-status-tag" data-state="normal" aria-live="polite">
+              <span class="status-icon" aria-hidden="true">⭐</span>
+              <span class="status-text">Lista</span>
+            </div>
+          </div>
+
+          <h2 id="heading-aprende" class="view-title">Aprende</h2>
+
+          <!-- Contenedor semántico para la demostración dinámica generada -->
+          <div id="aprende-content" class="aprende-demo-container" data-testid="aprende-demo"></div>
+
+          <div class="actions-group">
+            <button id="btn-aprende-continue" class="btn btn-primary btn-large" type="button">
+              Continuar al juego
+            </button>
+            <button id="btn-aprende-back" class="btn btn-secondary" type="button">
+              Volver a niveles
+            </button>
+          </div>
+      </section>
+
+      <!-- VISTA 3: Juego -->
+      <section id="view-juego" class="view" aria-labelledby="heading-juego" hidden>
+          <div class="game-meta-row">
+            <span class="progress-indicator" id="game-progress-text" aria-live="polite">Pregunta 1 de 4</span>
+            <button id="btn-juego-sound" class="btn-icon-small" aria-label="Repetir consigna" title="Repetir consigna" type="button" aria-describedby="juego-sound-status">
+              <span aria-hidden="true">🔊</span>
+            </button>
+            <span id="juego-sound-status" class="sr-only" role="status" aria-live="polite">Repetir consigna</span>
+          </div>
+
+          <div class="mascot-wrapper-small">
+            <img id="mascot-img-juego" src="assets/mascot/normal.svg" alt="Mascota estrella Múltiplo acompañando el desafío" class="mascot-img mascot-game" width="90" height="90">
+            <div id="mascot-status-juego" class="mascot-status-tag" data-state="normal" aria-live="polite">
+              <span class="status-icon" aria-hidden="true">⭐</span>
+              <span class="status-text">Lista</span>
+            </div>
+          </div>
+
+          <h2 id="heading-juego" class="view-title question-title">¿Cuántas manzanas hay en total?</h2>
+          <p class="instruction-text" id="juego-instruction-text">Toca la respuesta correcta:</p>
+
+          <!-- Contenedor semántico para grupos visuales de manzanas (usado en preguntas 2, 3 y como pista en 4 y 5) -->
+          <div id="juego-groups-container" class="juego-groups-container" role="region" aria-label="Grupos de manzanas para contar" hidden></div>
+
+          <div id="juego-feedback-box" class="feedback-box" aria-live="polite" hidden></div>
+          <section id="juego-support-panel" class="support-panel" aria-live="polite" hidden></section>
+
+          <!-- Opciones de respuesta para niño de 6 años: 3 botones grandes dinámicos -->
+          <div class="options-grid" id="juego-options-grid" role="group" aria-label="Opciones de respuesta">
+            <!-- The runtime replaces this parameterized Angular answer template with the current options. -->
+            <app-game-answer elementId="shared-answer-template" value="" label="" [disabled]="true" hidden></app-game-answer>
+          </div>
+
+          <div class="actions-group game-actions">
+            <button id="btn-juego-hint" class="btn btn-secondary" type="button" hidden>
+              💡 Pista
+            </button>
+            <button id="btn-juego-other-form" class="btn btn-secondary" type="button" hidden>
+              Otra forma
+            </button>
+            <button id="btn-juego-continue" class="btn btn-primary" type="button" hidden>
+              Continuar
+            </button>
+            <button id="btn-juego-back" class="btn btn-link" type="button">
+              Volver a niveles
+            </button>
+          </div>
+      </section>
+
+      <!-- VISTA 4: Fin de ronda -->
+      <section id="view-fin" class="view" aria-labelledby="heading-fin" hidden>
+          <div class="mascot-wrapper">
+            <img id="mascot-img-fin" src="assets/mascot/celebrando.svg" alt="Mascota estrella Múltiplo celebrando alegremente" class="mascot-img mascot-celebrando" width="160" height="160">
+            <div id="mascot-status-fin" class="mascot-status-tag" data-state="celebrando" aria-live="polite">
+              <span class="status-icon" aria-hidden="true">🎉</span>
+              <span id="mascot-status-fin-text" class="status-text">¡Muy bien!</span>
+            </div>
+          </div>
+
+          <h2 id="heading-fin" class="view-title">¡Fantástico!</h2>
+          <p class="instruction-text congratulation-message" id="fin-summary-message">Completaste la ronda de cuatro preguntas.</p>
+
+          <!-- Celebración de estrellas: cuatro posiciones dinámicas con estrella premio -->
+          <div class="fin-stars-container" id="fin-stars-container" role="group" aria-label="Estrellas obtenidas en la ronda"></div>
+
+          <!-- Resumen accesible de aciertos al primer intento y desbloqueo -->
+          <div class="summary-box" id="fin-summary-box" role="region" aria-label="Resumen de aciertos de la ronda">
+            <p class="fin-stars-count" id="fin-stars-count">0 de 4 estrellas</p>
+            <p class="summary-score-text" id="fin-score-text">Aciertos al primer intento: 0 de 4</p>
+            <p class="summary-domain-text" id="fin-domain-summary">Rondas válidas: 0 de 1.</p>
+            <p class="summary-domain-text" id="fin-pending-factors" hidden></p>
+            <p class="summary-unlock-text" id="fin-unlock-text" hidden></p>
+            <p class="summary-domain-text" id="fin-reward-status" role="status" aria-live="polite" hidden></p>
+          </div>
+
+          <section id="fin-celebration" class="celebration-panel" aria-labelledby="fin-celebration-title" hidden>
+            <h3 id="fin-celebration-title">¡Nuevo logro!</h3>
+            <p id="fin-celebration-text" class="instruction-text" role="status" aria-live="polite"></p>
+            <div class="actions-group">
+              <button id="btn-fin-continue" class="btn btn-primary" type="button">Continuar</button>
+              <button id="btn-fin-open-wardrobe" class="btn btn-secondary" type="button">Vestuario de Múltiplo</button>
+            </div>
+          </section>
+          <section id="wardrobe-surface-fin" class="wardrobe-surface" aria-live="polite" hidden></section>
+
+          <section id="transition-challenge-offer" class="transition-challenge" aria-labelledby="transition-challenge-title" hidden>
+            <h3 id="transition-challenge-title">Reto opcional de transición</h3>
+            <p data-transition-target>Conecta tu tabla con el siguiente objetivo.</p>
+            <p>Es una práctica voluntaria: omitirla no cambia tus estrellas ni tus desbloqueos.</p>
+            <div class="actions-group"><button id="btn-transition-start" class="btn btn-primary" type="button">Probar reto</button><button id="btn-transition-skip" class="btn btn-link" type="button">Omitir</button></div>
+          </section>
+          <section id="transition-challenge-activity" class="transition-challenge" aria-labelledby="transition-challenge-activity-title" hidden>
+            <h3 id="transition-challenge-activity-title">Reto de transición</h3>
+            <p id="transition-challenge-prompt" class="optional-prompt"></p>
+            <p id="transition-challenge-representation" class="optional-terms" aria-live="polite"></p>
+            <p id="transition-challenge-demo" class="instruction-text" hidden></p>
+            <div id="transition-challenge-options" class="options-grid" role="group" aria-label="Respuestas del reto"></div>
+            <div id="transition-challenge-feedback" class="feedback-box" role="status" aria-live="polite" hidden></div>
+            <div class="actions-group"><button id="btn-transition-help" class="btn btn-secondary" type="button">Pedir ayuda</button><button id="btn-transition-retry" class="btn btn-secondary" type="button" hidden>Intentarlo de nuevo</button><button id="btn-transition-abandon" class="btn btn-link" type="button">Volver al resumen</button></div>
+          </section>
+
+          <div class="actions-group fin-actions">
+            <button id="btn-fin-next" class="btn btn-primary btn-large" type="button" hidden>
+              Siguiente nivel
+            </button>
+            <button id="btn-fin-repeat" class="btn btn-secondary btn-large" type="button">
+              Repetir ronda
+            </button>
+            <button id="btn-fin-home" class="btn btn-secondary" type="button">
+              Volver a niveles
+            </button>
+          </div>
+      </section>
+
+      </div>
+    </main>
+
+    <footer class="app-footer" aria-label="Información institucional de Pilopia" data-i18n-aria="footer.aria">
+      <div class="footer-brand">
+        <img src="assets/icons/pilopia-logo-dark.svg" alt="Pilopia" width="204" height="56">
+        <p class="footer-signature" data-i18n="footer.signature">Juegos hechos con cariño.</p>
+      </div>
+      <p class="footer-note" data-i18n="footer.note">Múltiplo — Juego educativo sin publicidad ni cuentas; conserva el progreso en este dispositivo.</p>
+      <p class="footer-attribution">
+        <span data-i18n="footer.attribution.developer">Desarrollado por Pilopia</span>
+        <span data-i18n="footer.attribution.tagline">Juegos hechos con cariño</span>
+      </p>
+      <p class="footer-ownership">© <span id="copyright-year"></span> <span id="footer-rights-text" data-i18n="footer.rights">Pilopia. Todos los derechos reservados.</span></p>
+      <p class="footer-credit"><span id="footer-credit-prefix" data-i18n="footer.credit.prefix">Desarrollado por</span> <a href="https://www.silverman.pro/">Silverio Bernal</a></p>
+      <nav class="footer-nav" aria-label="Enlaces institucionales" data-i18n-aria="footer.nav.aria">
+        <a href="https://pilopia.com/">Pilopia</a>
+        <a href="https://pilopia.com/apoyanos/" data-i18n="footer.nav.support">Colabora con Pilopia</a>
+        <a href="https://pilopia.com/privacidad/" data-i18n="footer.nav.privacy">Privacidad</a>
+        <a href="https://pilopia.com/terminos/" data-i18n="footer.nav.terms">Términos</a>
+      </nav>
+    </footer>
+  <noscript><p class="footer-note">Múltiplo es un juego gratuito para practicar multiplicación con grupos iguales. <a href="https://pilopia.com/juegos/multiplo/">Conoce Múltiplo en Pilopia</a>.</p></noscript>
+  </div>
+</app-game-frame>
