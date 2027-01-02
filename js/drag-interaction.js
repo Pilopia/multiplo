@@ -111,6 +111,9 @@ export function bindTouchDrop(source, { root, targetSelector, onDrop }) {
     const target = document.elementFromPoint(event.clientX,event.clientY)?.closest(targetSelector);
     if (target && root.contains(target)) onDrop(target);
   };
+  // A pen can also initiate native HTML dragging, which steals pointerup.
+  // Keep ownership with the active touch/pen gesture; mouse dragging is native.
+  source.addEventListener('dragstart',event=>{if(active)event.preventDefault();});
   source.addEventListener('pointerdown',down);
   source.addEventListener('pointermove',move);
   source.addEventListener('pointerup',event=>finish(event,false));

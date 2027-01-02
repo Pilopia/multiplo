@@ -1,4 +1,4 @@
-import { getTrioRound, trioRoundPrompt, trioFinalPrompt } from './mundo-trio-plan.js';
+import { getTrioRound, trioRoundPrompt, trioFinalPrompt, trioRoundPlan } from './mundo-trio-plan.js';
 
 export const TRIO_AUDIO_LOCALES = Object.freeze(['es-419', 'en-US', 'pt-BR']);
 export const TRIO_FINAL_DONE = Object.freeze(['¡Terminaste Mundo Trío!', 'You finished Trio World!', 'Você terminou o Mundo dos Trios!']);
@@ -38,4 +38,27 @@ export function trioNarrationBatch() {
     ...Array.from({length:10}, (_,i) => ['arrange','explain','compare'].map(phase => trioNarration(phase,i+1,locale))).flat().filter(Boolean),
     trioNarration('final-intro',10,locale), trioNarration('complete',10,locale)
   ].map(({id,text}) => ({locale,audioId:id,text})));
+}
+
+// Existing editorial takes; select by the ordinal of a question, not render/replay.
+const successClips = Object.freeze([
+  ['evento_acierto_01','¡Muy bien! ¡Lo lograste!','Well done! You did it!','Muito bem! Você conseguiu!'],
+  ['evento_acierto_02','¡Excelente trabajo!','Excellent work!','Excelente trabalho!'],
+  ['evento_acierto_03','¡Lo pensaste muy bien!','You thought that through so well!','Você pensou muito bem!'],
+  ['evento_acierto_04','¡Sí! ¡Esa es la respuesta!',"Yes! That's the answer!",'Isso! Essa é a resposta!'],
+  ['evento_acierto_05','¡Genial! ¡Vamos por otra!',"Awesome! Let's try another one!",'Ótimo! Vamos para a próxima!'],
+  ['evento_acierto_06','¡Lo descubriste!','You figured it out!','Você descobriu!'],
+]);
+const spanishSuccess = [successClips[0], ['mm_acierto02','¡Es correcto!'], ['mm_acierto03','¡Fantástico!']];
+export function trioSuccessOrdinal(state) {
+  let ordinal = 0;
+  for (let n = 1; n < state.factor; n++) ordinal += 1 + trioRoundPlan(n,state.seed).review.length;
+  if (state.phase === 'review') ordinal += 1 + state.reviewIndex;
+  if (state.phase === 'stable') ordinal += 1 + trioRoundPlan(state.factor,state.seed).review.length + state.finalIndex;
+  return ordinal;
+}
+export function trioSuccessCue(ordinal, locale) {
+  const i = language(locale), list = i === 0 ? spanishSuccess : successClips;
+  const clip = list[ordinal % list.length];
+  return {id:clip[0],text:clip[i+1],show:ordinal % 5};
 }

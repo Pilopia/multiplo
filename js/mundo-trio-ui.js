@@ -2,7 +2,8 @@ import {learningMoment,resolveLearningEvent,renderLearningOptions,renderLearning
 import {makeSpokenText} from './spoken-text.js';
 import {bindTouchDrop} from './drag-interaction.js';
 import {trioLayouts,trioCountingSteps,trioRoundPlan} from './mundo-trio-plan.js';
-import {trioNarration} from './mundo-trio-audio.js';
+import {trioNarration,trioSuccessOrdinal,trioSuccessCue} from './mundo-trio-audio.js';
+import {showWorldCelebration,clearWorldCelebration} from './mundo-manzana-celebraciones.js';
 import {createTrioState,readTrioState,trioCurrentQuestion,trioStable,advanceTrio} from './mundo-trio-state.js';
 import {drawTrioVessel,drawTrioPiece} from './mundo-trio-art.js';
 
@@ -45,6 +46,7 @@ export function createTrioWorld({mount,storage,getLocale,speak=()=>null,cancel=(
   }
   function clear(handle){clearTimeout(handle);recordedTimer.delete(handle);}
   function resetPhase(){
+    clearWorldCelebration();
     generation++;scenePlayer?.pause?.();scenePlayer=null;for(const timer of recordedTimer)clearTimeout(timer);recordedTimer.clear();
     currentBeat=0;countDone=false;counting=false;digits='';cue=null;
   }
@@ -79,7 +81,7 @@ export function createTrioWorld({mount,storage,getLocale,speak=()=>null,cancel=(
   function focus(sel){mount.querySelector(sel)?.focus({preventScroll:true});}
   function wording(){
     const l=t(), q=trioCurrentQuestion(state);
-    if(q)return acceptedAnswer ? {text:l.correct,id:'evento_acierto_01'} : {text:l.ask+' '+q.fact.expression+'?',id:questionAudio(q.fact)};
+    if(q)return acceptedAnswer ? trioSuccessCue(acceptedAnswer.ordinal,getLocale()) : {text:l.ask+' '+q.fact.expression+'?',id:questionAudio(q.fact)};
     const locale=getLocale();
     const cue=trioNarration(state.phase,state.factor,locale);
     if(cue&&hasAudio(cue.id,locale,cue.text))return cue;
@@ -274,20 +276,22 @@ export function createTrioWorld({mount,storage,getLocale,speak=()=>null,cancel=(
           {type:'choose-answer',value},()=>Boolean(result.event));
         if(!answer)return;
         if(answer.status==='retry'){transition(action,'[data-trio-prompt]');return;}
-        acceptedAnswer={action,result,ready:!sceneSounds[result.event]};
+        acceptedAnswer={action,result,ordinal:trioSuccessOrdinal(state),ready:!sceneSounds[result.event]};
         if(result.event==='chick')cue='chick';
         if(result.event==='horse-trio'||result.event==='medal')cue='horse-trio';
         render();
+        showWorldCelebration(trioSuccessCue(acceptedAnswer.ordinal,getLocale()).show);
         sceneThen(result.event,()=>{
           if(!acceptedAnswer)return;
           acceptedAnswer.ready=true;render();focus('[data-trio-answer-next]');
           effect('acierto');
           if(result.event==='medal')effect('celebracion');
-          speakClip(t().correct,'evento_acierto_01');
+          const {text,id}=trioSuccessCue(acceptedAnswer.ordinal,getLocale());
+          speakClip(text,id);
         });
       },
     }));
-    root.append(renderLearningFeedback(moment,{retry:t().retry,correct:t().correct}));
+    root.append(renderLearningFeedback(moment,{retry:t().retry,correct:acceptedAnswer ? trioSuccessCue(acceptedAnswer.ordinal,getLocale()).text : t().correct}));
     if(moment.canContinue&&acceptedAnswer?.ready)root.append(renderLearningContinue({label:t().next,moment,data:{trioAnswerNext:'true'},
       onContinue:()=>{if(!acceptedAnswer)return;onGesture();transition(acceptedAnswer.action);}}));
   }

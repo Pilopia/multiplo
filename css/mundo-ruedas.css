@@ -58,7 +58,7 @@
 #view-ruedas .wheel-undo{min-width:2.75rem;min-height:2.75rem;font-size:1.25rem}
 #view-ruedas .wheels-scene-art .is-lit{filter:drop-shadow(0 0 3px #e6a600) drop-shadow(0 0 2px #ffdc40);stroke:#a95803;stroke-width:4}
 
-#view-ruedas .wheel-hidden-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0}
+#view-ruedas .wheel-hidden-heading,#view-trio .wheel-hidden-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0}
 #view-ruedas .wheel-series > .wheel-series-hole{display:flex;align-items:center;gap:.13rem}
 #view-ruedas .wheel-series-digit{min-width:1em;height:1.2em;border-bottom:2px solid currentColor;text-align:center}
 
