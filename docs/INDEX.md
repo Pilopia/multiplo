@@ -36,3 +36,6 @@ Si se detecta contradicción entre fuentes de la misma jerarquía, detener la **
 
 ## Límites de responsabilidad
 Este conjunto es contexto de producto y desarrollo, no prueba por sí solo de implementación, pruebas o despliegue. Confirma el estado en código, Changes archivados y evidencia disponible.
+# Índice de documentación
+
+La arquitectura vigente del frontend Angular está en [ARCHITECTURE.md](ARCHITECTURE.md) y la decisión normativa D-PIL-09 en [DECISIONS.md](DECISIONS.md). Todo Change de UI debe verificar el contrato de componentes compartidos antes de implementar.

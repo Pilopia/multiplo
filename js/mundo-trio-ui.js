@@ -5,6 +5,9 @@ import {trioLayouts,trioCountingSteps,trioRoundPlan} from './mundo-trio-plan.js'
 import {trioNarration} from './mundo-trio-audio.js';
 import {createTrioState,readTrioState,trioCurrentQuestion,trioStable,advanceTrio} from './mundo-trio-state.js';
 import {drawTrioVessel,drawTrioPiece} from './mundo-trio-art.js';
+import { sharedAction, sharedWorld } from './angular-shared-controls.js';
+
+sharedWorld('trio');
 
 const KEY='multiplo:mundo-trio:v1';
 const sceneSounds=Object.freeze({chick:'trio_pollito',buzz:'trio_abejas',drumroll:'trio_redoble',stampede:'trio_estampida','horse-trio':'trio_caballos_corral',medal:'trio_caballos_corral'});
@@ -70,10 +73,7 @@ export function createTrioWorld({mount,storage,getLocale,speak=()=>null,cancel=(
     event.preventDefault();event.stopImmediatePropagation();suppressTouchClick=false;
   },true);
   function addButton(label,handler,{cls='btn btn-secondary',aria,data={},disabled=false}={}){
-    const b=el('button',cls,label);b.type='button';b.disabled=disabled;
-    if(aria)b.setAttribute('aria-label',aria);
-    Object.assign(b.dataset,data);
-    b.addEventListener('click',()=>{if(!visible||!b.isConnected)return;onGesture();handler();});
+    const b=sharedAction(label,()=>{if(!visible||!b.isConnected)return;onGesture();handler();},{className:cls,ariaLabel:aria, data, disabled});
     return b;
   }
   function focus(sel){mount.querySelector(sel)?.focus({preventScroll:true});}

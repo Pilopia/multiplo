@@ -42,6 +42,7 @@ rules:
     - "Identificar issue, AI aplicable, objetivo, alcance y dependencias; no anticipar incrementos."
     - "Distinguir línea base efectiva y delta autorizado; no exigir funcionalidades futuras ya implementadas."
     - "Aplicar AI-2026-12-08 y las decisiones anteriores no sustituidas sin reabrir aprobaciones."
+    - "Para cambios de UI, identificar el componente Angular compartido y el marco que reutiliza cada escena."
   specs:
     - "Requisitos observables con escenarios Given / When / Then verificables."
     - "Cubrir errores, privacidad, aislamiento, voz, accesibilidad y matemáticas cuando apliquen."
@@ -50,8 +51,10 @@ rules:
     - "Preferir frontend ligero y recursos existentes; API común solo según contrato."
     - "No cambiar publicación, infraestructura ni añadir backend propio."
     - "Separar contratos de comportamiento de decisiones internas."
+    - "El marco, motor, controles comunes y estilos compartidos tienen un único origen Angular; las escenas no los duplican ni los construyen con DOM imperativo."
   tasks:
     - "Vincular tareas a escenarios, issue y recursos; incluir regresiones y QA local."
     - "Registrar evidencia real, comandos, resultados y PR; no exigir despliegue o autorización jurídica."
     - "No cerrar por existencia de componentes; comprobar flujo infantil correspondiente al incremento."
     - "No crear fases ni infraestructura adicionales por anticipación."
+    - "Incluir una prueba de arquitectura que demuestre consumo real de los componentes compartidos por los tres mundos."

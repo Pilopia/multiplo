@@ -16,8 +16,13 @@
             "browser": "src/main.ts",
             "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
-            "assets": [],
-            "styles": ["src/app/styles.css"]
+            "assets": [
+              { "glob": "**/*", "input": "../assets", "output": "assets" },
+              { "glob": "**/*", "input": "../js", "output": "js" },
+              { "glob": "**/*", "input": "../css", "output": "css" },
+              { "glob": "manifest.webmanifest", "input": "..", "output": "." }
+            ],
+            "styles": ["../css/styles.css", "../css/mundo-ruedas.css", "../css/mundo-trio.css", "../css/world-map.css"]
           },
           "configurations": {
             "production": { "optimization": true, "outputHashing": "none" },

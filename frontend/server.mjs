@@ -17,4 +17,4 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
   fs.createReadStream(file).pipe(res);
 });
-server.listen(port, '127.0.0.1', () => console.log(`Multiplo Angular pilot: http://127.0.0.1:${port}/`));
+server.listen(port, '127.0.0.1', () => console.log(`Múltiplo Angular artifact: http://127.0.0.1:${port}/`));

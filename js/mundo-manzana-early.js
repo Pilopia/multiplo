@@ -62,9 +62,9 @@ export function validAppleChoiceOrder(order, values) {
 }
 
 function node(tag, cls, text) {
-  const el = document.createElement(tag);
+  const el = tag === 'button' ? sharedAction(text ?? '', () => {}, { className: cls }) : document.createElement(tag);
   if (cls) el.className = cls;
-  if (text) el.textContent = text;
+  if (text && tag !== 'button') el.textContent = text;
   return el;
 }
 function photo(src, cls = '') {
@@ -482,3 +482,7 @@ export function appleReviewQuestion(review) {
   const [a, b] = fact.split('x').map(Number);
   return { a, b, product: a * b, expression: `${a} × ${b}` };
 }
+import { sharedAction, sharedWorld } from './angular-shared-controls.js';
+
+sharedWorld('manzana');
+
