@@ -25,3 +25,31 @@ Una estrella amarilla guía con voz y texto. Es una web responsive/PWA para celu
 ## Reglas para desarrollo
 
 Los documentos de producto describen decisiones, algunas ya sustituidas por Requests posteriores. Antes de implementar, consulta [AGENTS.md](AGENTS.md), `docs/INDEX.md` y el Change OpenSpec autorizado; no uses como estado actual las afirmaciones históricas de preimplementación. No amplíes el alcance autorizado.
+
+## Piloto Angular local — cerdo 1 × 4
+
+Este checkout contiene únicamente el piloto local de la escena Manzana 1 × 4. Usa el motor común, el marco azul responsive y datos sintéticos; no necesita cuenta, backend ni red externa.
+
+## Arranque reproducible
+
+```bash
+npm --prefix frontend run build
+npm --prefix frontend start
+```
+
+Abre `http://127.0.0.1:4200/`. La entrada muestra directamente el cerdo. Para las variantes locales se pueden usar `?lang=es`, `?lang=en`, `?lang=pt` y `?audio=off`.
+
+Recorrido: consigna → repetir → colocar cuatro manzanas → comprobar/corregir → explicación → conteo sincronizado → pregunta (un error se corrige sin cambiar de ronda) → acierto → Continuar.
+
+Se reutilizan `assets/objects/manzana.svg`, `assets/objects/pig.svg`, `assets/audio/cerdo.wav`, `acierto.wav`, `intento.wav` y `celebracion.wav`; no se crean ni regraban clips. La referencia de la implementación de Manzana es `8fcb76a5d64350c2e5e9919228a4e19bd8b27cf7`.
+
+## Verificación local
+
+```bash
+node --test tests/request-288-angular-marco-y-motor-comun-unit.test.js
+node --test --test-concurrency=1 tests/request-288-angular-marco-y-motor-comun-e2e.test.js
+```
+
+Las capturas E2E se escriben bajo `os.tmpdir()` con el PID del proceso. La suite bloquea solicitudes externas y usa Chromium local.
+
+Esta rama no ejecuta Staging LAN ni producción, no cambia Pages, backend, workflows o base path y no se fusiona. Se espera el visto bueno local de Silverio antes de portar más escenas o iniciar #289/Staging LAN.
